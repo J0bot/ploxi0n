@@ -42,6 +42,7 @@ Mis de côté (`4e61e6d`) : le relais `24ec99a`, déjà dans la 0.99.61 ; le mod
 ## Pour un prochain build
 
 ### Le prochain lot (à préparer sur le dernier origin, voir plus haut)
+- (prêt, commité, pas poussé) **l'icône de l'app : ton logo de xeroction en violet** (RS-7 coord #2127 et #2368 : « je veux que l'icône de l'application soit mon logo dans cette couleur, c'est le logo de ce build LSDION ») : l'icône alternative `AppIcon-Xeroction` (Assets.xcassets, trois images 1024 : la base, la sombre, la teintée ; nommée dans `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`, Debug et Release), `PloxiApple.icone` / `iconeActuelle` (AppDelegate.swift, `setAlternateIconName`), `src/natif/icone-app.js` et sa rangée dans ⚙ › Apparence, au palier xeroction seulement. Le Swift n'est compilé que par la CI : à vérifier au premier build (si l'icône alternative casse le build, retirer la ligne du pbxproj suffit).
 - (prêt, commité sur `glob/coord-dans-app`, pas encore poussé) **la voie dans le rappel de départ** (RS-7, 21.11 06:38 : « pour les voyages, le plus important c'est de donner la voie, genre voie 4 ») : le labo rend `voie` et `voie_arr` pour chaque étape (App\Support\VoiesSbb, l'horaire public) ; le rappel devient « ⇄ 06:34 · voie 4 · Lausanne », la bulle dit la voie. Un chiffre = une voie, une lettre = un quai (`voieLib`).
 - (le lot du 22.11 a pris les quatre points d'ici, plus les icônes à l'Apple et la bande collée au bas : voir « Build du 22.11 »)
 

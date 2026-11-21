@@ -15,6 +15,7 @@ import { BRANCHEMENTS } from '../natif/web-natif.js';
 import { versGlyphe } from './glyphes.js';
 import { svgXerkion, STYLES as STYLES_ICONES, STYLE_BASE, nomStyle } from './xerkion-icone.js';   // ▢ (0.99.67) les ploxions des réglages : leur icône à l'Apple (ou le style choisi)
 import { LANGUES } from '../bions/dire.js';
+import { ICONES as ICONES_APP } from '../natif/icone-app.js';   // ◆ (0.99.68) l'icône de l'app
 import { diagnostic, diagnosticDans, dernierDiagnostic } from './diagnostic.js';   // ◎ (0.99.18)   // ⟡ (0.99.14) la langue de l'app   // ◇ (0.54) des glyphes, plus d'emoji
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -32,7 +33,7 @@ export const GROUPES = [   // [page, glyphe (src/app/glyphes.js), nom]
 ];
 export const SOUS = { gestes: 'navigation', 'haptique-motifs': 'haptique', 'haptique-evenements': 'haptique', 'haptique-fractale': 'haptique', 'haptique-ploxions': 'haptique' };
 
-export function enregistrerReglages({ W = globalThis.window, compte, social = null, remontee = null, hud, routeur, depot, boxion, modeConnecte, notifs = null, prefs = null, vibrer = () => {}, haptique = null, lecteur = null, lecteurNatif = null, sante = null, cube = null, valeurs = () => ({}), version = '?', maj = null }) {
+export function enregistrerReglages({ W = globalThis.window, compte, social = null, remontee = null, hud, routeur, depot, boxion, modeConnecte, notifs = null, prefs = null, vibrer = () => {}, haptique = null, lecteur = null, lecteurNatif = null, sante = null, cube = null, valeurs = () => ({}), version = '?', maj = null, iconeApp = null }) {
   const ELS = { tsoin: '⧗ noter un tsoin', vocal: 'vocal', compte: 'compte', reseau: 'réseau et mode connecté', heure: 'heure', chercher: 'chercher un ploxion', epingles: 'ploxions épinglés' };
   function mount(hote) {
     let vivant = true, q = '', composition = [], page = null;   // page : null = l'accueil des réglages
@@ -65,6 +66,7 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
 
     async function peindre() {
       if (!vivant) return;
+      const icA = iconeApp && compte.etat().palier === 'xeroction' ? await iconeApp.actuelle().catch(() => null) : null;   // ◆ (0.99.68)
       const e = compte.etat(), c = hud.config(), verrous = R().verrous(), cat = R().catalogue().filter(p => !p.interne), P = prefs ? prefs.lire() : null;
       const [nRoutes, installes, bions, u] = await Promise.all([boxion.list('routes').then(l => l.length).catch(() => 0), depot.installes().catch(() => []), depot.bions ? depot.bions().catch(() => []) : [], boxion.get('usage', 'stats').catch(() => null)]);
       const usage = (u && u.px) || {};
@@ -123,6 +125,8 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
             + (pr.actif ? '<div class="l ls"><span>Les sujets</span><div class="seg">' + SUJETS_PUSH.map(([k, n]) => '<button data-push-sujet="' + k + '"' + (pr.sujets.includes(k) ? ' class="on"' : '') + ' title="' + esc(n) + '">' + esc(k) + '</button>').join('') + '</div></div>' : '') + '</div>'; })() : '')
           + (P ? '<div class="bloc">' + bascule('data-pb="activites"', P.activites !== false, 'Activités en direct', 'sur l\'écran verrouillé et la Dynamic Island : ☾ dodo, un vocal, le minuteur des ambiances, ce que tes ploxions suivent') + '</div>' : '')) : '')
         + (P ? section('apparence', 'Apparence', '<div class="bloc">'
+          // ◆ (0.99.68, RS-7 #2127 et #2368) l'icône de l'app : ton logo de xeroction en violet ; au palier xeroction, sur l'iPhone
+          + (icA && icA.possible ? '<div class="l ls"><span>L\'icône de l\'app<small>ton logo de xeroction en violet, celui du build LSDION</small></span><div class="seg">' + ICONES_APP.map(([k, g, n]) => '<button data-icone-app="' + k + '"' + (icA.nom === k ? ' class="on"' : '') + ' title="' + esc(n) + '">' + g + ' ' + (k ? 'violet' : 'base') + '</button>').join('') + '</div></div>' : '')
           + seg('police', Object.entries(POLICES).map(([k, v]) => [k, v.nom]), P.police || 'mixte', 'La police', 'la ChillTekk : notre alphabet (O le chaos, I l\'observateur et son œil, A un koin) ; dans l\'organique')
           + seg('ecriture', ECRITURES, P.ecriture || 'xerboxion', 'L\'écriture', 'comment tout s\'écrit : la forme, le glyphe et le nom (xerboxion) ; un glyphe et le nom ; rien que des glyphes ; rien que des mots ; les emoji ; minimal')
           + seg('taille', [['1', 'normale'], ['1.15', 'grande'], ['1.3', 'très grande'], ['1.45', 'énorme']], String(P.taille || 1.15), 'Taille de tout', 'tout grandit, la mise en page suit (comme le zoom de Safari)')
@@ -297,6 +301,10 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
     });
     hote.addEventListener('click', async (ev) => {
       const b = ev.target.closest('button'); if (!b || !hote.contains(b)) return;
+      if (b.hasAttribute('data-icone-app') && iconeApp) {   // ◆ (0.99.68) changer l'icône de l'app
+        try { await iconeApp.changer(b.getAttribute('data-icone-app')); } catch (er) { const r0 = R(); if (r0 && r0.signaler) r0.signaler('✕ ' + er.message); }
+        peindre(); return;
+      }
       if (b.hasAttribute('data-pas')) {
         const k = b.getAttribute('data-pas');
         if (k === 'effacer') composition.pop(); else if (k === 'pause') { if (composition.length) composition[composition.length - 1][1] += 120; } else { composition.push([k, 90]); haptique.jouer(k, { force: true }); }

@@ -334,6 +334,9 @@ public class PloxiApple: CAPPlugin, CAPBridgedPlugin, HMHomeManagerDelegate, QLP
         CAPPluginMethod(name: "activiteDebut", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "activiteMaj", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "activiteFin", returnType: CAPPluginReturnPromise),
+        // (0.99.68, RS-7 coord #2127 et #2368) l'icône de l'app : ton logo de xeroction en violet (l'icône alternative AppIcon-Xeroction)
+        CAPPluginMethod(name: "icone", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "iconeActuelle", returnType: CAPPluginReturnPromise),
     ]
 
     // 🔦 LA LAMPE DE POCHE (0.49) : lampe({ allume?, niveau? 0…1 }) ; sans « allume », elle bascule
@@ -433,6 +436,23 @@ public class PloxiApple: CAPPlugin, CAPBridgedPlugin, HMHomeManagerDelegate, QLP
     }
 
     // ⊕ (0.99.19, RS-7 : « l'entièreté du truc est trop petite ») le zoom de page de WebKit (iOS 14+) : tout grandit, la mise en page suit
+    // l'icône de l'app (0.99.68) : "" = l'icône de base ; "AppIcon-Xeroction" = le logo du xeroction en violet (ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES).
+    // iOS montre toujours sa petite alerte « Vous avez modifié l'icône » ; l'app doit être au premier plan.
+    @objc func icone(_ call: CAPPluginCall) {
+        let nom = call.getString("nom") ?? ""
+        DispatchQueue.main.async {
+            guard UIApplication.shared.supportsAlternateIcons else { call.reject("icônes alternatives indisponibles"); return }
+            UIApplication.shared.setAlternateIconName(nom.isEmpty ? nil : nom) { e in
+                if let e = e { call.reject(e.localizedDescription) } else { call.resolve(["nom": nom]) }
+            }
+        }
+    }
+    @objc func iconeActuelle(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            call.resolve(["nom": UIApplication.shared.alternateIconName ?? "", "possible": UIApplication.shared.supportsAlternateIcons])
+        }
+    }
+
     @objc func taille(_ call: CAPPluginCall) {
         let z = min(1.6, max(0.8, call.getDouble("zoom") ?? 1))
         DispatchQueue.main.async {
