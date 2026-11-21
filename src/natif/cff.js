@@ -11,6 +11,8 @@
 
 export const LIEN_CFF = /https?:\/\/(?:a\.sbbmobile\.ch\/s\/[\w-]+|(?:www\.)?sbb\.ch\/[^\s"'<>]+|(?:[\w-]+\.)?sbbmobile\.ch\/[^\s"'<>]*)/i;
 /** le premier lien des CFF d'un texte (sans la ponctuation qui le suit), ou null */
+/** (21.11, RS-7 : « pour les voyages, le plus important c'est de donner la voie ») un chiffre = une voie (le train), une lettre = un quai (le bus) */
+export function voieLib(v) { v = String(v == null ? '' : v).trim(); return v ? (/^\d/.test(v) ? 'voie ' : 'quai ') + v : ''; }
 export function trouverLienCff(t) { const m = LIEN_CFF.exec(String(t || '')); return m ? m[0].replace(/[).,;:!?»]+$/, '') : null; }
 
 const deux = (n) => String(n).padStart(2, '0');
@@ -96,7 +98,8 @@ export function creerCff({ W = globalThis.window, fetch: f = (u, o) => W.fetch(u
     if (!r.ok) return null; const j = await r.json().catch(() => null), x = j && j.ok && j.trajet; if (!x || !x.depart) return null;
     const tr = (x.etapes || []).filter(e => e && e.type === 'transport')[0], g = tr && tr.de;
     return { lien, de: (g && g.nom) || x.de || null, a: x.vers || null, depart: new Date(x.depart), arrivee: x.arrivee ? new Date(x.arrivee) : null,
-      gare: g && Number.isFinite(+g.lat) && Number.isFinite(+g.lng) ? { lat: +g.lat, lng: +g.lng } : null, ligne: (tr && tr.ligne) || x.ligne || '' };
+      gare: g && Number.isFinite(+g.lat) && Number.isFinite(+g.lng) ? { lat: +g.lat, lng: +g.lng } : null, ligne: (tr && tr.ligne) || x.ligne || '',
+      voie: tr && tr.voie != null && String(tr.voie).trim() ? String(tr.voie).trim() : null };   // (21.11) la voie du départ (le labo la lit dans l'horaire public)
   }
   async function ajouter(texte) {
     const s = String(texte || '').slice(0, 4000), lien = trouverLienCff(s);
@@ -110,9 +113,10 @@ export function creerCff({ W = globalThis.window, fetch: f = (u, o) => W.fetch(u
     const gare = (cal && cal.gare) || t.gare || null;
     let ici = null; if (gare) ici = await Promise.race([Promise.resolve().then(() => position()).catch(() => null), new Promise(ok => setTimeout(() => ok(null), 6000))]);
     const r = rappelDepart(t.depart, { ici, gare });
-    let pose = false; try { pose = await rappel({ id: 820000 + (Math.floor(t.depart.getTime() / 60000) % 90000), titre: '⇄ départ ' + hm(t.depart) + (t.de ? ' · ' + t.de : ''),
+    const vl = voieLib(t.voie);   // la voie d'abord : « ⇄ 06:34 · voie 4 · Lausanne »
+    let pose = false; try { pose = await rappel({ id: 820000 + (Math.floor(t.depart.getTime() / 60000) % 90000), titre: '⇄ ' + (vl ? hm(t.depart) + ' · ' + vl : 'départ ' + hm(t.depart)) + (t.de ? ' · ' + t.de : ''),
       texte: (t.de && t.a ? t.de + ' → ' + t.a : 'ton train') + ' · ' + (r.depuisIci ? 'pars maintenant (' + r.minutes + ' min jusqu\'à la gare)' : 'dans 15 min'), at: r.at, ouvrir: 'calendar' }); } catch (e) { pose = false; }
-    signaler('⇄ ' + (t.de && t.a ? t.de + ' → ' + t.a + ', ' : '') + hm(t.depart) + (cal ? ' : au calendrier' : ' : pas au calendrier (' + err + ')') + (pose ? ', rappel à ' + hm(r.at) : ''));
+    signaler('⇄ ' + (t.de && t.a ? t.de + ' → ' + t.a + ', ' : '') + hm(t.depart) + (vl ? ' ' + vl : '') + (cal ? ' : au calendrier' : ' : pas au calendrier (' + err + ')') + (pose ? ', rappel à ' + hm(r.at) : ''));
     return { trajet: t, calendrier: !!cal, rappel: pose ? r.at : null };
   }
   return { ajouter };

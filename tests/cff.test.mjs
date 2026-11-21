@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
-import { trouverLienCff, lireTrajet, rappelDepart, creerCff, distanceKm } from '../src/natif/cff.js';
+import { trouverLienCff, lireTrajet, rappelDepart, creerCff, distanceKm, voieLib } from '../src/natif/cff.js';
 import { creerChercherLocal } from '../src/app/chercher-local.js';
 import { creerNotifs } from '../src/natif/notifs.js';
 
@@ -98,7 +98,7 @@ test('⇄ (21.11) le vrai lien court de l\'app (le jeton HAFAS seul) : le labo l
   const f = async (u, o) => { appels.push(u);
     if (u.startsWith('/px/sbb/trajet')) return { ok: true, status: 200, json: async () => ({ ok: true, trajet: { depart: '2026-11-21T03:05', arrivee: '2026-11-21T03:30', de: 'Yverdon-les-Bains, gare', vers: 'Lausanne', ligne: 'RE N5 3590',
       etapes: [{ type: 'pied', de: { nom: 'Yverdon-les-Bains, gare', lat: 46.781186, lng: 6.640242 }, vers: { nom: 'Yverdon-les-Bains', lat: 46.781545, lng: 6.640943 }, depart: '2026-11-21T03:02', arrivee: '2026-11-21T03:05', ligne: '' },
-               { type: 'transport', de: { nom: 'Yverdon-les-Bains', lat: 46.781545, lng: 6.640943 }, vers: { nom: 'Lausanne', lat: 46.516795, lng: 6.629095 }, depart: '2026-11-21T03:05', arrivee: '2026-11-21T03:30', ligne: 'RE N5 3590' }] } }) };
+               { type: 'transport', de: { nom: 'Yverdon-les-Bains', lat: 46.781545, lng: 6.640943 }, vers: { nom: 'Lausanne', lat: 46.516795, lng: 6.629095 }, depart: '2026-11-21T03:05', arrivee: '2026-11-21T03:30', ligne: 'RE N5 3590', voie: '2', voie_arr: '4' }] } }) };
     if (u.startsWith('/px/calendrier/donnees.json')) return { ok: true, status: 200, json: async () => ({ groupes: [{ id: 3 }] }) };
     if (u === '/px/calendrier/evenement') return { ok: true, status: 200, json: async () => ({ evenement: { id: 9 } }) };
     return { ok: false, status: 404, json: async () => ({}) }; };
@@ -111,4 +111,10 @@ test('⇄ (21.11) le vrai lien court de l\'app (le jeton HAFAS seul) : le labo l
   assert.ok(appels.some(u => u.startsWith('/px/sbb/trajet?lien=')), 'le labo est appelé');
   assert.ok(r.calendrier, 'au calendrier'); assert.ok(rappel && rappel.at, 'un rappel');
   assert.ok(/pars maintenant|dans 15 min/.test(rappel.texte));
+  assert.equal(r.trajet.voie, '2'); assert.match(rappel.titre, /^⇄ 03:05 · voie 2 · Yverdon-les-Bains$/, 'la voie d\'abord dans le rappel');
+  assert.match(bulles.at(-1), /03:05 voie 2/);
+});
+
+test('⇄ (21.11) la voie : un chiffre = une voie, une lettre = un quai', () => {
+  assert.equal(voieLib('4'), 'voie 4'); assert.equal(voieLib('7AB'), 'voie 7AB'); assert.equal(voieLib('B'), 'quai B'); assert.equal(voieLib(null), ''); assert.equal(voieLib(' '), '');
 });
