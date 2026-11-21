@@ -314,14 +314,9 @@
 "nom": "Accueil",
 "icone": "▦",
 "template": "hub",
-"center": "lorion",
+"center": "onboarding",
 "essence": "accueil",
 "koins": [
-{
-"label": "lorion",
-"ploxion": "lorion",
-"icon": "🌱"
-},
 {
 "label": "onboarding",
 "ploxion": "onboarding",
