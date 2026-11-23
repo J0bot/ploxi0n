@@ -16,6 +16,7 @@ export const NOUVEAUTES = [
     '◈ Un toucher sur lui : sa barre rapide en koins (demander, gestes, kion, ses 9 cases) et un champ pour ses /commandes (/sit, /dance, /creatif, /kion, /reste).',
     '✦ Ton xerion : tape /skin <ton pseudo Minecraft> dans sa barre, ton skin le remplace. En créatif il vole, « ⚓ reste là » le garde à sa place.',
     '◇ Sur le labo, ce soir : les ploxions en octaèdres pleins (la règle des formes, le ploxion formes), les kions partout (la liste des ploxions, le marketplace), le mode nexus du bureau avec ses meubles, le perso qui branche son laptop sur le champ où tu écris.',
+    '◇ Tes ploxions ont le même kion qu\'au labo : leur forme selon ta règle des formes (un ploxion = un octaèdre, un xerkion selon ses koins), pleine, dans la couleur de sa famille, son glyphe dessus. L\'Apple reste au choix (⚙ › Apparence).',
     '⇄ Le rappel de départ dit la voie : « ⇄ 06:34 · voie 4 · Lausanne ».',
     '◇ Au palier xeroction, une icône d\'app alternative : ton logo de xeroction en violet (⚙ › Apparence).',
   ] },

@@ -12,9 +12,10 @@ import { JSDOM } from 'jsdom';
 import { page } from './aide.mjs';
 
 test('▢ le style de base : apple ; le carré d\'Apple (la super-ellipse), le fond sombre, le glyphe pâle au centre, rien de rempli', () => {
-  assert.equal(STYLE_BASE, 'apple'); assert.deepEqual(STYLES, ['apple', 'xerboxion', 'glyphe'], 'les deux autres restent au choix');
-  assert.equal(PREFS_DEFAUT.styleIcones, 'apple');
-  const p = { id: 'spotify', nom: 'Spotify', cat: 'son' }, s = specXerkion(p), C = IOS[s.pal], svg = svgXerkion(p);
+  // (0.99.68) la base est devenue le kion du labo ; l'Apple reste au choix, et se dessine pareil quand on le choisit
+  assert.equal(STYLE_BASE, 'kion'); assert.deepEqual(STYLES, ['kion', 'apple', 'xerboxion', 'glyphe'], 'les autres restent au choix');
+  assert.equal(PREFS_DEFAUT.styleIcones, 'kion');
+  const p = { id: 'spotify', nom: 'Spotify', cat: 'son' }, s = specXerkion(p), C = IOS[s.pal], svg = svgXerkion(p, { style: 'apple' });
   assert.match(svg, /data-style="apple"/); assert.match(svg, /data-type="ploxion"/);
   assert.ok(svg.includes('<path d="' + SQUIRCLE + '" fill="' + C.fond + '"/>'), 'la super-ellipse, pleine du fond sombre');
   assert.ok(!/<rect width="100" height="100"/.test(svg), 'pas de carré plein : les coins restent transparents');
@@ -25,7 +26,7 @@ test('▢ le style de base : apple ; le carré d\'Apple (la super-ellipse), le f
   // jamais de remplissage : le seul fill (hors none) est le fond ; ni id, ni filtre, ni classe à styler (le même SVG au DOM et au canvas)
   assert.deepEqual((svg.match(/ fill="(?!none)[^"]*"/g) || []), [' fill="' + C.fond + '"']);
   assert.ok(!/ id=|filter| class="[fp]"/.test(svg));
-  assert.equal(svgXerkion(p), svg, 'en cache');
+  assert.equal(svgXerkion(p, { style: 'apple' }), svg, 'en cache');
   // chaque ploxion de l'app a son glyphe (plus six téléphones de la catégorie ploxi0n)
   assert.deepEqual(['passe', 'systeme', 'proche', 'autour', 'ambiances', 'inviter'].map(id => specXerkion({ id, cat: 'ploxi0n' }).glyphe), ['wormion', 'terminal', 'proche', 'lieu', 'vague', 'partager']);
   // une perso garde son style ; l'ancien « glyphe seul » aussi
@@ -33,6 +34,8 @@ test('▢ le style de base : apple ; le carré d\'Apple (la super-ellipse), le f
   assert.match(svgXerkion(p, { seul: true }), /data-style="glyphe"/);
   assert.match(svgXerkion(p, { style: 'glyphe', perso: { style: 'apple' } }), /data-style="apple"/, 'la perso passe devant le style de l\'app');
   // un clip de l'écran d'accueil d'iOS : le carré plein (iOS pose son masque lui-même)
+  // (0.99.68) le kion de base dans l'app : sa forme pleine, sans cadre ; l'écran d'accueil d'iOS et une photo gardent l'Apple
+  assert.match(svgXerkion(p), /data-style="kion"/);
   const clip = svgXerkion(p, { masque: false });
   assert.match(clip, /<rect width="100" height="100" fill="#[0-9a-f]{6}"\/>/); assert.ok(!clip.includes(SQUIRCLE));
   // une photo remplit la super-ellipse
@@ -64,11 +67,11 @@ test('▢ le trait du Figma : des contours emboîtés pour une forme fermée, de
 test('▢ les réglages d\'avant passent une fois à l\'Apple (l\'ancienne base) ; « glyphe seul » choisi exprès reste ; <html> le dit pour la grille', async () => {
   const boxion = (v) => { const m = new Map([['reglages/app', v]]); return { m, get: async (s, k) => m.get(s + '/' + k), put: async (s, k, x) => { m.set(s + '/' + k, x); } }; };
   const doc = () => { const W = new JSDOM('<!doctype html><html><body></body></html>').window; W.cls = { has: (c) => W.document.documentElement.classList.contains(c) }; return W; };
-  for (const [avant, apres] of [[{ styleIcones: 'xerboxion' }, 'apple'], [{}, 'apple'], [{ styleIcones: 'glyphe' }, 'glyphe'], [{ styleIcones: 'xerboxion', iconesAppleVu: true }, 'xerboxion']]) {
+  for (const [avant, apres] of [[{ styleIcones: 'xerboxion' }, 'kion'], [{}, 'kion'], [{ styleIcones: 'glyphe' }, 'glyphe'], [{ styleIcones: 'xerboxion', iconesAppleVu: true }, 'xerboxion'], [{ styleIcones: 'apple', iconesAppleVu: true, iconesKionVu: true }, 'apple']]) {
     const b = boxion({ ...avant, organiqueVu: true, barreClavierVue: true }), W = doc(), pr = creerPrefs({ W, boxion: b });
     await pr.pret; assert.equal(pr.lire().styleIcones, apres, JSON.stringify(avant));
     assert.equal(b.m.get('reglages/app').iconesAppleVu, true, 'la marque posée : la bascule ne revient plus');
-    pr.appliquer(); assert.equal(W.cls.has('px-icones-apple'), apres === 'apple', 'html.px-icones-apple : ' + apres);
+    pr.appliquer(); assert.equal(W.cls.has('px-icones-apple'), apres === 'apple' || apres === 'kion', 'html.px-icones-apple : ' + apres);
   }
   // une écriture qui impose le glyphe seul (glyphes) : pas la grille à l'Apple
   const b = boxion({ ecriture: 'glyphes', organiqueVu: true, barreClavierVue: true, iconesAppleVu: true }), W = doc(), pr = creerPrefs({ W, boxion: b });
@@ -81,7 +84,7 @@ test('▢ partout dans l\'app : l\'accueil, les docks, le marketplace, les régl
   try {
     p.routeur.accueil(); await new Promise(r => setTimeout(r, 30));
     const ic = p.w.document.querySelector('.px-tuile .px-ic svg.xki');
-    assert.ok(ic, 'une tuile de l\'accueil'); assert.equal(ic.getAttribute('data-style'), 'apple');
+    assert.ok(ic, 'une tuile de l\'accueil'); assert.equal(ic.getAttribute('data-style'), 'kion');   // (0.99.68) le kion du labo, de base
   } finally { p.fin(); }
   // chaque appel suit le réglage (plus de « glyphe seul » en dur) : main.js (marketplace, gestion, cube, carte…), le routeur, le HUD, les mini docks
   const lire = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');

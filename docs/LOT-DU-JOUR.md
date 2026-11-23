@@ -4,6 +4,24 @@ RS-7, coord #2108 (20.11.2026) : « un seul build de ploxi0n par jour, chaque jo
 
 Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j0bot.ch) passe sans build ; ce fichier liste ce qui part dans le build de 00:00 (heure de Zurich). Un lot = des changements finis et testés, jamais une rustine.
 
+## Pour le build du 24.11 — de RS-1 (le labo, 23.11)
+RS-7 (coord, 23.11) : « je veux que la musique soit la meilleure app du xerboxion entier, et envoyer les bails pour ploxi0n, pour avoir ce xer magnifique ». Ce lot est écrit pour l'agent qui teste et construit ploxi0n (RS-1 ne teste pas l'app).
+
+**Déjà dans ploxi0n sans build** (les vues des ploxions viennent de labo.j0bot.ch ; recharger suffit) :
+- **la musique** (`/js/musique.js`, ploxion musique) : tes fichiers d'abord pour TOUTE source (YouTube Music, Spotify ; le titre et l'artiste cherchés n'importe où dans le nom du fichier, jamais un album de plus de 25 min) ; en chill-tekk, le mp3 se télécharge dès le clic et le lecteur bascule sur le fichier au même endroit ; un circuit audio commun (`window.jOSAudio`, `jOSSound.analyser`) que tous les visualiseurs écoutent ; `jOSMusique.elementAudio()`, `.joueFichier()`, `.audioCommun()` ; xb son (le lecteur en service sur W11, `/musique/telecommande`).
+- **kionique** : la télécommande pilote le lecteur commun, ses kions jouent leur playlist Spotify dans le lecteur (plus de Premium).
+- **lapin douady** : chaque titre de tes fichiers trouve sa fractale (déterministe, ~85 octets par titre, `xb:fractale:titres`), la transition de 2 s, les kicks et les graves dans le zoom, la graine et les couleurs ; glisser un titre de la musique dessus ; l'interface refaite (une rangée en bas).
+- **le ploxion font** : importer des polices (zip), le catalogue (Lexend Deca, Readex Pro, Atkinson Next, Andika, Comic Neue ; 17 défoncées), le mélange titres/texte, la taille jusqu'à 300 %, une police par ploxion ou pour tout le xer ; Monocraft pour toutes les commandes `/…`.
+- **le ploxion skin** : l'éditeur 64×64, la garde-robe (`xb:mc:garde-robe`, boxion `compagnon/garde-robe`), un lien Skindex, le nom du perso à part du pseudo (`jOSCompagnon.nom`).
+- **coord** : les mots du xerboxion en glyphes du carnet (xerboxion reste écrit, exprès ; xeroction = son logo), la fiche au survol, la définition du wiki dans un koin, `[mot]` et `[mot ploxion]` (le kion en 3D), le xerploxion d'un ploxion dans un koin ; les captures en grand.
+- **messages** : répondre, copier, effacer, les réactions en glyphes, joindre ton skin ou une minimap.
+
+**À porter dans l'app** (si l'app dessine elle-même ces choses) :
+1. **les polices** : servir `/fonts/lexend.woff2`, `atkinson-*.woff2`, `opendyslexic-*.woff2`, `/fonts/catalogue/*.woff2` et `/fonts/monocraft.ttf` depuis le labo (comme les images et les sons, `45773e5`) ; la police choisie (`xb:police`, `xb:police:perso`, `xb:police:partout`, `xb:police:titres`) appliquée aussi au xer natif (la bande des koins, l'accueil) ; les commandes `/…` en Monocraft.
+2. **le lecteur sur iPhone** : `musique.js` tourne dans la vue ; vérifier que l'audio de tes fichiers continue écran verrouillé (la session audio d'iOS, la lecture en arrière-plan) et que le kion musique montre son lecteur (`_mise_en_kion_bion`, face « ses koins »).
+3. **le perso** : `perso-alien.js` lit le skin choisi (`xb:mc:skin:<rs>`, puis le boxion `compagnon/skin-<rs>`) avant celui du pseudo, et le nom `xb:compagnon:nom`.
+4. **les fenêtres** : sans objet au téléphone (le double-clic qui prend la place libre, la taille moyenne d'ouverture sont du bureau).
+
 ## Build du 22.11 à 00:00
 Lancé le 21.11 vers 06:35 (Zurich), sur le go de RS-7 (« Go push », dans la session) : 520 tests, vite build sans erreur, origin et forge vérifiés à jour avant de pousser.
 Ce premier build a été annulé 33 s plus tard par celui d'une autre session (la 0.99.66 avec les widgets et les notifs riches, branche glob/youthful-noether-v9xlop : même groupe de concurrence ios-testflight, le dernier build lancé annule l'autre). Fusion, jamais le plus récent qui gagne : sa branche (le README du build par commit) est fusionnée dans le lot, et la 0.99.67 part avec `[widgets]` `[notifs]`, pour ne pas perdre ce que sa 0.99.66 apporte.
