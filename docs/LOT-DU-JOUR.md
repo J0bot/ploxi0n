@@ -6,6 +6,12 @@ Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j
 
 ## Pour le build du 24.11 — de RS-1 (le labo, 23.11)
 
+### ⚠ Les polices du vrai xer : absentes (RS-7, 23.11, capture du ploxion musique : « et j'ai même pas les polices du vrai xer »)
+- `src/app/app.css` ~87 : `html:not(.px-police-partout) .px-hote-labo { font-family: -apple-system… }` impose la police système aux ploxions du labo. RS-7 veut ses polices.
+- Le labo sert maintenant le bion des polices : **`https://labo.j0bot.ch/px/bion-app/jOSPolice.js`** (200, CSS compris). `jOSPolice.actuelle()` = sa police (`{nom,url}`), `titresActuels()` = celle des titres, `parPloxion()` = la police de chaque ploxion, `reglage()` = interlettrage/interligne/graisse. Il lit le boxion `ui/police`, `ui/police-titres`, `ui/police-pour` (2,5 s après le chargement, si `jOSBoxion` est authentifié).
+- ⚠ les `url` sont **relatives** au labo (`/px/boxion/file/<id>`, `/fonts/…`) : dans ploxi0n, les préfixer par `https://labo.j0bot.ch` avant `new FontFace`.
+- L'écriture du thème (data-police, Monocraft, ChillTekk…) : `jOSXerDoc.police(ecriture)`. Mode chill-tekk = une police pour tout ; sinon la police de chaque ploxion.
+
 ### ⚠ Les koins des ploxions : RIEN dans ploxi0n (RS-7, 23.11 : « tous les ploxions de ploxi0n n'ont pas du tout les koins, y a rien, donc il faudrait tout inclure »)
 Ce que j'ai lu (sans tester sur l'iPhone, c'est ton lot) :
 - `src/main.js` ~834 : `creerKoins({ actif: () => mode === 'organique' || mode === 'xerboxion' || prefs.koins })` : en chill-tekk (le mode par défaut), **aucun koin**. RS-7 veut les koins partout : `actif` toujours vrai (ou au moins dès qu'un ploxion est ouvert).
