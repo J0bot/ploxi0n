@@ -7,6 +7,14 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.68', titre: 'Le xer alien', points: [
+    '▣ L\'alien est un perso Minecraft : en mode xerboxion ou xeroction, il se balade au-dessus de la bande des koins. Glisse-le pour l\'attraper ; un appui long en fait un kion (sa tête).',
+    '◈ Un toucher sur lui : sa barre rapide en koins (demander, gestes, kion, ses 9 cases) et un champ pour ses /commandes (/sit, /dance, /creatif, /kion, /reste).',
+    '✦ Ton xerion : tape /skin <ton pseudo Minecraft> dans sa barre, ton skin le remplace. En créatif il vole, « ⚓ reste là » le garde à sa place.',
+    '◇ Sur le labo, ce soir : les ploxions en octaèdres pleins (la règle des formes, le ploxion formes), les kions partout (la liste des ploxions, le marketplace), le mode nexus du bureau avec ses meubles, le perso qui branche son laptop sur le champ où tu écris.',
+    '⇄ Le rappel de départ dit la voie : « ⇄ 06:34 · voie 4 · Lausanne ».',
+    '◇ Au palier xeroction, une icône d\'app alternative : ton logo de xeroction en violet (⚙ › Apparence).',
+  ] },
   { v: '0.99.67', titre: 'Les icônes à l\'Apple', points: [
     '∿ En trippion, tout se met à jour tout seul : dès le départ du voyage, puis toutes les 15 min, sans rien te dire, même si l\'automatique est éteint. La redescente rend tes réglages.',
     '▢ Tes ploxions ont leur icône à l\'Apple : le carré arrondi d\'iOS, un fond sombre, leur glyphe au trait du Figma. La grille et les noms comme l\'écran d\'accueil d\'un iPhone (⚙ › Apparence garde xerboxion et glyphe seul).',
