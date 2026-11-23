@@ -127,7 +127,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.69';
+const VERSION = '0.99.70';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -831,7 +831,8 @@ async function demarrer() {
   setTimeout(() => { try { persoAlien.maj(); } catch (e) { /* le perso attendra */ } }, 2500);
   setTimeout(() => { majRegleFormes(window).then((ok) => { if (ok) { try { majAccueil({ redessiner: true }); } catch (e) { /* plus tard */ } } }); }, 3000);   // la règle a changé au labo : les kions suivent
   prefs.surChangement(() => { try { persoAlien.maj(); } catch (e) { /* plus tard */ } });   // un mode changé (xerboxion, calme) : il vient ou s'en va
-  const koins = creerKoins({ fonds: { portion: fondFractale({ W: window }) }, actif: () => prefs.lire().mode === 'organique' || prefs.lire().mode === 'xerboxion' || prefs.lire().mode === 'xeroction' || !!prefs.lire().koins,
+  const koins = creerKoins({ fonds: { portion: fondFractale({ W: window }) }, actif: () => prefs.lire().koins !== false,   // ◺ (0.99.70, RS-7 23.11 : « tous les ploxions de ploxi0n n'ont pas du tout les koins, il faudrait tout inclure ») : les koins partout, dans tous les modes, chill-tekk compris ; un réglage explicite les coupe
+   
     glyphes: () => (prefs.lire().mode === 'xerboxion' ? glyphesAlien(window) : null), vibrer: (x) => vibrer(x), calme: () => !!prefs.lire().calme, actions: {
     // ⊞ (0.99.67, RS-7 coord #2203) les réglages en koins depuis le koin gauche : les mises à jour (la capture : à jour tout seul, fréquence, les
     // bions aussi, vérifier), l'haptique, le calme…, installés, ⊞ tous les réglages

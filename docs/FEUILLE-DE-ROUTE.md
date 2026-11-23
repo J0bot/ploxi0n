@@ -9,7 +9,9 @@
 
 **Légende** : ✅ fait (version) · 🔨 en cours · ⏭ prochain · 💭 plus tard · ❓ attend une décision de RS-7 · ⚠ fait, mais jamais vu marcher sur l'iPhone
 
-*Dernière mise à jour : 0.99.69 (23.11) : RS-7 : « xerbot c'est xerbot, xeroction c'est un type de xer » : la fusion de la 0.99.67 (coord #2221) défaite. `MODES` = organique, chill-tekk, xerboxion, xerbot, xeroction ; `modeNormal` ne renomme plus ; xerbot retrouve son panneau du monde physique (🤖 XERB0T), son modèle, son widget, son CSS ; xeroction montre le xer natif (comme xerboxion), les koins, le perso alien. `tests/mode-xeroction.test.mjs` réécrit.*
+*Dernière mise à jour : 0.99.70 (23.11) : RS-7 : « tous les ploxions de ploxi0n n'ont pas du tout les koins, il faudrait tout inclure » (noté par RS-1 dans docs/LOT-DU-JOUR.md, 69f843c). Les koins étaient éteints en chill-tekk (le mode de base) : `actif: () => prefs.koins !== false`, `PREFS_DEFAUT.koins = true`, et une fois (`koinsPartoutVu`) un « non » rangé de base devient oui. Dans un ploxion, le koin ouvert montre déjà son xerkoin (jOSXerkoin, `describe()` relu à chaque ouverture).*
+
+Avant : 0.99.69 (23.11) : RS-7 : « xerbot c'est xerbot, xeroction c'est un type de xer » : la fusion de la 0.99.67 (coord #2221) défaite. `MODES` = organique, chill-tekk, xerboxion, xerbot, xeroction ; `modeNormal` ne renomme plus ; xerbot retrouve son panneau du monde physique (🤖 XERB0T), son modèle, son widget, son CSS ; xeroction montre le xer natif (comme xerboxion), les koins, le perso alien. `tests/mode-xeroction.test.mjs` réécrit.
 
 Avant : 0.99.68 (le lot du 23.11) : ▣ **le xer alien** (RS-7 23.11 : « donner le xer alien en plus à ploxi0n ») : le perso Minecraft de l'alien (ou ton xerion, /skin <pseudo>) se balade au-dessus de la bande en mode xerboxion ou xeroction (src/app/perso-alien.js, mcwalk et three.js chargés du labo), sa barre rapide en koins et ses /commandes ; la voie dans le rappel de départ ; l'icône violette alternative.
 

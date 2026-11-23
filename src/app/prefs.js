@@ -17,7 +17,7 @@
 //   barreClavier (20.11) la barre ∧ ∨ ✓ du clavier : coupée de base (RS-7 #2128 : sur iOS 26 elle flottait sur les koins du bas) ;
 //               barreClavierVue : la bascule unique vers « coupée » est faite (plus bas) ; l'ordre à l'iPhone : src/natif/clavier-ios.js
 //   styleIcones (0.99.67) apple (de base : le carré d'Apple, RS-7 #2227) | xerboxion | glyphe ; iconesAppleVu : la bascule unique est faite
-export const PREFS_DEFAUT = { barreClavier: false, barreClavierVue: true, telecommande: true, pleinEcran: false, clicDroit: true, gestes: {}, haptique: true, grain: true, calme: false, icones: 'normales', contraste: 'normal', bords: true, appuiLong: true, maxVivants: 12, sommeil: 5, dock: true, plaque: true, barreHaut: true, reprendre: true, themeVivant: true, webNatif: true, mode: 'chill-tekk', miniDocks: 2, pxChill: true, glyphes: true, styleIcones: 'kion', iconesAppleVu: true, fractale: true, pagesCote: true, bande: false, koins: false, activites: true, cibles: 'auto', regard: 'non', animations: {}, regardInverse: false, organiqueVu: true, variante: 'nerfs', ecriture: 'xerboxion', police: 'mixte', langue: 'auto', taille: 1.15, peau: 'legere', policePartout: false };
+export const PREFS_DEFAUT = { barreClavier: false, barreClavierVue: true, telecommande: true, pleinEcran: false, clicDroit: true, gestes: {}, haptique: true, grain: true, calme: false, icones: 'normales', contraste: 'normal', bords: true, appuiLong: true, maxVivants: 12, sommeil: 5, dock: true, plaque: true, barreHaut: true, reprendre: true, themeVivant: true, webNatif: true, mode: 'chill-tekk', miniDocks: 2, pxChill: true, glyphes: true, styleIcones: 'kion', iconesAppleVu: true, fractale: true, pagesCote: true, bande: false, koins: true, activites: true, cibles: 'auto', regard: 'non', animations: {}, regardInverse: false, organiqueVu: true, variante: 'nerfs', ecriture: 'xerboxion', police: 'mixte', langue: 'auto', taille: 1.15, peau: 'legere', policePartout: false };
 
 /** (0.96) RS-7 23.10 : « un mode texte + glyphes, un mode pur glyphes, pur texte, emoji, minimal, xerboxion : tous les modes » */
 import { POLICES, poserPolice } from '../bions/polices.js';
@@ -53,6 +53,8 @@ export function creerPrefs({ W = globalThis.window, boxion }) {
     if (!v.iconesAppleVu) { if (!v.styleIcones || v.styleIcones === 'xerboxion') p.styleIcones = 'apple'; p.iconesAppleVu = true; ecrire = true; }
     // (0.99.68) une fois : le kion du labo devient l'icône de base (l'Apple reste au choix dans ⚙ › Apparence)
     if (!v.iconesKionVu) { if (!p.styleIcones || p.styleIcones === 'apple') p.styleIcones = 'kion'; p.iconesKionVu = true; ecrire = true; }
+    // ◺ (0.99.70, RS-7 23.11 : « tous les ploxions de ploxi0n n'ont pas du tout les koins ») une fois : les koins partout (un « non » rangé de base devient oui ; ⚙ les recoupe)
+    if (!v.koinsPartoutVu) { p.koins = true; p.koinsPartoutVu = true; ecrire = true; }
     if (ecrire) boxion.put('reglages', 'app', p).catch(() => {});
   }).catch(() => {});
   /** le style des icônes vraiment affiché : l'écriture peut imposer le glyphe seul (texte + glyphes, glyphes, humain), l'emoji n'en montre aucun */

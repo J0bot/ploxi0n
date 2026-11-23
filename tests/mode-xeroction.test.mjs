@@ -40,6 +40,6 @@ test('xeroction : un type de xer (le xer natif quand il est là, pas le panneau 
   const m = creerModes({ W, prefs: fauxPrefs('xeroction'), controleur: null, xerboxion: x });
   assert.match(m.panneau(), /data-xbx-place/); assert.doesNotMatch(m.panneau(), /px-xerbot/);
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), css = readFileSync(new URL('../src/app/app.css', import.meta.url), 'utf8');
-  assert.match(main, /prefs\.lire\(\)\.mode === 'xeroction' \|\| !!prefs\.lire\(\)\.koins/);
+  assert.match(main, /actif: \(\) => prefs\.lire\(\)\.koins !== false,/);
   assert.match(css, /html\.px-m-xerbot \.px-accueil>\.px-vues/); assert.match(css, /html\.px-m-xeroction \.px-accueil:has\(\.px-xbx\)/);
 });

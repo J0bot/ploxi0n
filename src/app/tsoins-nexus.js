@@ -1,5 +1,9 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1795392969000,"lot 0.99.68 : la passation pour l'agent qui teste (docs/LOT-0.99.68.md), le parcours du perso alien, le perso relancé par les changements de réglages RS-1"],
+export const COMMITS = [[1795413446000,"rs-1 docs lot-du-jour add koins partout"],
+  [1795410519000,"lot du 24.11 : ce que le labo a changé le 23.11 (la musique, les polices, le skin, coord) et ce qu'il faut porter dans l'app RS-1"],
+  [1795397608000,"lot 0.99.68 : les icônes = les kions du labo (la forme de la règle des formes, la teinte de la famille, le glyphe dessus), style de base ; l'Apple au choix ; 52"],
+  [1795394344000,"0.99.69 : xerbot redevient son propre xer (le monde physique), xeroction reste un xer à part (le xer natif, les koins, le perso) [widgets] [notifs]"],
+  [1795392969000,"lot 0.99.68 : la passation pour l'agent qui teste (docs/LOT-0.99.68.md), le parcours du perso alien, le perso relancé par les changements de réglages RS-1"],
   [1795392216000,"lot 0.99.68 : le xer alien, le perso Minecraft de l'alien ou de ton xerion au-dessus de la bande (xerboxion, xeroction), sa barre en koins et ses commandes ; 52"],
   [1795250588000,"le privé (#2329) : l'id du ploxion gardé quitte ce que l'app embarque (compat, la banque de glyphes, les données de test), comme sur le labo RS-1"],
   [1795249365000,"l'icône de l'app : ton logo de xeroction en violet (#2127, #2368), une icône alternative à choisir dans ⚙ › Apparence au palier xeroction, pour le prochain buil"],
