@@ -6,6 +6,9 @@ Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j
 
 ## Pour le build du 24.11 — de RS-1 (le labo, 23.11)
 
+### ⓘ Apple, ITMS-90725 (mail du 23.11 sur le build 257) : un AVERTISSEMENT, la livraison a réussi
+Construit avec le SDK iOS 26.5 ; à partir d'avril 2027, il faudra le SDK iOS 27 (Xcode 27). Rien ne casse avant : passer l'image macOS du build à Xcode 27 quand elle sort sur les runners, puis vérifier que le build passe.
+
 ### ⚠ Les polices du vrai xer : absentes (RS-7, 23.11, capture du ploxion musique : « et j'ai même pas les polices du vrai xer »)
 - `src/app/app.css` ~87 : `html:not(.px-police-partout) .px-hote-labo { font-family: -apple-system… }` impose la police système aux ploxions du labo. RS-7 veut ses polices.
 - Le labo sert maintenant le bion des polices : **`https://labo.j0bot.ch/px/bion-app/jOSPolice.js`** (200, CSS compris). `jOSPolice.actuelle()` = sa police (`{nom,url}`), `titresActuels()` = celle des titres, `parPloxion()` = la police de chaque ploxion, `reglage()` = interlettrage/interligne/graisse. Il lit le boxion `ui/police`, `ui/police-titres`, `ui/police-pour` (2,5 s après le chargement, si `jOSBoxion` est authentifié).
