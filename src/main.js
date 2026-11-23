@@ -828,7 +828,7 @@ async function demarrer() {
   // ▣ (0.99.68, RS-7 23.11 « le but c'est de donner le xer alien en plus à ploxi0n ») : l'alien (ou ton xerion) se balade au-dessus de la bande
   const persoAlien = creerPersoAlien({ W: window, actif: () => prefs.lire().mode === 'xerboxion' || prefs.lire().mode === 'xeroction', calme: () => !!prefs.lire().calme, ouvrir: (id) => routeurProxy.ouvrir(id) });
   setTimeout(() => { try { persoAlien.maj(); } catch (e) { /* le perso attendra */ } }, 2500);
-  setInterval(() => { try { if (!document.hidden) persoAlien.maj(); } catch (e) { /* plus tard */ } }, 8000);   // un mode changé (xerboxion, calme) : il vient ou s'en va
+  prefs.surChangement(() => { try { persoAlien.maj(); } catch (e) { /* plus tard */ } });   // un mode changé (xerboxion, calme) : il vient ou s'en va
   const koins = creerKoins({ fonds: { portion: fondFractale({ W: window }) }, actif: () => prefs.lire().mode === 'organique' || prefs.lire().mode === 'xerboxion' || !!prefs.lire().koins,
     glyphes: () => (prefs.lire().mode === 'xerboxion' ? glyphesAlien(window) : null), vibrer: (x) => vibrer(x), calme: () => !!prefs.lire().calme, actions: {
     // ⊞ (0.99.67, RS-7 coord #2203) les réglages en koins depuis le koin gauche : les mises à jour (la capture : à jour tout seul, fréquence, les
