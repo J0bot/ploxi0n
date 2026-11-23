@@ -83,8 +83,10 @@ html,body,#ploxi0n{overflow-x:clip;max-width:100vw}
 .px-barre .px-compte{padding:0 11px}
 .px-verrou{font-size:1rem;background:var(--surface2);border:var(--trait) solid transparent;border-radius:12px;min-width:38px;min-height:38px}
 .px-hote{flex:1;min-height:0;position:relative;overflow:auto}
-/* (0.99.21) la police choisie habille le xer ; un ploxion du labo garde la sienne (⚙ › Apparence › « La police aussi dans les ploxions ») */
-html:not(.px-police-partout) .px-hote-labo{font-family:-apple-system,system-ui,"SF Pro Text","Helvetica Neue",sans-serif;--police:-apple-system,system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+/* (0.99.71, RS-7 « j'ai même pas les polices du vrai xer ») plus de police système imposée aux ploxions du labo : ils gardent la leur,
+   comme sur le labo ; la police choisie au labo (jOSPolice : --xb-police-perso) habille aussi le xer natif */
+html[data-police-perso] body{--police:var(--xb-police-perso)}
+html[data-police-titres] body{--police-titres:var(--xb-police-titres)}
 .px-erreur{color:#d993ad;padding:16px}
 .px-erreur-boot{padding:calc(env(safe-area-inset-top,0px) + 40px) 22px 22px;font:15px/1.5 var(--police,system-ui)}.px-erreur-boot p{margin:0 0 14px}.px-erreur-boot button{min-height:46px;padding:0 20px;border-radius:14px;border:2px solid #d993ad;background:none;color:#f1d6e0;font:600 15px var(--police,system-ui)}
 

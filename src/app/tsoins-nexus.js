@@ -1,5 +1,7 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1795413446000,"rs-1 docs lot-du-jour add koins partout"],
+export const COMMITS = [[1795414586000,"rs-1 docs lot-du-jour add polices du xer"],
+  [1795414170000,"0.99.70 : les koins partout (tous les ploxions, tous les xers, chill-tekk compris), avec le lot du 24.11 de RS-1 [widgets] [notifs]"],
+  [1795413446000,"rs-1 docs lot-du-jour add koins partout"],
   [1795410519000,"lot du 24.11 : ce que le labo a changé le 23.11 (la musique, les polices, le skin, coord) et ce qu'il faut porter dans l'app RS-1"],
   [1795397608000,"lot 0.99.68 : les icônes = les kions du labo (la forme de la règle des formes, la teinte de la famille, le glyphe dessus), style de base ; l'Apple au choix ; 52"],
   [1795394344000,"0.99.69 : xerbot redevient son propre xer (le monde physique), xeroction reste un xer à part (le xer natif, les koins, le perso) [widgets] [notifs]"],

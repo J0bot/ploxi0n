@@ -7,8 +7,9 @@
 const LOCAL = /^\/(assets|ploxions|bions|vendor|icons|marketplace|fonts|coeur|_capacitor_file_|_capacitor_content_)\//;   // (0.99.67) le cœur, les fichiers de l'iPhone
 // (12.10) les MÉDIAS DU BOXION (/fs/read, /chaoxion/read, /coord/img|piece) : une adresse SIGNÉE (signer(chemins) → { chemin: url }, labo
 // AppMediaController) — une vidéo se lit en flux dans le lecteur natif d'iOS, une image sans détour ; gardée 90 min.
+const COMPTE = /^\/(px\/boxion\/file\/[^/?#]+$|fs\/read\?path=|chaoxion\/read\?path=)/;   // (0.99.71) les sons du compte
 const SIGNABLE = /^\/(fs\/read\?path=|chaoxion\/read\?path=|coord\/img\/\d+$|coord\/piece\/\d+$)/;
-export function installerImages({ W = globalThis.window, source = 'https://labo.j0bot.ch', avecJeton = null, signer = null } = {}) {
+export function installerImages({ W = globalThis.window, source = 'https://labo.j0bot.ch', avecJeton = null, signer = null, octets = null, media = null } = {}) {
   const signees = new Map();   // chemin → { url, t }
   async function signee(chemin) {
     const c = signees.get(chemin); if (c && Date.now() - c.t < 90 * 60000) return c.url;
@@ -56,15 +57,53 @@ export function installerImages({ W = globalThis.window, source = 'https://labo.
   // sur un élément qu'il n'ajoute jamais à la page (le balayage ne le voit pas) ; dans l'app, ce chemin du site visait capacitor://localhost :
   // aucun son. Même règle que les images : le site (https://labo.j0bot.ch/…) ; les fichiers de l'app et les adresses complètes ne bougent pas.
   sons();
+  polices();
+  // Aa (0.99.71, RS-7 « j'ai même pas les polices du vrai xer » ; RS-1, LOT-DU-JOUR) LES POLICES : le bion jOSPolice du labo crée ses
+  // polices en new FontFace(nom, 'url(/px/boxion/file/<id>)') ou url(/fonts/…) ; dans l'app, ce chemin visait capacitor://localhost. Même
+  // règle : le site. Et le labo n'envoie pas d'en-tête CORS : octets(url) (le HTTP natif) va chercher la police d'abord, sans CORS.
+  function polices() {
+    const F = W.FontFace; if (typeof F !== 'function' || F.__pxPolice) return;
+    const RE = /url\(\s*(['"]?)(\/[^/'")][^'")]*)\1\s*\)/g;
+    const P = function FontFace(nom, src, desc) {
+      if (typeof src !== 'string') return new F(nom, src, desc);
+      let lointaine = null;
+      const s = src.replace(RE, (m, q, p) => { if (LOCAL.test(p) && !/^\/fonts\//.test(p)) return m; lointaine = lointaine || abs(p); return 'url(' + q + abs(p) + q + ')'; });
+      const f = new F(nom, s, desc);
+      if (lointaine && octets) {
+        const brut = f.load.bind(f), charger = () => brut().catch((e) => (/url\(\s*['"]?\/fonts\//.test(src) ? new F(nom, src, desc).load() : Promise.reject(e)));   // une police de l'app (/fonts/…) : la nôtre en dernier
+        f.load = () => Promise.resolve().then(() => octets(lointaine)).then((b) => (b ? new F(nom, b, desc).load() : charger())).catch(() => charger());
+      }
+      return f;
+    };
+    P.prototype = F.prototype; P.__pxPolice = true; P.vrai = F;
+    W.FontFace = P;
+  }
   function sons() {
     const M = W.HTMLMediaElement && W.HTMLMediaElement.prototype, d = M && Object.getOwnPropertyDescriptor(M, 'src');
     if (d && d.set && d.get && !d.set.__pxSon) {
-      const poser = function (v) { return d.set.call(this, distant(v) ? abs(v) : v); }; poser.__pxSon = true;
+      // (0.99.71, RS-7 « mon lecteur ne fonctionne pas ») un son DU COMPTE (le lecteur commun du labo : /px/boxion/file/<id>, /fs/read?path=…) :
+      // l'<audio> de l'app n'a pas la session du labo (302 vers /login : aucun son). media(chemin) → une adresse jouable (signée, ou les
+      // octets par le HTTP natif avec le jeton) ; en attendant, play() attend aussi, puis joue.
+      const poser = function (v) {
+        if (media && distant(v) && COMPTE.test(v)) {
+          const el = this; el.__pxSrc = v; el.__pxJouer = false;
+          try { el.removeAttribute('src'); el.load(); } catch (e) { /* */ }
+          el.__pxAttente = Promise.resolve().then(() => media(v)).catch(() => null).then((u) => {
+            if (el.__pxSrc !== v) return; el.__pxAttente = null; d.set.call(el, u || abs(v));
+            if (el.__pxJouer) { el.__pxJouer = false; const pr = jouer.call(el); if (pr && pr.catch) pr.catch(() => {}); }
+          });
+          return;
+        }
+        this.__pxSrc = null; this.__pxAttente = null;
+        return d.set.call(this, distant(v) ? abs(v) : v);
+      }; poser.__pxSon = true;
       Object.defineProperty(M, 'src', { configurable: true, enumerable: d.enumerable, get: d.get, set: poser });
+      const jouer = M.play;
+      if (typeof jouer === 'function') M.play = function () { if (this.__pxAttente) { this.__pxJouer = true; return this.__pxAttente; } return jouer.apply(this, arguments); };
     }
     const V = W.Audio;
     if (typeof V === 'function' && !V.__pxSon) {
-      const A = function Audio(src) { return src === undefined ? new V() : new V(distant(src) ? abs(src) : src); };
+      const A = function Audio(src) { if (src !== undefined && media && distant(src) && COMPTE.test(src)) { const a = new V(); a.src = src; return a; } return src === undefined ? new V() : new V(distant(src) ? abs(src) : src); };
       A.prototype = V.prototype; A.__pxSon = true; A.vrai = V;   // instanceof Audio / HTMLAudioElement marchent comme avant
       W.Audio = A;
     }

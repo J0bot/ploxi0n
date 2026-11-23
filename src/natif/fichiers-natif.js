@@ -115,3 +115,24 @@ export function creerFichiersNatif({ W = globalThis.window, apple = PloxiApple, 
   const lampe = (allume, niveau) => { if (!natif) return Promise.reject(new Error('la lampe : sur l\'iPhone')); const o = {}; if (allume != null) o.allume = !!allume; if (niveau != null) o.niveau = +niveau; return apple.lampe(o); };
   return { envoyer, apercu, zip, dezipper, photos, ouvrir, carte, mail, lampe, versCache };
 }
+
+/**
+ * ◫ (0.99.71, RS-7 « le bouton fichier du ploxion musique ne fonctionne pas ») un ploxion du labo pose souvent son bouton fichier en
+ * <label>…<input type=file hidden></label> : le toucher du label doit ouvrir le sélecteur, mais dans la vue de l'app (WKWebView) un champ
+ * fichier caché (hidden, display:none) ne s'ouvre pas toujours. Au toucher d'un tel label : le champ devient présent hors de l'écran (comme
+ * celui d'ouvrir() ci-dessus), et on l'ouvre nous-mêmes, dans le même geste ; il reste à sa place, donc son « change » arrive au ploxion.
+ */
+export function reparerLabelsFichier({ W = globalThis.window } = {}) {
+  const D = W.document; if (!D || D.__pxLabelsFichier) return; D.__pxLabelsFichier = true;
+  D.addEventListener('click', (e) => {
+    const t = e.target; if (!t || !t.closest || t.matches('input')) return;
+    const l = t.closest('label'); if (!l) return;
+    const i = l.control || (l.htmlFor ? D.getElementById(l.htmlFor) : l.querySelector('input'));
+    if (!i || i.type !== 'file' || i.disabled) return;
+    const cache = i.hidden || (W.getComputedStyle && W.getComputedStyle(i).display === 'none');
+    if (!cache) return;
+    e.preventDefault();
+    i.hidden = false; i.style.cssText = 'position:fixed;left:-999px;top:0;width:1px;height:1px;opacity:0';
+    i.click();
+  }, true);
+}

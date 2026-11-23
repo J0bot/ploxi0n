@@ -47,7 +47,7 @@ import { installerWebNatif } from './natif/web-natif.js';
 import { creerMaintenant } from './natif/maintenant.js';
 import { creerCube } from './app/cube.js';
 import { creerLecteurNatif } from './natif/lecteur-natif.js';
-import { creerFichiersNatif } from './natif/fichiers-natif.js';
+import { creerFichiersNatif, reparerLabelsFichier } from './natif/fichiers-natif.js';
 import { creerCape } from './cape/cape.js';
 import { creerModes, MODES, modeNormal } from './app/modes.js';
 import { creerPersoAlien } from './app/perso-alien.js';
@@ -127,7 +127,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.70';
+const VERSION = '0.99.71';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -372,7 +372,31 @@ async function demarrer() {
     }
     const r = await fetchOrigine(url, { headers: h }); if (!r.ok) return null;
     return URL.createObjectURL(await r.blob());
+  }, media: async (chemin) => {   // ♫ (0.99.71, RS-7 « mon lecteur ne fonctionne pas ») un son du compte : signé par le labo, sinon ses octets avec le jeton
+    if (!(compteRef && compteRef.etat().connecte)) return null;
+    try { const r = await httpRelais.requete({ methode: 'POST', url: SOURCE + '/api/app/media', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, corps: JSON.stringify({ chemins: [chemin] }) }, fetchOrigine);
+      const u = r.status === 200 ? (JSON.parse(r.texte).urls || {})[chemin] : null; if (u) return u; } catch (e) { /* le labo ne signe pas ce chemin : les octets */ }
+    if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return null;
+    const { CapacitorHttp } = await import('@capacitor/core');
+    const r = await CapacitorHttp.get({ url: SOURCE + chemin, headers: await enTetes(), responseType: 'blob' });
+    if (r.status !== 200 || typeof r.data !== 'string' || !r.data) return null;
+    const type = String((r.headers && (r.headers['Content-Type'] || r.headers['content-type'])) || 'audio/mpeg').split(';')[0];
+    if (/^text\/html/.test(type)) return null;   // la page de connexion, pas un son
+    const bin = atob(r.data), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([b], { type }));
+  }, octets: async (url) => {   // Aa (0.99.71) une police du labo, par le HTTP natif (le labo n'envoie pas d'en-tête CORS)
+    if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return null;
+    const { CapacitorHttp } = await import('@capacitor/core');
+    const r = await CapacitorHttp.get({ url, headers: await enTetes(), responseType: 'arraybuffer' });
+    if (r.status !== 200 || typeof r.data !== 'string' || !r.data) return null;
+    const bin = atob(r.data), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+    return b.buffer;
   } });
+  reparerLabelsFichier({ W: window });   // ◫ (0.99.71) le bouton fichier des ploxions du labo (musique) : un <label> sur un champ caché
+  // Aa (0.99.71, RS-7 « j'ai même pas les polices du vrai xer » ; RS-1, docs/LOT-DU-JOUR.md) le bion des polices du labo : il lit le boxion
+  // ui/police, ui/police-titres, ui/police-pour et pose la police choisie (le xer, les titres, par ploxion, Monocraft pour les « / »).
+  // Hors ligne : rien (la police de l'app reste) ; il garde son choix dans localStorage, donc il revient tout de suite au prochain démarrage.
+  if (!window.jOSPolice) { const s = document.createElement('script'); s.src = SOURCE + '/px/bion-app/jOSPolice.js'; s.async = true; s.onerror = () => s.remove(); document.head.appendChild(s); }
   window.jOSVerrou = creerVerrou();   // Face ID pour les ploxions
   // les fichiers de l'app : le fetch d'origine (jamais le relais) et jamais plus de 3 s (le démarrage n'attend jamais le réseau)
   const sous3s = (pr) => Promise.race([pr, new Promise((_, ko) => setTimeout(() => ko(new Error('délai')), 3000))]);
