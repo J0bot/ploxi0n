@@ -1182,7 +1182,8 @@ html.px-koins .px-accueil{padding-bottom:calc(10px + var(--px-md,0px))}
 .px-koins-r[data-ouvert="compact"] .px-koin-cases{grid-template-rows:auto;grid-template-columns:1fr 1fr}
 .px-koins-r[data-ouvert="compact"] .px-koin-cases>button,.px-koins-r[data-ouvert="compact"] .px-koin-pad{max-height:none}
 .px-koins-r[data-ouvert="compact"] .px-koin-cases>button small,.px-koins-r[data-ouvert="compact"] .px-koin-cases>button em{display:none}
-.px-koins-r.px-koins-ouverts[data-ouvert="compact"] .px-koin-barre{bottom:calc(env(safe-area-inset-bottom,0px) + 12px + (50vw - 25px) / 2 + 16px)}
+/* (0.99.72, RS-7 « regarde ces bugs de ui ») compact : la bande reste en bas, sous les cases (elle était remontée à une hauteur fixe, d'une
+   seule rangée ; depuis la case ⊞ réglages pleine largeur (0.99.67) elle tombait en plein dans les cases) */
 .px-koins-r:is([data-ouvert="bande"],[data-ouvert="mini"]) .px-koin-cases{display:none!important}
 .px-koins-r.px-koins-ouverts:is([data-ouvert="bande"],[data-ouvert="mini"]) .px-koin-barre{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
 .px-koin-xerkoin[hidden]{display:none!important}

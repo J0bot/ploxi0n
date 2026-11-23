@@ -7,6 +7,9 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.72', titre: 'Les koins ouverts, propres', points: [
+    '◺ Dans un ploxion (les réglages…), ouvrir les koins ne fait plus tomber la bande des glyphes au milieu des cases : elle reste en bas, les cases au-dessus.',
+  ] },
   { v: '0.99.71', titre: 'Les polices du xer, ta musique', points: [
     'Aa Les polices du vrai xer : celle que tu choisis au labo habille l\'app et ses ploxions (et les commandes en / s\'écrivent en Monocraft). Les ploxions du labo gardent leur police.',
     '♫ Le lecteur joue tes fichiers (ta musique dans ton boxion) dans l\'app, écran verrouillé compris.',

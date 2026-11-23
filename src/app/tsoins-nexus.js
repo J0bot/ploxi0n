@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1795414586000,"rs-1 docs lot-du-jour add polices du xer"],
+export const COMMITS = [[1795415240000,"0.99.71 : les polices du vrai xer (jOSPolice du labo), le lecteur joue tes fichiers du boxion, le bouton fichier du ploxion musique [widgets] [notifs]"],
+  [1795414586000,"rs-1 docs lot-du-jour add polices du xer"],
   [1795414170000,"0.99.70 : les koins partout (tous les ploxions, tous les xers, chill-tekk compris), avec le lot du 24.11 de RS-1 [widgets] [notifs]"],
   [1795413446000,"rs-1 docs lot-du-jour add koins partout"],
   [1795410519000,"lot du 24.11 : ce que le labo a changé le 23.11 (la musique, les polices, le skin, coord) et ce qu'il faut porter dans l'app RS-1"],

@@ -58,7 +58,8 @@ test('▭ #2234-1 la bande collée au bas entre les deux koins : le format du ko
   // le CSS : la bande ne monte qu'ouverte ; au repos, collée au bas (bottom:0) entre les koins
   assert.match(decl('.px-koin-barre'), /position:fixed;left:0;right:0;bottom:0;height:var\(--kb\)/, 'au repos : collée au bas');
   const montent = R.filter(x => /\.px-koin-barre/.test(x.sel) && /(^|;)\s*bottom:/.test(x.decl) && x.sel !== '.px-koin-barre');
-  assert.ok(montent.length >= 2, 'les formats compact, bande et mini la font monter, koins ouverts');
+  assert.ok(montent.length >= 1, 'les formats bande et mini la posent, koins ouverts (0.99.72 : compact la laisse en bas, sous ses cases)');
+  assert.ok(!montent.some(x => /compact/.test(x.sel)), '0.99.72 : compact ne fait plus monter la bande (elle tombait dans les cases)');
   for (const x of montent) assert.match(x.sel, /\.px-koins-ouverts/, 'une règle qui fait monter la bande sans « koins ouverts » : ' + x.sel);
   // chaque vue s'arrête au-dessus de la bande : l'accueil comme un ploxion (sa liste, ses cartes « en arrière-plan »), la map (SEPTION, nexus)
   for (const v of ['html.px-koins #ploxi0n.px-mode-accueil', 'html.px-koins #ploxi0n.px-mode-ploxion']) assert.match(decl(v), /padding-bottom:var\(--kbande\)/, v);
