@@ -17,13 +17,14 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '
 
 /** les préférences qui sont l'interface (un xer les porte) ; les autres restent celles de l'iPhone */
 export const PREFS_XER = ['mode', 'ecriture', 'variante', 'police', 'styleIcones', 'glyphes', 'icones', 'contraste', 'dock', 'plaque', 'barreHaut', 'pleinEcran', 'pxChill', 'themeVivant', 'fractale', 'pagesCote', 'gestes', 'grain', 'miniDocks', 'bords', 'telecommande'];
-const MODES = ['organique', 'chill-tekk', 'xerboxion', 'xeroction'];
+const MODES = ['organique', 'chill-tekk', 'xerboxion', 'xerbot', 'xeroction'];
 const ACTIONS = new Set(ACTIONS_BORDS.map(a => a[0]));
 const ID = /^[A-Za-z0-9._-]{1,80}$/;
 /** des modèles, posés par-dessus une copie de ton xer */
 export const MODELES = [
   { id: 'epure', nom: 'Épuré', icone: '▢', desc: 'une seule barre, rien qui bouge : l\'essentiel', prefs: { plaque: false, themeVivant: false, fractale: false, pagesCote: false, grain: false, miniDocks: 0, pxChill: false } },
-  { id: 'xeroction', nom: 'xeroction', icone: '✕', desc: 'le poste de pilotage du monde physique (l\'ancien XERB0T)', prefs: { mode: 'xeroction' }, epingler: ['controleur'] },
+  { id: 'xerbot', nom: 'XERB0T', icone: '🤖', desc: 'le poste de pilotage du monde physique', prefs: { mode: 'xerbot' }, epingler: ['controleur'] },
+  { id: 'xeroction', nom: 'xeroction', icone: '✕', desc: 'le xer du palier xeroction : tout le xer des koins, le perso', prefs: { mode: 'xeroction' } },
   { id: 'xerboxion', nom: 'xerboxion', icone: '⬡', desc: 'le xer du labo et tout le xer des koins (plus de dock)', prefs: { mode: 'xerboxion' } },
   { id: 'organique', nom: 'organique', icone: '〰', desc: 'le xer vivant : des membranes, des neurones, tout se zoome', prefs: { mode: 'organique', themeVivant: true, grain: true } },
   { id: 'chill-tekk', nom: 'chill-tekk', icone: '◇', desc: 'le xer classique, calme (celui d\'avant la 0.94)', prefs: { mode: 'chill-tekk', themeVivant: true, grain: true } },

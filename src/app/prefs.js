@@ -25,7 +25,8 @@ export { POLICES };
 export const ECRITURES = [['xerboxion', 'xerboxion'], ['texte-glyphes', 'texte + glyphes'], ['glyphes', 'glyphes'], ['texte', 'texte'], ['emoji', 'emoji'], ['minimal', 'minimal'], ['humain', 'humain']];
 
 /** (0.99.67, RS-7 #2221) l'ancien nom d'un mode → son nom d'aujourd'hui : xerbot est devenu xeroction */
-export const modeNormal = (m) => (m === 'xerbot' ? 'xeroction' : m);
+// (0.99.69, RS-7 : « xerbot c'est xerbot, xeroction c'est un type de xer ») plus de renommage : les deux modes existent ; gardée pour la compatibilité
+export const modeNormal = (m) => m;
 
 export function creerPrefs({ W = globalThis.window, boxion }) {
   let p = { ...PREFS_DEFAUT };

@@ -23,7 +23,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '
 import { glyphe as G, versGlyphe } from './glyphes.js';   // ◇ (0.54) des glyphes, plus d'emoji
 import { modeNormal } from './prefs.js';
 export { modeNormal };
-export const MODES = [['organique', 'neurone', 'organique'], ['chill-tekk', 'chilltekk', 'chill-tekk'], ['xerboxion', 'xerboxion', 'xerboxion'], ['xeroction', 'xeroction', 'xeroction']];
+export const MODES = [['organique', 'neurone', 'organique'], ['chill-tekk', 'chilltekk', 'chill-tekk'], ['xerboxion', 'xerboxion', 'xerboxion'], ['xerbot', 'xerbot', 'xerbot'], ['xeroction', 'xeroction', 'xeroction']];   // (0.99.69) xerbot revient, xeroction est un xer à part
 
 export function creerModes({ W = globalThis.window, prefs, ouvrir = () => {}, connait = () => false, source = 'https://labo.j0bot.ch', chemin = '/home', vibrer = () => {}, cadres = null, controleur = null, connecter = null, xerboxion = null }) {
   const D = W.document, N = () => W.jOSNatif || {};
@@ -59,7 +59,7 @@ export function creerModes({ W = globalThis.window, prefs, ouvrir = () => {}, co
     // (0.75) le contrôleur d'abord : tes appareils, leur état d'un coup d'œil
     let resume = 'Home Assistant, WLED, ESPHome, Tasmota, les Pi, les Arduino/ESP';
     if (controleur && xb.appareils) { const l = xb.appareils, ok = l.filter(a => { const r = controleur.etat(a.id); return r && r.en_ligne && !r.erreur; }).length; resume = l.length ? ok + ' en ligne sur ' + l.length + ' appareil(s)' : 'rien encore : ajoute tes appareils'; }
-    return '<div class="px-mode-p px-xerbot px-xeroction"><p class="px-grave">✕ xeroction · le monde physique</p>'
+    return '<div class="px-mode-p px-xerbot"><p class="px-grave">🤖 XERB0T · le monde physique</p>'
       + (controleur ? carte('🤖', 'le contrôleur', esc(resume), '<button data-xb="controleur">ouvrir</button>') : '')
       + carte('🥼', 'labo-cape', 'la blouse RS-7 : températures, consigne, LEDs', '<button data-xb="cape">ouvrir</button>')
       + carte('ᛒ', 'Bluetooth', xb.ble ? esc(xb.ble) : 'un capteur, un robot, une lampe…', '<button data-xb="ble">chercher</button>' + (connait('bluetooth') ? '<button data-xb="ub">ultimate</button>' : ''))
@@ -108,14 +108,15 @@ export function creerModes({ W = globalThis.window, prefs, ouvrir = () => {}, co
   function monterXbx() { const place = D.querySelector('.px-accueil [data-xbx-place]'); if (place && xerboxion) xerboxion.monter(place); }
   function panneau() {
     const m = mode();
-    if (m === 'xerboxion' && natifXbx()) { W.setTimeout(monterXbx, 0); return puces() + '<div class="px-mode-p px-xbx-place" data-xbx-place></div>'; }
+    // (0.99.69) xeroction : un type de xer, le xer natif et le perso alien (xerbot garde son panneau du monde physique)
+    if ((m === 'xerboxion' || m === 'xeroction') && natifXbx()) { W.setTimeout(monterXbx, 0); return puces() + '<div class="px-mode-p px-xbx-place" data-xbx-place></div>'; }
     if (m === 'xerboxion') sonder();
     if (m === 'organique') W.setTimeout(monterMap, 0);
-    return puces() + (m === 'xerboxion' ? panneauXerboxion() : m === 'xeroction' ? panneauXerbot() : m === 'organique' ? '<div class="px-mode-p px-org-map" data-org-map></div>' : '');
+    return puces() + (m === 'xerboxion' ? panneauXerboxion() : m === 'xerbot' ? panneauXerbot() : m === 'organique' ? '<div class="px-mode-p px-org-map" data-org-map></div>' : '');
   }
   function rafraichir() { const p = D.querySelector('.px-accueil .px-mode-p.px-xerbot'); if (p) p.outerHTML = panneauXerbot(); }
   // le résumé du contrôleur : la liste au premier affichage, puis chaque changement d'état
-  if (controleur) { controleur.liste().then((l) => { xb.appareils = l; if (mode() === 'xeroction') rafraichir(); }).catch(() => {}); controleur.surChangement(() => { controleur.liste().then((l) => { xb.appareils = l; if (mode() === 'xeroction') rafraichir(); }); }); }
+  if (controleur) { controleur.liste().then((l) => { xb.appareils = l; if (mode() === 'xerbot') rafraichir(); }).catch(() => {}); controleur.surChangement(() => { controleur.liste().then((l) => { xb.appareils = l; if (mode() === 'xerbot') rafraichir(); }); }); }
   async function action(b) {
     const a = b.getAttribute('data-xb'), n = N();
     try {

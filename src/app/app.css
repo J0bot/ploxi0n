@@ -1997,3 +1997,7 @@ html.px-m-chill-tekk :is(.px-koin-cases>button,.px-koin-pad) .px-g,html.px-m-chi
   html.px-m-chill-tekk:not(.px-calme) .px-koin-barre .px-kb-dans>svg{animation:px-ct-souffle 4.5s ease-in-out infinite}
 }
 @keyframes px-ct-souffle{0%,100%{opacity:.62}50%{opacity:1}}
+
+/* (0.99.69) xerbot revient (son panneau du monde physique remplace l'accueil) ; xeroction : le xer natif comme xerboxion */
+html.px-m-xerbot .px-accueil>.px-vues,html.px-m-xerbot .px-accueil>.px-pages,html.px-m-xerbot .px-accueil>.px-plat,html.px-m-xerbot .px-accueil>.px-points,html.px-m-xerbot .px-accueil>.px-sous{display:none}
+html.px-m-xeroction .px-accueil:has(.px-xbx)>:is(.px-grille,.px-cat,h2,.px-plaque){display:none}

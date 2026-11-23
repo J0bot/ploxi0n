@@ -7,6 +7,10 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.69', titre: 'xerbot revient', points: [
+    '🤖 xerbot redevient son propre xer : le monde physique (le contrôleur, la blouse, le Bluetooth, la maison, la lampe, le NFC).',
+    '✕ xeroction reste un xer à part : tout le xer des koins, le xer du xerboxion dessiné dans l\'app, ton perso.',
+  ] },
   { v: '0.99.68', titre: 'Le xer alien', points: [
     '▣ L\'alien est un perso Minecraft : en mode xerboxion ou xeroction, il se balade au-dessus de la bande des koins. Glisse-le pour l\'attraper ; un appui long en fait un kion (sa tête).',
     '◈ Un toucher sur lui : sa barre rapide en koins (demander, gestes, kion, ses 9 cases) et un champ pour ses /commandes (/sit, /dance, /creatif, /kion, /reste).',

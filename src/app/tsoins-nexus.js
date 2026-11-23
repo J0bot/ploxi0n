@@ -1,5 +1,7 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1795250588000,"le privé (#2329) : l'id du ploxion gardé quitte ce que l'app embarque (compat, la banque de glyphes, les données de test), comme sur le labo RS-1"],
+export const COMMITS = [[1795392969000,"lot 0.99.68 : la passation pour l'agent qui teste (docs/LOT-0.99.68.md), le parcours du perso alien, le perso relancé par les changements de réglages RS-1"],
+  [1795392216000,"lot 0.99.68 : le xer alien, le perso Minecraft de l'alien ou de ton xerion au-dessus de la bande (xerboxion, xeroction), sa barre en koins et ses commandes ; 52"],
+  [1795250588000,"le privé (#2329) : l'id du ploxion gardé quitte ce que l'app embarque (compat, la banque de glyphes, les données de test), comme sur le labo RS-1"],
   [1795249365000,"l'icône de l'app : ton logo de xeroction en violet (#2127, #2368), une icône alternative à choisir dans ⚙ › Apparence au palier xeroction, pour le prochain buil"],
   [1795240291000,"la voie dans le rappel de départ : « ⇄ 06:34 · voie 4 · Lausanne » (le labo la lit dans l'horaire public), pour le prochain lot RS-1"],
   [1795240190000,"lot 0.99.67 : relancé avec les widgets et les notifs, au vert RS-1"],

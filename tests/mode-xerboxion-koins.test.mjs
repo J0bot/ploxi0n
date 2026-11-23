@@ -12,7 +12,7 @@ const lire = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'
 
 test('◺ en xerboxion, les koins toujours (comme en organique), dessinés avec les glyphes de l\'alien ; le dock s\'efface', () => {
   const main = lire('main.js');
-  assert.match(main, /actif: \(\) => prefs\.lire\(\)\.mode === 'organique' \|\| prefs\.lire\(\)\.mode === 'xerboxion' \|\| !!prefs\.lire\(\)\.koins,/);
+  assert.match(main, /actif: \(\) => prefs\.lire\(\)\.mode === 'organique' \|\| prefs\.lire\(\)\.mode === 'xerboxion' \|\| prefs\.lire\(\)\.mode === 'xeroction' \|\| !!prefs\.lire\(\)\.koins,/);   // (0.99.69) xeroction aussi
   assert.match(main, /glyphes: \(\) => \(prefs\.lire\(\)\.mode === 'xerboxion' \? glyphesAlien\(window\) : null\)/, 'les glyphes de l\'alien, en xerboxion seulement');
   assert.match(lire('app/app.css'), /html\.px-koins \.px-dock\{display:none\}/, 'les koins posés : plus de dock');
   // les réglages le disent comme pour l'organique : plus de bascule des koins ni du dock en xerboxion
