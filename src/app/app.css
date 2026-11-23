@@ -1945,6 +1945,7 @@ html.px-koins .px-mode-accueil .px-bulle{bottom:calc(var(--kbande) + 12px + var(
    restent transparents. Les cadres qui portaient une icône (fond, arrondi « blob », ombre carrée) s'effacent autour d'elle. */
 .xki[data-style="apple"]{border-radius:0}
 :root :is(.px-ic,.px-h-b,.px-md-ic,.px-at-apercu,.px-fx-tete i):has(.xki[data-style="apple"]){background:none;border:0;box-shadow:none;border-radius:0;overflow:visible}
+:root :is(.px-ic,.px-h-b,.px-md-ic,.px-at-apercu,.px-fx-tete i):has(.xki[data-style="kion"]){background:none;border:0;box-shadow:none;border-radius:0;overflow:visible}   /* (0.99.68) le kion du labo : sa forme, sans cadre */
 :root .px-tuile:active .px-ic:has(.xki[data-style="apple"]){filter:brightness(.7)}   /* iOS : l'icône touchée s'assombrit */
 :root .px-tuile.px-cible .px-ic:has(.xki[data-style="apple"]){filter:brightness(1.3) drop-shadow(0 0 7px var(--glow))}   /* la cible d'un glisser (un dossier) */
 /* l'écran d'accueil d'un iPhone : des colonnes de 60 px, des noms sur une ligne, à la police du système, blancs */

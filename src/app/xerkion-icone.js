@@ -12,6 +12,7 @@
 // glyphe pour elle (l'atelier de l'écran d'accueil) et peut PROPOSER son icône au labo. La forme, elle, ne se retouche pas : c'est un fait.
 // Rien que des attributs (pas de CSS, pas d'id, pas de filtre) : le même SVG sert au DOM et au canvas (PNG des clips), et quarante tuiles
 // restent légères.
+import { svgKion, couleurKion } from './kion-icone.js';
 import { GLYPHES, nomGlyphe, glyphePloxion } from './glyphes.js';
 
 /** les six palettes des xerkions du labo (jOSXerkionHub), ADOUCIES (0.58, RS-7 : « des couleurs moins flashy, là ça explose les yeux ») :
@@ -29,9 +30,10 @@ export const CENTRES = ['wormion', 'portion', 'kion'];
  *  (0.99.67, RS-7 coord #2227-2229 : « quand on installe des ploxions avec ploxi0n, ils ont le logo à l'Apple comme celui du xeroction ou du
  *  tsoin », « ça doit donner feeling comme si c'était l'OS de base d'Apple d'un iPhone ») apple, LE STYLE DE BASE : le carré arrondi d'Apple
  *  (la super-ellipse), un fond sombre, le glyphe au centre dessiné au trait des xers du Figma, dans sa couleur. Les deux autres restent au choix. */
-export const STYLES = ['apple', 'xerboxion', 'glyphe'];
-export const STYLE_BASE = 'apple';
-const NOMS_STYLES = { apple: 'à l\'Apple', xerboxion: 'xerboxion', glyphe: 'glyphe seul' };
+// (0.99.68, RS-7 23.11 « tous les icônes doivent être les mêmes que ceux du xer du labo ») : le kion du labo (src/app/kion-icone.js), le style de base
+export const STYLES = ['kion', 'apple', 'xerboxion', 'glyphe'];
+export const STYLE_BASE = 'kion';
+const NOMS_STYLES = { kion: 'kion (comme le labo)', apple: 'à l\'Apple', xerboxion: 'xerboxion', glyphe: 'glyphe seul' };
 /** le nom d'un style, pour les réglages et l'atelier */
 export const nomStyle = (s) => NOMS_STYLES[s] || s;
 
@@ -218,7 +220,11 @@ export function svgXerkion(p, { perso = null, fond = true, photo = null, cls = '
   const k = !photo && JSON.stringify([p && p.id, p && p.nom, p && p.categorie, p && p.cat, p && p.type, p && p.koins, p && p.centre, p && p.xerkion, perso, fond, cls, seul, style, masque]);
   if (k && memo.has(k)) return memo.get(k);
   const s = specXerkion(p, perso), P = GPAL[s.pal], st = s.style || (STYLES.includes(style) ? style : seul ? 'glyphe' : STYLE_BASE);
-  if (st === 'apple') { const a = svgApple(p, s, { fond, photo, cls, masque }); if (k) { if (memo.size > 800) memo.clear(); memo.set(k, a); } return a; }
+  // le kion dans l'app ; l'écran d'accueil d'iOS (masque: false, un carré plein) et une photo gardent le dessin à l'Apple
+  if (st === 'kion' && masque !== false && !photo) { const kc = couleurKion({ id: p && p.id, app: p && p.app, name: p && p.nom, provides: (p && p.provides) || [] });
+    const kn = svgKion(globalThis.window || { localStorage: { getItem: () => null } }, p || {}, interieur(p, s.glyphe).replace(/ class="f"/g, ' fill="' + kc + '" stroke="none"').replace(/ class="p"/g, ' stroke-dasharray="7 7"'), { cls, type: s.type === 'xerkion' ? 'xerkion' : null, n: Array.isArray(p && p.koins) ? p.koins.length : 0 });
+    if (k) { if (memo.size > 800) memo.clear(); memo.set(k, kn); } return kn; }
+  if (st === 'apple' || st === 'kion') { const a = svgApple(p, s, { fond, photo, cls, masque }); if (k) { if (memo.size > 800) memo.clear(); memo.set(k, a); } return a; }
   const glypheSeul = st === 'glyphe';
   // glyphe seul : la forme du type, pleine, et le glyphe découpé dessus ; sinon la forme au trait et le glyphe dans son disque
   const [corps, cx, cy, t] = glypheSeul ? formePleine(s, P) : forme(s, P), e = glypheSeul ? t : t * 1.62, r = glypheSeul ? t / 2 : t, z = e / 100;

@@ -21,6 +21,13 @@ n'est PAS dans ce lot : il faut d'abord savoir ce qu'il veut retrouver du labo :
 - Aussi dans ce lot (commits du 21.11 non encore buildés) : la voie dans le rappel de départ (a367eda), l'icône violette alternative
   (48f582b), le privé (a92ac3a).
 
+- **Les icônes = les kions du labo** (RS-7 23.11 : « pour ploxi0n il faut que tous les icônes soient les mêmes que ceux du xer du labo ») :
+  `src/app/kion-icone.js` (nouveau, recopié du labo : la palette des familles `_kion_couleur_bion`, les solides `_formes_bion`, la règle
+  `/px/formes.json` relue au lancement, gardée dans `px:formes:regle`) ; `svgXerkion` a un style `kion`, devenu `STYLE_BASE` ; une fois,
+  les réglages « à l'Apple » passent au kion (`iconesKionVu`) ; l'Apple reste au choix ; l'écran d'accueil d'iOS (masque: false) et une
+  photo gardent le dessin à l'Apple ; le CSS efface le cadre autour d'un kion. Tests mis à jour (`icones-apple`, la base est le kion).
+  À regarder sur l'iPhone : l'accueil (grille, compacte, liste), les docks, le marketplace, les réglages ; la lisibilité des petites tailles.
+
 ## Ce qui a été vérifié, et ce qui reste à faire
 - `npm test` : 521 au vert, deux fois, **avec Node 22** (le Node 18 du système fait échouer 74 fichiers : pas un problème du lot).
 - `npm run build` : ok.

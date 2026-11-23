@@ -50,7 +50,8 @@ import { creerLecteurNatif } from './natif/lecteur-natif.js';
 import { creerFichiersNatif } from './natif/fichiers-natif.js';
 import { creerCape } from './cape/cape.js';
 import { creerModes, MODES, modeNormal } from './app/modes.js';
-import { creerPersoAlien } from './app/perso-alien.js';   // (0.99.68) le xer alien : le perso Minecraft
+import { creerPersoAlien } from './app/perso-alien.js';
+import { majRegleFormes } from './app/kion-icone.js';   // (0.99.68) la règle des formes du labo : les kions comme au labo   // (0.99.68) le xer alien : le perso Minecraft
 import { creerMiniDocks } from './app/minidocks.js';
 import { creerCadresLabo } from './natif/cadres-labo.js';
 import { installerGel } from './app/gel.js';
@@ -828,6 +829,7 @@ async function demarrer() {
   // ▣ (0.99.68, RS-7 23.11 « le but c'est de donner le xer alien en plus à ploxi0n ») : l'alien (ou ton xerion) se balade au-dessus de la bande
   const persoAlien = creerPersoAlien({ W: window, actif: () => prefs.lire().mode === 'xerboxion' || prefs.lire().mode === 'xeroction', calme: () => !!prefs.lire().calme, ouvrir: (id) => routeurProxy.ouvrir(id) });
   setTimeout(() => { try { persoAlien.maj(); } catch (e) { /* le perso attendra */ } }, 2500);
+  setTimeout(() => { majRegleFormes(window).then((ok) => { if (ok) { try { majAccueil({ redessiner: true }); } catch (e) { /* plus tard */ } } }); }, 3000);   // la règle a changé au labo : les kions suivent
   prefs.surChangement(() => { try { persoAlien.maj(); } catch (e) { /* plus tard */ } });   // un mode changé (xerboxion, calme) : il vient ou s'en va
   const koins = creerKoins({ fonds: { portion: fondFractale({ W: window }) }, actif: () => prefs.lire().mode === 'organique' || prefs.lire().mode === 'xerboxion' || !!prefs.lire().koins,
     glyphes: () => (prefs.lire().mode === 'xerboxion' ? glyphesAlien(window) : null), vibrer: (x) => vibrer(x), calme: () => !!prefs.lire().calme, actions: {
