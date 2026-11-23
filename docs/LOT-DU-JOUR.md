@@ -5,6 +5,13 @@ RS-7, coord #2108 (20.11.2026) : « un seul build de ploxi0n par jour, chaque jo
 Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j0bot.ch) passe sans build ; ce fichier liste ce qui part dans le build de 00:00 (heure de Zurich). Un lot = des changements finis et testés, jamais une rustine.
 
 ## Pour le build du 24.11 — de RS-1 (le labo, 23.11)
+
+### ⚠ Les koins des ploxions : RIEN dans ploxi0n (RS-7, 23.11 : « tous les ploxions de ploxi0n n'ont pas du tout les koins, y a rien, donc il faudrait tout inclure »)
+Ce que j'ai lu (sans tester sur l'iPhone, c'est ton lot) :
+- `src/main.js` ~834 : `creerKoins({ actif: () => mode === 'organique' || mode === 'xerboxion' || prefs.koins })` : en chill-tekk (le mode par défaut), **aucun koin**. RS-7 veut les koins partout : `actif` toujours vrai (ou au moins dès qu'un ploxion est ouvert).
+- Le koin △ (`actions.koins`) ouvre `xerkion-perso-koin-ion` ou signale « pas encore de koin pour cette vue » : il n'affiche **pas** les actions du ploxion. Au labo, les koins d'un ploxion = `jOSApps[id].describe().items` dont `act.port` est posé (`ploxion.<id>.cmd`, payload), lancés par `jOSPorts.emit(port, payload)`. Le bion `jOSXerkoin` (`/px/bion-app/jOSXerkoin.js`, 200) les lit déjà : `X.pour(id)` → `{ cells, acts }`, `X.lancer(id, act)`. `xerkoinCourant()` (~825) existe mais ne sert que dans la bande ouverte : le brancher sur tous les ploxions, dans tous les modes.
+- `describe()` est appelé **sans contexte** : un ploxion qui lit son état monté rend parfois une liste vide tant qu'il n'est pas monté ; relire `describe()` après `mount` (et sur `jOSPorts` `ploxion.<id>.describe:changed` s'il existe), pas une seule fois.
+- Vérifier aussi que `jOSPorts` existe dans la page de ploxi0n : sans lui, `X.lancer` ne fait rien.
 RS-7 (coord, 23.11) : « je veux que la musique soit la meilleure app du xerboxion entier, et envoyer les bails pour ploxi0n, pour avoir ce xer magnifique ». Ce lot est écrit pour l'agent qui teste et construit ploxi0n (RS-1 ne teste pas l'app).
 
 **Déjà dans ploxi0n sans build** (les vues des ploxions viennent de labo.j0bot.ch ; recharger suffit) :
