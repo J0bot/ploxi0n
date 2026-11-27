@@ -2047,3 +2047,6 @@ html.px-theme-vivant body{background-color:var(--fond-vivant,var(--fond,#07050c)
 .px-gl-grand button{min-height:42px;min-width:42px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#fff;font:600 14px var(--police)}
 .px-gl-g-media{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.px-gl-g-media img,.px-gl-g-media video{max-width:100%;max-height:100%;object-fit:contain}.px-gl-g-media img.flou{filter:blur(6px);width:100%}
 .px-gl-g-info{margin:0 12px 6px;font:12px var(--police);color:#bbb;text-align:center;min-height:1em}
+/* ◌ (0.99.75) l'état intérieur (Santé : le cœur s'emballe sans que tu bouges) : le xer se calme, plus d'animations, une teinte froide et douce */
+html.px-corps-agite *{animation-play-state:paused!important;transition-duration:.4s!important}
+html.px-corps-agite body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2147483646;background:rgba(0,30,60,.14)}

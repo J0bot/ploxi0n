@@ -8,7 +8,7 @@
 
 export const VERSION_PAQUET = 1;
 export const TAILLE_MAX = 16000;   // un paquet reste petit : des mots, une partition, un rendez-vous ; jamais du son
-const GENRES = new Set(['msg', 'ping', 'pong', 'basse', 'son', 'salut']);
+const GENRES = new Set(['msg', 'ping', 'pong', 'basse', 'son', 'salut', 'bx']);   // (0.99.75) bx : un morceau de boxion donné (src/bions/boxion-maille.js)
 
 /** un paquet à envoyer : { v, g, d, t } en texte (t = l'heure locale de l'envoi, en ms) */
 export function paquet(genre, donnees, t = Date.now()) {

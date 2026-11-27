@@ -10,20 +10,21 @@
 const ROUTE = /voiture|vélo|velo|auto|cycl/i, MARCHE = /pied|marche|course|cour/i, IMMOBILE = /immobile|station|inconnu/i;
 
 /** { activite, heure } → les classes du corps (une liste) */
-export function ajustements({ activite = null, heure = 12 } = {}) {
+export function ajustements({ activite = null, heure = 12, interieur = null } = {}) {
   const a = String(activite || ''), nuit = heure >= 22 || heure < 6;
   if (ROUTE.test(a)) return ['px-corps-route'];
   if (MARCHE.test(a)) return ['px-corps-marche'];
+  if (interieur === 'agite') return ['px-corps-agite'];   // (0.99.75) le cœur s'emballe sans que tu bouges : le xer se calme, lui
   if (nuit && (!a || IMMOBILE.test(a))) return ['px-corps-nuit'];
   return [];
 }
-export const CLASSES = ['px-corps-route', 'px-corps-marche', 'px-corps-nuit'];
+export const CLASSES = ['px-corps-route', 'px-corps-marche', 'px-corps-nuit', 'px-corps-agite'];
 
 /** le corps branché : etat() → { activite } ; actif() → bool ; maintenant() → ms. Rejoue toutes les minutes ; → { appliquer, classes } */
 export function creerCorps({ W = globalThis.window, etat = () => ({}), actif = () => false, maintenant = () => Date.now() } = {}) {
   const H = W.document.documentElement; let der = '';
   function appliquer() {
-    const c = actif() ? ajustements({ activite: (etat() || {}).activite, heure: new Date(maintenant()).getHours() }) : [];
+    const c = actif() ? ajustements({ activite: (etat() || {}).activite, interieur: (etat() || {}).interieur, heure: new Date(maintenant()).getHours() }) : [];
     const k = c.join(' '); if (k === der) return c; der = k;
     for (const x of CLASSES) H.classList.toggle(x, c.includes(x));
     return c;

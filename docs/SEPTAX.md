@@ -35,12 +35,21 @@ Pour l'app, ça se traduit en une phrase : **rapprocher ploxi0n de la vitesse de
 **Ne pas nuire.** Le septax est l'endroit le plus intime qui soit. Tout ce qui le mesure reste sur le téléphone (`boxion_local` :
 `septax/modele`), ne part jamais au labo, s'efface d'une commande. Le xer qui suit ton corps est opt-in, jamais par défaut.
 
+## 2 bis. Construit en 0.99.75 (le reste des extrapolations)
+
+| piste | dans l'app | où |
+|---|---|---|
+| **le widget du présent** | le widget « Maintenant » (PloxionWidgets) : les 4 ploxions que le septax prédit, un toucher les ouvre ; les widgets prennent aussi la couleur du thème vivant | `ios/App/PloxionWidgets/PloxionWidgets.swift` (`WidgetMaintenant`, `Peau.vivante`) |
+| **le septax des koins** | à l'accueil, les koins ouverts montrent ce que tu vas ouvrir maintenant, au-dessus des cases | `src/main.js` (`koinsDuCourant`) |
+| **plus de contexte** | la musique en cours, quelqu'un autour par Proche, la batterie basse : trois traits de plus pour la prédiction | `src/bions/prediction.js` (`contexte`) |
+| **l'état intérieur** | avec `/corps on`, ce que Santé sait déjà (le cœur, la VFC ; jamais de nouvelle demande) : le cœur s'emballe sans que tu bouges → le xer se calme | `src/natif/sante.js` (`etatInterieur`), `src/app/septax-corps.js` |
+| **le boxion sans serveur, première marche** | `/donne tsoins` ou `/donne theme` : la collection part en morceaux par Proche, sans internet ; l'autre téléphone la recolle, la propose (une notif), et ne la prend qu'avec `/recois` | `src/bions/boxion-maille.js`, `src/lot/proche.js` (genre `bx`) |
+| **le même monde (xerax 4), première marche** | `/monde on` : le ploxion et le xer où tu es (jamais ta position) partent sur le bus et au labo (`monde/etat`), pour que MinecraftOS, xerbot et le xer du labo suivent | `src/main.js` (`publierMonde`) |
+
 ## 3. Ce qui reste (posé, à construire)
 
-- **Le widget du présent** : lire `ploxi0n.maintenant` dans PloxionWidgets (Swift, derrière `PLOXI0N_WIDGETS`) : les 4 ploxions du moment, un
-  toucher les ouvre. La donnée est déjà écrite.
-- **Le septax des koins** : les cases des koins ouverts pré-remplies avec la prédiction (aujourd'hui : le Bureau du xer natif et `/maintenant`).
-- **Le modèle sur plus de contexte** : la musique en cours, Proche (qui est autour), la batterie, la météo. Même bion, plus de traits.
+- **La météo comme trait** du septax (le ploxion météo existe ; il faut une lecture sans réseau à chaque prédiction).
+- **Le boxion sans serveur, la suite** : une extension de Maille v1 (le genre `bx` passe aujourd'hui en un saut, sans signature du maillage), le relais sur plusieurs sauts, un nœud du labo pair parmi les pairs, la synchronisation automatique entre tes propres appareils.
 
 ## 4. Spéculatif (à garder séparé)
 
@@ -60,7 +69,7 @@ Pour l'app, ça se traduit en une phrase : **rapprocher ploxi0n de la vitesse de
 | 1 | le xer qui s'habille tout seul | **construit** : le thème vivant (boxion `ui/theme` = `{ acc, fond, texte }`, des `#rrggbb`) habille l'app, se règle par `/theme acc #00e5ff`, part au labo (connecté) et dans l'App Group (`ploxi0n.theme`, pour les widgets). Le labo doit le lire (note pour RS-1) |
 | 2 | les koins comme seule grammaire | **construit** : `window.jOSKoins.declarer(id, { ouvert, actions })` ; un ploxion déclare ses koins, la bande les montre (Contacts et Notifs s'y mettent) |
 | 3 | la musique, premier ploxion « tout le téléphone » | **construit** : l'écran verrouillé (la session audio « seule » pendant la lecture) ; `/ensemble` : écouter ensemble par Proche (il faut que le labo signe `/px/boxion/file`) |
-| 4 | le boxion sans serveur | **spéculatif** (§ 4) |
+| 4 | le boxion sans serveur | **première marche construite** (0.99.75 : `/donne`, `/recois` par Proche) ; la suite dans § 3 |
 | 5 | importer le téléphone entier | **construit** : le ploxion Contacts (l'iPhone par PloxiContacts en lecture seule, .vcf, Telegram, Instagram ; fusion ; écrire par le meilleur chemin ; lier au xerboxion) |
 | 6 | le compagnon qui traverse les xers | **construit** : `/compagnon partout`, son nom (`/compagnon nom …`, la clé du labo `xb:compagnon:nom`), son champ parle aux commandes de l'app |
 | 7 | l'app qui s'écrit elle-même | **construit** : `/signale …` poste le bug dans coord (agent `ploxi0n-iphone`), gardé et renvoyé sans réseau ; noté en tsoin |

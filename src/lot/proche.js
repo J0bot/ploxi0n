@@ -11,6 +11,7 @@
 // Ne pas nuire : rien n'est annoncé avant « démarrer » ; aucun son ne part chez quelqu'un sans son « rejoindre » ; ce qui vient d'à côté est
 // lu comme suspect (paquets bornés, textes échappés, adresses https seulement). La session tient quand on change de ploxion ; ‹ ne la coupe pas.
 import { paquet, lire, ecart, meilleurEcart, partition, notesEntre, kicksEntre, freq, positionA, nomDe, GLYPHES_MSG, NOMS_GLYPHES, MOTIFS } from '../bions/proche.js';
+import { decouper, recolleur } from '../bions/boxion-maille.js';   // ⬡ (0.99.75) le boxion sans serveur : se donner une collection
 import { normaliser } from '../bions/son.js';   // (0.99.10) la basse peut porter le son du synthé (ses 33 réglages)
 import { creerMoteur } from './synthe.js';
 import { creerMaille, commande, PUBLIC } from '../bions/maille.js';
@@ -254,6 +255,16 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
   const decalage = (id) => { const p = e.pairs.get(id); return p && p.ecart ? p.ecart.decalage : 0; };
   const heureDe = (id) => (id && id !== e.moi ? maintenant() + decalage(id) : maintenant());
   const envoyer = (g, d, a) => tuyau.envoyer(paquet(g, d, maintenant()), a).catch(() => ({ envoyes: 0 }));
+  // ⬡ (0.99.75) donner une collection du boxion aux téléphones connectés (ou à un seul) : en morceaux, un par un
+  let surBoxion = () => {}; const recolle = recolleur({ maintenant });
+  async function donnerBoxion(obj, vers = null) {
+    if (!e.actif) return { erreur: 'Proche n\'est pas allumé' };
+    const cibles = vers ? [vers] : [...e.pairs].filter(([, p]) => p.etat === 'connecte').map(([id]) => id);
+    if (!cibles.length) return { erreur: 'personne de connecté autour' };
+    const d = decouper(obj); let envoyes = 0;
+    for (let i = 0; i < d.n; i++) { const r = await envoyer('bx', { id: d.id, i, n: d.n, part: d.parts[i] }, cibles); envoyes = Math.max(envoyes, (r && r.envoyes) || 0); }
+    return { morceaux: d.n, cibles: cibles.length, envoyes };
+  }
   const sonder = () => { for (const [id, p] of e.pairs) if (p.etat === 'connecte') envoyer('ping', { t0: maintenant() }, [id]); };
 
   function surPaquet({ de, donnees }) {
@@ -270,6 +281,8 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
       if (m.d == null) { if (e.basseHote === de) { e.basse = null; e.basseHote = null; couperBasse(); peindre(); } return; }
       if (hote === 'basse') return;   // on joue déjà la nôtre
       const neuf = !e.basse || e.basseHote !== de; e.basse = { ...partition(m.d), son: m.d.son && typeof m.d.son === 'object' ? normaliser(m.d.son) : null }; e.basseHote = de; if (neuf) { vibrer('fx-arrivee'); peindre(); } return; }
+    // ⬡ (0.99.75) un morceau de boxion donné par un téléphone d'à côté : recollé, puis PROPOSÉ (jamais fusionné sans ton accord)
+    if (m.g === 'bx' && m.d) { const obj = recolle.ajouter(m.d); if (obj && obj.col) { vibrer('fx-arrivee'); try { surBoxion({ de, nom: nomDe(de), ...obj }); } catch (er) { /* */ } } return; }
     if (m.g === 'son') {
       if (m.d == null) { if (e.sonHote === de) { e.son = null; e.sonHote = null; couperSon(); peindre(); } return; }
       if (hote === 'son') return;
@@ -740,7 +753,7 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
     return false;
   }
   function marquerLu(salon) { if (maille && String(salon)[0] === '@') { maille.lire(salon); if (e.salon === salon) e.nonLus = 0; activiteBientot(); } }
-  const api = { brancherNotifier: (f) => { notifierF = f; }, repondre, marquerLu, noterRencontres, rencontres: () => CN.rencontres.slice(), garderNoeuds: (oui) => { CN.garder = !!oui; garderNoeuds(); }, carteDesNoeuds, ajouterCarte, page: (k) => { if (k) { e.page = k; peindre(); } return pageDe(); }, demarrer, arreter, envoyerMessage, effacerTout, partagerSon, partagerPosition, arreterPartage, potes: () => ({ partage: P.partage, moi: P.moi, cap: P.cap, rdv: P.rdv, positions: maille ? maille.positions() : [] }), fil, voir: (salon) => { e.salon = salon || PUBLIC; peindre(); }, maille: () => maille, hebergerBasse, arreterBasse, hebergerSon, pauseSon, arreterSon, rejoindre, quitter, heureDe,
+  const api = { donnerBoxion, surBoxion: (f) => { surBoxion = typeof f === 'function' ? f : () => {}; }, brancherNotifier: (f) => { notifierF = f; }, repondre, marquerLu, noterRencontres, rencontres: () => CN.rencontres.slice(), garderNoeuds: (oui) => { CN.garder = !!oui; garderNoeuds(); }, carteDesNoeuds, ajouterCarte, page: (k) => { if (k) { e.page = k; peindre(); } return pageDe(); }, demarrer, arreter, envoyerMessage, effacerTout, partagerSon, partagerPosition, arreterPartage, potes: () => ({ partage: P.partage, moi: P.moi, cap: P.cap, rdv: P.rdv, positions: maille ? maille.positions() : [] }), fil, voir: (salon) => { e.salon = salon || PUBLIC; peindre(); }, maille: () => maille, hebergerBasse, arreterBasse, hebergerSon, pauseSon, arreterSon, rejoindre, quitter, heureDe,
     etat: () => ({ actif: e.actif, moi: e.moi, salle: e.salle, hote, pairs: [...e.pairs].map(([id, p]) => ({ id, etat: p.etat, ecart: p.ecart })), messages: fil(), salon: e.salon, info: e.info, maille: maille ? { moi: maille.moi(), pairs: maille.pairs(), salons: maille.salons(), conversations: maille.conversations() } : null, basse: e.basse, basseHote: e.basseHote, son: e.son, sonHote: e.sonHote, ecoute: { ...e.ecoute }, erreur: e.erreur }) };
   if (W) { W.jOSApps = W.jOSApps || {}; W.jOSApps.proche = { manifest: { id: 'proche', name: 'Proche', icon: '◉' }, mount }; }
   return { mount, pret, ...api, ploxion: { id: 'proche', nom: 'Proche', icone: '◉', interne: true } };

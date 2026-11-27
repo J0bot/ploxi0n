@@ -7,6 +7,13 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.75', titre: 'Le reste des extrapolations', points: [
+    '◌ Le widget « Maintenant » : ce que tu vas ouvrir, sur ton écran d\'accueil. Et à l\'accueil de l\'app, les koins ouverts te le proposent aussi.',
+    '◌ Le septax voit plus : la musique en cours, quelqu\'un autour (Proche), la batterie. Avec /corps on, il lit aussi ton cœur (Santé) : s\'il s\'emballe sans que tu bouges, le xer se calme.',
+    '⬡ Le boxion sans serveur : /donne tsoins ou /donne theme aux téléphones autour, sans internet ; /recois pour prendre ce qu\'on t\'a donné.',
+    '▣ /monde on : le même monde partout (le ploxion et le xer où tu es, jamais ta position), pour MinecraftOS, xerbot et le xer du labo.',
+    '✦ Les widgets prennent la couleur de ton thème vivant.',
+  ] },
   { v: '0.99.74', titre: 'Toute ta galerie, et le fond du septax', points: [
     '▦ Le ploxion Galerie : toutes tes photos et vidéos de l\'iPhone, par mois ; « ce jour-là » (les années d\'avant) ; en grand, glisser ; ⌖ le lieu, ⇪ partager, ⬡ dans ton boxion. Rien n\'est modifié dans Photos.',
     '◌ Le septax apprend aussi de l\'historique de toutes tes apps que tu importes au labo (Spotify, Google, Instagram…) : il prédit dès le premier jour, puis ton usage de l\'app affine. /fond le relit.',

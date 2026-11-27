@@ -17,7 +17,8 @@ import { creerWidgetsPloxions, XERS_WIDGET } from './natif/widgets-ploxions.js';
 import { zonesVeille } from './bions/zones-veille.js';
 import { creerPredicteur } from './bions/prediction.js';
 import { creerCommandes, creerPalette } from './app/commandes.js';
-import { creerCorps, creerThemeVivant } from './app/septax-corps.js';   // ◌ ✦ (0.99.73) le corps, le thème vivant   // / (0.99.73) la ligne de commande du xerboxion   // ◌ (0.99.73) le septax : prédire, ne remonter que la surprise
+import { creerCorps, creerThemeVivant } from './app/septax-corps.js';   // ◌ ✦ (0.99.73) le corps, le thème vivant
+import { fusionnerParId, COLLECTIONS } from './bions/boxion-maille.js';   // ⬡ (0.99.75) le boxion sans serveur   // ◌ ✦ (0.99.73) le corps, le thème vivant   // / (0.99.73) la ligne de commande du xerboxion   // ◌ (0.99.73) le septax : prédire, ne remonter que la surprise
 let mediaSigne = async () => null;   // (0.99.73) posé au démarrage (le relais HTTP)
 const septaxZone = (z) => { const S = window.ploxi0n && window.ploxi0n.septax; if (S) S.etat.zone = z; };
 const septaxAct = (a) => { const S = window.ploxi0n && window.ploxi0n.septax; if (S) S.etat.activite = a; };   // 🗺 (0.99.59) la mini-carte du widget mappion
@@ -43,7 +44,7 @@ import { creerGalerie } from './lot/galerie.js';   // ▦ (0.99.74) le ploxion G
 import { creerNotifsPx } from './lot/notifs-px.js';   // 🔔 (0.99.64) le ploxion Notifs
 import { creerTsoinNatif } from './natif/tsoin-natif.js';
 import { creerBarreHaut } from './app/barre-haut.js';
-import { creerSante } from './natif/sante.js';
+import { creerSante, etatInterieur } from './natif/sante.js';
 import { creerUsage, jourCle } from './natif/usage.js';
 import { installerAvecBarre } from './app/installation.js';
 import { enregistrerGestion } from './app/gestion.js';
@@ -135,7 +136,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.74';
+const VERSION = '0.99.75';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -761,7 +762,12 @@ async function demarrer() {
   // ◌ (0.99.73, RS-7 « alimente mon septax » ; docs/SEPTAX.md) LE SEPTAX DE L'APP : chaque ploxion ouvert apprend au modèle (l'heure, le jour,
   // l'activité de la veille, la zone où tu es) ; le xer propose « maintenant » ce que tu vas ouvrir, et le précharge (zéro pause) ; les notifs
   // mesurent leur surprise. Tout reste sur le téléphone (boxion_local « septax/modele »), ⚙ › Septax l'oublie.
-  const septax = { activite: null, zone: null };
+  const septax = { activite: null, zone: null, musique: null, proche: null, batterie: null };
+  // (0.99.75) plus de contexte pour le septax : la musique en cours (« à l'écoute »), les voisins de Proche, la batterie (relue toutes les 5 min)
+  try { maintenant.api.ecouter((x) => { septax.musique = !!(x && x.enLecture); }); } catch (e) { /* */ }
+  const septaxAutour = () => { try { const m = proche && proche.maille && proche.maille(); septax.proche = m && m.pairs ? m.pairs().length : null; } catch (e) { septax.proche = null; }
+    if (natifLot && window.jOSNatif.batterie) window.jOSNatif.batterie().then(b => { septax.batterie = b && b.niveau != null && !b.enCharge ? b.niveau : null; }).catch(() => {}); };
+  septaxAutour(); setInterval(septaxAutour, 5 * 60e3);
   const predicteur = creerPredicteur({ boxion, ctx: () => septax, connu: (id) => !!(routeur && routeur.connait(id)) });
   // ◌ (0.99.74, RS-7 : « je vais importer sur le labo toutes mes données de toutes les apps ») le FOND : l'historique importé au labo (boxion
   // « septax/historique » = { evenements: [{ t, app | ploxion }] }) est LU (connecté), gardé ici pour le hors-ligne, jamais renvoyé
@@ -808,6 +814,21 @@ async function demarrer() {
     koins: (on) => prefs.regler({ koins: !!on }),
     corps: async (on) => { await prefs.regler({ corps: !!on }); corpsXer.appliquer(); return on ? '◌ le xer suit ton corps (route, marche, nuit)' : '◌ le xer ne suit plus ton corps'; },
     theme: async (a) => { const m = /^(acc|fond|texte)\s+(#[0-9a-f]{6})$/i.exec(a || ''); if (/^(off|efface|aucun)$/i.test(a || '')) { await themeVivant.effacer(); return '✦ thème de ton xer'; } if (!m) { const t = themeVivant.actuel(); return t ? '✦ ' + JSON.stringify(t) : '✦ /theme acc #00e5ff (acc, fond, texte) ; /theme off'; } await themeVivant.regler({ [m[1].toLowerCase()]: m[2] }); return '✦ ' + m[1] + ' ' + m[2] + ' : ici, au labo, dans les widgets'; },
+    donner: async (a) => {
+      const col = String(a || '').trim().split(/\s+/)[0]; if (!COLLECTIONS[col]) return '⬡ /donne ' + Object.keys(COLLECTIONS).join(' | ') + ' (aux téléphones connectés par Proche)';
+      const obj = col === 'tsoins' ? { col, entrees: (await tsoinNatif.liste(500)).map(({ t, ...e }) => e) } : { col, valeur: themeVivant.actuel() };
+      if (col === 'theme' && !obj.valeur) return '✦ pas de thème à donner (/theme acc #…)';
+      const r = await proche.donnerBoxion(obj); return r.erreur ? '⬡ ' + r.erreur : '⬡ ' + COLLECTIONS[col] + ' : donné à ' + r.cibles + ' téléphone' + (r.cibles > 1 ? 's' : '') + ' (' + r.morceaux + ' morceau' + (r.morceaux > 1 ? 'x' : '') + ')';
+    },
+    recevoir: async () => {
+      const o = offresBoxion.pop(); if (!o) return '⬡ rien à recevoir pour l\'instant';
+      if (o.col === 'theme') { try { await themeVivant.regler(o.valeur || {}); return '✦ le thème de ' + (o.nom || 'l\'autre') + ' habille ton xer'; } catch (e) { return '✦ ce thème n\'est pas valide'; } }
+      const ici = await boxion.lire('tsoins', { limite: 5000 }).catch(() => []);
+      const { nouvelles } = fusionnerParId(ici.map(x => x.entry).filter(Boolean), (o.entrees || []).filter(e => e && e.kind === 'tsoin' && typeof e.id === 'string').slice(0, 2000));
+      for (const e of nouvelles) await boxion.append('tsoins', { ...e, source: 'proche', de: o.nom || null }).catch(() => {});
+      return '⧗ ' + nouvelles.length + ' tsoin' + (nouvelles.length > 1 ? 's' : '') + ' de ' + (o.nom || 'l\'autre') + ' dans ton journal' + (offresBoxion.length ? ' · encore ' + offresBoxion.length + ' à recevoir' : '');
+    },
+    monde: async (a) => { const on = !/^(off|non|0)$/i.test(String(a || '').trim()); await prefs.regler({ monde: on }); publierMonde(); return on ? '▣ le monde suit : MinecraftOS, xerbot, le xer du labo voient où tu es dans le xerboxion (le ploxion, le xer ; jamais ta position)' : '▣ le monde ne suit plus'; },
     compagnon: async (a) => {   // ▣ (0.99.73) le compagnon : partout, dans les xers alien, coupé ; son nom (la clé du labo)
       const m = /^nom\s+(.+)$/i.exec(a || ''); if (m) { try { localStorage.setItem('xb:compagnon:nom', m[1].trim().slice(0, 24)); } catch (e) { /* */ } try { persoAlien.arreter(); persoAlien.maj(); } catch (e) { /* */ } return '▣ il s\'appelle ' + m[1].trim().slice(0, 24); }
       const v = /partout/i.test(a) ? 'partout' : /off|non/i.test(a) ? 'off' : 'xer'; await prefs.regler({ compagnon: v });
@@ -815,8 +836,30 @@ async function demarrer() {
     },
   });
   const palette = creerPalette({ W: window, commandes, vibrer: (x) => vibrer(x) });
+  // ⬡ (0.99.75, extrapolation 4 « le boxion sans serveur ») les collections données par un téléphone d'à côté (Proche) : proposées, jamais
+  // fusionnées sans « /recois » ; une notif les annonce
+  const offresBoxion = [];
+  if (proche && proche.surBoxion) proche.surBoxion((o) => {
+    if (!COLLECTIONS[o.col]) return;
+    offresBoxion.push({ ...o, t: Date.now() }); if (offresBoxion.length > 5) offresBoxion.shift();
+    const n = Array.isArray(o.entrees) ? o.entrees.length : 1;
+    notifsPx.noter({ titre: '⬡ ' + (o.nom || 'un téléphone') + ' te donne ' + COLLECTIONS[o.col], texte: n + ' entrée' + (n > 1 ? 's' : '') + ' · /recois pour les prendre', source: 'proche', sujet: 'boxion' }).catch(() => {});
+  });
   // ◌ (0.99.73) le xer qui suit ton corps (opt-in : /corps on) ; ✦ le thème vivant (boxion ui/theme : ici, au labo, dans les widgets)
   const corpsXer = creerCorps({ W: window, etat: () => septax, actif: () => !!prefs.lire().corps });
+  // ◌ (0.99.75) l'état intérieur (le cœur, la VFC : ce que Santé sait déjà, sans jamais redemander) : seulement avec /corps on, relu toutes les 10 min
+  const septaxInterieur = async () => { if (!prefs.lire().corps) { septax.interieur = null; return; } try { const m = await sante.interieur(); septax.interieur = m ? etatInterieur({ ...m, activite: septax.activite }) : null; } catch (e) { septax.interieur = null; } corpsXer.appliquer(); };
+  setTimeout(septaxInterieur, 9000); setInterval(septaxInterieur, 10 * 60e3);
+  // ▣ (0.99.75, xerax 4 « un seul monde cohérent », première marche) LE MONDE : où tu es dans le xerboxion (le ploxion, le xer, le nom du compagnon ;
+  // jamais ta position) part sur le bus (jOSPorts « xerboxion/monde ») et, opt-in (/monde on) et connecté, au boxion du labo (« monde/etat ») :
+  // MinecraftOS, xerbot, le xer du labo peuvent suivre et refléter le même monde
+  const publierMonde = (() => { let der = '', t = 0; return () => {
+    const etat = { ploxion: (routeur && routeur.courant()) || 'accueil', xer: prefs.lire().mode || 'chill-tekk', compagnon: (() => { try { return localStorage.getItem('xb:compagnon:nom') || null; } catch (e) { return null; } })(), t: Date.now() };
+    try { if (window.jOSPorts && window.jOSPorts.emit) window.jOSPorts.emit('xerboxion', 'monde', etat); } catch (e) { /* */ }
+    if (prefs.lire().monde !== true) return; const k = etat.ploxion + '|' + etat.xer; if (k === der && Date.now() - t < 60e3) return; der = k; t = Date.now();
+    const jb = compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null; if (jb && jb.save) Promise.resolve(jb.save('monde', 'etat', etat, 'le monde (ploxi0n)')).catch(() => {});
+  }; })();
+  window.addEventListener('ploxi0n:courant', publierMonde); prefs.surChangement(publierMonde);
   const themeVivant = creerThemeVivant({ W: window, boxion, distant: () => (compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null), publier: (j) => widgetsPx.ecrireBrut('ploxi0n.theme', j) });
   setTimeout(() => themeVivant.relire().catch(() => {}), 3000);
   window.addEventListener('online', () => { themeVivant.relire().catch(() => {}); renvoyerSignalements(); });
@@ -959,7 +1002,11 @@ async function demarrer() {
   window.jOSKoins.declarer('galerie', { ouvert: 'bande', actions: [['cejour', '◷', 'ce jour-là'], ['videos', '▷', 'vidéos'], ['favoris', '♥', 'favoris'], ['tout', '▦', 'tout']].map(([k, g, n]) => ({ glyphe: g, nom: n, faire: () => { const b = document.querySelector('[data-gl-puce="' + k + '"]'); if (b) b.click(); } })) });
   window.jOSKoins.declarer('notifs', { ouvert: 'bande', actions: [{ glyphe: '◌', nom: 'surprises', faire: () => { const b = document.querySelector('[data-nt-surprises]'); if (b) b.click(); } }, { glyphe: '✓', nom: 'tout lu', faire: () => { const b = document.querySelector('[data-nt="lu"]'); if (b) b.click(); } }] });
   // (RS-1 acc5bd5 a retiré la bande xerkoin du labo : elle s'affichait partout) seuls les koins DÉCLARÉS reviennent, et seulement dans leur ploxion
-  const koinsDuCourant = () => { const id = routeur.courant(); const dk = id && koinsDeclares.get(id); if (!dk || !dk.actions.length) return null; return Promise.resolve({ html: '<div class="xk__b px-xk-decl">' + dk.actions.map((a, i) => '<button type="button" data-a="' + i + '"><span>' + escK(a.glyphe || '◇') + '</span><small>' + escK(a.nom || '') + '</small></button>').join('') + '</div>', lancer: (i) => { try { return dk.actions[i] && dk.actions[i].faire(); } catch (e) { return null; } } }); };
+  const koinsDuCourant = () => { const id = routeur.courant();
+    // ◌ (0.99.75, le septax des koins) à l'accueil, les koins ouverts montrent ce que tu vas ouvrir maintenant (le bion jOSPrediction)
+    if (!id) { const l = predicteur.maintenant(4); if (!l.length) return null; const cat = routeur.catalogue();
+      return Promise.resolve({ html: '<div class="xk__b px-xk-decl px-xk-septax">' + l.map((x, i) => { const p = cat.find(c => c.id === x.id); return '<button type="button" data-a="' + i + '"><span>◌</span><small>' + escK(p ? p.nom : x.id) + '</small></button>'; }).join('') + '</div>', lancer: (i) => l[i] && routeurProxy.ouvrir(l[i].id) }); }
+    const dk = koinsDeclares.get(id); if (!dk || !dk.actions.length) return null; return Promise.resolve({ html: '<div class="xk__b px-xk-decl">' + dk.actions.map((a, i) => '<button type="button" data-a="' + i + '"><span>' + escK(a.glyphe || '◇') + '</span><small>' + escK(a.nom || '') + '</small></button>').join('') + '</div>', lancer: (i) => { try { return dk.actions[i] && dk.actions[i].faire(); } catch (e) { return null; } } }); };
   const xerkoinCourant = () => { const id = routeur.courant(); if (!id) return null; return xerkoinBion().then((X) => { const x = X.pour(id); return { html: X.bande(x.cells, { t: 64, acts: x.acts }), lancer: (i) => X.lancer(id, x.acts[i]) }; }).catch(() => null); };
   // ◺ (0.99.67, le mode xerboxion du 20.11 réconcilié, RS-7 coord #2120 : « intégrer tout le xer des koins dans le mode xerboxion, pck chill-tekk
   // c'est pour chiller, xerboxion pour essayer d'arriver aussi loin que moi ») : en xerboxion aussi, les koins toujours (le dock s'efface), dessinés

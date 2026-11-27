@@ -61,7 +61,21 @@ struct Peau {
                            trait: Color(red: 0.925, green: 0.922, blue: 0.914), acc: Color(red: 0.925, green: 0.922, blue: 0.914),
                            bio: Color(red: 0.93, green: 0.78, blue: 0.24), muet: Color(red: 0.55, green: 0.55, blue: 0.53), lueur: 0)
 }
-private let PEAU = Peau.chill
+// ✦ (0.99.75, extrapolation 1 « le xer qui s'habille tout seul ») le THÈME VIVANT : l'app écrit « ploxi0n.theme » (des #rrggbb : --acc) ; les
+// widgets prennent sa couleur d'accent. Sans thème choisi : la peau chill, comme avant.
+private func couleurHex(_ s: String?) -> Color? {
+    guard let s = s, s.count == 7, s.hasPrefix("#"), let v = UInt32(s.dropFirst(), radix: 16) else { return nil }
+    return Color(red: Double((v >> 16) & 0xff) / 255, green: Double((v >> 8) & 0xff) / 255, blue: Double(v & 0xff) / 255)
+}
+extension Peau {
+    static func vivante() -> Peau {
+        let t = lireJSON("ploxi0n.theme") as? [String: Any]
+        guard let acc = couleurHex(t?["--acc"] as? String) else { return .chill }
+        let c = Peau.chill
+        return Peau(fond0: c.fond0, fond1: c.fond1, trait: c.trait, acc: acc, bio: c.bio, muet: c.muet, lueur: c.lueur)
+    }
+}
+private let PEAU = Peau.vivante()
 
 /** la lueur, seulement en pleine couleur (teinté, StandBy, écran verrouillé : rien) */
 struct Lueur: ViewModifier {
@@ -571,6 +585,58 @@ struct WidgetLecture: Widget {
     }
 }
 
+// ---- ◌ LE WIDGET DU PRÉSENT (0.99.75, le septax : docs/SEPTAX.md, « le présent comme seule certitude ») -----------------------------------
+// Ce que l'app prédit que tu vas ouvrir MAINTENANT (« ploxi0n.maintenant », écrit par le bion jOSPrediction) ; un toucher ouvre le ploxion.
+struct MaintenantEntree: TimelineEntry { let date: Date; let ploxions: [Px] }
+struct FournisseurMaintenant: TimelineProvider {
+    func lire() -> MaintenantEntree {
+        let o = lireJSON("ploxi0n.maintenant") as? [String: Any]
+        let l = ((o?["ploxions"] as? [[String: Any]]) ?? []).prefix(4).compactMap { x -> Px? in
+            guard let id = x["id"] as? String else { return nil }
+            return Px(id: id, nom: (x["nom"] as? String) ?? id, icone: "◌")
+        }
+        return MaintenantEntree(date: Date(), ploxions: Array(l))
+    }
+    func placeholder(in context: Context) -> MaintenantEntree {
+        MaintenantEntree(date: Date(), ploxions: [Px(id: "mappion", nom: "mappion", icone: "◌"), Px(id: "musique", nom: "musique", icone: "◌")])
+    }
+    func getSnapshot(in context: Context, completion: @escaping (MaintenantEntree) -> Void) { completion(context.isPreview ? placeholder(in: context) : lire()) }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<MaintenantEntree>) -> Void) {
+        completion(Timeline(entries: [lire()], policy: .after(Date().addingTimeInterval(30 * 60))))
+    }
+}
+struct VueMaintenant: View {
+    let e: MaintenantEntree
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Tete(titre: "maintenant", etiquette: "septax")
+            if e.ploxions.isEmpty {
+                Text("le septax apprend en te regardant faire").font(.system(size: 11)).foregroundColor(PEAU.muet).lineLimit(3)
+            }
+            ForEach(e.ploxions) { p in
+                Link(destination: URL(string: "ploxi0n://px/" + p.id) ?? URL(string: "ploxi0n://")!) {
+                    HStack(spacing: 6) {
+                        Text("◌").font(.system(size: 13, weight: .bold)).foregroundColor(PEAU.acc)
+                        Text(p.nom).font(.system(size: 13, weight: .semibold)).foregroundColor(PEAU.trait).lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+struct WidgetMaintenant: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "maintenant", provider: FournisseurMaintenant()) { e in
+            VueMaintenant(e: e).containerBackground(for: .widget) { FondHUD() }
+        }
+        .configurationDisplayName("Maintenant")
+        .description("Ce que tu vas ouvrir maintenant, prédit par le septax de ploxi0n.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
 // ---- 🎛 LES CONTRÔLES (0.49, iOS 18 : Centre de contrôle, écran verrouillé, bouton Action) ---------------------------------------------------
 // Chacun ouvre ploxi0n sur un geste (OpenURLIntent → ploxi0n://…, que l'app reçoit) : noter un tsoin, un vocal, la lampe, ploxi0n.
 // (0.99.58, RS-7 : « les trucs dans ce panel marchent pas, soit ça s'ouvre pas, soit ça marche pas ») : un OpenURLIntent posé DIRECTEMENT
@@ -1012,6 +1078,7 @@ struct PloxionWidgets: WidgetBundle {
         WidgetValeurs()
         WidgetCube()
         WidgetLecture()
+        WidgetMaintenant()   // ◌ (0.99.75) le widget du présent
         WidgetUnPloxion()
         ActivitePloxi0n()
         if #available(iOS 18.0, *) {

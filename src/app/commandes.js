@@ -35,6 +35,9 @@ export const COMMANDES = [
   [['signale', 'bug'], 'signaler un bug aux agents : /signale la bande tombe sur les cases', (a, c) => { if (!a) return 'quel bug ?'; return Promise.resolve(c.signaler(a)).then((r) => r || '◉ signalé'); }],
   [['proche', 'dis'], 'dire quelque chose aux téléphones autour (Proche) : /proche salut', (a, c) => { if (!a) return 'quoi dire ?'; return Promise.resolve(c.proche(a)).then((ok) => ok === false ? 'Proche n\'est pas allumé' : '◉ dit autour'); }],
   [['ensemble', 'partage'], 'écouter ensemble : le morceau du lecteur part aux téléphones autour (Proche)', (a, c) => c.ensemble()],
+  [['donne'], 'donner une collection du boxion aux téléphones autour, sans internet (Proche) : /donne tsoins, /donne theme', (a, c) => c.donner(a)],
+  [['recois', 'reçois'], 'prendre ce qu\'un téléphone d\'à côté t\'a donné (la dernière offre)', (a, c) => c.recevoir()],
+  [['monde'], 'le même monde partout (xerax 4) : /monde on, le ploxion et le xer où tu es partent au labo (MinecraftOS, xerbot les suivent)', (a, c) => c.monde(a)],
   [['compagnon'], 'le compagnon alien : /compagnon partout (dans tous les xers), /compagnon xer (xerboxion et xeroction), /compagnon off, /compagnon nom <son nom>', (a, c) => c.compagnon(a)],
   [['corps'], 'le xer suit ton corps (route : tout plus grand ; marche ; nuit : plus calme) : /corps on, /corps off', (a, c) => c.corps(!/^(off|non|0)$/i.test(String(a).trim()))],
   [['theme', 'thème'], 'le thème vivant, le même partout (l\'app, le labo, les widgets) : /theme acc #00e5ff, /theme off', (a, c) => c.theme(a)],
@@ -42,7 +45,7 @@ export const COMMANDES = [
   [['aide', '?', 'help'], 'la liste des commandes', () => COMMANDES.map(([n, d]) => '/' + n[0] + ' · ' + d).join('\n')],
 ];
 
-/** ctx : { ploxions(), ouvrir(id), modes(), mode(id), tsoin(t), musique(action, arg), cacherMot(m), maintenant(), fond(), oublier(), signaler(t), proche(t), ensemble(), compagnon(arg), koins(on) } */
+/** ctx : { ploxions(), ouvrir(id), modes(), mode(id), tsoin(t), musique(action, arg), cacherMot(m), maintenant(), fond(), oublier(), signaler(t), proche(t), ensemble(), donner(arg), recevoir(), monde(arg), compagnon(arg), koins(on) } */
 export function creerCommandes(ctx) {
   async function executer(texte) {
     const l = lire(texte); if (!l) return null;

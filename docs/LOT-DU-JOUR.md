@@ -37,6 +37,13 @@ fait et poussé (`docs/SEPTAX.md` § 5) ; voici ce qui ne peut vivre qu'au labo.
    sont les données les plus sensibles de RS-7 ; à garder chiffrées, au compte seul, effaçables d'un geste.
 10. **(0.99.74) La galerie.** L'app montre maintenant toute la photothèque de l'iPhone (PloxiGalerie, en lecture) ; « ⬡ boxion » envoie une photo
    dans le FS du labo (`/fs/write`, `Photos/`, le chemin existant). Si le labo veut une vue « mes photos du boxion », c'est ce dossier.
+11. **(0.99.75) Le monde (xerax 4) : boxion `monde/etat`** = `{ ploxion, xer, compagnon, t }` (opt-in dans l'app : `/monde on` ; jamais la position).
+   MinecraftOS, xerbot, le xer chill-tekk du labo peuvent le lire (ou écouter `jOSPorts` « xerboxion / monde » quand l'app y est branchée) pour
+   refléter où RS-7 est dans le xerboxion : le même ploxion ouvert, le même xer, le même compagnon.
+12. **(0.99.75) Le boxion sans serveur.** Entre téléphones, l'app donne déjà une collection par Proche (genre de paquet `bx` : `{ id, i, n, part }`,
+   des morceaux de 6 000 caractères d'un JSON `{ col, entrees | valeur }`). Pour que le labo soit un pair parmi les pairs : un nœud (le daemon
+   boxion-rt ?) qui parle Maille v1 et accepte les mêmes morceaux. À décider avec xerxion1 ; rien à faire avant.
+13. **(0.99.75) Le thème vivant dans les widgets** : fait côté app (les widgets prennent `--acc`). Rien au labo, sauf ce qui est déjà au point 2.
 
 ## Pour le build du 24.11 — de RS-1 (le labo, 23.11)
 

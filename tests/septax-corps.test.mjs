@@ -34,3 +34,12 @@ test('✦ le thème vivant : des #rrggbb seulement, local + labo + widgets', asy
   await assert.rejects(() => T.regler({ fond: 'url(x)' }));
   await T.effacer(); assert.equal(W.document.documentElement.style.getPropertyValue('--acc'), '');
 });
+
+test('◌ (0.99.75) l\'état intérieur : agité, calme, rien ; le xer se calme quand le cœur s\'emballe sans bouger', async () => {
+  const { etatInterieur } = await import('../src/natif/sante.js');
+  assert.equal(etatInterieur({ fc: 98, fcRepos: 60, activite: 'immobile' }), 'agite');
+  assert.equal(etatInterieur({ fc: 98, fcRepos: 60, activite: 'course' }), null, 'courir n\'est pas être agité');
+  assert.equal(etatInterieur({ vfc: 30, vfcMoy: 50 }), 'agite'); assert.equal(etatInterieur({ vfc: 62, vfcMoy: 50 }), 'calme'); assert.equal(etatInterieur({}), null);
+  assert.deepEqual(ajustements({ activite: 'immobile', heure: 15, interieur: 'agite' }), ['px-corps-agite']);
+  assert.deepEqual(ajustements({ activite: 'voiture', heure: 15, interieur: 'agite' }), ['px-corps-route'], 'en route : la route d\'abord');
+});

@@ -77,6 +77,15 @@ export function appareils(listes) {
   return [...m.values()].sort((a, b) => b.n - a.n);
 }
 
+/** ◌ (0.99.75, le septax : « lire le corps avant le cerveau ») l'ÉTAT INTÉRIEUR, de ce que Santé sait déjà : agité (le cœur bien au-dessus de son
+ *  repos, ou la VFC bien sous sa moyenne de deux semaines), calme (la VFC au-dessus), sinon rien. Jamais un diagnostic : un réglage du xer. */
+export function etatInterieur({ fc = null, fcRepos = null, vfc = null, vfcMoy = null, activite = null } = {}) {
+  const bouge = /pied|marche|course|v[ée]lo|voiture|cycl/i.test(String(activite || ''));
+  if (!bouge && fc != null && fcRepos != null && fc > fcRepos * 1.35) return 'agite';
+  if (vfc != null && vfcMoy != null && vfcMoy > 0) { if (vfc < vfcMoy * 0.7) return 'agite'; if (vfc > vfcMoy * 1.15) return 'calme'; }
+  return null;
+}
+
 export function creerSante({ W = globalThis.window, boxion, vibrer = () => {}, plugin = null, courant = () => null, distant = () => null, valeur = async () => {} }) {
   const D = W.document;
   const natif = () => !!(W.Capacitor && W.Capacitor.isNativePlatform && W.Capacitor.isNativePlatform());
@@ -92,6 +101,16 @@ export function creerSante({ W = globalThis.window, boxion, vibrer = () => {}, p
   }
   async function entrainements({ depuis, limite = 12 } = {}) { const h = await H(); try { return (await h.queryWorkouts({ startDate: new Date(depuis).toISOString(), endDate: new Date().toISOString(), limit: limite, ascending: false })).workouts || []; } catch (e) { return []; } }
 
+  /** ◌ (0.99.75) les mesures de l'état intérieur, seulement si Santé a déjà été autorisé (jamais de feuille d'iOS pour ça) */
+  async function interieur() {
+    if (!natif() || !(await dejaDemande())) return null;
+    const il = (h) => new Date(Date.now() - h * 3600e3);
+    const [fc, vfc, repos, vfcs] = await Promise.all([lire('heartRate', { depuis: il(2), limite: 1 }), lire('heartRateVariability', { depuis: il(6), limite: 1 }),
+      lire('restingHeartRate', { depuis: il(24 * 7), limite: 1 }), lire('heartRateVariability', { depuis: il(24 * 14), limite: 200 })]);
+    const v = (l) => (l && l[0] && Number.isFinite(+l[0].value) ? +l[0].value : null);
+    const n = (vfcs || []).filter(x => Number.isFinite(+x.value));
+    return { fc: v(fc), vfc: v(vfc), fcRepos: v(repos), vfcMoy: n.length ? n.reduce((a, x) => a + +x.value, 0) / n.length : null };
+  }
   /** tout ce que l'écran montre, en une fois */
   async function resume({ jours = 7 } = {}) {
     const auj = jour0(), debut = new Date(auj.getTime() - (jours - 1) * 864e5), nuit = new Date(auj.getTime() - 6 * 3600e3);
@@ -232,5 +251,5 @@ export function creerSante({ W = globalThis.window, boxion, vibrer = () => {}, p
     async resume(o) { await permis(); return resume(o); },
   };
   W.jOSSante = api;   // le bion : le hub 🌸 Santé du xerkion (et tout ploxion) lit l'iPhone dans l'app, sur accord
-  return { api, mount, resume, autoriser, synchroniser, partager, partage: lirePartage, ploxion: { id: 'sante', nom: 'Santé iPhone', icone: '❤', interne: true } };
+  return { api, mount, resume, interieur, autoriser, synchroniser, partager, partage: lirePartage, ploxion: { id: 'sante', nom: 'Santé iPhone', icone: '❤', interne: true } };
 }

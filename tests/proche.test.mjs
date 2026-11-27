@@ -160,3 +160,18 @@ test('⌖ (0.99.22) Proche : partager sa position avec ses potes ★ (chiffrée)
   assert.equal(B.potes().positions[0].salon, '#soiree');
   await A.arreter(); await B.arreter();
 });
+
+test('⬡ (0.99.75) le boxion sans serveur : A donne ses tsoins à B en morceaux, B les recolle et les reçoit', async () => {
+  const f = air();
+  const A = creerProche({ W: Wfaux(), boxion: creerMemoire(), tuyau: f(), Contexte: null, maintenant: () => Date.now() });
+  const B = creerProche({ W: Wfaux(), boxion: creerMemoire(), tuyau: f(), Contexte: null, maintenant: () => Date.now() });
+  assert.deepEqual(await A.donnerBoxion({ col: 'tsoins', entrees: [] }), { erreur: 'Proche n\'est pas allumé' });
+  await A.demarrer({ nom: 'RS-7', salle: 'x' }); await B.demarrer({ nom: 'RS-3', salle: 'x' }); await attendre(60);
+  const recu = []; B.surBoxion((o) => recu.push(o));
+  const entrees = Array.from({ length: 120 }, (_, i) => ({ kind: 'tsoin', id: 't' + i, d: 'un tsoin du journal, un peu long pour faire des morceaux '.repeat(4) }));
+  const r = await A.donnerBoxion({ col: 'tsoins', entrees });
+  assert.ok(r.morceaux >= 2 && r.cibles === 1, JSON.stringify(r));
+  await attendre(80);
+  assert.equal(recu.length, 1); assert.equal(recu[0].col, 'tsoins'); assert.equal(recu[0].entrees.length, 120); assert.ok(recu[0].de);
+  await A.arreter(); await B.arreter();
+});
