@@ -3006,12 +3006,12 @@ class PloxionVC: CAPBridgeViewController {
         #endif
         bridge?.registerPluginInstance(PloxiVeille())
         bridge?.registerPluginInstance(PloxiOndes())
+        bridge?.registerPluginInstance(PloxiContacts())   // ◍ (0.99.73) les Contacts de l'iPhone, en lecture seule
         #if PLOXI0N_CARPLAY
         bridge?.registerPluginInstance(PloxiCarPlay())   // (0.99.31) CarPlay
         #endif
         #if !PLOXI0N_SANS_AR
         bridge?.registerPluginInstance(PloxiAR())
-        bridge?.registerPluginInstance(PloxiContacts())   // ◍ (0.99.73) les Contacts de l'iPhone, en lecture seule
         bridge?.registerPluginInstance(PloxiRegard())   // 👁 (0.99.46) notre suivi tête / regard
         #endif
     }
