@@ -10,6 +10,7 @@ export const PloxiProche = registerPlugin('PloxiProche');   // ◉ (0.99.1) l'ul
 export const PloxiBLE = registerPlugin('PloxiBLE');         // 〰 (0.99.23) le maillage en Bluetooth basse consommation (option de build PLOXI0N_BLE)
 export const PloxiVeille = registerPlugin('PloxiVeille');   // ◷ (0.99.20) la position en arrière-plan (src/natif/veille-natif.js)
 export const PloxiCarPlay = registerPlugin('PloxiCarPlay'); // 🚗 (0.99.31) CarPlay : les gabarits d'Apple dessinés depuis un modèle JS (option de build PLOXI0N_CARPLAY)
+export const PloxiGalerie = registerPlugin('PloxiGalerie');     // ▦ (0.99.74) toute la galerie, en lecture (src/lot/galerie.js)
 export const PloxiContacts = registerPlugin('PloxiContacts');   // ◍ (0.99.73) les Contacts de l'iPhone, en lecture seule (src/lot/contacts.js)
 export const PloxiOndes = registerPlugin('PloxiOndes');     // ᛒ (0.99.20) le Bluetooth bas niveau : scan brut + annonce (src/natif/ondes-natif.js)
 export const PloxiAccueil = registerPlugin('PloxiAccueil'); // ⌂ (0.99.32) Android : ploxion comme écran d'accueil, les applis du téléphone (PloxiAccueil.java)

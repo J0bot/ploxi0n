@@ -23,6 +23,7 @@ import MediaPlayer
 import AVKit
 import QuickLook
 import CoreImage   // (0.76) le QR code du partage en personne (CIQRCodeGenerator)
+import Photos   // ▦ (0.99.74) PloxiGalerie : toute la galerie, en lecture
 import Contacts   // ◍ (0.99.73) PloxiContacts : les Contacts de l'iPhone, en lecture seule
 import MultipeerConnectivity   // (0.99.1) l'ultimate Bluetooth : les téléphones proches (PloxiProche)
 // l'AR native (0.73) : PloxiAR plus bas. Interrupteur de secours : PLOXI0N_AR=0 (fastlane) la retire du build.
@@ -2837,23 +2838,97 @@ public class PloxiOndes: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDelegate, 
     }
 }
 
-#if PLOXI0N_CARPLAY
-// 🚗 (0.99.31, RS-7 07.11 : « ploxion sur CarPlay ») CARPLAY. CarPlay n'affiche jamais de page web : une app n'y a droit qu'aux gabarits d'Apple.
-// Le JS fabrique un MODÈLE (src/bions/carplay.js : des onglets de listes) ; PloxiCarPlay le reçoit (poser), le GARDE (UserDefaults, en JSON :
-// une voiture branchée avant que la page démarre a déjà quelque chose) ; la scène CarPlay le dessine : un CPTabBarTemplate de CPListTemplate.
-// Un élément avec « url » (un pote, un rendez-vous) ouvre Plans lui-même, sur l'écran de la voiture ; les autres renvoient « choix » { id } au
-// JS. Seulement des listes, des onglets et une alerte : ce que permettent à la fois les autorisations audio et « tâche de conduite ».
-// Il faut : l'autorisation CarPlay d'Apple sur l'identifiant de l'app, et fastlane ajouter_carplay (l'entitlement, la scène dans Info.plist).
-final class PloxiCarPlayEtat {
-    static var modele: [String: Any] = {
-        if let d = UserDefaults.standard.data(forKey: "ploxi.carplay.modele"), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] { return o }
-        return [:]
-    }()
-    static weak var plugin: PloxiCarPlay?
-    static weak var scene: PloxiCarPlayScene?
+// ▦ (0.99.74, RS-7 : « pas que les contacts de l'iPhone, je veux aussi voir toute ma galerie ») PloxiGalerie : la photothèque en LECTURE
+// (PHPhotoLibrary, avec la permission, accès limité compris) → le ploxion Galerie (src/lot/galerie.js). lister : les photos et vidéos, les plus
+// récentes d'abord, par pages ; vignettes : des JPEG carrés (base64) pour la grille ; original : le fichier dans le cache de l'app (l'image ou la
+// vidéo), pour l'afficher en grand ou la donner au boxion. Rien n'est jamais modifié ni supprimé dans Photos.
+public class PloxiGalerie: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "PloxiGalerie"
+    public let jsName = "PloxiGalerie"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "lister", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "vignettes", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "original", returnType: CAPPluginReturnPromise),
+    ]
+    @objc func lister(_ call: CAPPluginCall) {
+        PHPhotoLibrary.requestAuthorization(for: .readWrite) { st in
+            if st != .authorized && st != .limited { call.reject("accès aux photos refusé"); return }
+            DispatchQueue.global(qos: .userInitiated).async {
+                let o = PHFetchOptions()
+                o.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+                let r = PHAsset.fetchAssets(with: o)
+                let debut = max(0, call.getInt("debut") ?? 0), n = min(max(1, call.getInt("n") ?? 500), 3000)
+                var out: [[String: Any]] = []
+                if debut < r.count {
+                    for i in debut..<min(r.count, debut + n) {
+                        let a = r.object(at: i)
+                        var d: [String: Any] = [
+                            "id": a.localIdentifier, "t": (a.creationDate?.timeIntervalSince1970 ?? 0) * 1000,
+                            "type": a.mediaType == .video ? "video" : "photo", "l": a.pixelWidth, "h": a.pixelHeight, "fav": a.isFavorite,
+                        ]
+                        if a.mediaType == .video { d["duree"] = a.duration }
+                        if let loc = a.location { d["lat"] = loc.coordinate.latitude; d["lng"] = loc.coordinate.longitude }
+                        out.append(d)
+                    }
+                }
+                call.resolve(["total": r.count, "limite": st == .limited, "items": out])
+            }
+        }
+    }
+    @objc func vignettes(_ call: CAPPluginCall) {
+        let ids = Array((call.getArray("ids", String.self) ?? []).prefix(80))
+        let cote = CGFloat(min(max(call.getInt("taille") ?? 240, 60), 800))
+        DispatchQueue.global(qos: .userInitiated).async {
+            let r = PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil)
+            let o = PHImageRequestOptions()
+            o.isSynchronous = true
+            o.deliveryMode = .highQualityFormat
+            o.resizeMode = .fast
+            o.isNetworkAccessAllowed = true
+            var out: [String: String] = [:]
+            r.enumerateObjects { a, _, _ in
+                PHImageManager.default().requestImage(for: a, targetSize: CGSize(width: cote, height: cote), contentMode: .aspectFill, options: o) { img, _ in
+                    if let img = img, let data = img.jpegData(compressionQuality: 0.72) { out[a.localIdentifier] = data.base64EncodedString() }
+                }
+            }
+            call.resolve(["vignettes": out])
+        }
+    }
+    @objc func original(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), let a = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject else { call.reject("photo introuvable"); return }
+        let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("galerie", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+        let nom = id.replacingOccurrences(of: "/", with: "_")
+        if a.mediaType == .video {
+            let o = PHVideoRequestOptions()
+            o.isNetworkAccessAllowed = true
+            o.deliveryMode = .highQualityFormat
+            PHImageManager.default().requestAVAsset(forVideo: a, options: o) { av, _, _ in
+                guard let u = (av as? AVURLAsset)?.url else { call.reject("cette vidéo ne se lit pas ici"); return }
+                let dest = dossier.appendingPathComponent(nom + "." + (u.pathExtension.isEmpty ? "mov" : u.pathExtension))
+                try? FileManager.default.removeItem(at: dest)
+                do { try FileManager.default.copyItem(at: u, to: dest); call.resolve(["chemin": dest.path, "type": "video"]) }
+                catch { call.reject("la vidéo : " + error.localizedDescription) }
+            }
+            return
+        }
+        let o = PHImageRequestOptions()
+        o.isNetworkAccessAllowed = true
+        o.deliveryMode = .highQualityFormat
+        PHImageManager.default().requestImageDataAndOrientation(for: a, options: o) { data, uti, _, _ in
+            guard let data = data else { call.reject("cette photo ne se lit pas ici"); return }
+            // le HEIC d'iPhone n'est pas lu par toutes les vues : on le rend en JPEG
+            var octets = data, ext = "jpg"
+            if let u = uti, u.contains("heic") || u.contains("heif") {
+                if let img = UIImage(data: data), let j = img.jpegData(compressionQuality: 0.9) { octets = j }
+            } else if let u = uti, u.contains("png") { ext = "png" } else if let u = uti, u.contains("gif") { ext = "gif" }
+            let dest = dossier.appendingPathComponent(nom + "." + ext)
+            do { try octets.write(to: dest); call.resolve(["chemin": dest.path, "type": "photo"]) }
+            catch { call.reject("la photo : " + error.localizedDescription) }
+        }
+    }
 }
 
-@objc(PloxiCarPlay)
 // ◍ (0.99.73, RS-7 : « un ploxion contacts pour tous les contacts ; tout ce qui est possible d'importer, on l'importe ») PloxiContacts : les
 // Contacts de l'iPhone en LECTURE seule (CNContactStore, avec la permission) → le ploxion Contacts (src/lot/contacts.js), qui les garde sur le
 // téléphone. Rien n'est jamais écrit dans les Contacts, rien ne part au labo.
@@ -2897,6 +2972,23 @@ public class PloxiContacts: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+#if PLOXI0N_CARPLAY
+// 🚗 (0.99.31, RS-7 07.11 : « ploxion sur CarPlay ») CARPLAY. CarPlay n'affiche jamais de page web : une app n'y a droit qu'aux gabarits d'Apple.
+// Le JS fabrique un MODÈLE (src/bions/carplay.js : des onglets de listes) ; PloxiCarPlay le reçoit (poser), le GARDE (UserDefaults, en JSON :
+// une voiture branchée avant que la page démarre a déjà quelque chose) ; la scène CarPlay le dessine : un CPTabBarTemplate de CPListTemplate.
+// Un élément avec « url » (un pote, un rendez-vous) ouvre Plans lui-même, sur l'écran de la voiture ; les autres renvoient « choix » { id } au
+// JS. Seulement des listes, des onglets et une alerte : ce que permettent à la fois les autorisations audio et « tâche de conduite ».
+// Il faut : l'autorisation CarPlay d'Apple sur l'identifiant de l'app, et fastlane ajouter_carplay (l'entitlement, la scène dans Info.plist).
+final class PloxiCarPlayEtat {
+    static var modele: [String: Any] = {
+        if let d = UserDefaults.standard.data(forKey: "ploxi.carplay.modele"), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] { return o }
+        return [:]
+    }()
+    static weak var plugin: PloxiCarPlay?
+    static weak var scene: PloxiCarPlayScene?
+}
+
+@objc(PloxiCarPlay)
 public class PloxiCarPlay: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "PloxiCarPlay"
     public let jsName = "PloxiCarPlay"
@@ -3007,6 +3099,7 @@ class PloxionVC: CAPBridgeViewController {
         bridge?.registerPluginInstance(PloxiVeille())
         bridge?.registerPluginInstance(PloxiOndes())
         bridge?.registerPluginInstance(PloxiContacts())   // ◍ (0.99.73) les Contacts de l'iPhone, en lecture seule
+        bridge?.registerPluginInstance(PloxiGalerie())   // ▦ (0.99.74) toute la galerie, en lecture
         #if PLOXI0N_CARPLAY
         bridge?.registerPluginInstance(PloxiCarPlay())   // (0.99.31) CarPlay
         #endif

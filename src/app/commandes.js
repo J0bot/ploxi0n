@@ -30,6 +30,7 @@ export const COMMANDES = [
   [['suivant', 'next'], 'le morceau suivant', (a, c) => c.musique('suivant')],
   [['cache', 'tais'], 'ne plus voir les notifs qui contiennent un mot : /cache pub', (a, c) => { if (!a) return 'quel mot ?'; return Promise.resolve(c.cacherMot(a)).then(() => '🔕 « ' + a + ' » caché'); }],
   [['maintenant', 'septax'], 'ce que l\'app prédit maintenant (le septax)', (a, c) => { const l = c.maintenant(); return l.length ? '◌ ' + l.map(x => x.nom || x.id).join(' · ') : '◌ rien encore : le septax apprend en te regardant faire'; }],
+  [['fond', 'historique'], 'relire l\'historique importé au labo (toutes tes apps) : le fond du septax', (a, c) => Promise.resolve(c.fond()).then((n) => n ? '◌ ' + n + ' événements de tes apps dans le fond du septax' : '◌ pas encore d\'historique au labo (septax/historique)')],
   [['oublie'], 'oublier le modèle du septax (tout ce que l\'app a appris de tes habitudes)', (a, c) => Promise.resolve(c.oublier()).then(() => '◌ oublié')],
   [['signale', 'bug'], 'signaler un bug aux agents : /signale la bande tombe sur les cases', (a, c) => { if (!a) return 'quel bug ?'; return Promise.resolve(c.signaler(a)).then((r) => r || '◉ signalé'); }],
   [['proche', 'dis'], 'dire quelque chose aux téléphones autour (Proche) : /proche salut', (a, c) => { if (!a) return 'quoi dire ?'; return Promise.resolve(c.proche(a)).then((ok) => ok === false ? 'Proche n\'est pas allumé' : '◉ dit autour'); }],
@@ -41,7 +42,7 @@ export const COMMANDES = [
   [['aide', '?', 'help'], 'la liste des commandes', () => COMMANDES.map(([n, d]) => '/' + n[0] + ' · ' + d).join('\n')],
 ];
 
-/** ctx : { ploxions(), ouvrir(id), modes(), mode(id), tsoin(t), musique(action, arg), cacherMot(m), maintenant(), oublier(), signaler(t), proche(t), ensemble(), compagnon(arg), koins(on) } */
+/** ctx : { ploxions(), ouvrir(id), modes(), mode(id), tsoin(t), musique(action, arg), cacherMot(m), maintenant(), fond(), oublier(), signaler(t), proche(t), ensemble(), compagnon(arg), koins(on) } */
 export function creerCommandes(ctx) {
   async function executer(texte) {
     const l = lire(texte); if (!l) return null;

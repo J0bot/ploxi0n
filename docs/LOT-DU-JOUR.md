@@ -27,6 +27,16 @@ fait et poussé (`docs/SEPTAX.md` § 5) ; voici ce qui ne peut vivre qu'au labo.
 7. **Les contacts** (`docs/CONTACTS-ET-PARTAGE.md` § 5.3) : la route « trouver un compte par un numéro ou un e-mail haché », opt-in de l'autre
    côté, pour proposer les liens fiche → xerion. Le ploxion Contacts de l'app a déjà le champ « xerion ».
 8. **Rien du septax ne va au labo** : le modèle de prédiction, le corps, la surprise restent sur le téléphone. Ce n'est pas un oubli, c'est la règle.
+9. **(0.99.74) L'historique de toutes les apps de RS-7, pour le septax.** RS-7 (27.11) : « je vais importer sur le labo toutes mes données de
+   toutes les apps que j'ai utilisées, donc ça va être encore plus précis ». L'app lit le boxion **`septax/historique`** = `{ evenements: [{ t,
+   app, ploxion? }] }` (`t` en ms ; `app` = le nom de l'app d'origine, `ploxion` si le labo sait déjà lequel en tient lieu). Les imports qui
+   donnent des moments d'usage : l'historique d'écoute Spotify (StreamingHistory*.json : `endTime`, `artistName`), Google Takeout (Historique
+   des positions, Mon activité : apps, YouTube), l'export Instagram et Telegram (les dates des messages), Apple (« Données et confidentialité »).
+   Un événement par moment d'usage suffit (pas le contenu). L'app ne garde que les événements dont le ploxion existe chez elle, vieillis sur
+   un an. Le contenu des imports (messages, positions précises) n'a pas besoin de passer : seulement `{ t, app }`. Ne pas nuire : ces imports
+   sont les données les plus sensibles de RS-7 ; à garder chiffrées, au compte seul, effaçables d'un geste.
+10. **(0.99.74) La galerie.** L'app montre maintenant toute la photothèque de l'iPhone (PloxiGalerie, en lecture) ; « ⬡ boxion » envoie une photo
+   dans le FS du labo (`/fs/write`, `Photos/`, le chemin existant). Si le labo veut une vue « mes photos du boxion », c'est ce dossier.
 
 ## Pour le build du 24.11 — de RS-1 (le labo, 23.11)
 

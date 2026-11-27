@@ -2034,3 +2034,16 @@ html.px-theme-vivant body{background-color:var(--fond-vivant,var(--fond,#07050c)
 /* △ (0.99.73) les koins DÉCLARÉS par un ploxion (jOSKoins.declarer) : ses actions en koins, au-dessus de la bande */
 .px-xk-decl{gap:6px}.px-xk-decl button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:64px;height:64px;border:2px solid var(--acc);border-radius:4px;background:rgba(0,229,255,.06);color:var(--acc)}
 .px-xk-decl button span{font-size:22px;line-height:1}.px-xk-decl button small{font:600 9px var(--mono,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#8a97b4)}
+/* ▦ (0.99.74) le ploxion Galerie : la grille par mois, en grand */
+.px-gl-puces{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px}.px-gl-puces button{flex:0 0 auto;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--bord,#2a2a3a);background:transparent;color:inherit;font:600 13px var(--police)}.px-gl-puces button.on{border-color:var(--acc);color:var(--acc)}
+.px-gl-m{font:700 14px var(--police-titres,var(--police));margin:14px 2px 6px;text-transform:capitalize}
+.px-gl-g{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.px-gl-c{position:relative;aspect-ratio:1;padding:0;border:0;background:var(--creux,#0d0d16);overflow:hidden}.px-gl-c img{width:100%;height:100%;object-fit:cover;display:block}.px-gl-c img:not([src]){visibility:hidden}
+.px-gl-v,.px-gl-f{position:absolute;bottom:3px;font:600 10px var(--mono,monospace);color:#fff;text-shadow:0 1px 2px #000}.px-gl-v{right:4px}.px-gl-f{left:4px}
+.px-gl-fin{height:1px}
+.px-gl-grand{position:fixed;inset:0;z-index:95;background:#000;display:flex;flex-direction:column;color:#fff;touch-action:pan-y}
+.px-gl-g-haut,.px-gl-g-bas{display:flex;align-items:center;gap:8px;padding:8px 12px}.px-gl-g-haut{padding-top:calc(env(safe-area-inset-top,0px) + 6px);font:13px var(--police)}
+.px-gl-g-bas{justify-content:space-between;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+.px-gl-grand button{min-height:42px;min-width:42px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#fff;font:600 14px var(--police)}
+.px-gl-g-media{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.px-gl-g-media img,.px-gl-g-media video{max-width:100%;max-height:100%;object-fit:contain}.px-gl-g-media img.flou{filter:blur(6px);width:100%}
+.px-gl-g-info{margin:0 12px 6px;font:12px var(--police);color:#bbb;text-align:center;min-height:1em}

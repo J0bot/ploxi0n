@@ -39,6 +39,7 @@ import { creerVocal } from './natif/vocal.js';
 import { creerGuide } from './app/guide.js';   // 🧭 (0.95) le guide remplace les neuf cartes (onboarding.js)
 import { creerNouveautes, NOUVEAUTES } from './app/nouveautes.js';
 import { creerContacts } from './lot/contacts.js';   // ◍ (0.99.73) le ploxion Contacts
+import { creerGalerie } from './lot/galerie.js';   // ▦ (0.99.74) le ploxion Galerie   // ◍ (0.99.73) le ploxion Contacts
 import { creerNotifsPx } from './lot/notifs-px.js';   // 🔔 (0.99.64) le ploxion Notifs
 import { creerTsoinNatif } from './natif/tsoin-natif.js';
 import { creerBarreHaut } from './app/barre-haut.js';
@@ -74,7 +75,7 @@ import { creerVueXers } from './app/vue-xers.js';
 import { creerApercus } from './natif/apercus.js';
 import { SOCIAUX, surveillerSocial, invitationDuLien, sessionSocial, supprimerCompteSocial } from './natif/social-apple.js';
 import { creerIconeApp } from './natif/icone-app.js';   // ◆ (0.99.68) l'icône de l'app : le logo du xeroction en violet
-import { PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
+import { PloxiGalerie, PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
 import { creerRegardNatif } from './natif/regard-natif.js';
 import { creerRegard } from './app/regard.js';
 import { creerAccueil, brancherRetourAndroid } from './natif/accueil-natif.js';
@@ -134,7 +135,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.73';
+const VERSION = '0.99.74';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -710,6 +711,12 @@ async function demarrer() {
     ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u), ouvrir: (id) => routeurProxy.ouvrir(id), vibrer: (x) => vibrer(x),
     autour: () => { try { const p = proche.potes(); return (p.positions || []).map(x => x.de || x.id).filter(Boolean); } catch (e) { return []; } } });
   internes.push(contactsPx.ploxion);
+  // ▦ (0.99.74, RS-7 : « pas que les contacts de l'iPhone, je veux aussi voir toute ma galerie ») le ploxion Galerie : Photos d'iOS en lecture (PloxiGalerie)
+  const galeriePx = creerGalerie({ W: window, plugin: natifLot && ploxiIci('PloxiGalerie') ? PloxiGalerie : null, vibrer: (x) => vibrer(x),
+    convertir: (c) => (window.Capacitor && window.Capacitor.convertFileSrc ? window.Capacitor.convertFileSrc(c) : c),
+    partager: (f) => window.jOSNatif.envoyer(f), versBoxion: (f, c) => (photosVersBoxion ? photosVersBoxion(f, c) : Promise.resolve(null)),
+    carte: (o) => window.jOSNatif.carte.ouvrir(o) });
+  internes.push(galeriePx.ploxion);
   // un nouveau build installé (une version jamais vue ici) : dans le journal, sujet « build »
   boxion.get('reglages', 'notifs-version').then(async (v) => { if (v === VERSION) return; await boxion.put('reglages', 'notifs-version', VERSION).catch(() => {}); if (!v) return;
     const n = NOUVEAUTES.find(x => x.v === VERSION); await notifsPx.noter({ titre: '◇ ploxi0n ' + VERSION + ' installé', texte: n ? n.titre : 'un nouveau build', source: 'app', sujet: 'build', ouvrir: 'reglages-app', cle: 'build:' + VERSION }); }).catch(() => {});
@@ -755,7 +762,17 @@ async function demarrer() {
   // l'activité de la veille, la zone où tu es) ; le xer propose « maintenant » ce que tu vas ouvrir, et le précharge (zéro pause) ; les notifs
   // mesurent leur surprise. Tout reste sur le téléphone (boxion_local « septax/modele »), ⚙ › Septax l'oublie.
   const septax = { activite: null, zone: null };
-  const predicteur = creerPredicteur({ boxion, ctx: () => septax });
+  const predicteur = creerPredicteur({ boxion, ctx: () => septax, connu: (id) => !!(routeur && routeur.connait(id)) });
+  // ◌ (0.99.74, RS-7 : « je vais importer sur le labo toutes mes données de toutes les apps ») le FOND : l'historique importé au labo (boxion
+  // « septax/historique » = { evenements: [{ t, app | ploxion }] }) est LU (connecté), gardé ici pour le hors-ligne, jamais renvoyé
+  const lireFond = async () => {
+    let h = null; const jb = compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null;
+    if (jb && jb.load) { try { const r = await jb.load('septax', 'historique'); h = r && r.data !== undefined ? r.data : r; if (h) await boxion.put('septax', 'historique', h).catch(() => {}); } catch (e) { h = null; } }
+    if (!h) h = await boxion.get('septax', 'historique').catch(() => null);
+    const l = Array.isArray(h) ? h : (h && h.evenements) || []; if (!l.length) return 0;
+    return predicteur.fond(l);
+  };
+  setTimeout(() => lireFond().catch(() => {}), 6000); window.addEventListener('online', () => lireFond().catch(() => {}));
   window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.septax = { predicteur, etat: septax };
   { let der = null; window.addEventListener('ploxi0n:courant', (e) => { const id = e.detail; if (id && id !== der && id !== 'accueil') predicteur.noter(id); der = id; }); }
   // ◌ (0.99.73) « le présent comme seule certitude » : ce que l'app prédit maintenant part aussi dans l'App Group (« ploxi0n.maintenant ») pour un
@@ -779,7 +796,7 @@ async function demarrer() {
     musique: async (a, arg) => { const M = window.jOSMusique; if (!M) { routeurProxy.ouvrir((routeur && routeur.connait('musique')) ? 'musique' : 'music'); return '♫ le lecteur s\'ouvre'; } if (a === 'pause') { M.pause(); return '‖ pause'; } if (a === 'suivant') { M.suivant(); return '⇥'; } if (arg && M.chercher) { const r = await M.chercher(arg); const it = Array.isArray(r) ? r[0] : (r && r.items && r.items[0]); if (it) { M.jouer([it]); return '♫ ' + (it.titre || arg); } } (M.reprendre || M.jouer)(); return '▶'; },
     cacherMot: (m) => notifsPx.reglerMots({ cacher: [...notifsPx.mots().cacher, m] }),
     maintenant: () => predicteur.maintenant(4, [routeur && routeur.courant()]).map(x => { const p = routeur && routeur.catalogue().find(c => c.id === x.id); return { id: x.id, nom: p ? p.nom : x.id }; }),
-    oublier: () => predicteur.oublier(), signaler,
+    oublier: () => predicteur.oublier(), fond: () => lireFond(), signaler,
     proche: (t) => (proche && proche.envoyerMessage ? proche.envoyerMessage(t) : false),
     ensemble: async () => {   // ♫ (0.99.73, extrapolation 3) écouter ensemble : le morceau du lecteur part à Proche (l'adresse signée, https), tout le monde l'entend en même temps
       const M = window.jOSMusique, a = M && M.elementAudio ? M.elementAudio() : null; if (!a || a.paused) return 'rien ne joue dans le lecteur';
@@ -939,6 +956,7 @@ async function demarrer() {
   const escK = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   window.jOSKoins = { declarer: (id, d) => { if (id && d && Array.isArray(d.actions)) koinsDeclares.set(String(id), { ouvert: d.ouvert, actions: d.actions.filter(a => a && typeof a.faire === 'function').slice(0, 8) }); }, retirer: (id) => koinsDeclares.delete(String(id)), declares: () => [...koinsDeclares.keys()] };
   window.jOSKoins.declarer('contacts', { ouvert: 'bande', actions: [{ glyphe: '◍', nom: 'iPhone', faire: () => contactsPx.importerIphone() }, { glyphe: '▤', nom: 'fichier', faire: async () => { const l = await window.jOSNatif.choisirFichiers({ types: '.vcf,application/json', plusieurs: true }); for (const f of l || []) await contactsPx.importerFichier(f); } }] });
+  window.jOSKoins.declarer('galerie', { ouvert: 'bande', actions: [['cejour', '◷', 'ce jour-là'], ['videos', '▷', 'vidéos'], ['favoris', '♥', 'favoris'], ['tout', '▦', 'tout']].map(([k, g, n]) => ({ glyphe: g, nom: n, faire: () => { const b = document.querySelector('[data-gl-puce="' + k + '"]'); if (b) b.click(); } })) });
   window.jOSKoins.declarer('notifs', { ouvert: 'bande', actions: [{ glyphe: '◌', nom: 'surprises', faire: () => { const b = document.querySelector('[data-nt-surprises]'); if (b) b.click(); } }, { glyphe: '✓', nom: 'tout lu', faire: () => { const b = document.querySelector('[data-nt="lu"]'); if (b) b.click(); } }] });
   // (RS-1 acc5bd5 a retiré la bande xerkoin du labo : elle s'affichait partout) seuls les koins DÉCLARÉS reviennent, et seulement dans leur ploxion
   const koinsDuCourant = () => { const id = routeur.courant(); const dk = id && koinsDeclares.get(id); if (!dk || !dk.actions.length) return null; return Promise.resolve({ html: '<div class="xk__b px-xk-decl">' + dk.actions.map((a, i) => '<button type="button" data-a="' + i + '"><span>' + escK(a.glyphe || '◇') + '</span><small>' + escK(a.nom || '') + '</small></button>').join('') + '</div>', lancer: (i) => { try { return dk.actions[i] && dk.actions[i].faire(); } catch (e) { return null; } } }); };

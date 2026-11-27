@@ -20,6 +20,35 @@ const vieillir = (v, dt) => v * Math.pow(0.5, Math.max(0, dt) / DEMI_VIE);
 /** un modèle vide : { t (dernier apprentissage), g: { id: poids } (global), f: { 'h:3': { id: poids } } } */
 export const vide = () => ({ v: 1, t: 0, g: {}, f: {} });
 
+// ◌ (0.99.74, RS-7 : « je vais importer sur le labo toutes mes données de toutes les apps que j'ai utilisées, donc ça va être encore plus
+// précis ») LE FOND : l'historique importé au labo (boxion « septax/historique » : [{ t, app | ploxion }], écrit par le labo) devient un a priori
+// par trait, recalculé en entier à chaque lecture (jamais compté deux fois), vieilli sur un an (pas trois semaines). Dans probas(), le fond pèse
+// comme FOND_K observations : avec peu d'usage récent il guide, puis ton usage de l'app prend le dessus. Le fond vient du labo ; rien ne repart.
+export const FOND_K = 3, FOND_DEMI_VIE = 365 * 864e5;
+/** une app d'ailleurs → le ploxion qui en tient lieu (le labo peut donner `ploxion` directement) */
+export const CORRESPONDANCE = [
+  [/spotify|deezer|apple ?music|youtube ?music|soundcloud|bandcamp|shazam|tidal/i, 'musique'],
+  [/google ?maps|apple ?maps|plans|waze|citymapper|komoot|strava|sbb|cff|transit/i, 'mappion'],
+  [/whatsapp|telegram|signal|messages|imessage|messenger|discord|slack/i, 'coord'],
+  [/photos|camera|appareil|instagram|vsco|lightroom/i, 'galerie'],
+  [/contacts|t[ée]l[ée]phone|phone/i, 'contacts'],
+  [/notes|notion|obsidian|journal|bear|day ?one/i, 'journal-tsoins'],
+  [/m[ée]t[ée]o|weather/i, 'meteo'],
+  [/sant[ée]|health|fitness/i, 'sante'],
+];
+export function ploxionDe(e) { if (e && typeof e.ploxion === 'string' && e.ploxion) return e.ploxion; const a = String((e && e.app) || ''); const c = CORRESPONDANCE.find(([re]) => re.test(a)); return c ? c[1] : null; }
+/** recalculer le fond depuis tout l'historique : evenements [{ t, app | ploxion }], connu(id) → le ploxion existe ici ; → le nombre d'événements pris */
+export function apprendreFond(m, evenements, maintenant, connu = () => true) {
+  const pg = {}, pf = {}; let n = 0;
+  for (const e of (Array.isArray(evenements) ? evenements : [])) {
+    const id = ploxionDe(e), t = +(e && e.t); if (!id || !Number.isFinite(t) || t > maintenant || !connu(id)) continue;
+    const w = Math.pow(0.5, (maintenant - t) / FOND_DEMI_VIE); if (w < 0.01) continue; n++;
+    pg[id] = (pg[id] || 0) + w;
+    for (const [, cle] of cles(contexte(t))) { const o = pf[cle] = pf[cle] || {}; o[id] = (o[id] || 0) + w; }
+  }
+  m.pg = pg; m.pf = pf; m.pn = n; return n;
+}
+
 /** apprendre : `id` ouvert dans le contexte `c` à l'instant `t` → le modèle (modifié sur place, vieilli d'abord) */
 export function apprendre(m, id, c, t) {
   if (!m || typeof id !== 'string' || !id) return m;
@@ -38,14 +67,16 @@ export function apprendre(m, id, c, t) {
 
 /** la probabilité de chaque id dans le contexte c : { id: p } (somme 1), un mélange des fréquences par trait (pondérées) et du global */
 export function probas(m, c) {
-  const ids = Object.keys((m && m.g) || {}); if (!ids.length) return {};
+  const ids = [...new Set([...Object.keys((m && m.g) || {}), ...Object.keys((m && m.pg) || {})])]; if (!ids.length) return {};
   const tot = (o) => Object.values(o || {}).reduce((s, x) => s + x, 0);
+  // une fréquence mêlée au fond : (vu + K × fond) / (T + K) ; sans fond, la fréquence seule
+  const mele = (o, p, id) => { const T = tot(o), P = tot(p); if (!P) return T ? (o[id] || 0) / T : 0; return ((o && o[id]) || 0) / (T + FOND_K) + (FOND_K / (T + FOND_K)) * ((p[id] || 0) / P); };
   const out = {}; let wTot = 0.1;
-  const gT = tot(m.g); for (const id of ids) out[id] = 0.1 * (m.g[id] / gT);
+  for (const id of ids) out[id] = 0.1 * mele(m.g, m.pg, id);
   for (const [k, cle] of cles(c)) {
-    const o = m.f[cle]; const T = tot(o); if (!T) continue;
+    const o = m.f[cle], p = m.pf && m.pf[cle]; const T = tot(o) + (p ? FOND_K : 0); if (!T) continue;
     const w = POIDS[k] * Math.min(1, T / 3);   // un trait vu une ou deux fois pèse moins
-    wTot += w; for (const id of ids) out[id] += w * ((o[id] || 0) / T);
+    wTot += w; for (const id of ids) out[id] += w * mele(o, p, id);
   }
   for (const id of ids) out[id] /= wTot;
   return out;
@@ -65,7 +96,7 @@ export function surprise(m, id, c) {
 }
 
 /** le prédicteur branché : boxion (get/put), contexte() → { activite, zone } ; noter(id), maintenant(n, sauf), surprise(id) */
-export function creerPredicteur({ boxion, maintenant = () => Date.now(), ctx = () => ({}) } = {}) {
+export function creerPredicteur({ boxion, maintenant = () => Date.now(), ctx = () => ({}), connu = () => true } = {}) {
   let m = vide(), garde = null;
   const pret = boxion.get('septax', 'modele').then(v => { if (v && v.v === 1 && v.g) m = v; }).catch(() => {});
   const c = () => { let x = {}; try { x = ctx() || {}; } catch (e) { x = {}; } return contexte(maintenant(), x); };
@@ -78,5 +109,7 @@ export function creerPredicteur({ boxion, maintenant = () => Date.now(), ctx = (
     surprise: (id) => surprise(m, id, c()),
     modele: () => m,
     oublier: async () => { m = vide(); await boxion.put('septax', 'modele', m).catch(() => {}); },
+    /** le fond : l'historique importé au labo (lu, jamais renvoyé) → le nombre d'événements pris */
+    async fond(evenements) { await pret; const n = apprendreFond(m, evenements, maintenant(), connu); garder(); return n; },
   };
 }

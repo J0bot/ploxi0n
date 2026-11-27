@@ -7,6 +7,10 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.74', titre: 'Toute ta galerie, et le fond du septax', points: [
+    '▦ Le ploxion Galerie : toutes tes photos et vidéos de l\'iPhone, par mois ; « ce jour-là » (les années d\'avant) ; en grand, glisser ; ⌖ le lieu, ⇪ partager, ⬡ dans ton boxion. Rien n\'est modifié dans Photos.',
+    '◌ Le septax apprend aussi de l\'historique de toutes tes apps que tu importes au labo (Spotify, Google, Instagram…) : il prédit dès le premier jour, puis ton usage de l\'app affine. /fond le relit.',
+  ] },
   { v: '0.99.73', titre: 'Le septax, les commandes, les contacts', points: [
     '◌ Le septax : l\'app apprend ce que tu ouvres selon l\'heure, le jour, ce que fait ton corps et où tu es. Le xer te montre « Maintenant » en premier et le prépare d\'avance. Tout reste sur ton téléphone ; /oublie efface tout.',
     '◌ Notifs : la puce « surprises » ne garde que ce qui sort de l\'habitude.',

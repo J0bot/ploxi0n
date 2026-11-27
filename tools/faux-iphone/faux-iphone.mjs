@@ -272,6 +272,14 @@ globalThis.androidRetour = () => emettre('App', 'backButton', { canGoBack: false
 const veilleFaux = { actif: true, fine: true, capteurs: false, demarrages: 0 };
 const coordFaux = [{ agent: 'xerxion1', content: 'bonjour la flotte' }];
 // ◍ (0.99.73) les Contacts de l'iPhone (identifiants neutres)
+// ▦ (0.99.74) la galerie : 3 photos et une vidéo (une vignette d'un pixel), ce jour-là il y a un an
+const PIXEL = '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+natif.PloxiGalerie = {
+  lister: (o) => { const t = Date.now(), an = 365 * 864e5; const l = [{ id: 'g1', t: t - 3600e3, type: 'photo', l: 4032, h: 3024, fav: true, lat: 46.52, lng: 6.63 }, { id: 'g2', t: t - 864e5 * 40, type: 'video', duree: 12.4, l: 1920, h: 1080, fav: false }, { id: 'g3', t: t - an, type: 'photo', l: 3024, h: 4032, fav: false }, { id: 'g4', t: t - an * 2 - 3600e3, type: 'photo', l: 3024, h: 4032, fav: false }];
+    return { total: l.length, limite: false, items: l.slice(o.debut || 0, (o.debut || 0) + (o.n || 500)) }; },
+  vignettes: (o) => ({ vignettes: Object.fromEntries((o.ids || []).map(id => [id, PIXEL])) }),
+  original: (o) => ({ chemin: '/var/mobile/tmp/galerie/' + o.id + '.jpg', type: o.id === 'g2' ? 'video' : 'photo' }),
+};
 natif.PloxiContacts = { lister: () => ({ contacts: [{ prenom: 'Xerion', famille: 'Un', tels: ['079 123 45 67'], mails: ['xerion1@exemple.ch'], social: { instagram: 'xerion_1' } }, { prenom: 'Xerion', famille: 'Deux', tels: ['+41 78 000 00 02'], mails: [], social: {} }] }) };
 natif.PloxiVeille = {
   demarrer: (o) => { Object.assign(veilleFaux, { actif: true, fine: o.fine !== false, capteurs: !!o.capteurs }); veilleFaux.demarrages++; return { etat: 'toujours', fine: veilleFaux.fine, capteurs: veilleFaux.capteurs }; },

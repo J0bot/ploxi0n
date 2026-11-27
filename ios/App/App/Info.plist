@@ -88,7 +88,7 @@
 	<key>NSContactsUsageDescription</key>
 	<string>ploxi0n lit tes contacts pour les ranger dans le ploxion Contacts, sur ton téléphone seulement : rien n'est envoyé, rien n'est modifié.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>ploxi0n ouvre tes photos quand tu choisis d'en donner une à un ploxion.</string>
+	<string>ploxi0n montre toute ta galerie dans le ploxion Galerie, et ouvre une photo quand tu la donnes à un ploxion. Tes photos restent sur ton téléphone : rien ne part sans ton geste.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>ploxi0n enregistre dans tes photos ce que tu choisis d'exporter.</string>
 	<key>NSMicrophoneUsageDescription</key>

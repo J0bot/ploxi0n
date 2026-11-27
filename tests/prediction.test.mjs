@@ -51,3 +51,19 @@ test('◌ la surprise d\'une notif : une source habituelle à cette heure ne sur
   assert.ok(surpriseDe(habituelle, j) < SEUIL_SURPRISE, 'coord tous les matins : prévisible');
   assert.ok(surpriseDe(rare, j) >= SEUIL_SURPRISE, 'un nouveau build : une surprise');
 });
+
+test('◌ le fond : l\'historique importé au labo guide, puis l\'usage de l\'app prend le dessus', async () => {
+  const { apprendreFond, ploxionDe } = await import('../src/bions/prediction.js');
+  assert.equal(ploxionDe({ app: 'Spotify' }), 'musique'); assert.equal(ploxionDe({ app: 'Google Maps' }), 'mappion'); assert.equal(ploxionDe({ ploxion: 'coord', app: 'x' }), 'coord'); assert.equal(ploxionDe({ app: 'inconnue' }), null);
+  // deux ans d'écoutes Spotify le soir, des trajets Google Maps le matin
+  const evts = []; for (let i = 1; i <= 200; i++) { evts.push({ t: LUNDI_22H - i * 3 * 864e5, app: 'Spotify' }); evts.push({ t: LUNDI_8H - i * 3 * 864e5, app: 'Google Maps' }); }
+  evts.push({ t: LUNDI_8H + 864e5 * 400, app: 'Spotify' });   // dans le futur : ignoré
+  const m = vide(); const n = apprendreFond(m, evts, LUNDI_22H + 3600e3, (id) => id !== 'meteo');
+  assert.ok(n >= 380 && n <= 400, 'les événements pris (le futur et les trop vieux exclus) : ' + n);
+  assert.equal(predire(m, contexte(LUNDI_22H))[0].id, 'musique', 'sans aucun usage de l\'app : le fond prédit déjà');
+  assert.equal(predire(m, contexte(LUNDI_8H))[0].id, 'mappion');
+  const n2 = apprendreFond(m, evts, LUNDI_22H + 3600e3); assert.equal(n2, n, 'recalculé, jamais compté deux fois');
+  // puis l'usage de l'app : le soir, coord ; il passe devant le fond
+  for (let i = 0; i < 12; i++) apprendre(m, 'coord', contexte(LUNDI_22H + i * 60e3), LUNDI_22H + i * 60e3);
+  assert.equal(predire(m, contexte(LUNDI_22H + 3600e3))[0].id, 'coord');
+});
