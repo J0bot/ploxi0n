@@ -14,7 +14,11 @@ import { brancherLiens } from './natif/liens.js';
 import { creerRaccourcis, glyphePng } from './natif/raccourcis.js';
 import { creerActivites } from './natif/activites.js';
 import { creerWidgetsPloxions, XERS_WIDGET } from './natif/widgets-ploxions.js';
-import { zonesVeille } from './bions/zones-veille.js';   // 🗺 (0.99.59) la mini-carte du widget mappion
+import { zonesVeille } from './bions/zones-veille.js';
+import { creerPredicteur } from './bions/prediction.js';
+import { creerCommandes, creerPalette } from './app/commandes.js';   // / (0.99.73) la ligne de commande du xerboxion   // ◌ (0.99.73) le septax : prédire, ne remonter que la surprise
+const septaxZone = (z) => { const S = window.ploxi0n && window.ploxi0n.septax; if (S) S.etat.zone = z; };
+const septaxAct = (a) => { const S = window.ploxi0n && window.ploxi0n.septax; if (S) S.etat.activite = a; };   // 🗺 (0.99.59) la mini-carte du widget mappion
 import { creerPush, SUJETS as SUJETS_PUSH } from './natif/push.js';
 import { creerCompte } from './natif/compte.js';
 import { creerEcranAccueil, specPerso } from './natif/ecran-accueil.js';
@@ -546,11 +550,17 @@ async function demarrer() {
   const carteWidget = (() => { let der = 0; return (force) => {
     const V = window.jOSVeille; if (!V || (!force && Date.now() - der < 10 * 60e3)) return; der = Date.now();
     V.lire(Date.now() - 60 * 864e5).then(({ points, visites }) => {
-      const r = zonesVeille({ visites, points: points.slice(-50), maintenant: Date.now() }); if (!r.moi && !r.zones.length) return;
+      const r = zonesVeille({ visites, points: points.slice(-50), maintenant: Date.now() });
+      // ◌ (0.99.73) le septax : la zone où tu es (la plus proche qui te contient), pour la prédiction
+      if (r.moi) { const d = (z) => Math.hypot((z.lat - r.moi.lat) * 111e3, (z.lng - r.moi.lng) * 111e3 * Math.cos(r.moi.lat * Math.PI / 180)); const z = r.zones.filter(z => d(z) <= Math.max(z.rayon || 0, 150)).sort((a, b) => d(a) - d(b))[0]; septaxZone(z ? (z.nom || (z.lat.toFixed(3) + ',' + z.lng.toFixed(3))) : null); }
+      if (!r.moi && !r.zones.length) return;
       widgetsPx.ecrireBrut('ploxi0n.carte', JSON.stringify({ ...r, le: Date.now() }));
     }).catch(() => {});
   }; })();
   if (window.jOSVeille) { carteWidget(true); window.jOSVeille.sur('visite', () => carteWidget(true)); }
+  // ◌ (0.99.73) le septax : l'activité du moment (CoreMotion, la dernière des 15 minutes), relue toutes les 5 minutes
+  const septaxActivite = () => { const V = window.jOSVeille; if (!V || !V.activites) return; V.activites({ depuis: Date.now() - 15 * 60e3 }).then(l => { const a = l && l.length ? l[l.length - 1] : null; septaxAct(a ? a.m : null); }).catch(() => {}); };
+  septaxActivite(); setInterval(septaxActivite, 5 * 60e3);
   internes.push(proche.ploxion);
   // ≋ (0.99.4) le synthé : des jOSKnob, des pads, une boucle (RS-7 : « qu'on puisse commencer à faire du son avec des knobs »)
   internes.push(creerSynthe({ W: window, boxion, vibrer: (x) => vibrer(x), proche }).ploxion);   // (0.99.10) jouer à plusieurs : le son part dans Proche
@@ -728,11 +738,44 @@ async function demarrer() {
   boot(78, 'l\'accueil');
   // ◈ (0.50) les modes : chill-tekk, xerboxion (l'UI du labo), xeroction (le monde physique ; l'ancien xerbot, 0.99.67)
   // ⬡ (0.99.63) le xer xerboxion natif (src/app/xer-xerboxion.js) : le catalogue du labo (le cache du dépôt), tes ploxions, le natif, les xers
+  // ◌ (0.99.73, RS-7 « alimente mon septax » ; docs/SEPTAX.md) LE SEPTAX DE L'APP : chaque ploxion ouvert apprend au modèle (l'heure, le jour,
+  // l'activité de la veille, la zone où tu es) ; le xer propose « maintenant » ce que tu vas ouvrir, et le précharge (zéro pause) ; les notifs
+  // mesurent leur surprise. Tout reste sur le téléphone (boxion_local « septax/modele »), ⚙ › Septax l'oublie.
+  const septax = { activite: null, zone: null };
+  const predicteur = creerPredicteur({ boxion, ctx: () => septax });
+  window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.septax = { predicteur, etat: septax };
+  { let der = null; window.addEventListener('ploxi0n:courant', (e) => { const id = e.detail; if (id && id !== der && id !== 'accueil') predicteur.noter(id); der = id; }); }
+  const prechauffer = (() => { let fait = new Set(); return () => { if (!routeur) return; const l = predicteur.maintenant(2, [routeur.courant()]); for (const { id } of l) { if (fait.has(id) || !routeur.connait(id)) continue; fait.add(id); const go = () => routeur.charger(id).catch(() => {}); if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500); } }; })();
+  // / (0.99.73, extrapolation 8) LES COMMANDES : une grammaire, partout (le filtre du xer natif, la palette : appui long sur ⓘ, ploxi0n.commande)
+  const signaler = async (texte) => {   // ◉ (0.99.73, extrapolation 7 « l'app qui s'écrit elle-même ») un bug, de l'iPhone aux agents : coord (le relais), sinon gardé
+    const ligne = '◉ bug signalé depuis ploxi0n ' + VERSION + (routeur && routeur.courant() ? ' · ploxion ' + routeur.courant() : '') + ' · xer ' + (prefs.lire().mode || 'chill-tekk') + ' : ' + String(texte).slice(0, 800);
+    const l = (await boxion.get('septax', 'signalements').catch(() => null)) || []; l.push({ t: Date.now(), texte: ligne, envoye: false }); 
+    let ok = false;
+    if (modeConnecte && compte.etat().connecte && navigator.onLine !== false) { try { const fd = new FormData(); fd.append('agent', 'ploxi0n-iphone'); fd.append('content', ligne); const r = await window.fetch('/coord', { method: 'POST', body: fd, headers: { Accept: 'application/json' } }); ok = r.ok; } catch (e) { ok = false; } }
+    l[l.length - 1].envoye = ok; await boxion.put('septax', 'signalements', l.slice(-100)).catch(() => {});
+    tsoinNatif.enregistrer({ texte: ligne, genre: 'bug', ploxion: routeur && routeur.courant() }).catch(() => {});
+    return ok ? '◉ dans coord : les agents le voient' : '◉ gardé sur l\'iPhone (pas connecté) : il partira avec /signale quand le labo répond';
+  };
+  const commandes = creerCommandes({
+    ploxions: () => (routeur ? routeur.catalogue() : []), ouvrir: (id) => routeurProxy.ouvrir(id),
+    modes: () => MODES.map(([id]) => id), mode: (id) => prefs.regler({ mode: id }).then(() => routeur && routeur.accueil()).catch(() => {}),
+    tsoin: (t) => tsoinNatif.enregistrer({ texte: t, genre: 'fait', ploxion: routeur && routeur.courant() }),
+    musique: async (a, arg) => { const M = window.jOSMusique; if (!M) { routeurProxy.ouvrir((routeur && routeur.connait('musique')) ? 'musique' : 'music'); return '♫ le lecteur s\'ouvre'; } if (a === 'pause') { M.pause(); return '‖ pause'; } if (a === 'suivant') { M.suivant(); return '⇥'; } if (arg && M.chercher) { const r = await M.chercher(arg); const it = Array.isArray(r) ? r[0] : (r && r.items && r.items[0]); if (it) { M.jouer([it]); return '♫ ' + (it.titre || arg); } } (M.reprendre || M.jouer)(); return '▶'; },
+    cacherMot: (m) => notifsPx.reglerMots({ cacher: [...notifsPx.mots().cacher, m] }),
+    maintenant: () => predicteur.maintenant(4, [routeur && routeur.courant()]).map(x => { const p = routeur && routeur.catalogue().find(c => c.id === x.id); return { id: x.id, nom: p ? p.nom : x.id }; }),
+    oublier: () => predicteur.oublier(), signaler,
+    proche: (t) => (proche && proche.envoyerMessage ? proche.envoyerMessage(t) : false),
+    koins: (on) => prefs.regler({ koins: !!on }),
+  });
+  const palette = creerPalette({ W: window, commandes, vibrer: (x) => vibrer(x) });
+  window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.commande = (t) => commandes.executer(t); window.ploxi0n.palette = (t) => palette.ouvrir(t);
   const xerXbx = creerXerXerboxion({ W: window, installes: () => (routeur ? routeur.catalogue() : []), labo: () => depot.catalogue({ reseau: false }).then(c => (c && c.items) || []),
     icone: (p) => svgXerkion(p, { style: prefs.lire().styleIcones }), ouvrir: (id) => routeurProxy.ouvrir(id), vibrer: (x) => vibrer(x),
     choisirMode: (id) => prefs.regler({ mode: id }).then(() => routeur && routeur.accueil()).catch(() => {}),
     modes: () => MODES.map(([id, , nom]) => ({ id, nom, on: (prefs.lire().mode || 'chill-tekk') === id, description: (XERS_WIDGET.find(x => x[0] === id) || [])[2] || '' })),
     usage: () => boxion.get('usage', 'stats').then(u => (u && u.px) || {}).catch(() => ({})),
+    maintenant: () => { const l = predicteur.maintenant(4, [routeur && routeur.courant()]); prechauffer(); return l; },
+    commande: (t) => commandes.executer(t),
     enLigne: () => { if (window.jOSNatif && window.jOSNatif.navigateur) window.jOSNatif.navigateur(SOURCE + '/xer/chill-tekk?app=ploxi0n'); else window.open(SOURCE + '/xer/chill-tekk', '_blank'); } });
   const modes = creerModes({ cadres, connecter: (c) => connexionLabo.adresse(c), prefs, ouvrir: (id) => routeurProxy.ouvrir(id), connait: (id) => !!(routeur && routeur.connait(id)), source: SOURCE, chemin: '/xer/chill-tekk', vibrer: (x) => vibrer(x), controleur: controleur.api, xerboxion: xerXbx });   // ⬡ (0.99.55) le xer xerboxion = le xer chill-tekk du labo
   modes.attacher(racine);
@@ -872,7 +915,7 @@ async function demarrer() {
     // △ (0.99.47) le koin du ion, « ici, maintenant » (une proposition, docs/KOINS.md) : ce qui vit, qui est autour
     sous_koins: () => { const v = routeur.vivants().length, p = (proche && proche.etat().actif && proche.maille && proche.maille()) ? proche.maille().pairs().filter(x => x.direct).length : null;
       return [v ? v + ' vivant' + (v > 1 ? 's' : '') : 'rien ne vit', p != null ? p + ' voisin' + (p > 1 ? 's' : '') : null].filter(Boolean).join(' · '); },
-    tsoin: () => tsoinNatif.ouvrir(), journal: () => routeurProxy.ouvrir('journal-tsoins'), accueil: () => routeur.faire('accueil'),
+    tsoin: () => tsoinNatif.ouvrir(), journal: () => routeurProxy.ouvrir('journal-tsoins'), commandes: () => palette.ouvrir('/'), accueil: () => routeur.faire('accueil'),
     quoi: () => { if (window.ploxi0nTuto && window.ploxi0nTuto.cestQuoi) window.ploxi0nTuto.cestQuoi(); },   // ⓘ (0.95) c'est quoi ça ?
     toi: () => routeurProxy.ouvrir('reglages-app'), retour: () => (routeur.courant() ? routeur.retour() : null), minimiser: () => routeur.faire('minimiser'),
     // ○ □ (0.92) les trackpads : le temps (le plus récent d'abord), et les directions du portion
@@ -885,7 +928,7 @@ async function demarrer() {
   { const cl = (on) => document.documentElement.classList.toggle('px-clavier', !!on);
     if (natifLot) import('@capacitor/keyboard').then(({ Keyboard }) => { Keyboard.addListener('keyboardWillShow', () => cl(true)); Keyboard.addListener('keyboardWillHide', () => cl(false)); }).catch(() => {});
     const vv = window.visualViewport; if (vv) { const h0 = () => window.innerHeight || 0; vv.addEventListener('resize', () => cl(vv.height < h0() - 140)); } }
-  window.ploxi0n = { boxion, shim, routeur, prefs, depot, compte, version: VERSION, modeConnecte: reglerModeConnecte, koins, langue: langueApp };
+  window.ploxi0n = { ...(window.ploxi0n || {}), boxion, shim, routeur, prefs, depot, compte, version: VERSION, modeConnecte: reglerModeConnecte, koins, langue: langueApp };   // (0.99.73) garde le septax posé avant
   // 👁 (0.99.46) piloter de la tête ou du regard (⚙ › Piloter de la tête) : notre suivi, PloxiRegard (ARKit) + src/bions/tete.js
   const regard = creerRegard({ W: window, boxion, vibrer: (x) => vibrer(x), routeur, signaler: (t) => routeur.signaler(t), inverse: () => !!prefs.lire().regardInverse,
     natif: natifLot && ploxiIci('PloxiRegard') ? creerRegardNatif({ plugin: PloxiRegard }) : null });

@@ -20,9 +20,13 @@ export function filtrer(liste, q) {
   return liste.filter(p => [p.nom, p.id, p.categorie, p.cat, p.description].some(x => String(x || '').toLowerCase().includes(s)));
 }
 /** les sections d'un onglet : [{ titre, glyphe, items }] */
-export function sections(onglet, { installes = [], labo = [], usage = {}, modes = [] } = {}) {
+export function sections(onglet, { installes = [], labo = [], usage = {}, modes = [], maintenant = [] } = {}) {
   const ext = installes.filter(p => p && p.id && !p.interne);
   const nb = (p) => +((usage[p.id] && (usage[p.id].seconds || usage[p.id].ouvertures)) || 0);
+  // ◌ (0.99.73, le septax : docs/SEPTAX.md) « maintenant » : ce que tu vas ouvrir, prédit par l'heure, le jour, l'activité, le lieu (bion jOSPrediction)
+  const par = new Map(installes.filter(p => p && p.id).map(p => [p.id, p]));
+  const pred = (maintenant || []).map(x => par.get(x.id || x)).filter(Boolean);
+  if (onglet === 'bureau' && pred.length) return [{ titre: 'Maintenant', glyphe: '◌', items: pred }, ...sections('bureau', { installes, labo, usage, modes })];
   if (onglet === 'bureau') return [{ titre: 'Bureau', glyphe: '△', items: [...installes.filter(p => p && p.id && p.id !== 'accueil')].sort((a, b) => nb(b) - nb(a) || String(a.nom).localeCompare(String(b.nom))) }];
   if (onglet === 'labo') {
     const src = labo.length ? labo : ext, par = new Map();
@@ -44,7 +48,7 @@ export function sections(onglet, { installes = [], labo = [], usage = {}, modes 
  * ouvrir(id) ; choisirMode(id) ; modes() → [{ id, nom, on, description }] ; usage() → Promise<{ id: { seconds } }> ; enLigne() (le xer du labo)
  */
 export function creerXerXerboxion({ W = globalThis.window, installes = () => [], labo = async () => [], icone = (p) => esc(p.icone || '◇'), ouvrir = () => {}, choisirMode = () => {},
-  modes = () => [], usage = async () => ({}), enLigne = null, vibrer = () => {} } = {}) {
+  modes = () => [], usage = async () => ({}), enLigne = null, vibrer = () => {}, maintenant = () => [], commande = null } = {}) {
   const D = W.document;
   let hote = null, onglet = 'bureau', q = '', cacheLabo = [], cacheUsage = {}, charge = false;
   function tuile(p) {
@@ -54,7 +58,7 @@ export function creerXerXerboxion({ W = globalThis.window, installes = () => [],
   }
   function peindre() {
     if (!hote) return;
-    const inst = installes() || [], ss = sections(onglet, { installes: inst, labo: cacheLabo, usage: cacheUsage, modes: modes() || [] })
+    const inst = installes() || [], ss = sections(onglet, { installes: inst, labo: cacheLabo, usage: cacheUsage, modes: modes() || [], maintenant: (() => { try { return maintenant() || []; } catch (e) { return []; } })() })
       .map(s => ({ ...s, items: filtrer(s.items, q) })).filter(s => s.items.length || onglet !== 'labo');
     const total = cacheLabo.length || inst.length, cubions = new Set((cacheLabo.length ? cacheLabo : inst).map(p => p.categorie || p.cat).filter(Boolean)).size;
     hote.querySelector('[data-xbx-compte]').textContent = total + ' ploxions · ' + cubions + ' cubions';
@@ -76,10 +80,13 @@ export function creerXerXerboxion({ W = globalThis.window, installes = () => [],
     if (!hote) {
       hote = D.createElement('div'); hote.className = 'px-xbx';
       hote.innerHTML = '<div class="px-xbx-tete"><span class="px-xbx-glo">⬡</span><b>Home</b><small data-xbx-compte></small>'
-        + '<input class="px-xbx-q" data-xbx-q placeholder="filtrer…" autocomplete="off" enterkeyhint="search"></div>'
+        + '<input class="px-xbx-q" data-xbx-q placeholder="filtrer… ou /commande" autocomplete="off" autocapitalize="off" enterkeyhint="search"></div><pre class="px-xbx-rep" data-xbx-rep hidden></pre>'
         + '<nav class="px-xbx-ong">' + ONGLETS.map(([k, g, n]) => '<button type="button" data-xbx-onglet="' + k + '"><span>' + g + '</span> ' + esc(n) + '</button>').join('') + '</nav>'
         + '<div class="px-xbx-corps" data-xbx-corps></div>';
       hote.addEventListener('input', (e) => { if (e.target.matches('[data-xbx-q]')) { q = e.target.value; peindre(); } });
+      // / (0.99.73) le filtre est aussi la ligne de commande : « /ouvre mappion », « /mode xerbot », « /tsoin … » + Entrée
+      hote.addEventListener('keydown', async (e) => { const i = e.target.closest('[data-xbx-q]'); if (!i || e.key !== 'Enter' || !commande || !i.value.trim().startsWith('/')) return; e.preventDefault();
+        const rep = await commande(i.value.trim()); vibrer('selection'); i.value = ''; q = ''; peindre(); const r = hote.querySelector('[data-xbx-rep]'); if (r) { r.textContent = rep || ''; r.hidden = !rep; } });
       hote.addEventListener('click', (e) => {
         const o = e.target.closest('[data-xbx-onglet]'); if (o) { e.stopPropagation(); onglet = o.getAttribute('data-xbx-onglet'); vibrer('selection'); peindre(); hote.querySelector('[data-xbx-corps]').scrollTop = 0; return; }
         if (e.target.closest('[data-xbx-enligne]')) { e.stopPropagation(); vibrer('selection'); if (enLigne) enLigne(); return; }

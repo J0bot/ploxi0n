@@ -25,8 +25,19 @@ export function jourDe(t, maintenant) {
   return d.toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
+/** ◌ (0.99.73, le septax : docs/SEPTAX.md) la SURPRISE d'une notif, en bits : sa source à cette heure-là (tranche de 3 h), comparée au journal.
+ *  Une source qui parle tous les matins ne surprend plus ; une source rare, ou à une heure inhabituelle, surprend. → « ◌ surprises » ne montre que le résidu. */
+export function surpriseDe(n, journal) {
+  const src = (x) => x.sujet || x.source || '', h = (x) => Math.floor(new Date(x.t).getHours() / 3);
+  const autres = (journal || []).filter(x => x !== n && x.t < n.t), meme = autres.filter(x => h(x) === h(n));
+  const sources = new Set(autres.map(src)).size + 1;
+  const p = (meme.filter(x => src(x) === src(n)).length + 0.5) / (meme.length + 0.5 * sources);
+  return Math.round(-Math.log2(Math.min(1, p)) * 100) / 100;
+}
+export const SEUIL_SURPRISE = 2.5;
+
 export function creerNotifsPx({ W = globalThis.window, boxion, ouvrir = () => {}, vibrer = () => {}, maintenant = () => Date.now(), surMots = () => {} } = {}) {
-  let journal = [], regle = { voir: [], cacher: [] }, peindre = () => {}, sujet = '';
+  let journal = [], regle = { voir: [], cacher: [] }, peindre = () => {}, sujet = '', surprises = false;
   const pret = Promise.all([boxion.get('notifs', 'journal').then(l => { if (Array.isArray(l)) journal = l.slice(-MAX); }).catch(() => {}),
     boxion.get('reglages', 'notifs-mots').then(v => { if (v && typeof v === 'object') regle = { voir: mots(v.voir), cacher: mots(v.cacher) }; }).catch(() => {})]);
   const garder = () => boxion.put('notifs', 'journal', journal.slice(-MAX)).catch(() => {});
@@ -40,7 +51,7 @@ export function creerNotifsPx({ W = globalThis.window, boxion, ouvrir = () => {}
   }
   const masquee = (n) => !passe(n, regle);
   async function reglerMots(r) { regle = { voir: mots(r.voir != null ? r.voir : regle.voir), cacher: mots(r.cacher != null ? r.cacher : regle.cacher) }; await boxion.put('reglages', 'notifs-mots', regle).catch(() => {}); try { surMots({ ...regle }); } catch (e) { /* */ } peindre(); return { ...regle }; }
-  function visibles() { return journal.filter(n => passe(n, regle) && (!sujet || n.sujet === sujet || n.source === sujet)).sort((a, b) => b.t - a.t); }
+  function visibles() { return journal.filter(n => passe(n, regle) && (!sujet || n.sujet === sujet || n.source === sujet) && (!surprises || surpriseDe(n, journal) >= SEUIL_SURPRISE)).sort((a, b) => b.t - a.t); }
   const nonLues = () => journal.filter(n => !n.lu && passe(n, regle)).length;
 
   function mount(hote) {
@@ -55,16 +66,17 @@ export function creerNotifsPx({ W = globalThis.window, boxion, ouvrir = () => {}
       if (!vivant) return;
       for (const k of ['voir', 'cacher']) $('[data-nt-l="' + k + '"]').innerHTML = regle[k].map(m => '<button type="button" class="px-nt-mot" data-nt-ote="' + k + '" data-m="' + esc(m) + '">' + esc(m) + ' ✕</button>').join('');
       const sujets = [...new Set(journal.map(n => n.sujet || n.source).filter(Boolean))];
-      $('[data-nt-puces]').innerHTML = ['', ...sujets].map(s => '<button type="button" data-nt-sujet="' + esc(s) + '"' + (s === sujet ? ' class="on"' : '') + '>' + esc(s || 'tout') + '</button>').join('');
+      $('[data-nt-puces]').innerHTML = '<button type="button" data-nt-surprises' + (surprises ? ' class="on"' : '') + '>◌ surprises</button>' + ['', ...sujets].map(s => '<button type="button" data-nt-sujet="' + esc(s) + '"' + (s === sujet ? ' class="on"' : '') + '>' + esc(s || 'tout') + '</button>').join('');
       const l = visibles(); let jour = '';
       $('[data-nt-liste]').innerHTML = l.map(n => { const j = jourDe(n.t, maintenant()), h = j !== jour ? '<h3>' + esc(j) + '</h3>' : ''; jour = j;
-        return h + '<button type="button" class="px-nt-n' + (n.lu ? '' : ' neuve') + '" data-nt-id="' + esc(n.id) + '"><span class="px-nt-t">' + esc(n.titre || '(sans titre)') + '<small>'
+        return h + '<button type="button" class="px-nt-n' + (n.lu ? '' : ' neuve') + (surpriseDe(n, journal) >= SEUIL_SURPRISE ? ' surprise' : '') + '" data-nt-id="' + esc(n.id) + '"><span class="px-nt-t">' + esc(n.titre || '(sans titre)') + '<small>'
           + esc(new Date(n.t).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' }) + ' · ' + (n.sujet || n.source)) + '</small></span>' + (n.texte ? '<span class="px-nt-x">' + esc(n.texte) + '</span>' : '') + '</button>'; }).join('')
-        || '<p class="px-sous">' + (journal.length ? 'rien ne passe les mots choisis' : 'aucune notification pour l\'instant : elles arriveront ici, toutes') + '</p>';
+        || '<p class="px-sous">' + (surprises && journal.length ? 'aucune surprise : tout ce qui arrive était prévisible' : journal.length ? 'rien ne passe les mots choisis' : 'aucune notification pour l\'instant : elles arriveront ici, toutes') + '</p>';
     };
     hote.addEventListener('keydown', (e) => { const i = e.target.closest('[data-nt-in]'); if (!i || e.key !== 'Enter') return; e.preventDefault(); const v = i.value.trim(); if (!v) return; const k = i.getAttribute('data-nt-in'); i.value = ''; vibrer('selection'); reglerMots({ [k]: [...regle[k], v] }); });
     hote.addEventListener('click', (e) => {
       const o = e.target.closest('[data-nt-ote]'); if (o) { const k = o.getAttribute('data-nt-ote'), m = o.getAttribute('data-m'); reglerMots({ [k]: regle[k].filter(x => x !== m) }); return; }
+      if (e.target.closest('[data-nt-surprises]')) { surprises = !surprises; vibrer('selection'); peindre(); return; }
       const s = e.target.closest('[data-nt-sujet]'); if (s) { sujet = s.getAttribute('data-nt-sujet'); vibrer('selection'); peindre(); return; }
       const n = e.target.closest('[data-nt-id]'); if (n) { const x = journal.find(j => j.id === n.getAttribute('data-nt-id')); if (x) { x.lu = true; garder(); peindre(); if (x.ouvrir) { vibrer('fx-arrivee'); ouvrir(x.ouvrir, x.params); } } return; }
       const b = e.target.closest('[data-nt]'); if (!b) return;

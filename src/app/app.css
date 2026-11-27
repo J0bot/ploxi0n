@@ -1915,6 +1915,7 @@ html.px-m-xerboxion .px-accueil:has(.px-xbx)>:is(.px-grille,.px-cat,h2,.px-plaqu
 .px-nt-liste h3{margin:12px 2px 6px;font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .px-nt-n{display:flex;flex-direction:column;align-items:stretch;gap:4px;width:100%;text-align:left;margin:0 0 6px;padding:10px 12px;border-radius:14px;border:var(--trait) solid var(--bord);background:var(--surface);color:var(--txt)}
 .px-nt-n.neuve{border-color:var(--acc)}.px-nt-t{display:flex;justify-content:space-between;gap:8px;font:600 14px var(--police)}.px-nt-t small{flex:none;font:500 11px var(--mono);color:var(--muted)}
+.px-nt-n.surprise{box-shadow:inset 3px 0 0 var(--acc)}.px-nt-n.surprise .px-nt-t::before{content:"◌ ";color:var(--acc)}
 .px-nt-x{font:400 13px/1.35 var(--police);color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .px-nt-b{display:flex;gap:8px;margin-top:10px}.px-nt-b button{flex:1;min-height:40px}
 
@@ -2005,3 +2006,12 @@ html.px-m-chill-tekk :is(.px-koin-cases>button,.px-koin-pad) .px-g,html.px-m-chi
 /* (0.99.69) xerbot revient (son panneau du monde physique remplace l'accueil) ; xeroction : le xer natif comme xerboxion */
 html.px-m-xerbot .px-accueil>.px-vues,html.px-m-xerbot .px-accueil>.px-pages,html.px-m-xerbot .px-accueil>.px-plat,html.px-m-xerbot .px-accueil>.px-points,html.px-m-xerbot .px-accueil>.px-sous{display:none}
 html.px-m-xeroction .px-accueil:has(.px-xbx)>:is(.px-grille,.px-cat,h2,.px-plaque){display:none}
+/* / (0.99.73) la palette des commandes : un champ en haut, en Monocraft (comme les commandes du labo), ses propositions, la réponse */
+.px-palette{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 0;box-sizing:border-box}
+.px-palette-c{background:var(--surface,#0b0f18);border:2px solid var(--acc);border-radius:10px;padding:8px;max-height:70vh;overflow:auto}
+.px-palette-in{width:100%;box-sizing:border-box;font:16px "Monocraft",var(--mono,ui-monospace),monospace;background:transparent;color:var(--texte,#e7f0ff);border:0;border-bottom:1px solid var(--bord,#22324f);padding:8px 4px;outline:none}
+.px-palette-l button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border:0;color:inherit;padding:9px 4px;border-bottom:1px solid color-mix(in srgb,var(--acc) 15%,transparent)}
+.px-palette-l b{font:600 14px "Monocraft",var(--mono,monospace);color:var(--acc)}.px-palette-l small{color:var(--muted,#8a97b4);font-size:12px;text-align:right}
+.px-palette-r,.px-xbx-rep{white-space:pre-wrap;font:13px/1.45 var(--mono,monospace);color:var(--texte,#e7f0ff);margin:8px 4px 2px;max-height:40vh;overflow:auto}
+.px-xbx-rep{margin:0 12px 6px}
+.px-xbx-q:placeholder-shown{font-family:inherit}

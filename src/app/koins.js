@@ -180,6 +180,12 @@ export function creerKoins({ W = globalThis.window, actif = () => false, actions
     const annulerTs = () => { if (t > 0) { W.clearTimeout(t); t = 0; } };
     ts.addEventListener('pointerup', annulerTs); ts.addEventListener('pointerleave', annulerTs); ts.addEventListener('pointercancel', annulerTs);
     ts.addEventListener('pointermove', (e) => { if (ts0 && Math.hypot(e.clientX - ts0.x, e.clientY - ts0.y) > 12) annulerTs(); });
+    // / (0.99.73) l'appui long sur ⓘ : la palette des commandes (« /ouvre mappion », « /mode xerbot », « /tsoin … »)
+    const qu = racine.querySelector('.px-koin-barre [data-koin-a="quoi"]');
+    if (qu) { let tq = 0, q0 = null; const annulerQ = () => { if (tq > 0) { W.clearTimeout(tq); tq = 0; } };
+      qu.addEventListener('pointerdown', (e) => { q0 = { x: e.clientX, y: e.clientY }; tq = W.setTimeout(() => { tq = -1; qu.dataset.appuiLong = '1'; replier(); vibrer('appui'); if (actions.commandes) actions.commandes(); }, 520); });
+      qu.addEventListener('pointerup', annulerQ); qu.addEventListener('pointerleave', annulerQ); qu.addEventListener('pointercancel', annulerQ);
+      qu.addEventListener('pointermove', (e) => { if (q0 && Math.hypot(e.clientX - q0.x, e.clientY - q0.y) > 12) annulerQ(); }); }
     ts.addEventListener('click', (e) => { if (t === -1) { e.stopPropagation(); e.preventDefault(); t = 0; } }, true);
   }
   /** les cases et le voile dans le DOM (cachés à la fin de la fermeture, pour que l'animation se joue dans les deux sens) */
