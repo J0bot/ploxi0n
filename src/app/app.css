@@ -2015,3 +2015,10 @@ html.px-m-xeroction .px-accueil:has(.px-xbx)>:is(.px-grille,.px-cat,h2,.px-plaqu
 .px-palette-r,.px-xbx-rep{white-space:pre-wrap;font:13px/1.45 var(--mono,monospace);color:var(--texte,#e7f0ff);margin:8px 4px 2px;max-height:40vh;overflow:auto}
 .px-xbx-rep{margin:0 12px 6px}
 .px-xbx-q:placeholder-shown{font-family:inherit}
+/* ◍ (0.99.73) le ploxion Contacts */
+.px-ct-b{display:flex;gap:8px;flex-wrap:wrap}.px-ct-b button,.px-ct-ecrire button,.px-ct-ret{min-height:42px;padding:0 14px;border-radius:10px;border:2px solid var(--acc);background:transparent;color:inherit;font:600 14px var(--police)}
+.px-ct-q{width:100%;box-sizing:border-box;margin:10px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--bord,#2a2a3a);background:var(--creux,#0d0d16);color:inherit;font:15px var(--police)}
+.px-ct-f{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;padding:9px 12px;margin:0 0 5px;border-radius:10px;border:1px solid var(--bord,#2a2a3a);background:transparent;color:inherit}
+.px-ct-f b{font:600 15px var(--police)}.px-ct-f small,.px-ct-l b{color:var(--muted,#8a82a3);font-size:12px}
+.px-ct-nom{font:700 22px var(--police-titres,var(--police));margin:12px 0 2px}.px-ct-l{margin:4px 0}.px-ct-ecrire{display:flex;gap:8px;flex-wrap:wrap}
+.px-ct-lien{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-size:13px;color:var(--muted,#8a82a3)}.px-ct-lien input{padding:9px 10px;border-radius:9px;border:1px solid var(--bord,#2a2a3a);background:var(--creux,#0d0d16);color:var(--texte,#eee);font:15px var(--police)}

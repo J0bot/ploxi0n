@@ -271,6 +271,8 @@ globalThis.androidRetour = () => emettre('App', 'backButton', { canGoBack: false
 // 👣 (0.99.58) une veille qui se souvient si elle tourne (le bouton du Centre de contrôle l'allume et l'éteint), les pas, les activités
 const veilleFaux = { actif: true, fine: true, capteurs: false, demarrages: 0 };
 const coordFaux = [{ agent: 'xerxion1', content: 'bonjour la flotte' }];
+// ◍ (0.99.73) les Contacts de l'iPhone (identifiants neutres)
+natif.PloxiContacts = { lister: () => ({ contacts: [{ prenom: 'Xerion', famille: 'Un', tels: ['079 123 45 67'], mails: ['xerion1@exemple.ch'], social: { instagram: 'xerion_1' } }, { prenom: 'Xerion', famille: 'Deux', tels: ['+41 78 000 00 02'], mails: [], social: {} }] }) };
 natif.PloxiVeille = {
   demarrer: (o) => { Object.assign(veilleFaux, { actif: true, fine: o.fine !== false, capteurs: !!o.capteurs }); veilleFaux.demarrages++; return { etat: 'toujours', fine: veilleFaux.fine, capteurs: veilleFaux.capteurs }; },
   arreter: () => { veilleFaux.actif = false; return {}; },

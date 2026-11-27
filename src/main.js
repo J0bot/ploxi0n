@@ -37,6 +37,7 @@ import { trouverPloxion } from './natif/vocabulaire.js';
 import { creerVocal } from './natif/vocal.js';
 import { creerGuide } from './app/guide.js';   // 🧭 (0.95) le guide remplace les neuf cartes (onboarding.js)
 import { creerNouveautes, NOUVEAUTES } from './app/nouveautes.js';
+import { creerContacts } from './lot/contacts.js';   // ◍ (0.99.73) le ploxion Contacts
 import { creerNotifsPx } from './lot/notifs-px.js';   // 🔔 (0.99.64) le ploxion Notifs
 import { creerTsoinNatif } from './natif/tsoin-natif.js';
 import { creerBarreHaut } from './app/barre-haut.js';
@@ -72,7 +73,7 @@ import { creerVueXers } from './app/vue-xers.js';
 import { creerApercus } from './natif/apercus.js';
 import { SOCIAUX, surveillerSocial, invitationDuLien, sessionSocial, supprimerCompteSocial } from './natif/social-apple.js';
 import { creerIconeApp } from './natif/icone-app.js';   // ◆ (0.99.68) l'icône de l'app : le logo du xeroction en violet
-import { PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
+import { PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
 import { creerRegardNatif } from './natif/regard-natif.js';
 import { creerRegard } from './app/regard.js';
 import { creerAccueil, brancherRetourAndroid } from './natif/accueil-natif.js';
@@ -703,6 +704,11 @@ async function demarrer() {
   let pushRef = null;
   const notifsPx = creerNotifsPx({ W: window, boxion, vibrer: (x) => vibrer(x), ouvrir: (id, p) => routeurProxy.ouvrir(id, p || undefined), surMots: () => { if (pushRef) pushRef.redeclarer(); } });
   internes.push(notifsPx.ploxion);
+  // ◍ (0.99.73, extrapolation 5 « importer le téléphone entier ») le ploxion Contacts : l'iPhone (PloxiContacts), .vcf, Telegram, Instagram ; fusion ; écrire
+  const contactsPx = creerContacts({ W: window, boxion, plugin: natifLot && ploxiIci('PloxiContacts') ? PloxiContacts : null, fichiers: { ouvrir: (o) => window.jOSNatif.choisirFichiers(o) },
+    ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u), ouvrir: (id) => routeurProxy.ouvrir(id), vibrer: (x) => vibrer(x),
+    autour: () => { try { const p = proche.potes(); return (p.positions || []).map(x => x.de || x.id).filter(Boolean); } catch (e) { return []; } } });
+  internes.push(contactsPx.ploxion);
   // un nouveau build installé (une version jamais vue ici) : dans le journal, sujet « build »
   boxion.get('reglages', 'notifs-version').then(async (v) => { if (v === VERSION) return; await boxion.put('reglages', 'notifs-version', VERSION).catch(() => {}); if (!v) return;
     const n = NOUVEAUTES.find(x => x.v === VERSION); await notifsPx.noter({ titre: '◇ ploxi0n ' + VERSION + ' installé', texte: n ? n.titre : 'un nouveau build', source: 'app', sujet: 'build', ouvrir: 'reglages-app', cle: 'build:' + VERSION }); }).catch(() => {});

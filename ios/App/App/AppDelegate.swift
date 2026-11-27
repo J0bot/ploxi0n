@@ -23,6 +23,7 @@ import MediaPlayer
 import AVKit
 import QuickLook
 import CoreImage   // (0.76) le QR code du partage en personne (CIQRCodeGenerator)
+import Contacts   // ◍ (0.99.73) PloxiContacts : les Contacts de l'iPhone, en lecture seule
 import MultipeerConnectivity   // (0.99.1) l'ultimate Bluetooth : les téléphones proches (PloxiProche)
 // l'AR native (0.73) : PloxiAR plus bas. Interrupteur de secours : PLOXI0N_AR=0 (fastlane) la retire du build.
 #if !PLOXI0N_SANS_AR
@@ -2853,6 +2854,49 @@ final class PloxiCarPlayEtat {
 }
 
 @objc(PloxiCarPlay)
+// ◍ (0.99.73, RS-7 : « un ploxion contacts pour tous les contacts ; tout ce qui est possible d'importer, on l'importe ») PloxiContacts : les
+// Contacts de l'iPhone en LECTURE seule (CNContactStore, avec la permission) → le ploxion Contacts (src/lot/contacts.js), qui les garde sur le
+// téléphone. Rien n'est jamais écrit dans les Contacts, rien ne part au labo.
+public class PloxiContacts: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "PloxiContacts"
+    public let jsName = "PloxiContacts"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "lister", returnType: CAPPluginReturnPromise),
+    ]
+    @objc func lister(_ call: CAPPluginCall) {
+        let store = CNContactStore()
+        store.requestAccess(for: .contacts) { ok, _ in
+            if !ok { call.reject("accès aux Contacts refusé"); return }
+            DispatchQueue.global(qos: .userInitiated).async {
+                let cles: [CNKeyDescriptor] = [CNContactGivenNameKey, CNContactFamilyNameKey, CNContactOrganizationNameKey, CNContactPhoneNumbersKey,
+                                               CNContactEmailAddressesKey, CNContactSocialProfilesKey, CNContactBirthdayKey].map { $0 as CNKeyDescriptor }
+                let req = CNContactFetchRequest(keysToFetch: cles)
+                var out: [[String: Any]] = []
+                do {
+                    try store.enumerateContacts(with: req) { c, _ in
+                        var social: [String: String] = [:]
+                        for p in c.socialProfiles {
+                            let u = p.value.username
+                            if !u.isEmpty { social[p.value.service.lowercased()] = u }
+                        }
+                        var d: [String: Any] = [
+                            "prenom": c.givenName, "famille": c.familyName, "org": c.organizationName,
+                            "tels": c.phoneNumbers.map { $0.value.stringValue },
+                            "mails": c.emailAddresses.map { $0.value as String },
+                            "social": social,
+                        ]
+                        if let b = c.birthday, let m = b.month, let j = b.day { d["anniversaire"] = String(format: "--%02d-%02d", m, j) }
+                        out.append(d)
+                    }
+                    call.resolve(["contacts": out])
+                } catch {
+                    call.reject("les Contacts : " + error.localizedDescription)
+                }
+            }
+        }
+    }
+}
+
 public class PloxiCarPlay: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "PloxiCarPlay"
     public let jsName = "PloxiCarPlay"
@@ -2967,6 +3011,7 @@ class PloxionVC: CAPBridgeViewController {
         #endif
         #if !PLOXI0N_SANS_AR
         bridge?.registerPluginInstance(PloxiAR())
+        bridge?.registerPluginInstance(PloxiContacts())   // ◍ (0.99.73) les Contacts de l'iPhone, en lecture seule
         bridge?.registerPluginInstance(PloxiRegard())   // 👁 (0.99.46) notre suivi tête / regard
         #endif
     }
