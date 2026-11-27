@@ -666,7 +666,9 @@ public class PloxiApple: CAPPlugin, CAPBridgedPlugin, HMHomeManagerDelegate, QLP
         ]
         let duree = call.getDouble("duree") ?? 0
         if duree > 0 { info[MPMediaItemPropertyPlaybackDuration] = duree }
+        let joue = call.getBool("enLecture") ?? true
         DispatchQueue.main.async {
+            if joue { self.sessionSeule(true) }
             self.brancherCommandes()
             let c = MPRemoteCommandCenter.shared()
             c.nextTrackCommand.isEnabled = suivant
@@ -678,8 +680,20 @@ public class PloxiApple: CAPPlugin, CAPBridgedPlugin, HMHomeManagerDelegate, QLP
             if image != self.pochetteURL { self.chargerPochette(image) }
         }
     }
+    // ♫ (0.99.73, RS-7 « mon lecteur… écran verrouillé ») avec .mixWithOthers, iOS n'affiche JAMAIS le lecteur d'une app (ni écran verrouillé,
+    // ni Centre de contrôle) : pendant qu'un vrai morceau joue, la session est « seule » ; à la fin, elle se remélange (les clics des
+    // ploxions ne coupent plus la musique des autres apps). Jamais pendant un enregistrement (.playAndRecord).
+    private func sessionSeule(_ seule: Bool) {
+        let s = AVAudioSession.sharedInstance()
+        if s.category == .playAndRecord { return }
+        let melange = s.categoryOptions.contains(.mixWithOthers)
+        if seule != melange { return }
+        try? s.setCategory(.playback, mode: .default, options: seule ? [.allowAirPlay] : [.mixWithOthers, .allowAirPlay])
+        if seule { try? s.setActive(true) }
+    }
     @objc func lectureFin(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
+            self.sessionSeule(false)
             self.infoLecture = [:]
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             call.resolve()

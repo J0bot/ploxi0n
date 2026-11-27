@@ -17,6 +17,7 @@ import { creerWidgetsPloxions, XERS_WIDGET } from './natif/widgets-ploxions.js';
 import { zonesVeille } from './bions/zones-veille.js';
 import { creerPredicteur } from './bions/prediction.js';
 import { creerCommandes, creerPalette } from './app/commandes.js';   // / (0.99.73) la ligne de commande du xerboxion   // ◌ (0.99.73) le septax : prédire, ne remonter que la surprise
+let mediaSigne = async () => null;   // (0.99.73) posé au démarrage (le relais HTTP)
 const septaxZone = (z) => { const S = window.ploxi0n && window.ploxi0n.septax; if (S) S.etat.zone = z; };
 const septaxAct = (a) => { const S = window.ploxi0n && window.ploxi0n.septax; if (S) S.etat.activite = a; };   // 🗺 (0.99.59) la mini-carte du widget mappion
 import { creerPush, SUJETS as SUJETS_PUSH } from './natif/push.js';
@@ -361,6 +362,12 @@ async function demarrer() {
   boot(45, 'les ploxions de base');
   window.addEventListener('online', () => { if (window.jOSBoxion && window.jOSBoxion.pousser) window.jOSBoxion.pousser().catch(() => {}); });
   // les images des ploxions en chemins du site → labo.j0bot.ch ; celles qui exigent le compte → récupérées avec le jeton (data: URL)
+  // ♫ (0.99.73) l'adresse signée d'un média du compte (https, partageable : Proche « écouter ensemble ») ; null si le labo ne la signe pas
+  mediaSigne = async (chemin) => {
+    if (!(compteRef && compteRef.etat().connecte)) return null;
+    try { const r = await httpRelais.requete({ methode: 'POST', url: SOURCE + '/api/app/media', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, corps: JSON.stringify({ chemins: [chemin] }) }, fetchOrigine);
+      return r.status === 200 ? ((JSON.parse(r.texte).urls || {})[chemin] || null) : null; } catch (e) { return null; }
+  };
   installerImages({ W: window, source: SOURCE, signer: async (chemins) => {
     if (!(compteRef && compteRef.etat().connecte)) return {};
     const r = await httpRelais.requete({ methode: 'POST', url: SOURCE + '/api/app/media', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, corps: JSON.stringify({ chemins }) }, fetchOrigine);
@@ -378,8 +385,7 @@ async function demarrer() {
     return URL.createObjectURL(await r.blob());
   }, media: async (chemin) => {   // ♫ (0.99.71, RS-7 « mon lecteur ne fonctionne pas ») un son du compte : signé par le labo, sinon ses octets avec le jeton
     if (!(compteRef && compteRef.etat().connecte)) return null;
-    try { const r = await httpRelais.requete({ methode: 'POST', url: SOURCE + '/api/app/media', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, corps: JSON.stringify({ chemins: [chemin] }) }, fetchOrigine);
-      const u = r.status === 200 ? (JSON.parse(r.texte).urls || {})[chemin] : null; if (u) return u; } catch (e) { /* le labo ne signe pas ce chemin : les octets */ }
+    const u = await mediaSigne(chemin); if (u) return u;
     if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return null;
     const { CapacitorHttp } = await import('@capacitor/core');
     const r = await CapacitorHttp.get({ url: SOURCE + chemin, headers: await enTetes(), responseType: 'blob' });
@@ -765,6 +771,13 @@ async function demarrer() {
     maintenant: () => predicteur.maintenant(4, [routeur && routeur.courant()]).map(x => { const p = routeur && routeur.catalogue().find(c => c.id === x.id); return { id: x.id, nom: p ? p.nom : x.id }; }),
     oublier: () => predicteur.oublier(), signaler,
     proche: (t) => (proche && proche.envoyerMessage ? proche.envoyerMessage(t) : false),
+    ensemble: async () => {   // ♫ (0.99.73, extrapolation 3) écouter ensemble : le morceau du lecteur part à Proche (l'adresse signée, https), tout le monde l'entend en même temps
+      const M = window.jOSMusique, a = M && M.elementAudio ? M.elementAudio() : null; if (!a || a.paused) return 'rien ne joue dans le lecteur';
+      let u = a.currentSrc || a.src; if (!/^https:/.test(u || '')) u = a.__pxSrc ? await mediaSigne(a.__pxSrc) : null;
+      if (!u) return 'ce morceau n\'a pas d\'adresse partageable (le labo doit signer /px/boxion/file)';
+      const pos = a.currentTime || 0; const r = proche && proche.hebergerSon ? proche.hebergerSon(u + (pos > 1 ? '#t=' + Math.floor(pos) : '')) : null; if (!r) return 'allume Proche d\'abord (◉)';
+      try { a.pause(); } catch (e) { /* */ } return '◉ ♫ on écoute ensemble : les téléphones autour l\'entendent';
+    },
     koins: (on) => prefs.regler({ koins: !!on }),
   });
   const palette = creerPalette({ W: window, commandes, vibrer: (x) => vibrer(x) });

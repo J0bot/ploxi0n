@@ -33,11 +33,12 @@ export const COMMANDES = [
   [['oublie'], 'oublier le modèle du septax (tout ce que l\'app a appris de tes habitudes)', (a, c) => Promise.resolve(c.oublier()).then(() => '◌ oublié')],
   [['signale', 'bug'], 'signaler un bug aux agents : /signale la bande tombe sur les cases', (a, c) => { if (!a) return 'quel bug ?'; return Promise.resolve(c.signaler(a)).then((r) => r || '◉ signalé'); }],
   [['proche', 'dis'], 'dire quelque chose aux téléphones autour (Proche) : /proche salut', (a, c) => { if (!a) return 'quoi dire ?'; return Promise.resolve(c.proche(a)).then((ok) => ok === false ? 'Proche n\'est pas allumé' : '◉ dit autour'); }],
+  [['ensemble', 'partage'], 'écouter ensemble : le morceau du lecteur part aux téléphones autour (Proche)', (a, c) => c.ensemble()],
   [['koins'], 'les koins : /koins on ou /koins off', (a, c) => { const on = !/^(off|non|0)$/.test(norm(a)); c.koins(on); return '◺ koins ' + (on ? 'allumés' : 'coupés'); }],
   [['aide', '?', 'help'], 'la liste des commandes', () => COMMANDES.map(([n, d]) => '/' + n[0] + ' · ' + d).join('\n')],
 ];
 
-/** ctx : { ploxions(), ouvrir(id), modes(), mode(id), tsoin(t), musique(action, arg), cacherMot(m), maintenant(), oublier(), signaler(t), proche(t), koins(on) } */
+/** ctx : { ploxions(), ouvrir(id), modes(), mode(id), tsoin(t), musique(action, arg), cacherMot(m), maintenant(), oublier(), signaler(t), proche(t), ensemble(), koins(on) } */
 export function creerCommandes(ctx) {
   async function executer(texte) {
     const l = lire(texte); if (!l) return null;
