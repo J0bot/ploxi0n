@@ -134,7 +134,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.72';
+const VERSION = '0.99.73';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -758,6 +758,9 @@ async function demarrer() {
   const predicteur = creerPredicteur({ boxion, ctx: () => septax });
   window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.septax = { predicteur, etat: septax };
   { let der = null; window.addEventListener('ploxi0n:courant', (e) => { const id = e.detail; if (id && id !== der && id !== 'accueil') predicteur.noter(id); der = id; }); }
+  // ◌ (0.99.73) « le présent comme seule certitude » : ce que l'app prédit maintenant part aussi dans l'App Group (« ploxi0n.maintenant ») pour un
+  // widget du présent (le Swift viendra : docs/SEPTAX.md) ; au plus une fois par minute, seulement si ça change
+  const publierMaintenant = (() => { let der = '', t = 0; return (l) => { const k = l.map(x => x.id).join(','); if (k === der || Date.now() - t < 60e3) return; der = k; t = Date.now(); try { widgetsPx.ecrireBrut('ploxi0n.maintenant', JSON.stringify({ ploxions: l.map(x => { const p = routeur && routeur.catalogue().find(c => c.id === x.id); return { id: x.id, nom: p ? p.nom : x.id, p: x.p }; }), le: Date.now() })); } catch (e) { /* */ } }; })();
   const prechauffer = (() => { let fait = new Set(); return () => { if (!routeur) return; const l = predicteur.maintenant(2, [routeur.courant()]); for (const { id } of l) { if (fait.has(id) || !routeur.connait(id)) continue; fait.add(id); const go = () => routeur.charger(id).catch(() => {}); if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500); } }; })();
   // / (0.99.73, extrapolation 8) LES COMMANDES : une grammaire, partout (le filtre du xer natif, la palette : appui long sur ⓘ, ploxi0n.commande)
   const signaler = async (texte) => {   // ◉ (0.99.73, extrapolation 7 « l'app qui s'écrit elle-même ») un bug, de l'iPhone aux agents : coord (le relais), sinon gardé
@@ -814,7 +817,7 @@ async function demarrer() {
     choisirMode: (id) => prefs.regler({ mode: id }).then(() => routeur && routeur.accueil()).catch(() => {}),
     modes: () => MODES.map(([id, , nom]) => ({ id, nom, on: (prefs.lire().mode || 'chill-tekk') === id, description: (XERS_WIDGET.find(x => x[0] === id) || [])[2] || '' })),
     usage: () => boxion.get('usage', 'stats').then(u => (u && u.px) || {}).catch(() => ({})),
-    maintenant: () => { const l = predicteur.maintenant(4, [routeur && routeur.courant()]); prechauffer(); return l; },
+    maintenant: () => { const l = predicteur.maintenant(4, [routeur && routeur.courant()]); prechauffer(); publierMaintenant(l); return l; },
     commande: (t) => commandes.executer(t),
     enLigne: () => { if (window.jOSNatif && window.jOSNatif.navigateur) window.jOSNatif.navigateur(SOURCE + '/xer/chill-tekk?app=ploxi0n'); else window.open(SOURCE + '/xer/chill-tekk', '_blank'); } });
   const modes = creerModes({ cadres, connecter: (c) => connexionLabo.adresse(c), prefs, ouvrir: (id) => routeurProxy.ouvrir(id), connait: (id) => !!(routeur && routeur.connait(id)), source: SOURCE, chemin: '/xer/chill-tekk', vibrer: (x) => vibrer(x), controleur: controleur.api, xerboxion: xerXbx });   // ⬡ (0.99.55) le xer xerboxion = le xer chill-tekk du labo

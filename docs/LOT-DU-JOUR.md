@@ -4,6 +4,30 @@ RS-7, coord #2108 (20.11.2026) : « un seul build de ploxi0n par jour, chaque jo
 
 Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j0bot.ch) passe sans build ; ce fichier liste ce qui part dans le build de 00:00 (heure de Zurich). Un lot = des changements finis et testés, jamais une rustine.
 
+## Pour RS-1 — de ploxi0n 0.99.73 (27.11) : ce qui se fait au labo
+
+RS-7 (27.11) : « pour les extrapolations, tu peux tout implémenter, et ce qui fait partie du labo, tu enverras les infos à rs-1 ». Le côté app est
+fait et poussé (`docs/SEPTAX.md` § 5) ; voici ce qui ne peut vivre qu'au labo. Rien n'a été poussé dans my_website.
+
+1. **`/api/app/media` signe aussi `/px/boxion/file/<id>`** (la même réponse `{ urls: { chemin: url } }`). Sans ça, le lecteur de l'app télécharge
+   chaque morceau en entier par le pont natif avant de jouer, et `/ensemble` (écouter ensemble par Proche) n'a pas d'adresse https à partager.
+2. **Le thème vivant : boxion `ui/theme` = `{ acc, fond, texte }`** (des `#rrggbb` seulement). L'app le lit au démarrage et à chaque retour en
+   ligne, et l'écrit quand on fait `/theme acc #00e5ff`. Au labo : le xer chill-tekk (et jOSPolice, qui lit déjà `ui/police`) le lit et pose
+   `--acc`, le fond, le texte ; le réglage d'apparence du labo l'écrit. Une couleur changée à un endroit, partout.
+3. **Coord reçoit les bugs signalés depuis l'iPhone** : `POST /coord` (FormData `agent=ploxi0n-iphone`, `content=◉ bug signalé depuis ploxi0n
+   <version> · ploxion <id> · xer <mode> : …`) par le relais du mode connecté, avec le jeton de l'app. Vérifier que la route accepte le jeton (comme
+   l'envoi du ploxion coord), et peut-être un fil ou un filtre « bugs » pour les agents.
+4. **Les koins déclarés : la même API au labo.** Dans l'app, un ploxion fait `window.jOSKoins.declarer(id, { ouvert: 'bande', actions: [{ glyphe,
+   nom, faire }] })` et la bande des koins montre ses actions. Si le xer chill-tekk du labo expose la même `window.jOSKoins`, un ploxion déclare
+   une fois et ses koins marchent partout (sans revenir à la bande xerkoin retirée en acc5bd5).
+5. **Le compagnon : son nom suit le compte.** L'app lit `xb:compagnon:nom` (la clé du labo) ; pour qu'il traverse les appareils, le garder aussi
+   dans le boxion (`compagnon/nom`), à côté de `compagnon/skin-<rs>`.
+6. **Les commandes `/` : une grammaire.** `src/app/commandes.js` est pur (lire, trouver un ploxion, la table des commandes) ; il peut être servi
+   comme `/px/bion-app/jOSCommandes.js` (comme jOSGlyphe) pour que le xerminal `§` et le champ du compagnon du labo parlent la même langue.
+7. **Les contacts** (`docs/CONTACTS-ET-PARTAGE.md` § 5.3) : la route « trouver un compte par un numéro ou un e-mail haché », opt-in de l'autre
+   côté, pour proposer les liens fiche → xerion. Le ploxion Contacts de l'app a déjà le champ « xerion ».
+8. **Rien du septax ne va au labo** : le modèle de prédiction, le corps, la surprise restent sur le téléphone. Ce n'est pas un oubli, c'est la règle.
+
 ## Pour le build du 24.11 — de RS-1 (le labo, 23.11)
 
 ### ⓘ Apple, ITMS-90725 (mail du 23.11 sur le build 257) : un AVERTISSEMENT, la livraison a réussi

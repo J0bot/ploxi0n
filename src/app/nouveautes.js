@@ -7,6 +7,14 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.73', titre: 'Le septax, les commandes, les contacts', points: [
+    '◌ Le septax : l\'app apprend ce que tu ouvres selon l\'heure, le jour, ce que fait ton corps et où tu es. Le xer te montre « Maintenant » en premier et le prépare d\'avance. Tout reste sur ton téléphone ; /oublie efface tout.',
+    '◌ Notifs : la puce « surprises » ne garde que ce qui sort de l\'habitude.',
+    '/ Les commandes partout : appui long sur ⓘ dans la bande des koins, ou tape / dans le filtre du xer. /ouvre mappion, /mode xerbot, /tsoin…, /signale un bug, /aide.',
+    '◍ Le ploxion Contacts : les Contacts de l\'iPhone, tes fichiers .vcf, Telegram, Instagram ; une fiche par personne ; écrire par le meilleur chemin.',
+    '♫ La musique sur l\'écran verrouillé, et /ensemble : les téléphones autour écoutent avec toi (Proche).',
+    '✦ Le thème vivant (/theme acc #00e5ff) : une couleur, partout. ◌ /corps on : le xer suit ton corps (route, marche, nuit). ▣ /compagnon partout.',
+  ] },
   { v: '0.99.72', titre: 'Les koins ouverts, propres', points: [
     '◺ Dans un ploxion (les réglages…), ouvrir les koins ne fait plus tomber la bande des glyphes au milieu des cases : elle reste en bas, les cases au-dessus.',
   ] },

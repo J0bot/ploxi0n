@@ -1,7 +1,7 @@
 # ploxi0n
 
 **Le xerboxion dans ta poche.** ploxi0n est l'app iPhone (et Android) qui fait tourner les ploxions du xerboxion en natif, hors ligne d'abord :
-tes données vivent sur le téléphone, le labo (labo.j0bot.ch) s'ajoute quand tu es connecté. Version : voir `package.json` (0.99.65 au 14.11.2026).
+tes données vivent sur le téléphone, le labo (labo.j0bot.ch) s'ajoute quand tu es connecté. Version : voir `package.json` (0.99.73 au 27.11.2026).
 
 Ce fichier est la carte. Le détail de chaque chantier vit dans `docs/` ; l'historique, dans `docs/FEUILLE-DE-ROUTE.md` (une entrée par
 version) et dans les commits (chaque commit est un tsoin du nexus).
@@ -16,6 +16,8 @@ version) et dans les commits (chaque commit est un tsoin du nexus).
 | **bion** | un bloc réutilisable, pur quand c'est possible (`src/bions/`, ceux du labo dans `public/bions/`) |
 | **xer** | une façon d'habiter l'app : organique, chill-tekk (par défaut), xerboxion, xerbot (`src/app/modes.js`) |
 | **koin** | les triangles des coins du bas : un toucher les ouvre en quatre cases (trion, hypercube, wormion, portion) ; entre eux, la bande des glyphes `‹ › ⧗ ○ △ □ ◇ ✕ ⓘ ▁` (`src/app/koins.js`, `docs/KOINS.md`) |
+| **septax** | le seption du cerveau : l'app prédit ce que tu vas ouvrir et ne remonte que la surprise (`docs/SEPTAX.md`) |
+| **`/commande`** | une ligne de commande partout : appui long sur ⓘ, le filtre du xer natif (`/aide`) |
 | **tsoin** | une trace : ce que tu fais, ce que tu notes ; le journal (`docs/TSOINS.md`) |
 | **boxion** | le stockage : `boxion_local` sur le téléphone (SQLite chiffré), ton boxion au labo en mode connecté |
 | **Proche / le maillage** | les téléphones autour, sans internet (Bluetooth), le protocole public Maille v1 (`docs/protocole/MAILLE-v1.md`) |
@@ -96,7 +98,8 @@ node tools/faux-iphone/faux-iphone.mjs http://localhost:4173/ build/fi --script 
 
 | sujet | docs |
 |---|---|
-| état et passation | `docs/CONTEXTE.md`, `docs/FEUILLE-DE-ROUTE.md`, `docs/plan-suite.md`, `docs/BRAINDUMP.md` |
+| état et passation | `docs/CONTEXTE.md`, `docs/FEUILLE-DE-ROUTE.md`, `docs/plan-suite.md`, `docs/BRAINDUMP.md`, `docs/LOT-DU-JOUR.md` (avec RS-1) |
+| le septax (prédire, la surprise, le corps) | `docs/SEPTAX.md`, `docs/TERRAX.md` |
 | vision, look | `docs/VISION-ORIGINELLE.md`, `docs/LOOK.md`, `docs/KOINS.md`, `docs/ANIMATIONS.md` |
 | le maillage | `docs/protocole/MAILLE-v1.md`, `docs/PROTOCOLE-MAILLE.md`, `docs/ULTIMATE-BLUETOOTH.md`, `docs/PROCHE-SECTION.md` |
 | cartes et lieux | `docs/MAPION.md`, `docs/BRIEF-MAPPION.md`, `docs/TERRAX.md`, `docs/MES-APPAREILS.md` |

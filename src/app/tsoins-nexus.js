@@ -1,5 +1,12 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1795415240000,"0.99.71 : les polices du vrai xer (jOSPolice du labo), le lecteur joue tes fichiers du boxion, le bouton fichier du ploxion musique [widgets] [notifs]"],
+export const COMMITS = [[1795820899000,"le thème vivant (ui/theme : l'app, le labo, les widgets), le xer qui suit ton corps (/corps), le compagnon partout et nommé, les koins déclarés par les ploxions"],
+  [1795820559000,"PloxiContacts enregistré après PloxiOndes (PloxiRegard reste derrière l'AR)"],
+  [1795820479000,"le ploxion Contacts : les Contacts de l'iPhone (PloxiContacts, lecture seule), .vcf, Telegram, Instagram ; une fiche par personne, fusionnée ; écrire par le mei"],
+  [1795820221000,"la musique sur l'écran verrouillé (session audio seule pendant la lecture, remélangée à la fin) et /ensemble : écouter ensemble par Proche"],
+  [1795820118000,"le septax de l'app (prédiction maintenant, préchargement, surprise des notifs) et les commandes / partout (palette, filtre du xer, /signale vers coord)"],
+  [1795447262000,"rs-1 docs lot-du-jour add avertissement sdk ios 27"],
+  [1795415627000,"0.99.72 : les koins ouverts propres dans les ploxions (la bande ne tombe plus dans les cases en format compact) [widgets] [notifs]"],
+  [1795415240000,"0.99.71 : les polices du vrai xer (jOSPolice du labo), le lecteur joue tes fichiers du boxion, le bouton fichier du ploxion musique [widgets] [notifs]"],
   [1795414586000,"rs-1 docs lot-du-jour add polices du xer"],
   [1795414170000,"0.99.70 : les koins partout (tous les ploxions, tous les xers, chill-tekk compris), avec le lot du 24.11 de RS-1 [widgets] [notifs]"],
   [1795413446000,"rs-1 docs lot-du-jour add koins partout"],

@@ -5,7 +5,9 @@ tous ses contacts sur le xerboxion, puis les lier avec des zions ou des xerions 
 plateformes (Contacts, Messages, e-mail, Instagram, Discord, WhatsApp, Signal, Telegram) : tout ce qui est possible d'importer, on l'importe,
 parce que les ploxions doivent servir à importer le téléphone en entier, pour n'avoir besoin que du xerboxion » ; « pour le partage, le rang
 xerboxion des amis peut voir son coord ou le mien pour y écrire ; je peux choisir de montrer des ploxions à moi avec mes données (partagés), ou
-garder seulement mes propres données ». Statut : plan, rien n'est construit.*
+garder seulement mes propres données ». Statut : plan.*
+
+**0.99.73 (27.11) : le ploxion Contacts est construit** (§ 2.1 à 2.3) : les Contacts de l'iPhone par PloxiContacts (lecture seule), les .vcf, l'export de Telegram, celui d'Instagram ; une fiche par personne, fusionnée ; écrire par le meilleur chemin ; lier à un xerion ou à un pote de Proche (`src/lot/contacts.js`, `src/bions/contacts.js`). Décisions prises par RS-7 (« tu peux tout implémenter ») : d'abord le ploxion, un plugin maison. Restent : l'extension de partage (§ 3), la route du labo (§ 5.3), le partage au rang xerboxion (§ 4).
 
 ## 1. Ce qu'on peut vraiment importer (sans contourner personne)
 
