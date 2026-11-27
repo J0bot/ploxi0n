@@ -2022,3 +2022,15 @@ html.px-m-xeroction .px-accueil:has(.px-xbx)>:is(.px-grille,.px-cat,h2,.px-plaqu
 .px-ct-f b{font:600 15px var(--police)}.px-ct-f small,.px-ct-l b{color:var(--muted,#8a82a3);font-size:12px}
 .px-ct-nom{font:700 22px var(--police-titres,var(--police));margin:12px 0 2px}.px-ct-l{margin:4px 0}.px-ct-ecrire{display:flex;gap:8px;flex-wrap:wrap}
 .px-ct-lien{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-size:13px;color:var(--muted,#8a82a3)}.px-ct-lien input{padding:9px 10px;border-radius:9px;border:1px solid var(--bord,#2a2a3a);background:var(--creux,#0d0d16);color:var(--texte,#eee);font:15px var(--police)}
+/* ◌ (0.99.73) le xer qui suit ton corps (/corps on) : en route tout plus grand et sans animation ; en marchant des cibles plus grandes ; la nuit plus chaud et plus calme */
+html.px-corps-route .px-koin-barre button,html.px-corps-marche .px-koin-barre button{transform:scale(1.14)}
+html.px-corps-route .px-xbx-t,html.px-corps-marche .px-xbx-t{min-height:96px}
+html.px-corps-route body{font-size:112%}
+html.px-corps-route *{animation-duration:0s!important;transition-duration:0s!important}
+html.px-corps-nuit body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2147483646;background:rgba(60,24,0,.26)}   /* pas de filter sur body : il casserait les position:fixed (koins) */
+html.px-corps-nuit *{animation-play-state:paused!important}
+/* ✦ (0.99.73) le thème vivant : le fond suit aussi, s'il est choisi */
+html.px-theme-vivant body{background-color:var(--fond-vivant,var(--fond,#07050c))}
+/* △ (0.99.73) les koins DÉCLARÉS par un ploxion (jOSKoins.declarer) : ses actions en koins, au-dessus de la bande */
+.px-xk-decl{gap:6px}.px-xk-decl button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:64px;height:64px;border:2px solid var(--acc);border-radius:4px;background:rgba(0,229,255,.06);color:var(--acc)}
+.px-xk-decl button span{font-size:22px;line-height:1}.px-xk-decl button small{font:600 9px var(--mono,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#8a97b4)}

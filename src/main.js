@@ -16,7 +16,8 @@ import { creerActivites } from './natif/activites.js';
 import { creerWidgetsPloxions, XERS_WIDGET } from './natif/widgets-ploxions.js';
 import { zonesVeille } from './bions/zones-veille.js';
 import { creerPredicteur } from './bions/prediction.js';
-import { creerCommandes, creerPalette } from './app/commandes.js';   // / (0.99.73) la ligne de commande du xerboxion   // ◌ (0.99.73) le septax : prédire, ne remonter que la surprise
+import { creerCommandes, creerPalette } from './app/commandes.js';
+import { creerCorps, creerThemeVivant } from './app/septax-corps.js';   // ◌ ✦ (0.99.73) le corps, le thème vivant   // / (0.99.73) la ligne de commande du xerboxion   // ◌ (0.99.73) le septax : prédire, ne remonter que la surprise
 let mediaSigne = async () => null;   // (0.99.73) posé au démarrage (le relais HTTP)
 const septaxZone = (z) => { const S = window.ploxi0n && window.ploxi0n.septax; if (S) S.etat.zone = z; };
 const septaxAct = (a) => { const S = window.ploxi0n && window.ploxi0n.septax; if (S) S.etat.activite = a; };   // 🗺 (0.99.59) la mini-carte du widget mappion
@@ -785,8 +786,28 @@ async function demarrer() {
       try { a.pause(); } catch (e) { /* */ } return '◉ ♫ on écoute ensemble : les téléphones autour l\'entendent';
     },
     koins: (on) => prefs.regler({ koins: !!on }),
+    corps: async (on) => { await prefs.regler({ corps: !!on }); corpsXer.appliquer(); return on ? '◌ le xer suit ton corps (route, marche, nuit)' : '◌ le xer ne suit plus ton corps'; },
+    theme: async (a) => { const m = /^(acc|fond|texte)\s+(#[0-9a-f]{6})$/i.exec(a || ''); if (/^(off|efface|aucun)$/i.test(a || '')) { await themeVivant.effacer(); return '✦ thème de ton xer'; } if (!m) { const t = themeVivant.actuel(); return t ? '✦ ' + JSON.stringify(t) : '✦ /theme acc #00e5ff (acc, fond, texte) ; /theme off'; } await themeVivant.regler({ [m[1].toLowerCase()]: m[2] }); return '✦ ' + m[1] + ' ' + m[2] + ' : ici, au labo, dans les widgets'; },
+    compagnon: async (a) => {   // ▣ (0.99.73) le compagnon : partout, dans les xers alien, coupé ; son nom (la clé du labo)
+      const m = /^nom\s+(.+)$/i.exec(a || ''); if (m) { try { localStorage.setItem('xb:compagnon:nom', m[1].trim().slice(0, 24)); } catch (e) { /* */ } try { persoAlien.arreter(); persoAlien.maj(); } catch (e) { /* */ } return '▣ il s\'appelle ' + m[1].trim().slice(0, 24); }
+      const v = /partout/i.test(a) ? 'partout' : /off|non/i.test(a) ? 'off' : 'xer'; await prefs.regler({ compagnon: v });
+      return '▣ compagnon ' + ({ partout: 'dans tous les xers', off: 'parti', xer: 'dans les xers alien (xerboxion, xeroction)' })[v];
+    },
   });
   const palette = creerPalette({ W: window, commandes, vibrer: (x) => vibrer(x) });
+  // ◌ (0.99.73) le xer qui suit ton corps (opt-in : /corps on) ; ✦ le thème vivant (boxion ui/theme : ici, au labo, dans les widgets)
+  const corpsXer = creerCorps({ W: window, etat: () => septax, actif: () => !!prefs.lire().corps });
+  const themeVivant = creerThemeVivant({ W: window, boxion, distant: () => (compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null), publier: (j) => widgetsPx.ecrireBrut('ploxi0n.theme', j) });
+  setTimeout(() => themeVivant.relire().catch(() => {}), 3000);
+  window.addEventListener('online', () => { themeVivant.relire().catch(() => {}); renvoyerSignalements(); });
+  // ◉ (0.99.73) les bugs signalés sans réseau partent dès que le labo répond
+  const renvoyerSignalements = async () => {
+    if (!(modeConnecte && compte.etat().connecte && navigator.onLine !== false)) return;
+    const l = (await boxion.get('septax', 'signalements').catch(() => null)) || []; let chg = false;
+    for (const x of l.filter(x => !x.envoye).slice(0, 5)) { try { const fd = new FormData(); fd.append('agent', 'ploxi0n-iphone'); fd.append('content', x.texte); const r = await window.fetch('/coord', { method: 'POST', body: fd, headers: { Accept: 'application/json' } }); if (r.ok) { x.envoye = true; chg = true; } } catch (e) { break; } }
+    if (chg) await boxion.put('septax', 'signalements', l).catch(() => {});
+  };
+  setTimeout(renvoyerSignalements, 8000);
   window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.commande = (t) => commandes.executer(t); window.ploxi0n.palette = (t) => palette.ouvrir(t);
   const xerXbx = creerXerXerboxion({ W: window, installes: () => (routeur ? routeur.catalogue() : []), labo: () => depot.catalogue({ reseau: false }).then(c => (c && c.items) || []),
     icone: (p) => svgXerkion(p, { style: prefs.lire().styleIcones }), ouvrir: (id) => routeurProxy.ouvrir(id), vibrer: (x) => vibrer(x),
@@ -908,12 +929,22 @@ async function demarrer() {
   let xkCharge = null;
   const reglagesKoins = creerReglagesKoins({ prefs, maj, ouvrir: (id) => routeurProxy.ouvrir(id) });
   const xerkoinBion = () => window.jOSXerkoin ? Promise.resolve(window.jOSXerkoin) : (xkCharge || (xkCharge = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://labo.j0bot.ch/px/bion-app/jOSXerkoin.js'; s.onload = () => (window.jOSXerkoin ? ok(window.jOSXerkoin) : ko(new Error('bion'))); s.onerror = () => { xkCharge = null; ko(new Error('réseau')); }; document.head.appendChild(s); })));
+  // △ (0.99.73, extrapolation 2 « les koins comme seule grammaire ») un ploxion DÉCLARE ses koins au lieu de dessiner une barre :
+  // window.jOSKoins.declarer(id, { ouvert: 'compact' | 'bande' | 'mini' | 'grand', actions: [{ glyphe, nom, faire() }] }) ; la bande des koins les montre
+  // (avant le xerkoin du labo), et le format du koin ouvert suit. Les ploxions internes s'y mettent (Contacts, Notifs) ; ceux du labo peuvent aussi.
+  const koinsDeclares = new Map();
+  const escK = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  window.jOSKoins = { declarer: (id, d) => { if (id && d && Array.isArray(d.actions)) koinsDeclares.set(String(id), { ouvert: d.ouvert, actions: d.actions.filter(a => a && typeof a.faire === 'function').slice(0, 8) }); }, retirer: (id) => koinsDeclares.delete(String(id)), declares: () => [...koinsDeclares.keys()] };
+  window.jOSKoins.declarer('contacts', { ouvert: 'bande', actions: [{ glyphe: '◍', nom: 'iPhone', faire: () => contactsPx.importerIphone() }, { glyphe: '▤', nom: 'fichier', faire: async () => { const l = await window.jOSNatif.choisirFichiers({ types: '.vcf,application/json', plusieurs: true }); for (const f of l || []) await contactsPx.importerFichier(f); } }] });
+  window.jOSKoins.declarer('notifs', { ouvert: 'bande', actions: [{ glyphe: '◌', nom: 'surprises', faire: () => { const b = document.querySelector('[data-nt-surprises]'); if (b) b.click(); } }, { glyphe: '✓', nom: 'tout lu', faire: () => { const b = document.querySelector('[data-nt="lu"]'); if (b) b.click(); } }] });
+  // (RS-1 acc5bd5 a retiré la bande xerkoin du labo : elle s'affichait partout) seuls les koins DÉCLARÉS reviennent, et seulement dans leur ploxion
+  const koinsDuCourant = () => { const id = routeur.courant(); const dk = id && koinsDeclares.get(id); if (!dk || !dk.actions.length) return null; return Promise.resolve({ html: '<div class="xk__b px-xk-decl">' + dk.actions.map((a, i) => '<button type="button" data-a="' + i + '"><span>' + escK(a.glyphe || '◇') + '</span><small>' + escK(a.nom || '') + '</small></button>').join('') + '</div>', lancer: (i) => { try { return dk.actions[i] && dk.actions[i].faire(); } catch (e) { return null; } } }); };
   const xerkoinCourant = () => { const id = routeur.courant(); if (!id) return null; return xerkoinBion().then((X) => { const x = X.pour(id); return { html: X.bande(x.cells, { t: 64, acts: x.acts }), lancer: (i) => X.lancer(id, x.acts[i]) }; }).catch(() => null); };
   // ◺ (0.99.67, le mode xerboxion du 20.11 réconcilié, RS-7 coord #2120 : « intégrer tout le xer des koins dans le mode xerboxion, pck chill-tekk
   // c'est pour chiller, xerboxion pour essayer d'arriver aussi loin que moi ») : en xerboxion aussi, les koins toujours (le dock s'efface), dessinés
   // avec les réglages des glyphes de l'alien (xb:alien:glyphes) ; une seule bande entre eux, celle de l'app (app.css : celle d'un ploxion s'efface)
   // ▣ (0.99.68, RS-7 23.11 « le but c'est de donner le xer alien en plus à ploxi0n ») : l'alien (ou ton xerion) se balade au-dessus de la bande
-  const persoAlien = creerPersoAlien({ W: window, actif: () => prefs.lire().mode === 'xerboxion' || prefs.lire().mode === 'xeroction', calme: () => !!prefs.lire().calme, ouvrir: (id) => routeurProxy.ouvrir(id) });
+  const persoAlien = creerPersoAlien({ W: window, actif: () => prefs.lire().compagnon === 'partout' || ((prefs.lire().mode === 'xerboxion' || prefs.lire().mode === 'xeroction') && prefs.lire().compagnon !== 'off'), calme: () => !!prefs.lire().calme, ouvrir: (id) => routeurProxy.ouvrir(id), commande: (t) => commandes.executer(t) });   // (0.99.73) partout si tu veux ; ses /commandes = celles de l'app
   setTimeout(() => { try { persoAlien.maj(); } catch (e) { /* le perso attendra */ } }, 2500);
   setTimeout(() => { majRegleFormes(window).then((ok) => { if (ok) { try { majAccueil({ redessiner: true }); } catch (e) { /* plus tard */ } } }); }, 3000);   // la règle a changé au labo : les kions suivent
   prefs.surChangement(() => { try { persoAlien.maj(); } catch (e) { /* plus tard */ } });   // un mode changé (xerboxion, calme) : il vient ou s'en va
@@ -925,7 +956,8 @@ async function demarrer() {
     reglages: () => reglagesKoins.liste(), basculerReglage: (id) => reglagesKoins.basculer(id),
     // (22.11, RS-7 coord #2234) un message qui dit où on en est (« pas encore semé ici » était obscur), posé au-dessus de la bande (app.css)
     koins: () => (routeur.connait('xerkion-perso-koin-ion') ? routeur.ouvrir('xerkion-perso-koin-ion') : routeur.signaler('△ : pas encore de koin pour cette vue')),
-    ouvert: () => { const id = routeur.courant(); if (!id) return 'grand'; try { const v = (JSON.parse(localStorage.getItem('xerkoin:valid') || '{}') || {})[id] || {}; return v.ouvert || 'compact'; } catch (e) { return 'compact'; } },
+    xerkoin: koinsDuCourant,   // △ (0.99.73) les koins déclarés par le ploxion ouvert (pas la bande du labo)
+    ouvert: () => { const id = routeur.courant(); if (!id) return 'grand'; const dk = koinsDeclares.get(id); if (dk && dk.ouvert) return dk.ouvert; try { const v = (JSON.parse(localStorage.getItem('xerkoin:valid') || '{}') || {})[id] || {}; return v.ouvert || 'compact'; } catch (e) { return 'compact'; } },
     temps: () => routeurProxy.ouvrir('passe'),   // ○ (0.97) le wormion : se balader dans le temps (le passé)
     xers: () => routeur.faire('mes-xers'), carte: () => routeur.faire('map'),   // □ portion : la map (0.90) ; (0.99.47) ces deux-là étaient avalés par le commentaire d'au-dessus
     // ⊠ (0.99.47) la case xer : les quatre modes, sur place ; en choisir un change le xer de l'accueil

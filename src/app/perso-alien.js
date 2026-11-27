@@ -9,7 +9,9 @@ const LABO = 'https://labo.j0bot.ch';
 const OBJ = { ploxion: '◇', kion: '▣', koin: '△', bion: '○', cubion: '⬡', xer: '◫' };
 const GESTES = [['sit', '◡', 'assis'], ['lay', '▭', 'couché'], ['wave', '◠', 'salut'], ['dance', '✶', 'danse'], ['creatif', '✈', 'créatif'], ['reste', '⚓', 'reste là'], ['auto', '◎', 'libre']];
 
-export function creerPersoAlien({ W = window, actif = () => true, calme = () => false, ouvrir = () => {}, demander = null } = {}) {
+// (0.99.73, extrapolation 6 « le compagnon qui traverse les xers ») : son nom (xb:compagnon:nom, la clé du labo) sur sa tête ; son champ parle aussi
+// aux commandes de l'app (commande(t) : « /ouvre mappion », « /tsoin … ») ; ses gestes restent les siens ; « /compagnon partout » le garde dans tous les xers.
+export function creerPersoAlien({ W = window, actif = () => true, calme = () => false, ouvrir = () => {}, demander = null, commande = null } = {}) {
   const D = W.document;
   let monde = null, attente = null, ba = null;
   const lsG = (k) => { try { return W.localStorage.getItem(k); } catch (e) { return null; } };
@@ -61,7 +63,9 @@ export function creerPersoAlien({ W = window, actif = () => true, calme = () => 
     });
     ba.addEventListener('keydown', (e) => { if (e.key !== 'Enter' || !e.target.matches('[data-in]')) return; e.preventDefault(); const t = e.target.value.trim(); if (!t) return;
       const rr = ba.querySelector('[data-r]'); if (/^\/skin\s+[A-Za-z0-9_]{3,16}$/i.test(t)) { lsS('xb:compagnon:mc', t.split(/\s+/)[1]); rr.textContent = '▣ ton skin : ' + pseudo(); arreter(); demarrer(); return; }
-      rr.textContent = '▣ ' + monde.command(t.charAt(0) === '/' ? t : '/' + t, pl); e.target.value = ''; });
+      const ct = t.charAt(0) === '/' ? t : '/' + t, nomC = ct.slice(1).split(/\s+/)[0].toLowerCase();
+      if (commande && !GESTES.some(g => g[0] === nomC) && !/^(skin|tp|give|hold|say)$/.test(nomC)) { e.target.value = ''; Promise.resolve(commande(ct)).then((r) => { rr.textContent = '▣ ' + (r || ''); }).catch(() => {}); return; }
+      rr.textContent = '▣ ' + monde.command(ct, pl); e.target.value = ''; });
     setTimeout(() => { D.addEventListener('pointerdown', function hors(e) { if (!ba) { D.removeEventListener('pointerdown', hors, true); return; } if (!ba.contains(e.target)) { fermer(); D.removeEventListener('pointerdown', hors, true); } }, true); }, 0);
   }
   function remettre(pl) {
@@ -76,8 +80,9 @@ export function creerPersoAlien({ W = window, actif = () => true, calme = () => 
       w.menuOpen = (pl) => barre(pl, '');
       w.on((ev, pl) => { if (ev === 'pose' && pl) { const st = pl.st; lsS('xb:mc:pos:' + pl.rs, JSON.stringify({ x: +(st.x / (W.innerWidth || 390)).toFixed(4), y: +(st.y / (W.innerHeight || 800)).toFixed(4), c: !!st.creatif })); } if (ev === 'kion' && pl) lsS('xb:mc:kion:' + pl.rs, pl.kion ? '1' : null); });
       const p = pseudo();
-      const pl = p ? w.addPlayer({ name: p, tag: p, rs: 'toi', skin: LABO + '/px/skin/' + p + '.png', items: ['ploxion'], held: 'ploxion' })
-        : w.addPlayer({ name: 'alien', tag: 'xeroction', rs: 'xeroction', skin: LABO + '/skins/rs-alien.png', items: ['kion'], held: 'kion' });
+      const nomC = (lsG('xb:compagnon:nom') || '').replace(/[<>]/g, '').slice(0, 24);
+      const pl = p ? w.addPlayer({ name: nomC || p, tag: nomC || p, rs: 'toi', skin: LABO + '/px/skin/' + p + '.png', items: ['ploxion'], held: 'ploxion' })
+        : w.addPlayer({ name: nomC || 'alien', tag: nomC || 'xeroction', rs: 'xeroction', skin: LABO + '/skins/rs-alien.png', items: ['kion'], held: 'kion' });
       pl.ready.catch(() => {}); remettre(pl); monde = w;
     }).catch(() => { attente = null; });
   }
