@@ -2842,6 +2842,7 @@ public class PloxiOndes: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDelegate, 
 // (PHPhotoLibrary, avec la permission, accès limité compris) → le ploxion Galerie (src/lot/galerie.js). lister : les photos et vidéos, les plus
 // récentes d'abord, par pages ; vignettes : des JPEG carrés (base64) pour la grille ; original : le fichier dans le cache de l'app (l'image ou la
 // vidéo), pour l'afficher en grand ou la donner au boxion. Rien n'est jamais modifié ni supprimé dans Photos.
+@objc(PloxiGalerie)
 public class PloxiGalerie: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "PloxiGalerie"
     public let jsName = "PloxiGalerie"
@@ -2932,6 +2933,7 @@ public class PloxiGalerie: CAPPlugin, CAPBridgedPlugin {
 // ◍ (0.99.73, RS-7 : « un ploxion contacts pour tous les contacts ; tout ce qui est possible d'importer, on l'importe ») PloxiContacts : les
 // Contacts de l'iPhone en LECTURE seule (CNContactStore, avec la permission) → le ploxion Contacts (src/lot/contacts.js), qui les garde sur le
 // téléphone. Rien n'est jamais écrit dans les Contacts, rien ne part au labo.
+@objc(PloxiContacts)
 public class PloxiContacts: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "PloxiContacts"
     public let jsName = "PloxiContacts"
