@@ -67,3 +67,9 @@ test('◌ le fond : l\'historique importé au labo guide, puis l\'usage de l\'ap
   for (let i = 0; i < 12; i++) apprendre(m, 'coord', contexte(LUNDI_22H + i * 60e3), LUNDI_22H + i * 60e3);
   assert.equal(predire(m, contexte(LUNDI_22H + 3600e3))[0].id, 'coord');
 });
+
+test('◌ (0.99.77) le temps qu\'il fait : un trait de plus', async () => {
+  const { ciel } = await import('../src/bions/prediction.js');
+  assert.equal(ciel('sun.max'), 'beau'); assert.equal(ciel('cloud.rain'), 'pluie'); assert.equal(ciel('cloud.snow'), 'neige'); assert.equal(ciel('cloud'), 'gris');
+  assert.equal(contexte(LUNDI_8H, { meteo: 'cloud.drizzle' }).met, 'pluie'); assert.equal(contexte(LUNDI_8H).met, undefined);
+});

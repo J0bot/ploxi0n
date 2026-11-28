@@ -147,6 +147,9 @@ natif (`TerraxVC`, AppDelegate.swift) réécrit :
 - **Deux doigts** : déplacer, tourner, agrandir un objet posé ; sa nouvelle place, sa rotation, son échelle sont gardées.
 - **◉ la photo de l'AR** : le réel et ce que tu y as posé, dans tes Photos (quête `photo-ar`).
 - **La lumière du réel** sur les modèles 3D (environmentTexturing automatique).
+- **◎ À plusieurs** (0.99.77) : les iPhone autour qui ouvrent le terrax se trouvent (MultipeerConnectivity, sans réseau), s'échangent la
+  collaboration d'ARKit : leurs cartes du réel se rejoignent, ce que chacun pose apparaît chez les autres au même endroit (en magenta), et
+  chacun voit où sont les autres (un petit kion magenta). Quête `ensemble`.
 
 Ce qui existe au labo et qu'on composera ensuite : jOSCarte (les couches de la carte), jOSZone (la portée `zone` privée ou `nexus`
 commune), jOSObjets et room-map (la chambre), scan-reel (caméra + GPS + gyroscope), cubmap (les robots en BLE), jOSViewer et jOS3D
@@ -155,7 +158,6 @@ commune), jOSObjets et room-map (la chambre), scan-reel (caméra + GPS + gyrosco
 ## 3. Spéculatif (à valider avec RS-7)
 
 - La place au mètre près : les ancres géographiques d'ARKit (ARGeoAnchor), là où Apple a sa VPS (pas encore en Suisse, à vérifier).
-- L'AR à plusieurs : une session collaborative d'ARKit, les mêmes objets au même endroit pour chacun.
 - Les modèles 3D (glTF) dans l'AR, avec un rendu WebGPU ou Metal.
 - Le terrion partagé : un nexus commun où chacun corrige la carte du réel (comme OpenStreetMap, en 3D).
 - marsion, solax, solion, galaxion : les mêmes ploxions, sur d'autres corps.
@@ -178,6 +180,7 @@ Chaque quête a un identifiant : on la prend, on la fait, on la rend (une PR, un
 | `marcheur` | Pose des objets à 1 km l'un de l'autre. |
 | `trouveur` | Dans le terrax, marche jusqu'à 3 objets (à moins de 2,5 m) : trouvés. |
 | `photo-ar` | Prends une photo de l'AR (◉) : le réel et ce que tu y as posé. |
+| `ensemble` | Ouvre le terrax à plusieurs (◎) et vois un objet posé par quelqu'un d'autre, au même endroit. |
 
 ### Quêtes du code (pour qui veut aider)
 

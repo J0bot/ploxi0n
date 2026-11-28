@@ -5,20 +5,23 @@
 // (« maintenant », dans le xer et les koins), et elle mesure la surprise (en bits) de ce qui arrive (une notif, un ploxion ouvert).
 // Tout reste sur le téléphone (boxion_local « septax/modele ») : rien ne part au labo. Pur, sans DOM : testé (tests/prediction.test.mjs).
 
-export const POIDS = { h: 0.4, j: 0.15, act: 0.25, zone: 0.2, mus: 0.1, pro: 0.1, bat: 0.05 };   // (0.99.75) + la musique en cours, Proche (quelqu'un autour), la batterie basse
+export const POIDS = { h: 0.4, j: 0.15, act: 0.25, zone: 0.2, mus: 0.1, pro: 0.1, bat: 0.05, met: 0.08 };   // (0.99.75) + la musique en cours, Proche (quelqu'un autour), la batterie basse
 export const DEMI_VIE = 21 * 864e5;   // un usage vieux de trois semaines compte moitié
 const MAX_IDS = 80;
 
 /** le contexte d'un instant : { h: tranche de 3 h (0..7), j: 'semaine' | 'weekend', act, zone } */
-export function contexte(t, { activite = null, zone = null, musique = null, proche = null, batterie = null } = {}) {
+export function contexte(t, { activite = null, zone = null, musique = null, proche = null, batterie = null, meteo = null } = {}) {
   const d = new Date(t), wd = d.getDay();
   const c = { h: Math.floor(d.getHours() / 3), j: (wd === 0 || wd === 6) ? 'weekend' : 'semaine', act: activite ? String(activite).slice(0, 20) : null, zone: zone ? String(zone).slice(0, 40) : null };
   // (0.99.75) plus de contexte, seulement quand on le sait : la musique joue-t-elle, quelqu'un est-il autour (Proche), la batterie est-elle basse
   if (musique != null) c.mus = musique ? 'oui' : 'non';
   if (proche != null) c.pro = proche > 0 ? 'oui' : 'non';
   if (batterie != null) c.bat = batterie < 0.2 ? 'basse' : 'ok';
+  if (meteo) c.met = ciel(meteo);   // (0.99.77) le temps qu'il fait : beau, gris, pluie, neige
   return c;
 }
+/** (0.99.77) un symbole météo (SF Symbols de WeatherKit : sun.max, cloud.rain…) → beau | gris | pluie | neige */
+export function ciel(sym) { const x = String(sym || '').toLowerCase(); if (/snow|sleet|neige/.test(x)) return 'neige'; if (/rain|drizzle|storm|bolt|pluie/.test(x)) return 'pluie'; if (/sun|clear|beau/.test(x)) return 'beau'; return 'gris'; }
 const cles = (c) => Object.keys(POIDS).filter(k => c[k] != null).map(k => [k, k + ':' + c[k]]);
 const vieillir = (v, dt) => v * Math.pow(0.5, Math.max(0, dt) / DEMI_VIE);
 

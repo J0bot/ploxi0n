@@ -136,6 +136,8 @@
 	<array>
 		<string>_ploxi-proche._tcp</string>
 		<string>_ploxi-proche._udp</string>
+		<string>_ploxi-ar._tcp</string>
+		<string>_ploxi-ar._udp</string>
 		<string>_home-assistant._tcp</string>
 		<string>_wled._tcp</string>
 		<string>_esphomelib._tcp</string>

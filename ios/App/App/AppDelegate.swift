@@ -1497,6 +1497,61 @@ public class PloxiAR: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+// ◎ (0.99.77, docs/TERRAX.md, la quête « ar-partage ») L'AR À PLUSIEURS : les iPhone autour qui ouvrent le terrax (MultipeerConnectivity, le
+// service « ploxi-ar ») s'échangent les données de collaboration d'ARKit : leurs cartes du réel se rejoignent, les objets posés (des ARAnchor
+// nommés « tx|id|emoji|texte ») apparaissent chez chacun au même endroit, et chacun voit où sont les autres (un kion magenta). Sans réseau.
+final class TerraxEnsemble: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDelegate, MCNearbyServiceBrowserDelegate {
+    private let service = "ploxi-ar"
+    private let moi: MCPeerID
+    private let lien: MCSession
+    private let annonce: MCNearbyServiceAdvertiser
+    private let cherche: MCNearbyServiceBrowser
+    var recu: ((ARSession.CollaborationData) -> Void)?
+    var pairs: ((Int) -> Void)?
+
+    override init() {
+        moi = MCPeerID(displayName: "terrax·" + String(Int.random(in: 100000...999999)))
+        lien = MCSession(peer: moi, securityIdentity: nil, encryptionPreference: .required)
+        annonce = MCNearbyServiceAdvertiser(peer: moi, discoveryInfo: nil, serviceType: service)
+        cherche = MCNearbyServiceBrowser(peer: moi, serviceType: service)
+        super.init()
+        lien.delegate = self
+        annonce.delegate = self
+        cherche.delegate = self
+        annonce.startAdvertisingPeer()
+        cherche.startBrowsingForPeers()
+    }
+    func envoyer(_ d: ARSession.CollaborationData) {
+        if lien.connectedPeers.isEmpty { return }
+        guard let data = try? NSKeyedArchiver.archivedData(withRootObject: d, requiringSecureCoding: true) else { return }
+        try? lien.send(data, toPeers: lien.connectedPeers, with: d.priority == .critical ? .reliable : .unreliable)
+    }
+    func arreter() {
+        annonce.stopAdvertisingPeer()
+        cherche.stopBrowsingForPeers()
+        lien.disconnect()
+    }
+    func session(_ session: MCSession, peer peerID: MCPeerID, didChange state: MCSessionState) {
+        let n = session.connectedPeers.count
+        DispatchQueue.main.async { self.pairs?(n) }
+    }
+    func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
+        guard let d = try? NSKeyedUnarchiver.unarchivedObject(ofClass: ARSession.CollaborationData.self, from: data) else { return }
+        DispatchQueue.main.async { self.recu?(d) }
+    }
+    func session(_ session: MCSession, didReceive stream: InputStream, withName streamName: String, fromPeer peerID: MCPeerID) {}
+    func session(_ session: MCSession, didStartReceivingResourceWithName resourceName: String, fromPeer peerID: MCPeerID, with progress: Progress) {}
+    func session(_ session: MCSession, didFinishReceivingResourceWithName resourceName: String, fromPeer peerID: MCPeerID, at localURL: URL?, withError error: Error?) {}
+    func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didReceiveInvitationFromPeer peerID: MCPeerID, withContext context: Data?, invitationHandler: @escaping (Bool, MCSession?) -> Void) {
+        invitationHandler(lien.connectedPeers.count < 7, lien)
+    }
+    // on n'invite que ceux dont le nom est plus grand : jamais deux invitations croisées
+    func browser(_ browser: MCNearbyServiceBrowser, foundPeer peerID: MCPeerID, withDiscoveryInfo info: [String: String]?) {
+        if moi.displayName < peerID.displayName && lien.connectedPeers.count < 7 { browser.invitePeer(peerID, to: lien, withContext: nil, timeout: 20) }
+    }
+    func browser(_ browser: MCNearbyServiceBrowser, lostPeer peerID: MCPeerID) {}
+}
+
 // l'écran de l'AR : une ARView (RealityKit) sans configuration automatique, le guide d'Apple (ARCoachingOverlayView) par-dessus.
 // ⚡ (0.99.76, RS-7 : « améliorer le terrax, c'est la partie AR, actuellement c'est pas encore ça, il faut vraiment le power up ») :
 //   - LE TERRION VISIBLE (« l'impression de regarder une version 3D du réel ») : le maillage du LiDAR rendu en hologramme cyan (ARMeshAnchor →
@@ -1542,6 +1597,8 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
     private var derRadar: TimeInterval = 0
     private var derReticule: TimeInterval = 0
     private let t0 = CACurrentMediaTime()
+    private var ensemble: TerraxEnsemble?   // ◎ (0.99.77) l'AR à plusieurs
+    private var participants: [UUID: AnchorEntity] = [:]
 
     override var prefersStatusBarHidden: Bool { true }
 
@@ -1598,6 +1655,11 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
         let g = view.safeAreaLayoutGuide
         let croix = bouton("✕", #selector(toucheFermer))
         let photo = bouton("◉", #selector(prendrePhoto))
+        if !chambre {
+            let plusieurs = bouton("◎", #selector(basculerEnsemble))
+            plusieurs.topAnchor.constraint(equalTo: photo.bottomAnchor, constant: 10).isActive = true
+            plusieurs.trailingAnchor.constraint(equalTo: g.trailingAnchor, constant: -12).isActive = true
+        }
         NSLayoutConstraint.activate([
             croix.topAnchor.constraint(equalTo: g.topAnchor, constant: 8),
             croix.trailingAnchor.constraint(equalTo: g.trailingAnchor, constant: -12),
@@ -1710,6 +1772,7 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
         c.worldAlignment = chambre ? .gravity : .gravityAndHeading
         c.planeDetection = [.horizontal, .vertical]
         c.environmentTexturing = .automatic
+        c.isCollaborationEnabled = ensemble != nil && !chambre
         if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) {
             c.sceneReconstruction = .mesh
             vue.environment.sceneUnderstanding.options.insert(.occlusion)
@@ -1792,7 +1855,7 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
 
     // un objet : le corps (ce qu'on touche, déplace) ; dedans, le kion qui tourne et l'étiquette (l'emoji, le texte) tournée vers toi ;
     // loin (plus de 15 m), un faisceau vertical pour le trouver
-    private func poser(id: String, emoji: String, texte: String, en p: SIMD3<Float>, taille: Float, couleur: UIColor) {
+    private func poser(id: String, emoji: String, texte: String, en p: SIMD3<Float>, taille: Float, couleur: UIColor, ancreAR: ARAnchor? = nil) {
         guard let image = TerraxVC.etiquette(emoji, texte),
               let tex = try? TextureResource.generate(from: image, withName: nil, options: .init(semantic: .color)) else { return }
         var m = UnlitMaterial()
@@ -1814,7 +1877,7 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
         let e = ModelEntity(mesh: .generatePlane(width: t, height: t * 1.2), materials: [m])
         e.position = SIMD3<Float>(0, t * 0.45, 0)
         c.addChild(e)
-        let ancre = AnchorEntity(world: p)
+        let ancre = ancreAR.map { AnchorEntity(anchor: $0) } ?? AnchorEntity(world: p)
         ancre.addChild(c)
         let cam = vue.cameraTransform.translation
         if simd_distance(cam, p) > 15 {
@@ -1968,6 +2031,12 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
     private func poserChoix(_ p: SIMD3<Float>, texte: String) {
         let id = "tx" + String(Int(Date().timeIntervalSince1970 * 1000), radix: 36)
         poser(id: id, emoji: choix, texte: texte, en: p, taille: chambre ? 0.25 : 0.5, couleur: TerraxVC.cyan)
+        if ensemble != nil {   // ◎ à plusieurs : une ancre nommée, qu'ARKit partage avec les autres iPhone
+            var m = matrix_identity_float4x4
+            m.columns.3 = SIMD4<Float>(p.x, p.y, p.z, 1)
+            let nom = ["tx", id, choix, String(texte.prefix(80)).replacingOccurrences(of: "|", with: " ")].joined(separator: "|")
+            vue.session.add(anchor: ARAnchor(name: nom, transform: m))
+        }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         surEvenement?(["type": "pose", "id": id, "x": Double(p.x), "y": Double(p.y), "z": Double(p.z), "emoji": choix, "texte": texte])
         dire(resume())
@@ -2058,6 +2127,28 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
     }
 
     private func terrion(_ a: ARAnchor) {
+        // ◎ un autre iPhone : où il est (un kion magenta), et ce qu'il a posé (une ancre « tx|id|emoji|texte »)
+        if a is ARParticipantAnchor {
+            if participants[a.identifier] == nil, let k = kion {
+                let ion = ModelEntity(mesh: k, materials: [TerraxVC.voile(TerraxVC.couleur("#ff3df2"), 0.9)])
+                ion.scale = SIMD3<Float>(repeating: 0.12)
+                let ancre = AnchorEntity(anchor: a)
+                ancre.addChild(ion)
+                vue.scene.addAnchor(ancre)
+                participants[a.identifier] = ancre
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            }
+            return
+        }
+        if let nom = a.name, nom.hasPrefix("tx|"), a.sessionIdentifier != vue.session.identifier {
+            let parts = nom.components(separatedBy: "|")
+            if parts.count >= 3, corps[parts[1]] == nil {
+                let c3 = a.transform.columns.3
+                poser(id: parts[1], emoji: parts[2], texte: parts.count > 3 ? parts[3] : "", en: SIMD3<Float>(c3.x, c3.y, c3.z), taille: 0.5, couleur: TerraxVC.couleur("#ff3df2"), ancreAR: a)
+                surEvenement?(["type": "pose-autre", "id": parts[1], "emoji": parts[2], "texte": parts.count > 3 ? parts[3] : ""])
+            }
+            return
+        }
         if let m = a as? ARMeshAnchor {
             let maintenant = CACurrentMediaTime()
             if let x = maillages[a.identifier], maintenant - x.1 < 1.5 { return }
@@ -2109,6 +2200,30 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
         d.primitives = .triangles(idx)
         guard let mesh = try? MeshResource.generate(from: [d]) else { return nil }
         return ModelEntity(mesh: mesh, materials: [TerraxVC.voile(TerraxVC.cyan, 0.13)])
+    }
+
+    func session(_ session: ARSession, didOutputCollaborationData data: ARSession.CollaborationData) { ensemble?.envoyer(data) }
+
+    // ◎ à plusieurs : chercher les iPhone autour (le même terrax ouvert), partager la carte du réel et les objets
+    @objc private func basculerEnsemble() {
+        if let e = ensemble {
+            e.arreter()
+            ensemble = nil
+            for (_, x) in participants { x.removeFromParent() }
+            participants.removeAll()
+            dire("◎ seul de nouveau · " + resume())
+        } else {
+            let e = TerraxEnsemble()
+            e.recu = { [weak self] d in self?.vue.session.update(with: d) }
+            e.pairs = { [weak self] n in
+                guard let self = self else { return }
+                self.dire(n > 0 ? "◎ à plusieurs : \(n) iPhone avec toi · regardez le même endroit" : "◎ je cherche les iPhone autour (le terrax ouvert)")
+                self.surEvenement?(["type": "ensemble", "n": n])
+            }
+            ensemble = e
+            dire("◎ je cherche les iPhone autour (le terrax ouvert)")
+        }
+        lancer(neuve: false)
     }
 
     func session(_ session: ARSession, didAdd anchors: [ARAnchor]) { for a in anchors { terrion(a) } }
@@ -2180,6 +2295,8 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
             guard let self = self else { return }
             self.abonnement?.cancel()
             self.abonnement = nil
+            self.ensemble?.arreter()
+            self.ensemble = nil
             self.chargements.removeAll()
             self.vue.session.pause()
             self.vue.scene.anchors.removeAll()

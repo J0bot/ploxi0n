@@ -41,14 +41,13 @@ Pour l'app, ça se traduit en une phrase : **rapprocher ploxi0n de la vitesse de
 |---|---|---|
 | **le widget du présent** | le widget « Maintenant » (PloxionWidgets) : les 4 ploxions que le septax prédit, un toucher les ouvre ; les widgets prennent aussi la couleur du thème vivant | `ios/App/PloxionWidgets/PloxionWidgets.swift` (`WidgetMaintenant`, `Peau.vivante`) |
 | **le septax des koins** | à l'accueil, les koins ouverts montrent ce que tu vas ouvrir maintenant, au-dessus des cases | `src/main.js` (`koinsDuCourant`) |
-| **plus de contexte** | la musique en cours, quelqu'un autour par Proche, la batterie basse : trois traits de plus pour la prédiction | `src/bions/prediction.js` (`contexte`) |
+| **plus de contexte** | la musique en cours, quelqu'un autour par Proche, la batterie basse ; (0.99.77) le temps qu'il fait (WeatherKit) | `src/bions/prediction.js` (`contexte`) |
 | **l'état intérieur** | avec `/corps on`, ce que Santé sait déjà (le cœur, la VFC ; jamais de nouvelle demande) : le cœur s'emballe sans que tu bouges → le xer se calme | `src/natif/sante.js` (`etatInterieur`), `src/app/septax-corps.js` |
 | **le boxion sans serveur, première marche** | `/donne tsoins` ou `/donne theme` : la collection part en morceaux par Proche, sans internet ; l'autre téléphone la recolle, la propose (une notif), et ne la prend qu'avec `/recois` | `src/bions/boxion-maille.js`, `src/lot/proche.js` (genre `bx`) |
 | **le même monde (xerax 4), première marche** | `/monde on` : le ploxion et le xer où tu es (jamais ta position) partent sur le bus et au labo (`monde/etat`), pour que MinecraftOS, xerbot et le xer du labo suivent | `src/main.js` (`publierMonde`) |
 
 ## 3. Ce qui reste (posé, à construire)
 
-- **La météo comme trait** du septax (le ploxion météo existe ; il faut une lecture sans réseau à chaque prédiction).
 - **Le boxion sans serveur, la suite** : une extension de Maille v1 (le genre `bx` passe aujourd'hui en un saut, sans signature du maillage), le relais sur plusieurs sauts, un nœud du labo pair parmi les pairs, la synchronisation automatique entre tes propres appareils.
 
 ## 4. Spéculatif (à garder séparé)

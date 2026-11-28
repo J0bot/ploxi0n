@@ -7,6 +7,10 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.77', titre: 'Le terrax à plusieurs', points: [
+    '◎ Dans l\'AR du terrax, à plusieurs : les iPhone autour qui ouvrent le terrax se trouvent sans réseau ; ce que chacun pose apparaît chez les autres, au même endroit ; tu vois où ils sont.',
+    '◌ Le septax tient compte du temps qu\'il fait (WeatherKit).',
+  ] },
   { v: '0.99.76', titre: 'Le terrax power up', points: [
     '⚡ Dans l\'AR du terrax, le réel en 3D : le maillage du LiDAR en hologramme (◇ terrion), sinon les surfaces.',
     '◇ Chaque objet est un kion 3D qui tourne et flotte (cyan : les tiens, magenta : le nexus, or : mappion) ; loin, une colonne de lumière.',

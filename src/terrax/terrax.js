@@ -103,13 +103,14 @@ export const QUETES_JEU = [
   ['marcheur', 'Pose des objets à 1 km l\'un de l\'autre.', 1],
   ['trouveur', 'Dans le terrax, marche jusqu\'à 3 objets (à moins de 2,5 m) : trouvés.', 3],
   ['photo-ar', 'Prends une photo de l\'AR (◉) : le réel et ce que tu y as posé.', 1],
+  ['ensemble', 'Ouvre le terrax à plusieurs (◎) et vois un objet posé par quelqu\'un d\'autre, au même endroit.', 1],
 ];
 export const QUETES_CODE = [
   ['ar-arkit', '✓ (0.73) PloxiAR : ARKit + RealityKit, le monde aligné sur le nord, le LiDAR qui cache, la chambre gardée (ARWorldMap).'],
   ['chambre-lidar', '✓ (0.73) Scanner une pièce au LiDAR (RoomPlan) → un USDZ, ouvert en AR Quick Look à l\'échelle 1.'],
   ['terrion-visible', '✓ (0.99.76) Le réel en 3D : le maillage du LiDAR en hologramme, sinon les surfaces ; des ions 3D (kion) qui tournent, le radar, trouver en marchant, poser au réticule, deux doigts pour déplacer.'],
   ['ar-geo', 'Les ancres géographiques d\'ARKit (ARGeoAnchor) là où Apple a sa VPS : la place au mètre près, au lieu du GPS.'],
-  ['ar-partage', 'L\'AR à plusieurs (une session collaborative d\'ARKit) : voir les mêmes objets, au même endroit, en même temps.'],
+  ['ar-partage', '✓ (0.99.77) L\'AR à plusieurs (◎) : la collaboration d\'ARKit par MultipeerConnectivity, les mêmes objets au même endroit, les autres iPhone visibles.'],
   ['usdz-ion', '◐ (0.74) Tes objets capturés (Object Capture) se posent en 3D dans l\'AR. Reste : un USDZ comme ion d\'une ancre du nexus.'],
   ['objet-nexus', 'Partager un objet 3D capturé au nexus (le fichier USDZ, sans jeton dans l\'app) : que d\'autres le voient en AR.'],
   ['gltf', 'Afficher un modèle glTF à sa place GPS, le plus léger possible (WebGPU, sinon Metal).'],
@@ -126,7 +127,7 @@ export function avancee(objets, etat = {}) {
   let loin = 0; for (let i = 0; i < terre.length; i++) for (let j = i + 1; j < terre.length; j++) if (distanceCap(terre[i], terre[j]).d >= 1000) loin = 1;
   return { 'premier-pas': [Math.min(1, terre.length), 1], 'parc-chiant': [Math.min(5, amas), 5], regard: [etat.regard ? 1 : 0, 1],
     chambre: [Math.min(3, chambre.length), 3], nexus: [objets.some(o => o.partage) ? 1 : 0, 1], marcheur: [loin, 1],
-    trouveur: [Math.min(3, (etat.trouves || []).length), 3], 'photo-ar': [Math.min(1, etat.photos || 0), 1] };
+    trouveur: [Math.min(3, (etat.trouves || []).length), 3], 'photo-ar': [Math.min(1, etat.photos || 0), 1], ensemble: [etat.ensemble ? 1 : 0, 1] };
 }
 
 // ---- les tuiles du terrion ----
@@ -420,6 +421,10 @@ export function creerTerrax({ W = globalThis.window, boxion = null, vibrer = () 
         lire().then(() => { const o = (objets || []).find(x => x.id === e.id); if (!o) return;
           if (s.mode === 'chambre') o.place = { x: +e.x || 0, y: +e.y || 0, z: +e.z || 0 }; else Object.assign(o, depuisAR(s.moi, e));
           if (Number.isFinite(+e.rot)) o.rot = +e.rot; if (Number.isFinite(+e.echelle)) o.echelle = Math.max(0.1, Math.min(20, +e.echelle)); garder(); });
+      } else if (e.type === 'pose-autre') {   // ◎ (0.99.77) à plusieurs : un objet posé par un autre iPhone, vu ici
+        if (!etat.ensemble) { etat.ensemble = Date.now(); garder(); vibrer('succes'); peindrePage(); }
+      } else if (e.type === 'ensemble') {
+        direAR(e.n > 0 ? '◎ à plusieurs : ' + e.n + ' iPhone avec toi' : '◎ je cherche les iPhone autour');
       } else if (e.type === 'photo') {
         etat.photos = (etat.photos || 0) + 1; garder(); vibrer('succes');
       } else if (e.type === 'chambre-neuve') {

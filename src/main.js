@@ -136,7 +136,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.76';
+const VERSION = '0.99.77';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -762,12 +762,15 @@ async function demarrer() {
   // ◌ (0.99.73, RS-7 « alimente mon septax » ; docs/SEPTAX.md) LE SEPTAX DE L'APP : chaque ploxion ouvert apprend au modèle (l'heure, le jour,
   // l'activité de la veille, la zone où tu es) ; le xer propose « maintenant » ce que tu vas ouvrir, et le précharge (zéro pause) ; les notifs
   // mesurent leur surprise. Tout reste sur le téléphone (boxion_local « septax/modele »), ⚙ › Septax l'oublie.
-  const septax = { activite: null, zone: null, musique: null, proche: null, batterie: null };
+  const septax = { activite: null, zone: null, musique: null, proche: null, batterie: null, meteo: null };
   // (0.99.75) plus de contexte pour le septax : la musique en cours (« à l'écoute »), les voisins de Proche, la batterie (relue toutes les 5 min)
   try { maintenant.api.ecouter((x) => { septax.musique = !!(x && x.enLecture); }); } catch (e) { /* */ }
   const septaxAutour = () => { try { const m = proche && proche.maille && proche.maille(); septax.proche = m && m.pairs ? m.pairs().length : null; } catch (e) { septax.proche = null; }
     if (natifLot && window.jOSNatif.batterie) window.jOSNatif.batterie().then(b => { septax.batterie = b && b.niveau != null && !b.enCharge ? b.niveau : null; }).catch(() => {}); };
   septaxAutour(); setInterval(septaxAutour, 5 * 60e3);
+  // (0.99.77) le temps qu'il fait, pour le septax (WeatherKit, toutes les 30 min, seulement sur l'iPhone)
+  const septaxMeteo = () => { if (!natifLot || !window.jOSNatif.meteo) return; window.jOSNatif.meteo().then(m => { septax.meteo = m && m.symbole ? m.symbole : null; }).catch(() => {}); };
+  setTimeout(septaxMeteo, 15000); setInterval(septaxMeteo, 30 * 60e3);
   const predicteur = creerPredicteur({ boxion, ctx: () => septax, connu: (id) => !!(routeur && routeur.connait(id)) });
   // ◌ (0.99.74, RS-7 : « je vais importer sur le labo toutes mes données de toutes les apps ») le FOND : l'historique importé au labo (boxion
   // « septax/historique » = { evenements: [{ t, app | ploxion }] }) est LU (connecté), gardé ici pour le hors-ligne, jamais renvoyé
