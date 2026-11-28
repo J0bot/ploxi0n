@@ -2,12 +2,12 @@
 // de réseau). Avec du réseau, « ⤓ garder la carte du coin » télécharge les tuiles autour de toi (src/bions/potes.js tuilesZone : 1,5 km,
 // zooms 13 à 17, 450 au plus) ; ensuite la carte des potes s'affiche aussi sans connexion. Rangées dans le cache du navigateur (Cache API) ;
 // s'il n'existe pas, dans boxion_local « tuiles » (en data URL). Rien n'est envoyé : on ne fait que lire des tuiles publiques (CARTO/OSM).
-const NOM = 'ploxi-tuiles-v1';
+const NOM = 'ploxi-tuiles-v2';   // (0.99.78) v1 gardait les tuiles de CARTO « API KEY REQUIRED » : jetée au premier usage
 
 export function creerCacheTuiles({ W = globalThis.window, boxion = null, charger = (u) => (W.fetch || globalThis.fetch)(u, { mode: 'cors' }), parallele = 6 } = {}) {
   const urls = new Map();   // url → l'adresse locale déjà faite (object URL ou data URL)
   let cacheApi;
-  const cacheDe = async () => { if (cacheApi !== undefined) return cacheApi; try { cacheApi = W.caches ? await W.caches.open(NOM) : null; } catch (e) { cacheApi = null; } return cacheApi; };
+  const cacheDe = async () => { if (cacheApi !== undefined) return cacheApi; try { cacheApi = W.caches ? await W.caches.open(NOM) : null; if (W.caches) W.caches.delete('ploxi-tuiles-v1').catch(() => {}); } catch (e) { cacheApi = null; } return cacheApi; };
   const enDataUrl = async (blob) => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return 'data:' + (blob.type || 'image/png') + ';base64,' + (W.btoa || globalThis.btoa)(s); };
 
   /** une tuile gardée → son adresse locale (pour <img src>), sinon null */

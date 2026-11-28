@@ -12,6 +12,11 @@ Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j
   plus récente : un bandeau « ⬆ ploxi0n <v> est là · mettre à jour », un toucher ouvre l'APK (Android l'installe par-dessus : le labo resigne chaque
   APK avec la même clé depuis le 28.11). iPhone : rien. Tests : `tests/maj-android.test.mjs` ; `npm test` 555 / 555.
 - **À la première installation de ce build**, l'APK se pose encore à la main (labo.j0bot.ch/downloads/ploxi0n.apk) ; ensuite, l'app se met à jour seule.
+- **◉ Proche en habit alien, et sa carte** (RS-7 28.11 : sa capture, « API KEY REQUIRED » sur la carte, le texte perdu dans la nébuleuse ; « le ui entier
+  doit être alien 3d pour tous les ploxions de ce soir ») : les tuiles passent par le relais du labo (`/px/tuile/z/x/y.png`, OpenStreetMap gardé 30 jours,
+  `URL_TUILE` de `src/bions/potes.js`), assombries à l'affichage ; le cache `ploxi-tuiles-v1` (les images « API KEY ») jeté. Chaque partie de Proche
+  sur une plaque sombre en relief (deux contours emboîtés), le nom et la salle sur une ligne, « démarrer » dessous. En xerboxion et xeroction, chaque
+  bouton d'une page est une touche en relief qui s'enfonce (`:where`, spécificité nulle). `npm test` 555 / 555 (node 22 : `~/outils/node-22/bin`).
 
 ## Pour RS-1 — de ploxi0n 0.99.73 (27.11) : ce qui se fait au labo
 

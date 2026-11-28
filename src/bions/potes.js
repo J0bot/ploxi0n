@@ -34,7 +34,9 @@ export function fraicheur(t, maintenant = Date.now()) {
 }
 
 // ---- la carte : les tuiles « web mercator » (256 px), comme toutes les cartes du web ----
-export const URL_TUILE = (z, x, y) => 'https://basemaps.cartocdn.com/dark_all/' + z + '/' + x + '/' + y + '.png';
+// (0.99.78, RS-7 28.11 : la carte de Proche montrait « API KEY REQUIRED ») : CARTO exige une clé maintenant ; les tuiles passent par le relais du labo
+// (OpenStreetMap, gardées 30 jours là-bas), claires : l'app les assombrit à l'affichage (app.css, img[data-tu])
+export const URL_TUILE = (z, x, y) => 'https://labo.j0bot.ch/px/tuile/' + z + '/' + x + '/' + y + '.png';
 export const ATTRIBUTION = '© OpenStreetMap · © CARTO';
 /** la tuile (fractionnaire) qui contient un point, au zoom z */
 export function tuile(lat, lng, z) {

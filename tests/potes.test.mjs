@@ -28,7 +28,7 @@ test('⌖ la carte : les tuiles couvrent le radar, à la même échelle', () => 
   const mpp = 200 / 160;   // 200 m sur 160 px de rayon
   const z = zoomPour(46.52, mpp); assert.ok(metresParPixel(46.52, z) >= mpp && metresParPixel(46.52, z + 1) < mpp, 'le zoom juste au-dessus');
   const l = tuilesAutour(46.52, 6.63, mpp, 320, 320);
-  assert.ok(l.length >= 1 && l.length <= 16); assert.ok(l.every(x => x.url.startsWith('https://basemaps.cartocdn.com/dark_all/' + x.z + '/')));
+  assert.ok(l.length >= 1 && l.length <= 16); assert.ok(l.every(x => x.url.startsWith('https://labo.j0bot.ch/px/tuile/' + x.z + '/')));
   const couvre = (px, py) => l.some(x => px >= x.gauche && px < x.gauche + x.cote && py >= x.haut && py < x.haut + x.cote);
   for (const [px, py] of [[0, 0], [319, 0], [0, 319], [319, 319], [160, 160]]) assert.ok(couvre(px, py), 'le point ' + px + ',' + py + ' est couvert');
 });
@@ -53,7 +53,7 @@ test('⌖ (0.99.29) tendance, minutes à pied, la trace, le rendez-vous', () => 
 });
 test('⌖ (0.99.29) la carte hors ligne : les tuiles d\'un disque, bornées, les zooms fins coupés d\'abord', () => {
   const l = tuilesZone(46.52, 6.63, 1500);
-  assert.ok(l.length > 20 && l.length <= 450, String(l.length)); assert.ok(l.every(t => t.url === 'https://basemaps.cartocdn.com/dark_all/' + t.z + '/' + t.x + '/' + t.y + '.png'));
+  assert.ok(l.length > 20 && l.length <= 450, String(l.length)); assert.ok(l.every(t => t.url === 'https://labo.j0bot.ch/px/tuile/' + t.z + '/' + t.x + '/' + t.y + '.png'));
   const zs = [...new Set(l.map(t => t.z))]; assert.deepEqual(zs, zs.slice().sort((a, b) => a - b)); assert.equal(zs[0], 13);
   assert.ok(tuilesZone(46.52, 6.63, 1500, [13, 14, 15, 16, 17, 18, 19], 100).length <= 100);
   const c = tuile(46.52, 6.63, 16); assert.ok(l.some(t => t.z === 16 && t.x === Math.floor(c.x) && t.y === Math.floor(c.y)), 'la tuile où je suis');

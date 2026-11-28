@@ -2050,3 +2050,25 @@ html.px-theme-vivant body{background-color:var(--fond-vivant,var(--fond,#07050c)
 /* ◌ (0.99.75) l'état intérieur (Santé : le cœur s'emballe sans que tu bouges) : le xer se calme, plus d'animations, une teinte froide et douce */
 html.px-corps-agite *{animation-play-state:paused!important;transition-duration:.4s!important}
 html.px-corps-agite body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2147483646;background:rgba(0,30,60,.14)}
+/* ◈ (0.99.78, RS-7 28.11 « le ui entier doit être alien 3d pour tous les ploxions de ce soir » ; #2602 « chaque koin, j'ai l'impression qu'il ressort de
+   l'écran ») L'HABIT ALIEN : en xerboxion et en xeroction, chaque bouton d'une page est une touche en relief (une arête dessous, une ombre portée), qui
+   s'enfonce au toucher. Spécificité nulle (:where) : le style propre d'une page gagne toujours. Rien ne tourne en boucle ; à plat en reduced-motion. */
+:where(html.px-m-xerboxion,html.px-m-xeroction) :where(.px-page) :where(button):where(:not(.px-plat)){transform:translate3d(0,var(--a3-ty,0px),0);transition:transform .2s cubic-bezier(.2,.9,.25,1.2),box-shadow .2s ease;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 3px 0 rgba(118,96,214,.34),0 12px 20px -12px rgba(0,0,0,.62)}
+:where(html.px-m-xerboxion,html.px-m-xeroction) :where(.px-page) :where(button:active):where(:not(.px-plat)){--a3-ty:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 1px 0 rgba(118,96,214,.34),0 5px 9px -6px rgba(0,0,0,.62)}
+@media (prefers-reduced-motion:reduce){:where(.px-page) :where(button){transform:none;transition:none}}
+/* ◉ PROCHE en habit alien (RS-7 28.11, sa capture : le texte se perdait dans la nébuleuse, « xerboxio » coupé, la carte « API KEY REQUIRED ») :
+   chaque partie sur une plaque sombre en relief (deux contours emboîtés, le trait du Figma) ; le nom et la salle sur une ligne, « démarrer » dessous ;
+   les tuiles du relais du labo assombries ; les touches de Proche plus en relief. */
+.px-proche section:not([hidden]){position:relative;margin:4px 0 14px;padding:4px 12px 12px;border-radius:20px;background:rgba(7,5,16,.84);border:1px solid rgba(206,190,255,.16);
+  outline:1px solid rgba(206,190,255,.08);outline-offset:-6px;box-shadow:0 4px 0 rgba(118,96,214,.22),0 22px 34px -18px rgba(0,0,0,.8)}
+.px-proche .px-pr-onglets{background:rgba(7,5,16,.86);box-shadow:0 4px 0 rgba(118,96,214,.22),0 16px 26px -14px rgba(0,0,0,.8)}
+.px-proche .px-pr-tete{position:relative;padding:4px 8px;border-radius:12px;background:rgba(7,5,16,.7)}
+.px-proche .px-sous{color:rgba(236,230,255,.78)}
+.px-pr-id{grid-template-columns:1fr 1fr}.px-pr-id button{grid-column:1/-1;min-height:48px}
+.px-proche button:not(.px-plat):not([role=tab]){box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 3px 0 rgba(118,96,214,.34),0 12px 20px -12px rgba(0,0,0,.62);transition:transform .2s cubic-bezier(.2,.9,.25,1.2),box-shadow .2s ease}
+.px-proche button:not(.px-plat):not([role=tab]):active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 1px 0 rgba(118,96,214,.34),0 5px 9px -6px rgba(0,0,0,.62)}
+.px-proche .px-pr-tuiles{opacity:1}
+.px-proche img[data-tu],.px-page img[data-tu]{filter:invert(1) hue-rotate(180deg) brightness(.78) contrast(.95) saturate(.55)}
+.px-pr-noeuds-carte{box-shadow:inset 0 0 0 1px rgba(206,190,255,.16),0 4px 0 rgba(118,96,214,.2)}
+@media (prefers-reduced-motion:reduce){.px-proche button{transition:none}.px-proche button:active{transform:none}}
