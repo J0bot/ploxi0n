@@ -7,6 +7,12 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.78', titre: 'Rien ne s\'efface, Proche en habit alien', points: [
+    '⬆ Android : ploxi0n se met à jour depuis l\'app. Quand une nouvelle version est là, un bandeau « mettre à jour » ; un toucher, et elle se pose par-dessus : tes données restent (la même clé à chaque version).',
+    '◈ Avant d\'ouvrir la mise à jour, l\'app garde sur ton boxion tout ce qui attendait encore.',
+    '◉ Proche : la carte revient (elle passe par le labo), chaque partie sur une plaque sombre en relief, lisible sur ton fond ; le nom et la salle sur une ligne.',
+    '⬡ En xerboxion et en xeroction, chaque bouton est une touche en relief qui s\'enfonce sous le doigt.',
+  ] },
   { v: '0.99.77', titre: 'Le terrax à plusieurs', points: [
     '◎ Dans l\'AR du terrax, à plusieurs : les iPhone autour qui ouvrent le terrax se trouvent sans réseau ; ce que chacun pose apparaît chez les autres, au même endroit ; tu vois où ils sont.',
     '◌ Le septax tient compte du temps qu\'il fait (WeatherKit).',

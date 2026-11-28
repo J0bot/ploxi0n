@@ -5,7 +5,7 @@ RS-7, coord #2108 (20.11.2026) : « un seul build de ploxi0n par jour, chaque jo
 Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j0bot.ch) passe sans build ; ce fichier liste ce qui part dans le build de 00:00 (heure de Zurich). Un lot = des changements finis et testés, jamais une rustine.
 
 
-## Le lot du 29.11 à 00:00 (préparé le 28.11 au soir, branche `glob/maj-android`, pas encore poussé : le go de RS-7)
+## Le lot 0.99.78 (28.11 au soir, branche `glob/maj-android`, poussé avec le go de RS-7 : « Parfait go »)
 
 - **⬆ la mise à jour de l'app sur Android** (RS-7 : « un moyen de mettre à jour ploxi0n directement depuis l'application, simple pour Android ») :
   `src/app/maj-android.js` : au lancement puis toutes les 6 h, la version de l'APK servi (`/downloads/ploxi0n-apk.json`, au labo depuis le 28.11) ;
