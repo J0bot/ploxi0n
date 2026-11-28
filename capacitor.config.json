@@ -9,7 +9,8 @@
   },
   "plugins": {
     "SystemBars": {
-      "style": "DARK"
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
     },
     "StatusBar": {
       "style": "DARK",

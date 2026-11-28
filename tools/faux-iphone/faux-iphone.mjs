@@ -6,7 +6,7 @@
 //         node tools/faux-iphone/faux-iphone.mjs http://localhost:4173/ <dossier-sortie> [--sans-plugions] [--sans-ploxi] [--android] [--web] [--script parcours-app.mjs]
 // Sortie : <dossier>/resume.json (appels natifs, erreurs, journal) + des captures PNG.
 import { createRequire } from 'node:module';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { execFileSync } from 'node:child_process';
@@ -28,6 +28,7 @@ if (opts.includes('--sans-ploxi')) for (const k of Object.keys(plugins)) if (/^P
 // (0.99.32) --android : le faux ANDROID. Aucun plugin Swift, mais PloxiAccueil (le Java de l'écran d'accueil) ; Capacitor.getPlatform() → 'android'.
 // Le pont reste celui d'iOS (le contrat JS des plugins est le même) : ce qu'on vérifie, c'est le JS de l'app quand elle se croit sur Android.
 const android = opts.includes('--android');
+const LABO_REEL = (() => { const i = opts.indexOf('--labo'); return i >= 0 && opts[i + 1] ? path.resolve(opts[i + 1]) : null; })();
 if (android) { for (const k of Object.keys(plugins)) if (/^Ploxi/.test(k)) delete plugins[k];
   plugins.PloxiAccueil = ['estAccueil', 'choisir', 'applis', 'lancer', 'reglages'].map(name => ({ name, rtype: 'promise' }));
   // (0.99.48) PloxiBLE.java (0.99.41) : le maillage d'Android, déclaré comme le Java le déclare (demarrer, arreter, envoyer ; « pair », « message »)
@@ -60,6 +61,9 @@ function laboFaux(url) {
       V('voi:2', -0.0012, 0.0009, { provider_id: 'voi', vehicle_type: ['E-Scooter'], available: true }), V('publibike:3', 0.0009, 0.0011, { provider_id: 'publibike', vehicle_type: ['E-Bike'], available: true, station_name: 'Riponne' }),
       V('mobility:4', 0.0002, 0.0001, { provider_id: 'mobility', vehicle_type: ['Car'], available: true }), V('tier:5', 0.0001, 0.0001, { provider_id: 'tier', vehicle_type: ['E-Scooter'], available: false })] }), 'application/json'); }
   if (u.hostname !== 'labo.j0bot.ch') throw new Error('Could not connect to the server.');
+  // (0.99.80) --labo <dossier> : les VRAIS fichiers du labo, téléchargés à l'avance (<dossier>/px/<id>/app.js, <dossier>/px/bion-app/<nom>.js) :
+  // pour faire tourner un vrai ploxion du labo (le trip, ses bions) dans le faux iPhone ou le faux Android
+  if (LABO_REEL) { const f = path.join(LABO_REEL, decodeURIComponent(u.pathname)); if (/^\/px\/[^/]+\/app\.js$|^\/px\/bion-app\/[^/]+\.js$/.test(u.pathname) && f.startsWith(LABO_REEL) && existsSync(f)) return r(200, readFileSync(f, 'utf8'), 'application/javascript'); }
   if (u.pathname === '/px/changelog.json') return r(200, JSON.stringify({ head: 'faux', par_ploxion: {} }), 'application/json');   // (0.99.6) rien n'a changé
   // (0.82) l'atelier des glyphes du labo : un glyphe dessiné, posé sur l'icône de « social » pour tous
   if (u.pathname === '/px/icones.json') return r(200, JSON.stringify({ ok: true, tous: { social: { glyphe: 'dessine-rs7', pal: 2 } }, mien: {}, glyphes: [{ nom: 'dessine-rs7', corps: '<polygon points="50,8 92,92 8,92"/><circle cx="50" cy="64" r="11" class="f"/><script>alert(1)</script>' }], avis: {}, admin: false }), 'application/json');
@@ -199,7 +203,7 @@ const natif = {
       coordFaux.push({ agent: (champs.find(x => x.key === 'agent') || {}).value || 'rs-7', content }); return j(201, { ok: true }); }
     // (0.99.6) le changelog du labo (rien n'a changé) et un labo qui limite le débit des bions (429) : pour mesurer le démarrage chargé
     if (u.hostname === 'labo.j0bot.ch' && u.pathname === '/px/changelog.json') return j(200, { head: 'faux', par_ploxion: {} });
-    if (u.hostname === 'labo.j0bot.ch' && u.pathname.startsWith('/px/bion-app/')) return { status: 429, headers: { 'retry-after': '1' }, data: 'Too Many Requests', url: o.url };
+    if (u.hostname === 'labo.j0bot.ch' && u.pathname.startsWith('/px/bion-app/') && !LABO_REEL) return { status: 429, headers: { 'retry-after': '1' }, data: 'Too Many Requests', url: o.url };
     // (0.83) le labo : la règle d'encadrement (HEAD : il accepte l'app depuis le 19.10) et le passe à usage unique (seulement avec un jeton)
     if (u.hostname === 'labo.j0bot.ch' && o.method === 'HEAD') return { status: 200, data: '', headers: { 'content-security-policy': "frame-ancestors 'self' https://*.j0bot.ch capacitor://localhost" }, url: o.url };
     if (u.hostname === 'labo.j0bot.ch' && u.pathname === '/api/app/passe' && o.method === 'POST') return /^Bearer .+/.test((o.headers || {}).Authorization || '') ? j(200, { passe: 'faux-passe-0123456789abcdef', expire: new Date(Date.now() + 60e3).toISOString() }) : j(401, { message: 'Unauthenticated.' });
@@ -377,6 +381,8 @@ if (!web) {
   }, { entetes });
   await page.addInitScript({ content: bridge });
   if (android) await page.addInitScript(() => { const C = window.Capacitor; Object.defineProperty(C, 'getPlatform', { configurable: true, get: () => () => 'android', set: () => {} }); });
+  // (0.99.80) comme SystemBars de Capacitor 8 sur Android : les marges en variables ; env() à 0 ici (le pire cas : une WebView d'avant 140)
+  if (android) await page.addInitScript(() => { const poser = () => { const h = document.documentElement; if (!h) return; h.style.setProperty('--safe-area-inset-top', '32px'); h.style.setProperty('--safe-area-inset-bottom', '24px'); h.style.setProperty('--safe-area-inset-left', '0px'); h.style.setProperty('--safe-area-inset-right', '0px'); }; poser(); document.addEventListener('DOMContentLoaded', poser); });
 }
 await page.addInitScript(() => { window.__t0 = performance.now(); });
 

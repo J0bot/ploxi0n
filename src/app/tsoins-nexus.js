@@ -1,5 +1,10 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1795878281000,"0.99.77 : le terrax à plusieurs (◎ : la collaboration d'ARKit par MultipeerConnectivity, les objets partagés en ARAnchor, les autres iPhone visibles) ; la météo"],
+export const COMMITS = [[1795894530000,"0.99.78 : le lot de RS-1 repris — le widget Agenda (ploxi0n.agenda), le xeroction partout (écran de démarrage sur noir, icônes, glyphe d'après le SVG), les koin"],
+  [1795894307000,"rs-1 app 0.99.78 maj android sans rien effacer proche alien"],
+  [1795891815000,"rs-1 app maj android garde tout avant"],
+  [1795891122000,"rs-1 app proche habit alien carte relais"],
+  [1795890069000,"rs-1 app maj android depuis l'app"],
+  [1795878281000,"0.99.77 : le terrax à plusieurs (◎ : la collaboration d'ARKit par MultipeerConnectivity, les objets partagés en ARAnchor, les autres iPhone visibles) ; la météo"],
   [1795877993000,"0.99.76 : le terrax power up — le terrion visible (le LiDAR en hologramme, les surfaces sans LiDAR), des ions 3D (kion qui tourne, couleur par source, faisceau "],
   [1795823559000,"@objc(PloxiGalerie) et @objc(PloxiContacts), comme les autres plugins de l'app (le faux iPhone les lit ainsi)"],
   [1795823421000,"0.99.75 : le reste des extrapolations — le widget du présent (Maintenant) et le thème vivant dans les widgets, les koins du septax à l'accueil, plus de contexte"],

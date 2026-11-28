@@ -7,6 +7,11 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.80', titre: 'Le trippion partout, Android compris', points: [
+    '∿ Le trippion sur Android : l\'en-tête sous la barre d\'état (la place gardée une seule fois, comme sur l\'iPhone), plus de bande vide au-dessus des koins quand aucun tsoin n\'est encore là.',
+    '▭ Les zones sûres d\'Android lues comme Capacitor les donne (la variable d\'abord, l\'ancienne valeur en repli) : l\'app ET les ploxions du labo, sans toucher à leur code ; plus de saut au lancement.',
+    '◇ Les formes des kions relues au labo par le chemin natif (avant, la WebView les demandait et le labo refusait) : les icônes suivent le labo, sur l\'iPhone comme sur Android.',
+  ] },
   { v: '0.99.79', titre: 'Rien ne s\'efface, Proche en habit alien', points: [
     '⬆ Android : ploxi0n se met à jour depuis l\'app. Quand une nouvelle version est là, un bandeau « mettre à jour » ; un toucher, et elle se pose par-dessus : tes données restent (la même clé à chaque version).',
     '◈ Avant d\'ouvrir la mise à jour, l\'app garde sur ton boxion tout ce qui attendait encore.',

@@ -97,7 +97,7 @@ const CSS = '.mk-tuile.mk-xk{background:none !important;box-shadow:none !importa
   + '.mk-dc .mk-tuile{width:112px;height:112px;font-size:3.6rem;margin:0 auto 14px}.mk-dc h2{margin:6px 0 6px}.mk-dc p{color:rgba(225,225,240,.8);font-size:.88rem;line-height:1.45;max-height:7.3em;overflow:hidden}'
   + '.mk-dk{display:flex;gap:20px}.mk-dk button{width:64px;height:64px;border-radius:18px;font-size:1.5rem}'
   + '.mk-voile{position:fixed;inset:0;z-index:20;background:rgba(3,2,6,.78);display:flex;align-items:flex-end}'
-  + '.mk-feuille{width:100%;max-height:86vh;overflow:auto;background:var(--surface,#0f0b18) var(--grain,none);border-radius:22px 22px 0 0;padding:10px 18px calc(24px + env(safe-area-inset-bottom,0px));box-sizing:border-box;border:var(--trait,2px) solid var(--l);border-bottom:0;}'
+  + '.mk-feuille{width:100%;max-height:86vh;overflow:auto;background:var(--surface,#0f0b18) var(--grain,none);border-radius:22px 22px 0 0;padding:10px 18px calc(24px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom,0px)));box-sizing:border-box;border:var(--trait,2px) solid var(--l);border-bottom:0;}'
   + '.mk-poignee{width:40px;height:5px;border-radius:9px;background:rgba(200,190,255,.28);margin:0 auto 14px}.mk-fh{display:flex;gap:14px;align-items:center}.mk-fh .mk-tuile{width:84px;height:84px;font-size:2.8rem}'
   + '.mk-fh h2{margin:0 0 3px;font-size:1.25rem}.mk-actions{display:flex;gap:8px;margin:16px 0}.mk-actions button{flex:1;min-height:46px;font-size:15px;font-weight:600}.mk-actions button[data-accueil]{flex:0 0 52px}'
   + '.mk-actions .plein{background:var(--a);color:#0d0a16;border-color:var(--a)}'

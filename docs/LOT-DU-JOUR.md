@@ -5,6 +5,32 @@ RS-7, coord #2108 (20.11.2026) : « un seul build de ploxi0n par jour, chaque jo
 Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j0bot.ch) passe sans build ; ce fichier liste ce qui part dans le build de 00:00 (heure de Zurich). Un lot = des changements finis et testés, jamais une rustine.
 
 
+## Le lot 0.99.80 (28.11, la nuit) : le trippion sur tous les systèmes (RS-7 : « surtout pour l'intégration du trippion sur tous les systèmes, actuellement c'est complètement buggé sur Android »)
+
+Par-dessus la 0.99.79 (main fe6d9b3). Vérifié dans le faux iPhone ET le faux Android avec les VRAIS fichiers du labo (`/px/trip/app.js` et ses bions
+téléchargés : `--labo <dossier>`, `tools/faux-iphone/parcours-trip.mjs`) : ouvrir, partir en LSDION, les koins pendant le voyage.
+
+Dans l'app (fait) :
+- **▭ les zones sûres d'Android** : SystemBars de Capacitor 8 donne les marges en `--safe-area-inset-*` sur `<html>` ; `env(safe-area-inset-*)`
+  n'y est juste qu'avec une WebView 140+. Tout le CSS de l'app lit maintenant `var(--safe-area-inset-X, env(safe-area-inset-X…))` ; les `<style>`,
+  feuilles et styles en ligne des ploxions du labo sont réécrits à la volée sur Android (`src/natif/zones-sures.js`, rien sur iOS) ;
+  `initialViewportFitValueHint: "cover"` dans `capacitor.config.json` (plus de saut au lancement).
+- **∿ la bande vide au-dessus des koins** : c'était la ligne du tsoin courant de jOSTsoins (`.tsk__lib`, un `<button>`) habillée en bouton par le
+  skin chill (36 px, un creux, des coins) alors qu'elle est vide tant qu'aucun tsoin n'existe. L'app la remet en ligne de texte et la cache vide.
+- **◇ `/px/formes.json`** : demandée en adresse absolue par la WebView, refusée (le labo ne renvoie aucun en-tête CORS) ; elle passe maintenant par
+  le relais natif.
+
+Côté labo, pour RS-1 (rien de bloquant, l'app compense ; à la source c'est plus propre) :
+1. **Le trippion, le lien « à plusieurs »** : `grLien()` fait `location.origin + '/px/trip?trip=…'`, et `jOSLive.inviteUrl()` fait
+   `location.origin + '/?px=…'`. Dans l'app, `location.origin` vaut `capacitor://localhost` (iPhone) ou `https://localhost` (Android) : le lien
+   partagé ne mène nulle part. Prendre `https://labo.j0bot.ch` hors de j0bot.ch, comme le fait déjà `abs()` du trippion.
+2. **jOSTsoins** : cacher `.tsk__lib` quand elle est vide (`.tsk__lib:empty{display:none}`), et lui donner `min-height:0;box-shadow:none`
+   (un skin qui habille tous les boutons en fait une plaque).
+3. **Les zones sûres dans les ploxions** : écrire `var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))` plutôt que `env()` seul
+   (la manière que Capacitor recommande sur Android). Le trippion n'a pas besoin de réserver le haut : l'hôte de l'app le fait déjà.
+4. **CORS** : aucun `Access-Control-Allow-Origin` sur les fichiers statiques du labo (`/px/*.json`, `/fonts/*`). Si un ploxion les demande en
+   adresse absolue depuis l'app, la WebView refuse ; autoriser `capacitor://localhost` et `https://localhost` sur ces chemins réglerait tout d'un coup.
+
 ## Le lot 0.99.79 (28.11 au soir) : le lot de RS-1 (glob/maj-android) FUSIONNÉ avec la 0.99.78 de l'autre session (glob/youthful-noether-v9xlop) ; un seul build, avec le go de RS-7 (« Parfait go »)
 
 - **⬆ la mise à jour de l'app sur Android** (RS-7 : « un moyen de mettre à jour ploxi0n directement depuis l'application, simple pour Android ») :

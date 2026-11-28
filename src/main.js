@@ -43,6 +43,7 @@ import { creerNouveautes, NOUVEAUTES } from './app/nouveautes.js';
 import { creerContacts } from './lot/contacts.js';   // ◍ (0.99.73) le ploxion Contacts
 import { creerGalerie } from './lot/galerie.js';   // ▦ (0.99.74) le ploxion Galerie
 import { creerAgenda } from './natif/agenda.js';   // ▦ (0.99.78) l'agenda du widget calendrier
+import { installerZonesSures } from './natif/zones-sures.js';   // ▭ (0.99.80) les zones sûres d'Android (SystemBars)   // ▦ (0.99.78) l'agenda du widget calendrier
 import { actionsDescribe, lancerAction } from './app/koins-describe.js';   // △ (0.99.78) les koins des ploxions du labo   // ▦ (0.99.78) l'agenda du widget calendrier   // ▦ (0.99.74) le ploxion Galerie   // ◍ (0.99.73) le ploxion Contacts
 import { creerNotifsPx } from './lot/notifs-px.js';   // 🔔 (0.99.64) le ploxion Notifs
 import { creerTsoinNatif } from './natif/tsoin-natif.js';
@@ -139,7 +140,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.79';
+const VERSION = '0.99.80';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -596,6 +597,9 @@ async function demarrer() {
   internes.push(ambiancesApi.ploxion);
   // ⌂ (0.99.32, RS-7 : « sur Android, ploxion utilisable comme launcher ») l'écran d'accueil d'Android et les applis du téléphone (PloxiAccueil.java)
   document.documentElement.setAttribute('data-px-plateforme', plateforme());
+  // ▭ (0.99.80, RS-7 « le trippion complètement buggé sur Android ») Android : SystemBars de Capacitor donne les marges en --safe-area-inset-*
+  // (env() n'y est juste qu'avec une WebView 140 ou plus) ; l'app lit la variable d'abord (app.css), les ploxions du labo sont réécrits à la volée
+  installerZonesSures({ W: window, android: plateforme() === 'android' });
   const accueilAndroid = creerAccueil({ plugin: natifLot && ploxiIci('PloxiAccueil') ? PloxiAccueil : null });
   if (accueilAndroid.dispo()) { window.jOSAccueil = accueilAndroid; internes.push(creerApplis({ W: window, accueil: accueilAndroid, vibrer: (x) => vibrer(x) }).ploxion); }
   // ▸ (0.99.33, RS-7 : « le xerboxion en entier, avec xb ») l'agent xb : ce téléphone devient un appareil du labo (src/bions/xb-agent.js)
@@ -1032,7 +1036,8 @@ async function demarrer() {
   const persoAlien = creerPersoAlien({ W: window, actif: () => prefs.lire().compagnon === 'partout' || ((prefs.lire().mode === 'xerboxion' || prefs.lire().mode === 'xeroction') && prefs.lire().compagnon !== 'off'), calme: () => !!prefs.lire().calme, ouvrir: (id) => routeurProxy.ouvrir(id), commande: (t) => commandes.executer(t),   // (0.99.73) partout si tu veux ; ses /commandes = celles de l'app
     skinDistant: async () => { const jb = compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null; if (!jb || !jb.load) return null; const nom = String(compte.etat().nom || '').toLowerCase().replace(/[^a-z0-9-]/g, ''); for (const k of [nom ? 'skin-' + nom : null, 'skin'].filter(Boolean)) { try { const r = await jb.load('compagnon', k); const d = r && r.data !== undefined ? r.data : r; const u = typeof d === 'string' ? d : d && (d.png || d.url || d.skin); if (u) return u; } catch (e) { /* suivant */ } } return null; } });   // (0.99.78, RS-1) le skin choisi au labo
   setTimeout(() => { try { persoAlien.maj(); } catch (e) { /* le perso attendra */ } }, 2500);
-  setTimeout(() => { majRegleFormes(window).then((ok) => { if (ok) { try { majAccueil({ redessiner: true }); } catch (e) { /* plus tard */ } } }); }, 3000);   // la règle a changé au labo : les kions suivent
+  // ▭ (0.99.80) /px/formes.json par le relais (le HTTP natif) : en adresse absolue, la WebView la demandait au labo, qui ne répond pas de CORS (bloquée, iPhone comme Android)
+  setTimeout(() => { majRegleFormes(window, '').then((ok) => { if (ok) { try { majAccueil({ redessiner: true }); } catch (e) { /* plus tard */ } } }); }, 3000);   // la règle a changé au labo : les kions suivent
   prefs.surChangement(() => { try { persoAlien.maj(); } catch (e) { /* plus tard */ } });   // un mode changé (xerboxion, calme) : il vient ou s'en va
   const koins = creerKoins({ fonds: { portion: fondFractale({ W: window }) }, actif: () => prefs.lire().koins !== false,   // ◺ (0.99.70, RS-7 23.11 : « tous les ploxions de ploxi0n n'ont pas du tout les koins, il faudrait tout inclure ») : les koins partout, dans tous les modes, chill-tekk compris ; un réglage explicite les coupe
    

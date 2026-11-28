@@ -148,7 +148,7 @@ export async function installerShim({ boxion, fenetre = globalThis.window, route
     },
     async del(ns, key) { await boxion.del(NS_BOX(String(ns)), String(key)); return { ok: true }; },
     async uploadFile() { return null; }, async listFiles() { return []; }, fileUrl: (id) => '#fichier-' + id, async delFile() { return { ok: false }; }, async recatFile() { return { ok: false }; },
-    toast(m) { try { const t = D.createElement('div'); t.textContent = m; t.style.cssText = 'position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;padding:8px 14px;border-radius:18px;background:rgba(20,80,60,.96);color:#fff;font:13px system-ui'; D.body.appendChild(t); W.setTimeout(() => t.remove(), 2200); } catch (e) { /* pas de DOM */ } },
+    toast(m) { try { const t = D.createElement('div'); t.textContent = m; t.style.cssText = 'position:fixed;left:50%;bottom:calc(24px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));transform:translateX(-50%);z-index:9999;padding:8px 14px;border-radius:18px;background:rgba(20,80,60,.96);color:#fff;font:13px system-ui'; D.body.appendChild(t); W.setTimeout(() => t.remove(), 2200); } catch (e) { /* pas de DOM */ } },
   };
   // l'index des espaces de noms de jOSBoxion (pour list() sans ns)
   const saveBrut = jb.save;
