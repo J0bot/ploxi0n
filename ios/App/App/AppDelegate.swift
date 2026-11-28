@@ -1497,12 +1497,21 @@ public class PloxiAR: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
-// l'écran de l'AR : une ARView (RealityKit) sans configuration automatique, le guide d'Apple (ARCoachingOverlayView) par-dessus
+// l'écran de l'AR : une ARView (RealityKit) sans configuration automatique, le guide d'Apple (ARCoachingOverlayView) par-dessus.
+// ⚡ (0.99.76, RS-7 : « améliorer le terrax, c'est la partie AR, actuellement c'est pas encore ça, il faut vraiment le power up ») :
+//   - LE TERRION VISIBLE (« l'impression de regarder une version 3D du réel ») : le maillage du LiDAR rendu en hologramme cyan (ARMeshAnchor →
+//     MeshDescriptor), ou les surfaces trouvées (ARPlaneAnchor) sans LiDAR ; ◇ le montre ou le cache ;
+//   - DES IONS 3D : chaque objet est un kion (l'octaèdre du lexique) qui tourne et flotte, son emoji au-dessus ; loin, un faisceau pour le voir ;
+//   - LE RADAR : au bord de l'écran, une flèche et la distance de chaque objet hors du champ ;
+//   - TROUVER : s'approcher à moins de 2,5 m d'un objet (à la Pokémon Go) → « trouvé », un retour haptique, la quête avance ;
+//   - POSER SANS FEUILLE : un réticule sur le réel au centre, la palette en bas (l'emoji choisi), « ◇ poser » ; ✎ pour ajouter un texte ;
+//   - DEUX DOIGTS : déplacer, tourner, agrandir un objet posé (gardé à sa nouvelle place) ;
+//   - ◉ une photo de l'AR dans tes Photos ; la lumière du réel sur les modèles 3D (environmentTexturing).
 final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayViewDelegate {
     var chambre = false
     var objets: [JSObject] = []
     var emojis: [String] = ["✨", "🌳", "🗿", "🤖", "🪑", "🎵", "💡", "🍄"]
-    var maillageVisible = false
+    var maillageVisible = true
     var modeles: [JSObject] = []   // tes objets 3D (Object Capture) : { nom, texte }, proposés quand on pose
     var surEvenement: (([String: Any]) -> Void)?
     private var vue: ARView!
@@ -1515,8 +1524,50 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
     private var carteChargee = false
     private var retrouvee = true
     private var ferme = false
+    // ⚡ (0.99.76)
+    private var ions: [String: (ModelEntity, Float, Float)] = [:]   // id → (le kion, sa hauteur, sa phase)
+    private var corps: [String: ModelEntity] = [:]                  // id → le corps (ce qu'on touche et déplace)
+    private var aTrouver = Set<String>()
+    private var trouves = Set<String>()
+    private var maillages: [UUID: (AnchorEntity, TimeInterval)] = [:]
+    private var plans: [UUID: AnchorEntity] = [:]
+    private var terrionVisible = true
+    private var reticule: AnchorEntity?
+    private var surReel = false
+    private var choix = "✨"
+    private var avecTexte = false
+    private var boutonsPalette: [UIButton] = []
+    private let radar = CAShapeLayer()
+    private var etiquettesRadar: [UILabel] = []
+    private var derRadar: TimeInterval = 0
+    private var derReticule: TimeInterval = 0
+    private let t0 = CACurrentMediaTime()
 
     override var prefersStatusBarHidden: Bool { true }
+
+    // le kion : un octaèdre, ses faces dans les deux sens (visible de partout, quel que soit le rendu des faces arrière) ; fait sur le fil principal
+    private lazy var kion: MeshResource? = {
+        var d = MeshDescriptor(name: "kion")
+        let h: Float = 0.5, r: Float = 0.32
+        d.positions = MeshBuffers.Positions([SIMD3<Float>(0, h, 0), SIMD3<Float>(r, 0, 0), SIMD3<Float>(0, 0, r), SIMD3<Float>(-r, 0, 0),
+                                             SIMD3<Float>(0, 0, -r), SIMD3<Float>(0, -h, 0)])
+        let f: [UInt32] = [0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 1, 4, 5, 1, 2, 5, 2, 3, 5, 3, 4, 5, 4, 1]
+        var deux = f
+        var i = 0
+        while i < f.count { deux.append(contentsOf: [f[i], f[i + 2], f[i + 1]]); i += 3 }
+        d.primitives = .triangles(deux)
+        return try? MeshResource.generate(from: [d])
+    }()
+    static let cyan = UIColor(red: 0, green: 0.9, blue: 1, alpha: 1)
+    static func couleur(_ s: String?) -> UIColor {
+        guard let s = s, s.count == 7, s.hasPrefix("#"), let v = UInt32(s.dropFirst(), radix: 16) else { return cyan }
+        return UIColor(red: CGFloat((v >> 16) & 0xff) / 255, green: CGFloat((v >> 8) & 0xff) / 255, blue: CGFloat(v & 0xff) / 255, alpha: 1)
+    }
+    static func voile(_ c: UIColor, _ a: Float) -> UnlitMaterial {
+        var m = UnlitMaterial(color: c)
+        m.blending = .transparent(opacity: .init(floatLiteral: a))
+        return m
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -1525,6 +1576,9 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
         vue.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         vue.session.delegate = self
         view.addSubview(vue)
+        radar.frame = view.bounds
+        radar.fillColor = TerraxVC.cyan.withAlphaComponent(0.85).cgColor
+        vue.layer.addSublayer(radar)
         let guide = ARCoachingOverlayView(frame: view.bounds)
         guide.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         guide.session = vue.session
@@ -1543,27 +1597,87 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
         view.addSubview(etat)
         let g = view.safeAreaLayoutGuide
         let croix = bouton("✕", #selector(toucheFermer))
+        let photo = bouton("◉", #selector(prendrePhoto))
         NSLayoutConstraint.activate([
             croix.topAnchor.constraint(equalTo: g.topAnchor, constant: 8),
             croix.trailingAnchor.constraint(equalTo: g.trailingAnchor, constant: -12),
+            photo.topAnchor.constraint(equalTo: croix.bottomAnchor, constant: 10),
+            photo.trailingAnchor.constraint(equalTo: g.trailingAnchor, constant: -12),
             etat.topAnchor.constraint(equalTo: g.topAnchor, constant: 8),
             etat.leadingAnchor.constraint(equalTo: g.leadingAnchor, constant: 12),
             etat.trailingAnchor.constraint(equalTo: croix.leadingAnchor, constant: -10),
             etat.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
         ])
-        if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) {
-            let b = bouton("  ◇ le maillage du réel  ", #selector(basculerMaillage))
-            b.leadingAnchor.constraint(equalTo: g.leadingAnchor, constant: 12).isActive = true
-            b.bottomAnchor.constraint(equalTo: g.bottomAnchor, constant: -12).isActive = true
-            if maillageVisible { vue.debugOptions.insert(.showSceneUnderstanding) }
+        // la palette : l'emoji choisi, ✎ (un texte), ◇ poser ; au-dessus : le terrion, la nouvelle chambre
+        let palette = UIStackView()
+        palette.axis = .horizontal
+        palette.spacing = 6
+        let defile = UIScrollView()
+        defile.showsHorizontalScrollIndicator = false
+        defile.translatesAutoresizingMaskIntoConstraints = false
+        defile.backgroundColor = UIColor(white: 0, alpha: 0.4)
+        defile.layer.cornerRadius = 24
+        palette.translatesAutoresizingMaskIntoConstraints = false
+        defile.addSubview(palette)
+        view.addSubview(defile)
+        choix = emojis.first ?? "✨"
+        for e in emojis.prefix(12) {
+            let b = UIButton(type: .system)
+            b.setTitle(e, for: .normal)
+            b.titleLabel?.font = .systemFont(ofSize: 26)
+            b.layer.cornerRadius = 20
+            b.layer.borderColor = TerraxVC.cyan.cgColor
+            b.layer.borderWidth = e == choix ? 2 : 0
+            b.widthAnchor.constraint(equalToConstant: 44).isActive = true
+            b.heightAnchor.constraint(equalToConstant: 44).isActive = true
+            b.addTarget(self, action: #selector(choisirEmoji(_:)), for: .touchUpInside)
+            palette.addArrangedSubview(b)
+            boutonsPalette.append(b)
         }
+        let poserB = bouton("  ◇ poser  ", #selector(poserIci))
+        poserB.backgroundColor = TerraxVC.cyan.withAlphaComponent(0.85)
+        poserB.setTitleColor(.black, for: .normal)
+        let texteB = bouton("✎", #selector(basculerTexte))
+        NSLayoutConstraint.activate([
+            poserB.centerXAnchor.constraint(equalTo: g.centerXAnchor),
+            poserB.bottomAnchor.constraint(equalTo: g.bottomAnchor, constant: -12),
+            texteB.trailingAnchor.constraint(equalTo: g.trailingAnchor, constant: -12),
+            texteB.bottomAnchor.constraint(equalTo: g.bottomAnchor, constant: -12),
+            defile.leadingAnchor.constraint(equalTo: g.leadingAnchor, constant: 10),
+            defile.trailingAnchor.constraint(equalTo: g.trailingAnchor, constant: -10),
+            defile.bottomAnchor.constraint(equalTo: poserB.topAnchor, constant: -10),
+            defile.heightAnchor.constraint(equalToConstant: 52),
+            palette.leadingAnchor.constraint(equalTo: defile.contentLayoutGuide.leadingAnchor, constant: 4),
+            palette.trailingAnchor.constraint(equalTo: defile.contentLayoutGuide.trailingAnchor, constant: -4),
+            palette.topAnchor.constraint(equalTo: defile.contentLayoutGuide.topAnchor, constant: 4),
+            palette.bottomAnchor.constraint(equalTo: defile.contentLayoutGuide.bottomAnchor, constant: -4),
+            palette.heightAnchor.constraint(equalTo: defile.frameLayoutGuide.heightAnchor, constant: -8),
+        ])
+        terrionVisible = maillageVisible
+        let terrionB = bouton("  ◇ terrion  ", #selector(basculerTerrion))
+        terrionB.leadingAnchor.constraint(equalTo: g.leadingAnchor, constant: 12).isActive = true
+        terrionB.bottomAnchor.constraint(equalTo: g.bottomAnchor, constant: -12).isActive = true
         if chambre {
             let b = bouton("  ↺ nouvelle chambre  ", #selector(nouvelleChambre))
             b.trailingAnchor.constraint(equalTo: g.trailingAnchor, constant: -12).isActive = true
-            b.bottomAnchor.constraint(equalTo: g.bottomAnchor, constant: -12).isActive = true
+            b.bottomAnchor.constraint(equalTo: defile.topAnchor, constant: -10).isActive = true
         }
+        // le réticule : un disque posé sur le réel, au centre de l'écran
+        var mr = UnlitMaterial(color: TerraxVC.cyan)
+        mr.blending = .transparent(opacity: .init(floatLiteral: 0.55))
+        let disque = ModelEntity(mesh: .generatePlane(width: 0.16, depth: 0.16, cornerRadius: 0.08), materials: [mr])
+        let r = AnchorEntity(world: .zero)
+        r.addChild(disque)
+        r.isEnabled = false
+        vue.scene.addAnchor(r)
+        reticule = r
         vue.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(toucher(_:))))
         abonnement = vue.scene.subscribe(to: SceneEvents.Update.self) { [weak self] _ in self?.tourner() }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        radar.frame = vue.bounds
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -1595,6 +1709,7 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
         let c = ARWorldTrackingConfiguration()
         c.worldAlignment = chambre ? .gravity : .gravityAndHeading
         c.planeDetection = [.horizontal, .vertical]
+        c.environmentTexturing = .automatic
         if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) {
             c.sceneReconstruction = .mesh
             vue.environment.sceneUnderstanding.options.insert(.occlusion)
@@ -1622,18 +1737,33 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
     }
 
     private func resume() -> String {
-        if chambre { return "ta chambre · à toi seul · touche une surface pour y poser un objet" }
-        return "\(etiquettes.count) autour de toi · touche le réel pour y poser quelque chose"
+        if chambre { return "ta chambre · à toi seul · vise une surface, ◇ poser" }
+        let reste = aTrouver.subtracting(trouves).count
+        return "\(corps.count) autour de toi" + (reste > 0 ? " · \(reste) à trouver" : "") + " · vise le réel, ◇ poser"
     }
 
     private func ajouterTous() {
         for o in objets {
             let x = Float(o["x"] as? Double ?? 0), y = Float(o["y"] as? Double ?? 0), z = Float(o["z"] as? Double ?? 0)
             let id = o["id"] as? String ?? "", texte = o["texte"] as? String ?? "", p = SIMD3<Float>(x, y, z)
+            if !chambre && !id.isEmpty { aTrouver.insert(id) }
             if let nom = o["modele"] as? String, !nom.isEmpty, poserModele(id: id, nom: nom, texte: texte, en: p, rot: Float(o["rot"] as? Double ?? 0)) { continue }
-            poser(id: id, emoji: o["emoji"] as? String ?? "✨", texte: texte, en: p, taille: Float(o["taille"] as? Double ?? 0.5))
+            poser(id: id, emoji: o["emoji"] as? String ?? "✨", texte: texte, en: p, taille: Float(o["taille"] as? Double ?? 0.5), couleur: TerraxVC.couleur(o["couleur"] as? String))
         }
         objets = []
+    }
+
+    // deux doigts sur un objet : le déplacer, le tourner, l'agrandir ; au relâcher, sa nouvelle place part à la page
+    private func gestes(_ e: ModelEntity) {
+        for g in vue.installGestures([.translation, .rotation, .scale], for: e) { g.addTarget(self, action: #selector(geste(_:))) }
+    }
+    @objc private func geste(_ g: UIGestureRecognizer) {
+        guard g.state == .ended, let eg = g as? EntityGestureRecognizer, let e = eg.entity, !e.name.isEmpty else { return }
+        let p = e.position(relativeTo: nil)
+        let q = e.orientation(relativeTo: nil)
+        let rot = Double(2 * atan2(q.imag.y, q.real))
+        surEvenement?(["type": "deplace", "id": e.name, "x": Double(p.x), "y": Double(p.y), "z": Double(p.z), "rot": rot, "echelle": Double(e.scale.x)])
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
     // un objet 3D à toi (Object Capture) : le vrai modèle, à l'échelle 1, posé SUR le point (le bas du modèle), tourné comme à la pose
@@ -1642,7 +1772,7 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
         guard let u = PloxiAR.dossier("objets")?.appendingPathComponent(nom), FileManager.default.fileExists(atPath: u.path) else { return false }
         infos[id] = ("📦", texte)
         Entity.loadModelAsync(contentsOf: u).sink(receiveCompletion: { [weak self] fin in
-            if case .failure = fin { self?.poser(id: id, emoji: "📦", texte: texte, en: p, taille: 0.3) }
+            if case .failure = fin { self?.poser(id: id, emoji: "📦", texte: texte, en: p, taille: 0.3, couleur: TerraxVC.cyan) }
         }, receiveValue: { [weak self] e in
             guard let self = self, !self.ferme else { return }
             e.name = id
@@ -1654,27 +1784,49 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
             let ancre = AnchorEntity(world: p)
             ancre.addChild(e)
             self.vue.scene.addAnchor(ancre)
+            self.corps[id] = e
+            self.gestes(e)
         }).store(in: &chargements)
         return true
     }
 
-    // un objet : son emoji et son texte dessinés une fois en image, sur un plan qui se tourne toujours vers toi (debout)
-    private func poser(id: String, emoji: String, texte: String, en p: SIMD3<Float>, taille: Float) {
+    // un objet : le corps (ce qu'on touche, déplace) ; dedans, le kion qui tourne et l'étiquette (l'emoji, le texte) tournée vers toi ;
+    // loin (plus de 15 m), un faisceau vertical pour le trouver
+    private func poser(id: String, emoji: String, texte: String, en p: SIMD3<Float>, taille: Float, couleur: UIColor) {
         guard let image = TerraxVC.etiquette(emoji, texte),
               let tex = try? TextureResource.generate(from: image, withName: nil, options: .init(semantic: .color)) else { return }
         var m = UnlitMaterial()
         m.color = .init(tint: UIColor.white.withAlphaComponent(0.999), texture: .init(tex))
         m.blending = .transparent(opacity: .init(floatLiteral: 1.0))
         let t = max(0.15, min(taille, 12))
+        let c = ModelEntity()
+        c.name = id
+        c.collision = CollisionComponent(shapes: [.generateBox(size: SIMD3<Float>(t, t * 2.2, t))])
+        c.position = SIMD3<Float>(0, t * 1.1, 0)
+        if let k = kion {
+            let ion = ModelEntity(mesh: k, materials: [TerraxVC.voile(couleur, 0.85)])
+            ion.scale = SIMD3<Float>(repeating: t * 0.7)
+            let h = -t * 0.55
+            ion.position = SIMD3<Float>(0, h, 0)
+            c.addChild(ion)
+            ions[id] = (ion, h, Float(abs(id.hashValue % 628)) / 100)
+        }
         let e = ModelEntity(mesh: .generatePlane(width: t, height: t * 1.2), materials: [m])
-        e.name = id
-        e.collision = CollisionComponent(shapes: [.generateBox(size: SIMD3<Float>(t, t * 1.2, 0.04))])
-        e.position = SIMD3<Float>(0, t * 0.6, 0)   // le bas de l'étiquette sur le point touché (sinon le LiDAR cache sa moitié sous la surface)
+        e.position = SIMD3<Float>(0, t * 0.45, 0)
+        c.addChild(e)
         let ancre = AnchorEntity(world: p)
-        ancre.addChild(e)
+        ancre.addChild(c)
+        let cam = vue.cameraTransform.translation
+        if simd_distance(cam, p) > 15 {
+            let faisceau = ModelEntity(mesh: .generateBox(size: SIMD3<Float>(t * 0.06, 40, t * 0.06)), materials: [TerraxVC.voile(couleur, 0.28)])
+            faisceau.position = SIMD3<Float>(0, 20, 0)
+            ancre.addChild(faisceau)
+        }
         vue.scene.addAnchor(ancre)
         etiquettes.append(e)
+        corps[id] = c
         infos[id] = (emoji, texte)
+        gestes(c)
     }
 
     static func etiquette(_ emoji: String, _ texte: String) -> CGImage? {
@@ -1695,20 +1847,137 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
         return image.cgImage
     }
 
-    // à chaque image : chaque objet pivote (autour de la verticale) pour te faire face
+    // à chaque image : les étiquettes te font face, les kions tournent et flottent ; s'approcher d'un objet le trouve ;
+    // 10 fois par seconde : le radar et le réticule
     private func tourner() {
+        if ferme { return }
         let cam = vue.cameraTransform.translation
         for e in etiquettes {
             let p = e.position(relativeTo: nil)
             e.setOrientation(simd_quatf(angle: atan2(cam.x - p.x, cam.z - p.z), axis: SIMD3<Float>(0, 1, 0)), relativeTo: nil)
         }
+        let t = Float(CACurrentMediaTime() - t0)
+        for (_, x) in ions {
+            x.0.orientation = simd_quatf(angle: t * 0.9 + x.2, axis: SIMD3<Float>(0, 1, 0))
+            x.0.position = SIMD3<Float>(0, x.1 + 0.04 * sin(t * 2 + x.2), 0)
+        }
+        for id in aTrouver.subtracting(trouves) {
+            guard let c = corps[id] else { continue }
+            if simd_distance(cam, c.position(relativeTo: nil)) < 2.5 { trouver(id) }
+        }
+        let maintenant = CACurrentMediaTime()
+        if maintenant - derRadar > 0.1 { derRadar = maintenant; dessinerRadar(cam) }
+        if maintenant - derReticule > 0.1 { derReticule = maintenant; placerReticule() }
+    }
+
+    private func trouver(_ id: String) {
+        trouves.insert(id)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        if let x = ions[id] {
+            var tr = x.0.transform
+            tr.scale *= 1.8
+            x.0.move(to: tr, relativeTo: x.0.parent, duration: 0.35)
+        }
+        let texte = infos[id].map { $0.0 + ($0.1.isEmpty ? "" : " " + $0.1) } ?? ""
+        dire("◇ trouvé " + texte + " · " + resume())
+        surEvenement?(["type": "trouve", "id": id])
+    }
+
+    // le radar : chaque objet hors de l'écran → une flèche au bord, vers lui, et sa distance
+    private func dessinerRadar(_ cam: SIMD3<Float>) {
+        let b = vue.bounds, centre = CGPoint(x: b.midX, y: b.midY)
+        let m = vue.cameraTransform.matrix.inverse
+        let chemin = UIBezierPath()
+        var n = 0
+        for (id, c) in corps {
+            if n >= 8 { break }
+            let p = c.position(relativeTo: nil)
+            if let s = vue.project(p), b.insetBy(dx: 24, dy: 60).contains(s) {
+                let l = m * SIMD4<Float>(p.x, p.y, p.z, 1)
+                if l.z < 0 { continue }   // devant toi, à l'écran : pas de flèche
+            }
+            let l = m * SIMD4<Float>(p.x, p.y, p.z, 1)
+            let a = CGFloat(atan2(l.x, -l.z))
+            let rx = b.width / 2 - 26, ry = b.height / 2 - 90
+            let pt = CGPoint(x: centre.x + sin(a) * rx, y: centre.y - cos(a) * ry)
+            let d: CGFloat = 11
+            let pointe = CGPoint(x: pt.x + sin(a) * d, y: pt.y - cos(a) * d)
+            let g = CGPoint(x: pt.x + cos(a) * d * 0.7, y: pt.y + sin(a) * d * 0.7)
+            let dr = CGPoint(x: pt.x - cos(a) * d * 0.7, y: pt.y - sin(a) * d * 0.7)
+            chemin.move(to: pointe)
+            chemin.addLine(to: g)
+            chemin.addLine(to: dr)
+            chemin.close()
+            if etiquettesRadar.count <= n {
+                let lb = UILabel()
+                lb.font = .monospacedSystemFont(ofSize: 11, weight: .bold)
+                lb.textColor = TerraxVC.cyan
+                lb.textAlignment = .center
+                vue.addSubview(lb)
+                etiquettesRadar.append(lb)
+            }
+            let dist = simd_distance(cam, p)
+            let lb = etiquettesRadar[n]
+            lb.isHidden = false
+            lb.text = (infos[id]?.0 ?? "") + " " + (dist < 1000 ? "\(Int(dist)) m" : String(format: "%.1f km", dist / 1000))
+            lb.sizeToFit()
+            lb.center = CGPoint(x: pt.x - sin(a) * 22, y: pt.y + cos(a) * 22)
+            n += 1
+        }
+        radar.path = chemin.cgPath
+        var i = n
+        while i < etiquettesRadar.count { etiquettesRadar[i].isHidden = true; i += 1 }
+    }
+
+    // le réticule : le réel au centre de l'écran (une surface, sinon rien)
+    private func placerReticule() {
+        guard let r = reticule else { return }
+        let centre = CGPoint(x: vue.bounds.midX, y: vue.bounds.midY)
+        if let h = vue.raycast(from: centre, allowing: .estimatedPlane, alignment: .any).first {
+            r.transform = Transform(matrix: h.worldTransform)
+            r.isEnabled = true
+            surReel = true
+        } else {
+            r.isEnabled = false
+            surReel = false
+        }
+    }
+
+    @objc private func choisirEmoji(_ b: UIButton) {
+        choix = b.title(for: .normal) ?? "✨"
+        for x in boutonsPalette { x.layer.borderWidth = x === b ? 2 : 0 }
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+    @objc private func basculerTexte() {
+        avecTexte.toggle()
+        dire(avecTexte ? "✎ chaque pose te demandera un texte" : resume())
+    }
+    @objc private func poserIci() {
+        if ferme { return }
+        guard retrouvee else { dire("je retrouve d'abord ta chambre : regarde autour"); return }
+        var p: SIMD3<Float>
+        if surReel, let r = reticule {
+            p = r.position(relativeTo: nil)
+        } else {
+            let m = vue.cameraTransform.matrix
+            let devant = -SIMD3<Float>(m.columns.2.x, m.columns.2.y, m.columns.2.z)
+            p = vue.cameraTransform.translation + devant * 1.5
+        }
+        if avecTexte { choisir(p) } else { poserChoix(p, texte: "") }
+    }
+    private func poserChoix(_ p: SIMD3<Float>, texte: String) {
+        let id = "tx" + String(Int(Date().timeIntervalSince1970 * 1000), radix: 36)
+        poser(id: id, emoji: choix, texte: texte, en: p, taille: chambre ? 0.25 : 0.5, couleur: TerraxVC.cyan)
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        surEvenement?(["type": "pose", "id": id, "x": Double(p.x), "y": Double(p.y), "z": Double(p.z), "emoji": choix, "texte": texte])
+        dire(resume())
     }
 
     @objc private func toucher(_ geste: UITapGestureRecognizer) {
         if ferme { return }
         let pt = geste.location(in: vue)
-        if let e = vue.entity(at: pt), !e.name.isEmpty, let i = infos[e.name] {
-            surEvenement?(["type": "touche", "id": e.name])
+        if let e = vue.entity(at: pt), let id = idDe(e), let i = infos[id] {
+            surEvenement?(["type": "touche", "id": id])
             let a = UIAlertController(title: i.0, message: i.1.isEmpty ? nil : i.1, preferredStyle: .alert)
             a.addAction(UIAlertAction(title: "ok", style: .default))
             present(a, animated: true)
@@ -1724,24 +1993,27 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
             let devant = -SIMD3<Float>(m.columns.2.x, m.columns.2.y, m.columns.2.z)
             p = vue.cameraTransform.translation + devant * 1.5
         }
-        choisir(p)
+        if avecTexte { choisir(p) } else { poserChoix(p, texte: "") }
+    }
+    // l'objet touché : l'entité ou un de ses parents qui est un objet connu (un modèle 3D a ses propres sous-parties, avec leurs noms)
+    private func idDe(_ e: Entity) -> String? {
+        var x: Entity? = e
+        while let y = x { if infos[y.name] != nil { return y.name }; x = y.parent }
+        return nil
     }
 
-    // poser : la feuille d'iOS (un texte, puis l'emoji)
+    // poser avec un texte : la feuille d'iOS (un texte, puis l'emoji ; tes objets 3D)
     private func choisir(_ p: SIMD3<Float>) {
         let a = UIAlertController(title: "poser ici", message: chambre ? "dans ta chambre (à toi seul)" : "à cette place du réel", preferredStyle: .alert)
         let invite = chambre ? "quoi ? (ton robot, ton meuble…)" : "qu'est-ce qu'il y a ici ?"
         a.addTextField { t in t.placeholder = invite }
-        for e in emojis.prefix(12) {
+        for e in [choix] + emojis.prefix(11).filter({ $0 != choix }) {
             a.addAction(UIAlertAction(title: e, style: .default) { [weak self, weak a] _ in
                 guard let self = self else { return }
                 let brut = a?.textFields?.first?.text ?? ""
                 let texte = String(brut.trimmingCharacters(in: .whitespacesAndNewlines).prefix(280))
-                let id = "tx" + String(Int(Date().timeIntervalSince1970 * 1000), radix: 36)
-                self.poser(id: id, emoji: e, texte: texte, en: p, taille: self.chambre ? 0.25 : 0.5)
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                self.surEvenement?(["type": "pose", "id": id, "x": Double(p.x), "y": Double(p.y), "z": Double(p.z), "emoji": e, "texte": texte])
-                self.dire(self.resume())
+                self.choix = e
+                self.poserChoix(p, texte: texte)
             })
         }
         // tes objets 3D : le vrai modèle, tourné vers toi
@@ -1766,8 +2038,86 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
         present(a, animated: true)
     }
 
-    @objc private func basculerMaillage() {
-        if vue.debugOptions.contains(.showSceneUnderstanding) { vue.debugOptions.remove(.showSceneUnderstanding) } else { vue.debugOptions.insert(.showSceneUnderstanding) }
+    // ◉ une photo de l'AR (le réel et ce que tu y as posé) dans tes Photos
+    @objc private func prendrePhoto() {
+        vue.snapshot(saveToHDR: false) { [weak self] image in
+            guard let self = self, let image = image else { return }
+            UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            self.dire("◉ dans tes Photos")
+            self.surEvenement?(["type": "photo"])
+        }
+    }
+
+    // ◇ le terrion : le réel en hologramme (le maillage du LiDAR, sinon les surfaces), montré ou caché
+    @objc private func basculerTerrion() {
+        terrionVisible.toggle()
+        for (_, x) in maillages { x.0.isEnabled = terrionVisible }
+        for (_, x) in plans { x.isEnabled = terrionVisible }
+        dire(terrionVisible ? "◇ le terrion : le réel en 3D" : resume())
+    }
+
+    private func terrion(_ a: ARAnchor) {
+        if let m = a as? ARMeshAnchor {
+            let maintenant = CACurrentMediaTime()
+            if let x = maillages[a.identifier], maintenant - x.1 < 1.5 { return }
+            guard let e = TerraxVC.maillage(m) else { return }
+            let ancre = maillages[a.identifier]?.0 ?? AnchorEntity(anchor: m)
+            for c in ancre.children.map({ $0 }) { c.removeFromParent() }
+            ancre.addChild(e)
+            ancre.isEnabled = terrionVisible
+            if maillages[a.identifier] == nil { vue.scene.addAnchor(ancre) }
+            maillages[a.identifier] = (ancre, maintenant)
+            return
+        }
+        // sans LiDAR : les surfaces trouvées, un voile
+        guard let p = a as? ARPlaneAnchor, !ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) else { return }
+        let ancre = plans[a.identifier] ?? AnchorEntity(anchor: p)
+        for c in ancre.children.map({ $0 }) { c.removeFromParent() }
+        let e = ModelEntity(mesh: .generatePlane(width: max(0.05, p.extent.x), depth: max(0.05, p.extent.z)), materials: [TerraxVC.voile(TerraxVC.cyan, 0.16)])
+        e.position = SIMD3<Float>(p.center.x, 0, p.center.z)
+        ancre.addChild(e)
+        ancre.isEnabled = terrionVisible
+        if plans[a.identifier] == nil { vue.scene.addAnchor(ancre) }
+        plans[a.identifier] = ancre
+    }
+
+    // le maillage d'ARKit → un maillage de RealityKit (les sommets, les triangles), un voile cyan
+    static func maillage(_ a: ARMeshAnchor) -> ModelEntity? {
+        let g = a.geometry, v = g.vertices, f = g.faces
+        if v.count == 0 || f.count == 0 { return nil }
+        var pos: [SIMD3<Float>] = []
+        pos.reserveCapacity(v.count)
+        let vb = v.buffer.contents()
+        for i in 0..<v.count {
+            let q = vb.advanced(by: v.offset + v.stride * i).assumingMemoryBound(to: Float.self)
+            pos.append(SIMD3<Float>(q[0], q[1], q[2]))
+        }
+        let n = f.count * f.indexCountPerPrimitive
+        var idx: [UInt32] = []
+        idx.reserveCapacity(n)
+        let fb = f.buffer.contents()
+        if f.bytesPerIndex == 4 {
+            let q = fb.assumingMemoryBound(to: UInt32.self)
+            for i in 0..<n { idx.append(q[i]) }
+        } else {
+            let q = fb.assumingMemoryBound(to: UInt16.self)
+            for i in 0..<n { idx.append(UInt32(q[i])) }
+        }
+        var d = MeshDescriptor(name: "terrion")
+        d.positions = MeshBuffers.Positions(pos)
+        d.primitives = .triangles(idx)
+        guard let mesh = try? MeshResource.generate(from: [d]) else { return nil }
+        return ModelEntity(mesh: mesh, materials: [TerraxVC.voile(TerraxVC.cyan, 0.13)])
+    }
+
+    func session(_ session: ARSession, didAdd anchors: [ARAnchor]) { for a in anchors { terrion(a) } }
+    func session(_ session: ARSession, didUpdate anchors: [ARAnchor]) { for a in anchors { terrion(a) } }
+    func session(_ session: ARSession, didRemove anchors: [ARAnchor]) {
+        for a in anchors {
+            if let x = maillages.removeValue(forKey: a.identifier) { x.0.removeFromParent() }
+            if let x = plans.removeValue(forKey: a.identifier) { x.removeFromParent() }
+        }
     }
 
     @objc private func nouvelleChambre() {
@@ -1778,6 +2128,11 @@ final class TerraxVC: UIViewController, ARSessionDelegate, ARCoachingOverlayView
             self.vue.scene.anchors.removeAll()
             self.etiquettes.removeAll()
             self.infos.removeAll()
+            self.ions.removeAll()
+            self.corps.removeAll()
+            self.maillages.removeAll()
+            self.plans.removeAll()
+            if let r = self.reticule { self.vue.scene.addAnchor(r) }
             self.lancer(neuve: true)
             self.surEvenement?(["type": "chambre-neuve"])
         })

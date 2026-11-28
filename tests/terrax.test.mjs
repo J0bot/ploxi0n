@@ -89,3 +89,14 @@ test('🧿 composer : les souvenirs de mappion et les ancres du nexus sont des c
     inst.unmount();
   } finally { p.fin(); }
 });
+
+test('⚡ (0.99.76) le terrax power up : la couleur des ions par source, l\'échelle gardée, les quêtes trouveur et photo', async () => {
+  const { versAR, avancee, COULEURS } = await import('../src/terrax/terrax.js');
+  const moi = { lat: 46.52, lon: 6.63 };
+  assert.equal(versAR(moi, { id: 'a', lat: 46.5201, lon: 6.63, emoji: '✨' }).couleur, COULEURS.moi);
+  assert.equal(versAR(moi, { id: 'b', lat: 46.5201, lon: 6.63, emoji: '✨', source: 'nexus' }).couleur, COULEURS.nexus);
+  const t1 = versAR(moi, { id: 'c', lat: 46.5201, lon: 6.63 }).taille, t2 = versAR(moi, { id: 'c', lat: 46.5201, lon: 6.63, echelle: 2 }).taille;
+  assert.ok(Math.abs(t2 - t1 * 2) < 1e-9 || t2 === 12, 'agrandi à deux doigts : gardé');
+  const a = avancee([], { trouves: ['x', 'y'], photos: 1 });
+  assert.deepEqual(a.trouveur, [2, 3]); assert.deepEqual(a['photo-ar'], [1, 1]);
+});

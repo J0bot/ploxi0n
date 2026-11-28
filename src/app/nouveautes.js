@@ -7,6 +7,12 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.76', titre: 'Le terrax power up', points: [
+    '⚡ Dans l\'AR du terrax, le réel en 3D : le maillage du LiDAR en hologramme (◇ terrion), sinon les surfaces.',
+    '◇ Chaque objet est un kion 3D qui tourne et flotte (cyan : les tiens, magenta : le nexus, or : mappion) ; loin, une colonne de lumière.',
+    '⌖ Le radar au bord de l\'écran ; marche jusqu\'à un objet pour le trouver (à la Pokémon Go).',
+    '◇ Poser sans feuille : vise le réel, choisis l\'emoji en bas, ◇ poser. Deux doigts : déplacer, tourner, agrandir. ◉ une photo de l\'AR.',
+  ] },
   { v: '0.99.75', titre: 'Le reste des extrapolations', points: [
     '◌ Le widget « Maintenant » : ce que tu vas ouvrir, sur ton écran d\'accueil. Et à l\'accueil de l\'app, les koins ouverts te le proposent aussi.',
     '◌ Le septax voit plus : la musique en cours, quelqu\'un autour (Proche), la batterie. Avec /corps on, il lit aussi ton cœur (Santé) : s\'il s\'emballe sans que tu bouges, le xer se calme.',

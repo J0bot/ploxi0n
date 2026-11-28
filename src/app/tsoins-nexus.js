@@ -1,5 +1,7 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1795821662000,"0.99.74 : toute la galerie (ploxion Galerie + PloxiGalerie, Photos en lecture), le fond du septax (l'historique de toutes les apps importé au labo, /fond) ; cor"],
+export const COMMITS = [[1795823559000,"@objc(PloxiGalerie) et @objc(PloxiContacts), comme les autres plugins de l'app (le faux iPhone les lit ainsi)"],
+  [1795823421000,"0.99.75 : le reste des extrapolations — le widget du présent (Maintenant) et le thème vivant dans les widgets, les koins du septax à l'accueil, plus de contexte"],
+  [1795821662000,"0.99.74 : toute la galerie (ploxion Galerie + PloxiGalerie, Photos en lecture), le fond du septax (l'historique de toutes les apps importé au labo, /fond) ; cor"],
   [1795821128000,"0.99.73 : le septax (prédire maintenant, la surprise, le corps), les commandes / partout, le ploxion Contacts, la musique sur l'écran verrouillé et /ensemble, l"],
   [1795820899000,"le thème vivant (ui/theme : l'app, le labo, les widgets), le xer qui suit ton corps (/corps), le compagnon partout et nommé, les koins déclarés par les ploxions"],
   [1795820559000,"PloxiContacts enregistré après PloxiOndes (PloxiRegard reste derrière l'AR)"],

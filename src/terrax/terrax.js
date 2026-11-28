@@ -79,8 +79,12 @@ export function versAR(moi, o, loin = LOIN_AR) {
   const x = { id: o.id, x: r * Math.sin(rad(cap)), y: o.h != null && d < 60 ? +o.h : (d < 10 ? -0.5 : 0), z: -r * Math.cos(rad(cap)),
     taille: borne(r * 0.07, 0.35, 10), emoji: o.emoji || '✨', texte: [(o.texte || '').slice(0, 40), dist].filter(Boolean).join(' · '), d };
   if (o.modele && d <= PRES_MODELE) { x.modele = o.modele; x.rot = +o.rot || 0; }
+  if (Number.isFinite(+o.echelle) && +o.echelle > 0) x.taille = borne(x.taille * +o.echelle, 0.15, 12);   // agrandi à deux doigts
+  x.couleur = COULEURS[o.source] || COULEURS.moi;   // ⚡ (0.99.76) la couleur du kion : les tiens, ceux du nexus, les souvenirs de mappion
   return x;
 }
+/** ⚡ (0.99.76) la couleur des ions dans l'AR, selon d'où vient l'objet */
+export const COULEURS = { moi: '#00e5ff', nexus: '#ff3df2', mappion: '#ffc83d' };
 /** (0.74) tes objets 3D (capturés) : ce que l'AR propose quand on pose */
 export const modelesDe = (objets) => (objets || []).filter(o => o.capture && o.modele).slice(-5).reverse().map(o => ({ nom: o.modele, texte: (o.texte || '').slice(0, 40) }));
 /** l'inverse : un point posé dans l'AR native → { lat, lon, h } (h : sa hauteur par rapport à l'iPhone) */
@@ -97,10 +101,13 @@ export const QUETES_JEU = [
   ['chambre', 'Mappe 3 objets de ta chambre (à toi seul).', 3],
   ['nexus', 'Partage un objet au nexus.', 1],
   ['marcheur', 'Pose des objets à 1 km l\'un de l\'autre.', 1],
+  ['trouveur', 'Dans le terrax, marche jusqu\'à 3 objets (à moins de 2,5 m) : trouvés.', 3],
+  ['photo-ar', 'Prends une photo de l\'AR (◉) : le réel et ce que tu y as posé.', 1],
 ];
 export const QUETES_CODE = [
   ['ar-arkit', '✓ (0.73) PloxiAR : ARKit + RealityKit, le monde aligné sur le nord, le LiDAR qui cache, la chambre gardée (ARWorldMap).'],
   ['chambre-lidar', '✓ (0.73) Scanner une pièce au LiDAR (RoomPlan) → un USDZ, ouvert en AR Quick Look à l\'échelle 1.'],
+  ['terrion-visible', '✓ (0.99.76) Le réel en 3D : le maillage du LiDAR en hologramme, sinon les surfaces ; des ions 3D (kion) qui tournent, le radar, trouver en marchant, poser au réticule, deux doigts pour déplacer.'],
   ['ar-geo', 'Les ancres géographiques d\'ARKit (ARGeoAnchor) là où Apple a sa VPS : la place au mètre près, au lieu du GPS.'],
   ['ar-partage', 'L\'AR à plusieurs (une session collaborative d\'ARKit) : voir les mêmes objets, au même endroit, en même temps.'],
   ['usdz-ion', '◐ (0.74) Tes objets capturés (Object Capture) se posent en 3D dans l\'AR. Reste : un USDZ comme ion d\'une ancre du nexus.'],
@@ -118,7 +125,8 @@ export function avancee(objets, etat = {}) {
   let amas = 0; for (const o of terre) amas = Math.max(amas, terre.filter(x => distanceCap(o, x).d <= 60).length);
   let loin = 0; for (let i = 0; i < terre.length; i++) for (let j = i + 1; j < terre.length; j++) if (distanceCap(terre[i], terre[j]).d >= 1000) loin = 1;
   return { 'premier-pas': [Math.min(1, terre.length), 1], 'parc-chiant': [Math.min(5, amas), 5], regard: [etat.regard ? 1 : 0, 1],
-    chambre: [Math.min(3, chambre.length), 3], nexus: [objets.some(o => o.partage) ? 1 : 0, 1], marcheur: [loin, 1] };
+    chambre: [Math.min(3, chambre.length), 3], nexus: [objets.some(o => o.partage) ? 1 : 0, 1], marcheur: [loin, 1],
+    trouveur: [Math.min(3, (etat.trouves || []).length), 3], 'photo-ar': [Math.min(1, etat.photos || 0), 1] };
 }
 
 // ---- les tuiles du terrion ----
@@ -362,7 +370,7 @@ export function creerTerrax({ W = globalThis.window, boxion = null, vibrer = () 
       const l = tous().filter(o => o.lieu !== 'chambre' && o.lat != null).map(o => versAR(p, o)).filter(x => x.d < 2000).sort((a, b) => a.d - b.d).slice(0, 60);
       sessionAR = { mode: 'terre', moi: { lat: p.lat, lon: p.lon } }; vibrer('fx-ouvrir');
       direAR(l.length + ' autour de toi · les yeux du terrax (ARKit' + (dispoAR && dispoAR.lidar ? ' + LiDAR' : '') + ')');
-      try { await ar.ouvrir({ mode: 'terre', objets: l.map(({ d, ...x }) => x), emojis: EMOJIS, modeles: modelesDe(objets) }); }
+      try { await ar.ouvrir({ mode: 'terre', objets: l.map(({ d, ...x }) => x), emojis: EMOJIS, modeles: modelesDe(objets), maillage: etat.terrion !== false }); }
       catch (er) { if (dejaOuverte(er)) return; sessionAR = null; direAR('l\'AR native : ' + String(er.message || er).slice(0, 60) + ' · l\'AR web prend le relais'); ouvrirYeux(); }
     });
     const ouvrirChambreAR = uneFois(async () => {
@@ -370,9 +378,9 @@ export function creerTerrax({ W = globalThis.window, boxion = null, vibrer = () 
       const avecCarte = !!(dispoAR && dispoAR.chambre);
       // sans la carte de la chambre, les places gardées ne veulent plus rien dire
       if (!avecCarte && objets.some(o => o.lieu === 'chambre' && o.place)) { for (const o of objets) if (o.lieu === 'chambre') delete o.place; garder(); }
-      const l = avecCarte ? objets.filter(o => o.lieu === 'chambre' && o.place).map(o => ({ id: o.id, x: o.place.x, y: o.place.y, z: o.place.z, taille: 0.25, emoji: o.emoji, texte: (o.texte || '').slice(0, 40), ...(o.modele ? { modele: o.modele, rot: +o.rot || 0 } : {}) })) : [];
+      const l = avecCarte ? objets.filter(o => o.lieu === 'chambre' && o.place).map(o => ({ id: o.id, x: o.place.x, y: o.place.y, z: o.place.z, taille: 0.25 * (Number.isFinite(+o.echelle) && +o.echelle > 0 ? +o.echelle : 1), emoji: o.emoji, texte: (o.texte || '').slice(0, 40), ...(o.modele ? { modele: o.modele, rot: +o.rot || 0 } : {}) })) : [];
       sessionAR = { mode: 'chambre' }; vibrer('fx-ouvrir');
-      try { await ar.ouvrir({ mode: 'chambre', objets: l, emojis: EMOJIS, modeles: modelesDe(objets) }); }
+      try { await ar.ouvrir({ mode: 'chambre', objets: l, emojis: EMOJIS, modeles: modelesDe(objets), maillage: etat.terrion !== false }); }
       catch (er) { if (dejaOuverte(er)) return; sessionAR = null; direAR('l\'AR native : ' + String(er.message || er).slice(0, 80)); }
     });
     const scannerPiece = uneFois(async () => {
@@ -404,6 +412,16 @@ export function creerTerrax({ W = globalThis.window, boxion = null, vibrer = () 
       } else if (e.type === 'touche') {
         const o = (objets || []).find(x => x.id === e.id);
         if (o && etat && !etat.regard) { etat.regard = Date.now(); garder(); vibrer('succes'); }
+      } else if (e.type === 'trouve') {   // ⚡ (0.99.76) marcher jusqu'à un objet dans l'AR : trouvé
+        const o = tous().find(x => x.id === e.id);
+        etat.trouves = [...new Set([...(etat.trouves || []), String(e.id)])].slice(-500); if (!etat.regard) etat.regard = Date.now(); garder();
+        if (o) tsoin('trouver', o); vibrer('succes'); peindrePage();
+      } else if (e.type === 'deplace') {   // ⚡ (0.99.76) déplacé, tourné, agrandi à deux doigts : sa nouvelle place (les tiens seulement)
+        lire().then(() => { const o = (objets || []).find(x => x.id === e.id); if (!o) return;
+          if (s.mode === 'chambre') o.place = { x: +e.x || 0, y: +e.y || 0, z: +e.z || 0 }; else Object.assign(o, depuisAR(s.moi, e));
+          if (Number.isFinite(+e.rot)) o.rot = +e.rot; if (Number.isFinite(+e.echelle)) o.echelle = Math.max(0.1, Math.min(20, +e.echelle)); garder(); });
+      } else if (e.type === 'photo') {
+        etat.photos = (etat.photos || 0) + 1; garder(); vibrer('succes');
       } else if (e.type === 'chambre-neuve') {
         for (const o of objets || []) if (o.lieu === 'chambre') delete o.place;
         garder();

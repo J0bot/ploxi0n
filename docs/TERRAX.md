@@ -128,6 +128,26 @@ RS-7 (15.10) : « le plus important de tout, c'est l'AR ; utiliser au max les fo
 - **Pour tous les ploxions** : `jOSNatif.ar` (disponible, ouvrir, ecouter, fermer, scannerPiece, voirPiece).
 - Sans AR native (le web, un appareil sans ARKit, un build `PLOXI0N_AR=0`), l'AR web d'avant prend le relais.
 
+### ⚡ Le terrax power up (0.99.76)
+
+RS-7 (28.11) : « améliorer le terrax, c'est la partie AR, et actuellement c'est pas encore ça : il faut vraiment le power up ». L'écran AR
+natif (`TerraxVC`, AppDelegate.swift) réécrit :
+
+- **Le terrion visible** : « l'impression de regarder une version 3D du réel ». Le maillage du LiDAR est rendu en hologramme cyan (chaque
+  `ARMeshAnchor` → un maillage RealityKit, mis à jour toutes les 1,5 s) ; sans LiDAR, les surfaces trouvées (sols, murs, tables) en voile.
+  ◇ terrion le montre ou le cache (gardé : `terrax/etat.terrion`).
+- **Des ions 3D** : chaque objet est un **kion** (l'octaèdre du lexique) qui tourne et flotte, son emoji au-dessus, tourné vers toi. Sa
+  couleur dit d'où il vient : cyan les tiens, magenta ceux du nexus, or les souvenirs de mappion. Loin (plus de 15 m), un faisceau vertical
+  le montre de loin, comme une colonne de lumière.
+- **Le radar** : au bord de l'écran, une flèche vers chaque objet hors du champ, avec son emoji et sa distance.
+- **Trouver** (à la Pokémon Go) : marcher jusqu'à moins de 2,5 m d'un objet le trouve : un retour haptique, le kion grandit, la quête
+  `trouveur` avance, un tsoin `trouver`.
+- **Poser sans feuille** : un réticule se pose sur le réel au centre de l'écran ; la palette en bas choisit l'emoji ; « ◇ poser » le pose
+  au réticule (ou toucher le réel, où l'on touche) ; ✎ fait demander un texte (et propose tes objets 3D 📦).
+- **Deux doigts** : déplacer, tourner, agrandir un objet posé ; sa nouvelle place, sa rotation, son échelle sont gardées.
+- **◉ la photo de l'AR** : le réel et ce que tu y as posé, dans tes Photos (quête `photo-ar`).
+- **La lumière du réel** sur les modèles 3D (environmentTexturing automatique).
+
 Ce qui existe au labo et qu'on composera ensuite : jOSCarte (les couches de la carte), jOSZone (la portée `zone` privée ou `nexus`
 commune), jOSObjets et room-map (la chambre), scan-reel (caméra + GPS + gyroscope), cubmap (les robots en BLE), jOSViewer et jOS3D
 (glTF, STL), SkyView dans boxion-rt (le premier AR boussole), et AR Quick Look en USDZ, déjà ouvert par `PloxiApple.apercu`.
@@ -156,6 +176,8 @@ Chaque quête a un identifiant : on la prend, on la fait, on la rend (une PR, un
 | `chambre` | Mappe 3 objets de ta chambre (à toi seul). |
 | `nexus` | Partage un objet au nexus. |
 | `marcheur` | Pose des objets à 1 km l'un de l'autre. |
+| `trouveur` | Dans le terrax, marche jusqu'à 3 objets (à moins de 2,5 m) : trouvés. |
+| `photo-ar` | Prends une photo de l'AR (◉) : le réel et ce que tu y as posé. |
 
 ### Quêtes du code (pour qui veut aider)
 
