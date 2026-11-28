@@ -30,6 +30,7 @@ import { creerHud } from './app/hud.js';
 import { enregistrerReglages } from './app/reglages.js';
 import { creerPrefs, PREFS_DEFAUT } from './app/prefs.js';
 import { installerJosNatif } from './natif/jos-natif.js';
+import { brancherMajAndroid } from './app/maj-android.js';   // ⬆ (28.11) la mise à jour de l'app depuis l'app, sur Android
 import { brancherPlugions } from './natif/plugions.js';
 import { installerLecteur } from './natif/lecteur.js';
 import { creerHaptique } from './natif/haptique.js';
@@ -236,6 +237,7 @@ async function demarrer() {
   pleinEcran(prefs.lire()); prefs.surChangement(pleinEcran);
   barreClavier(prefs.lire().barreClavier !== false); prefs.surChangement((p) => barreClavier(p.barreClavier !== false));
   installerJosNatif(window); boot(23, 'jOSNatif · ' + (window.jOSNatif.natif ? 'iPhone' : 'navigateur'));   // ⚡ le bion natif : toutes les capacités de l'iPhone, pour tous les ploxions
+  try { brancherMajAndroid({ W: window, version: VERSION, ouvrir: (u) => (window.jOSNatif && window.jOSNatif.ouvrirLien ? window.jOSNatif.ouvrirLien(u) : window.open(u, '_blank')) }); } catch (e) { /* jamais bloquant */ }   // ⬆ (28.11) Android : l'APK plus récent du labo, en un toucher
   // l'haptique de l'app (ouvrir, revenir, minimiser, les bords, les pages…) : par jOSNatif, coupée dans ⚙ › Apparence
   // 🎞 le lecteur natif : chaque <video>/<audio>/<iframe YouTube> des ploxions (écran verrouillé, AirPlay, PiP, YouTube par https, haptique du son)
   const titrePx = () => (routeur && routeur.courant() && (routeur.catalogue().find(p => p.id === routeur.courant()) || {}).nom) || 'ploxi0n';
