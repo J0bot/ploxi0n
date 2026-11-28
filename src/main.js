@@ -237,7 +237,7 @@ async function demarrer() {
   pleinEcran(prefs.lire()); prefs.surChangement(pleinEcran);
   barreClavier(prefs.lire().barreClavier !== false); prefs.surChangement((p) => barreClavier(p.barreClavier !== false));
   installerJosNatif(window); boot(23, 'jOSNatif · ' + (window.jOSNatif.natif ? 'iPhone' : 'navigateur'));   // ⚡ le bion natif : toutes les capacités de l'iPhone, pour tous les ploxions
-  try { brancherMajAndroid({ W: window, version: VERSION, ouvrir: (u) => (window.jOSNatif && window.jOSNatif.ouvrirLien ? window.jOSNatif.ouvrirLien(u) : window.open(u, '_blank')) }); } catch (e) { /* jamais bloquant */ }   // ⬆ (28.11) Android : l'APK plus récent du labo, en un toucher
+  try { brancherMajAndroid({ W: window, version: VERSION, avant: () => (window.jOSBoxion && window.jOSBoxion.pousser ? window.jOSBoxion.pousser() : null), ouvrir: (u) => (window.jOSNatif && window.jOSNatif.ouvrirLien ? window.jOSNatif.ouvrirLien(u) : window.open(u, '_blank')) }); } catch (e) { /* jamais bloquant */ }   // ⬆ (28.11) Android : l'APK plus récent du labo, en un toucher
   // l'haptique de l'app (ouvrir, revenir, minimiser, les bords, les pages…) : par jOSNatif, coupée dans ⚙ › Apparence
   // 🎞 le lecteur natif : chaque <video>/<audio>/<iframe YouTube> des ploxions (écran verrouillé, AirPlay, PiP, YouTube par https, haptique du son)
   const titrePx = () => (routeur && routeur.courant() && (routeur.catalogue().find(p => p.id === routeur.courant()) || {}).nom) || 'ploxi0n';
