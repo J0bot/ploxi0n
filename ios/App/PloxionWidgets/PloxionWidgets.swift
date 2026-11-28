@@ -637,6 +637,70 @@ struct WidgetMaintenant: Widget {
     }
 }
 
+// ---- ▦ LE WIDGET AGENDA (0.99.78, RS-7 coord #2258 « un widget calendrier pour ploxi0n » ; le plan de RS-1, docs/LOT-DU-JOUR.md) -----------------
+// Les prochains évènements du calendrier de l'app (« ploxi0n.agenda », écrit par src/natif/agenda.js) ; la timeline change à chaque début d'évènement.
+struct Rdv: Identifiable { let id: String; let titre: String; let debut: Date; let lieu: String; let couleur: Color }
+struct AgendaEntree: TimelineEntry { let date: Date; let rdv: [Rdv] }
+struct FournisseurAgenda: TimelineProvider {
+    func tous() -> [Rdv] {
+        let o = lireJSON("ploxi0n.agenda") as? [String: Any]
+        return ((o?["evenements"] as? [[String: Any]]) ?? []).compactMap { x -> Rdv? in
+            guard let id = x["id"] as? String, let d = x["debut"] as? Double else { return nil }
+            return Rdv(id: id, titre: (x["titre"] as? String) ?? "", debut: Date(timeIntervalSince1970: d / 1000), lieu: (x["lieu"] as? String) ?? "",
+                       couleur: couleurHex(x["couleur"] as? String) ?? PEAU.acc)
+        }
+    }
+    func placeholder(in context: Context) -> AgendaEntree {
+        AgendaEntree(date: Date(), rdv: [Rdv(id: "a", titre: "train → Zurich", debut: Date().addingTimeInterval(3600), lieu: "voie 4", couleur: PEAU.acc)])
+    }
+    func getSnapshot(in context: Context, completion: @escaping (AgendaEntree) -> Void) {
+        completion(context.isPreview ? placeholder(in: context) : AgendaEntree(date: Date(), rdv: tous().filter { $0.debut > Date().addingTimeInterval(-3600) }))
+    }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<AgendaEntree>) -> Void) {
+        let l = tous(), maintenant = Date()
+        var entrees = [AgendaEntree(date: maintenant, rdv: l.filter { $0.debut > maintenant.addingTimeInterval(-3600) })]
+        for r in l where r.debut > maintenant { entrees.append(AgendaEntree(date: r.debut, rdv: l.filter { $0.debut >= r.debut })) }
+        completion(Timeline(entries: Array(entrees.prefix(12)), policy: .after(maintenant.addingTimeInterval(6 * 3600))))
+    }
+}
+struct VueAgenda: View {
+    @Environment(\.widgetFamily) var famille
+    let e: AgendaEntree
+    var body: some View {
+        let n = famille == .systemSmall || famille == .accessoryRectangular ? 1 : 3
+        VStack(alignment: .leading, spacing: 5) {
+            if famille != .accessoryRectangular { Tete(titre: "agenda", etiquette: e.rdv.isEmpty ? "" : "\(e.rdv.count)") }
+            if e.rdv.isEmpty {
+                Text("rien à venir").font(.system(size: 12)).foregroundColor(PEAU.muet)
+            }
+            ForEach(e.rdv.prefix(n)) { r in
+                Link(destination: URL(string: "ploxi0n://px/calendrier?ev=" + (r.id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")) ?? URL(string: "ploxi0n://")!) {
+                    HStack(alignment: .top, spacing: 6) {
+                        RoundedRectangle(cornerRadius: 1.5).fill(r.couleur).frame(width: 3)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(r.debut, style: .time).font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundColor(PEAU.acc)
+                            Text(r.titre).font(.system(size: 13, weight: .semibold)).foregroundColor(PEAU.trait).lineLimit(2)
+                            if !r.lieu.isEmpty { Text(r.lieu).font(.system(size: 10)).foregroundColor(PEAU.muet).lineLimit(1) }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+struct WidgetAgenda: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "ploxi0n.agenda", provider: FournisseurAgenda()) { e in
+            VueAgenda(e: e).containerBackground(for: .widget) { FondHUD() }
+        }
+        .configurationDisplayName("Agenda")
+        .description("Tes prochains évènements, du calendrier de ploxi0n (le labo, les trajets CFF).")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+    }
+}
+
 // ---- 🎛 LES CONTRÔLES (0.49, iOS 18 : Centre de contrôle, écran verrouillé, bouton Action) ---------------------------------------------------
 // Chacun ouvre ploxi0n sur un geste (OpenURLIntent → ploxi0n://…, que l'app reçoit) : noter un tsoin, un vocal, la lampe, ploxi0n.
 // (0.99.58, RS-7 : « les trucs dans ce panel marchent pas, soit ça s'ouvre pas, soit ça marche pas ») : un OpenURLIntent posé DIRECTEMENT
@@ -1079,6 +1143,7 @@ struct PloxionWidgets: WidgetBundle {
         WidgetCube()
         WidgetLecture()
         WidgetMaintenant()   // ◌ (0.99.75) le widget du présent
+        WidgetAgenda()       // ▦ (0.99.78) l'agenda
         WidgetUnPloxion()
         ActivitePloxi0n()
         if #available(iOS 18.0, *) {

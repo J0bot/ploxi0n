@@ -5,7 +5,7 @@ RS-7, coord #2108 (20.11.2026) : « un seul build de ploxi0n par jour, chaque jo
 Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j0bot.ch) passe sans build ; ce fichier liste ce qui part dans le build de 00:00 (heure de Zurich). Un lot = des changements finis et testés, jamais une rustine.
 
 
-## Le lot 0.99.78 (28.11 au soir, branche `glob/maj-android`, poussé avec le go de RS-7 : « Parfait go »)
+## Le lot 0.99.79 (28.11 au soir) : le lot de RS-1 (glob/maj-android) FUSIONNÉ avec la 0.99.78 de l'autre session (glob/youthful-noether-v9xlop) ; un seul build, avec le go de RS-7 (« Parfait go »)
 
 - **⬆ la mise à jour de l'app sur Android** (RS-7 : « un moyen de mettre à jour ploxi0n directement depuis l'application, simple pour Android ») :
   `src/app/maj-android.js` : au lancement puis toutes les 6 h, la version de l'APK servi (`/downloads/ploxi0n-apk.json`, au labo depuis le 28.11) ;
@@ -22,6 +22,28 @@ Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j
   `URL_TUILE` de `src/bions/potes.js`), assombries à l'affichage ; le cache `ploxi-tuiles-v1` (les images « API KEY ») jeté. Chaque partie de Proche
   sur une plaque sombre en relief (deux contours emboîtés), le nom et la salle sur une ligne, « démarrer » dessous. En xerboxion et xeroction, chaque
   bouton d'une page est une touche en relief qui s'enfonce (`:where`, spécificité nulle). `npm test` 555 / 555 (node 22 : `~/outils/node-22/bin`).
+
+## De ploxi0n 0.99.78 (28.11) : le lot de RS-1, repris (RS-7 : « checke tout ce que rs-1 a donné pour améliorer tout ça au maximum »)
+
+Fait dans l'app, d'après les notes de RS-1 plus bas :
+- **le widget calendrier** (#2258, le plan en 4 points) : `src/natif/agenda.js` lit `/px/calendrier/donnees.json?de=…&a=…` (14 jours, par le relais),
+  garde les 8 prochains dans `ploxi0n.agenda` (copiée dans l'App Group par l'AppDelegate) ; le widget « Agenda » de PloxionWidgets (petit : le
+  prochain ; moyen : les trois ; écran verrouillé), la timeline qui change à chaque début d'évènement, un toucher → `ploxi0n://px/calendrier?ev=<id>`.
+  **À confirmer par RS-1** : le format de `donnees.json` (le lecteur accepte `evenements | events | items`, à la racine ou dans chaque groupe ;
+  `titre | title`, `debut | start | starts_at`, `fin | end`, `lieu | location`, `couleur | color`, sinon la couleur du groupe).
+- **le logo du xeroction ailleurs** : l'écran de démarrage (Splash.imageset) = le logo sur noir (2732 × 2732, rendu par Chromium depuis
+  `docs/look/xeroction.svg`), le fond du LaunchScreen noir (plus d'éclair blanc) ; `public/icons/ploxi0n.svg` et `ploxi0n-1024.png` (la pochette de
+  l'écran verrouillé) = le xeroction ; le glyphe `xeroction` de l'interface redessiné d'après le SVG (les quatre lames, au trait).
+- **les koins des ploxions du labo** : `src/app/koins-describe.js` lit `jOSApps[id].describe().items` (ceux qui ont `act.port`, triés par `p`, comme
+  jOSXerkoin), **relu à chaque ouverture des koins**, et lance par `jOSPorts.emit` (`ploxion.<id>.<cmd>` ou la commande du ploxion). Les koins
+  déclarés par l'app passent d'abord ; la bande xerkoin retirée en acc5bd5 ne revient pas.
+- **le perso** : le skin choisi d'abord (`xb:mc:skin:toi`, sinon la première `xb:mc:skin:<rs>`, puis le boxion `compagnon/skin-<nom>` ou
+  `compagnon/skin`, gardé ensuite hors ligne), puis celui du pseudo, puis l'alien ; le nom `xb:compagnon:nom` (0.99.73).
+- **Monocraft pour les commandes** : `/fonts/monocraft.ttf` du labo, chargé par le relais des polices (la palette, le filtre du xer).
+- déjà là avant : l'icône violette et son Swift (`PloxiApple.icone`, l'Assets.xcassets, le réglage de build), la voie dans le rappel CFF, les
+  polices (0.99.71), le lecteur écran verrouillé (0.99.73), `xb:trip:depart` écouté par les mises à jour.
+- **le dépôt est public** (RS-7, 28.11) : vérifié, aucun jeton ni clé dans les fichiers ni dans l'historique (le jeton fablab est masqué en
+  `fablab-...` dans `src/app/registre-labo.js`), pas de `pull_request_target` dans les workflows ; un faux numéro des tests rendu neutre.
 
 ## Pour RS-1 — de ploxi0n 0.99.73 (27.11) : ce qui se fait au labo
 

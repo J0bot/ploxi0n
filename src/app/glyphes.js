@@ -27,7 +27,9 @@ export const GLYPHES = {
   spherion: C(50, 50, 36) + '<ellipse cx="50" cy="50" rx="36" ry="14"/><ellipse cx="50" cy="50" rx="14" ry="36"/>',
   kion: POLY('50,10 90,50 50,90 10,50') + L(50, 10, 50, 90) + L(10, 50, 90, 50),
   coeur: P('M50 84 16 50a17 17 0 0 1 34-24 17 17 0 0 1 34 24z'),
-  xeroction: P('M12 20Q48 46 80 88M20 12Q54 52 88 80') + P('M88 20Q52 46 20 88M80 12Q46 52 12 80') + P('M12 20 20 12M80 88 88 80M88 20 80 12M20 88 12 80') + C(50, 50, 4, 1),
+  // (0.99.78, proposé par RS-1 dans docs/LOT-DU-JOUR.md) redessiné d'après le logo de RS-7 (docs/look/xeroction.svg) : les quatre lames, au trait,
+  // pour que l'icône de l'app, l'écran de démarrage et la case « toi » des koins aient la même forme (celui du carnet : git 0.99.77)
+  xeroction: P('M7.0 9.0L17.9 9.0C17.9 9.0 21.8 27.9 29.6 35.8C38.2 44.5 50.0 50.0 50.0 50.0C50.0 50.0 31.1 41.3 21.2 33.3C11.3 25.3 7.0 9.0 7.0 9.0Z') + P('M7.0 91.0L17.9 91.0C17.9 91.0 21.8 72.0 29.6 64.2C38.2 55.4 50.0 50.0 50.0 50.0C50.0 50.0 31.1 58.7 21.2 66.7C11.3 74.7 7.0 91.0 7.0 91.0Z') + P('M93.1 9.0L82.1 9.0C82.1 9.0 78.2 27.9 70.5 35.8C61.8 44.5 50.0 50.0 50.0 50.0C50.0 50.0 69.0 41.3 78.9 33.3C88.7 25.3 93.1 9.0 93.1 9.0Z') + P('M93.1 91.0L82.1 91.0C82.1 91.0 78.2 72.0 70.5 64.2C61.8 55.4 50.0 50.0 50.0 50.0C50.0 50.0 69.0 58.7 78.9 66.7C88.7 74.7 93.1 91.0 93.1 91.0Z'),
   ploxion: POLY('50,8 92,50 50,92 8,50') + POLY('50,24 76,50 50,76 24,50') + POLY('50,38 62,50 50,62 38,50') + C(50, 50, 3, 1),
   // (0.99.57) l'hypercube du xer (le koin ouvert du chill-tekk du labo) : un cube en fil, un cube plus petit dedans
   hypercube: POLY('22,36 62,30 70,70 30,78') + POLY('36,20 76,14 84,54 70,70 62,30') + L(22, 36, 36, 20) + L(62, 30, 76, 14) + L(30, 78, 44, 62) + L(44, 62, 84, 54) + L(44, 62, 36, 20)

@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1795877993000,"0.99.76 : le terrax power up — le terrion visible (le LiDAR en hologramme, les surfaces sans LiDAR), des ions 3D (kion qui tourne, couleur par source, faisceau "],
+export const COMMITS = [[1795878281000,"0.99.77 : le terrax à plusieurs (◎ : la collaboration d'ARKit par MultipeerConnectivity, les objets partagés en ARAnchor, les autres iPhone visibles) ; la météo"],
+  [1795877993000,"0.99.76 : le terrax power up — le terrion visible (le LiDAR en hologramme, les surfaces sans LiDAR), des ions 3D (kion qui tourne, couleur par source, faisceau "],
   [1795823559000,"@objc(PloxiGalerie) et @objc(PloxiContacts), comme les autres plugins de l'app (le faux iPhone les lit ainsi)"],
   [1795823421000,"0.99.75 : le reste des extrapolations — le widget du présent (Maintenant) et le thème vivant dans les widgets, les koins du septax à l'accueil, plus de contexte"],
   [1795821662000,"0.99.74 : toute la galerie (ploxion Galerie + PloxiGalerie, Photos en lecture), le fond du septax (l'historique de toutes les apps importé au labo, /fond) ; cor"],

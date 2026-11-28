@@ -182,7 +182,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         let conteneur = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.ch.j0bot.ploxi0n") != nil
         var change = false, tailles: [String: Int] = [:]
         var controles = false
-        for k in ["ploxi0n.epingles", "ploxi0n.valeurs", "ploxi0n.lecture", "ploxi0n.cube", "ploxi0n.px-widgets", "ploxi0n.controles", "ploxi0n.carte", "ploxi0n.maintenant", "ploxi0n.theme"] {   // (0.91) le widget « un ploxion » ; (0.99.43) l'état des contrôles ; (0.99.59) la mini-carte de mappion
+        for k in ["ploxi0n.epingles", "ploxi0n.valeurs", "ploxi0n.lecture", "ploxi0n.cube", "ploxi0n.px-widgets", "ploxi0n.controles", "ploxi0n.carte", "ploxi0n.maintenant", "ploxi0n.theme", "ploxi0n.agenda"] {   // (0.91) le widget « un ploxion » ; (0.99.43) l'état des contrôles ; (0.99.59) la mini-carte de mappion
             let v = UserDefaults.standard.string(forKey: "CapacitorStorage." + k)
             tailles[k] = v?.count ?? -1
             if v != nil && g.string(forKey: k) != v { g.set(v, forKey: k); change = true; if k == "ploxi0n.controles" { controles = true } }
