@@ -11,7 +11,9 @@ const GESTES = [['sit', '◡', 'assis'], ['lay', '▭', 'couché'], ['wave', '�
 
 // (0.99.73, extrapolation 6 « le compagnon qui traverse les xers ») : son nom (xb:compagnon:nom, la clé du labo) sur sa tête ; son champ parle aussi
 // aux commandes de l'app (commande(t) : « /ouvre mappion », « /tsoin … ») ; ses gestes restent les siens ; « /compagnon partout » le garde dans tous les xers.
-export function creerPersoAlien({ W = window, actif = () => true, calme = () => false, ouvrir = () => {}, demander = null, commande = null } = {}) {
+// (0.99.78, RS-1 dans docs/LOT-DU-JOUR.md) LE SKIN CHOISI d'abord : le ploxion skin du labo (l'éditeur 64×64, la garde-robe) le garde en
+// xb:mc:skin:<rs> (et au boxion « compagnon/skin-<rs> ») ; skinDistant() → une image (data:, https) ; sinon celui du pseudo, sinon l'alien.
+export function creerPersoAlien({ W = window, actif = () => true, calme = () => false, ouvrir = () => {}, demander = null, commande = null, skinDistant = null } = {}) {
   const D = W.document;
   let monde = null, attente = null, ba = null;
   const lsG = (k) => { try { return W.localStorage.getItem(k); } catch (e) { return null; } };
@@ -20,6 +22,13 @@ export function creerPersoAlien({ W = window, actif = () => true, calme = () => 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const moins = () => { try { return W.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const js = (src) => new Promise((ok, ko) => { const s = D.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; D.head.appendChild(s); });
+  const imageOk = (u) => typeof u === 'string' && (/^data:image\/png;base64,/.test(u) || /^https:\/\//.test(u)) && u.length < 400000;
+  /** le skin choisi : la clé du ploxion skin (xb:mc:skin:toi, sinon la première xb:mc:skin:<rs> gardée) */
+  const skinChoisi = () => {
+    const t = lsG('xb:mc:skin:toi'); if (imageOk(t)) return t;
+    try { for (let i = 0; i < W.localStorage.length; i++) { const k = W.localStorage.key(i); if (k && k.startsWith('xb:mc:skin:')) { const v = lsG(k); if (imageOk(v)) return v; } } } catch (e) { /* stockage bloqué */ }
+    return null;
+  };
   const pseudo = () => { const p = lsG('xb:compagnon:mc') || ''; return /^[A-Za-z0-9_]{3,16}$/.test(p) ? p : ''; };
 
   function style() {
@@ -74,14 +83,18 @@ export function creerPersoAlien({ W = window, actif = () => true, calme = () => 
   }
   function demarrer() {
     if (monde || attente || !actif() || calme() || moins() || !W.WebGLRenderingContext) return;
-    attente = (W.THREE ? Promise.resolve() : js(LABO + '/vendor/js/three.min.js')).then(() => (W.McWalk ? 0 : js(LABO + '/vendor/mcwalk.js?v=0.99.68'))).then(() => {
+    // le skin du boxion (connecté) : relu une fois, gardé ici pour la suite (hors ligne compris)
+    const distant = typeof skinDistant === 'function' ? Promise.resolve().then(skinDistant).then((u) => { if (imageOk(u) && u !== lsG('xb:mc:skin:toi')) lsS('xb:mc:skin:toi', u); }).catch(() => {}) : Promise.resolve();
+    attente = Promise.race([distant, new Promise((ok) => W.setTimeout(ok, 2500))]).then(() => (W.THREE ? null : js(LABO + '/vendor/js/three.min.js'))).then(() => (W.McWalk ? 0 : js(LABO + '/vendor/mcwalk.js?v=0.99.68'))).then(() => {
       attente = null; if (!actif() || calme()) return;
       const w = W.McWalk.mount({ selector: '[data-perch]', height: 64, floor: 74, names: false, zIndex: 2147482800 });
       w.menuOpen = (pl) => barre(pl, '');
       w.on((ev, pl) => { if (ev === 'pose' && pl) { const st = pl.st; lsS('xb:mc:pos:' + pl.rs, JSON.stringify({ x: +(st.x / (W.innerWidth || 390)).toFixed(4), y: +(st.y / (W.innerHeight || 800)).toFixed(4), c: !!st.creatif })); } if (ev === 'kion' && pl) lsS('xb:mc:kion:' + pl.rs, pl.kion ? '1' : null); });
       const p = pseudo();
       const nomC = (lsG('xb:compagnon:nom') || '').replace(/[<>]/g, '').slice(0, 24);
-      const pl = p ? w.addPlayer({ name: nomC || p, tag: nomC || p, rs: 'toi', skin: LABO + '/px/skin/' + p + '.png', items: ['ploxion'], held: 'ploxion' })
+      const choisi = skinChoisi();
+      const pl = choisi ? w.addPlayer({ name: nomC || p || 'toi', tag: nomC || p || 'toi', rs: 'toi', skin: choisi, items: ['ploxion'], held: 'ploxion' })
+        : p ? w.addPlayer({ name: nomC || p, tag: nomC || p, rs: 'toi', skin: LABO + '/px/skin/' + p + '.png', items: ['ploxion'], held: 'ploxion' })
         : w.addPlayer({ name: nomC || 'alien', tag: nomC || 'xeroction', rs: 'xeroction', skin: LABO + '/skins/rs-alien.png', items: ['kion'], held: 'kion' });
       pl.ready.catch(() => {}); remettre(pl); monde = w;
     }).catch(() => { attente = null; });

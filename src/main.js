@@ -40,7 +40,9 @@ import { creerVocal } from './natif/vocal.js';
 import { creerGuide } from './app/guide.js';   // 🧭 (0.95) le guide remplace les neuf cartes (onboarding.js)
 import { creerNouveautes, NOUVEAUTES } from './app/nouveautes.js';
 import { creerContacts } from './lot/contacts.js';   // ◍ (0.99.73) le ploxion Contacts
-import { creerGalerie } from './lot/galerie.js';   // ▦ (0.99.74) le ploxion Galerie   // ◍ (0.99.73) le ploxion Contacts
+import { creerGalerie } from './lot/galerie.js';   // ▦ (0.99.74) le ploxion Galerie
+import { creerAgenda } from './natif/agenda.js';   // ▦ (0.99.78) l'agenda du widget calendrier
+import { actionsDescribe, lancerAction } from './app/koins-describe.js';   // △ (0.99.78) les koins des ploxions du labo   // ▦ (0.99.78) l'agenda du widget calendrier   // ▦ (0.99.74) le ploxion Galerie   // ◍ (0.99.73) le ploxion Contacts
 import { creerNotifsPx } from './lot/notifs-px.js';   // 🔔 (0.99.64) le ploxion Notifs
 import { creerTsoinNatif } from './natif/tsoin-natif.js';
 import { creerBarreHaut } from './app/barre-haut.js';
@@ -136,7 +138,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.77';
+const VERSION = '0.99.78';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -410,6 +412,9 @@ async function demarrer() {
   // Aa (0.99.71, RS-7 « j'ai même pas les polices du vrai xer » ; RS-1, docs/LOT-DU-JOUR.md) le bion des polices du labo : il lit le boxion
   // ui/police, ui/police-titres, ui/police-pour et pose la police choisie (le xer, les titres, par ploxion, Monocraft pour les « / »).
   // Hors ligne : rien (la police de l'app reste) ; il garde son choix dans localStorage, donc il revient tout de suite au prochain démarrage.
+  // (0.99.78, RS-1 : « Monocraft pour toutes les commandes /… ») la police des commandes (la palette, le filtre du xer), servie par le labo
+  // (/fonts/monocraft.ttf) : chargée par le relais des polices (le HTTP natif, sans CORS) ; sans réseau, la police à chasse fixe du système
+  try { if (window.FontFace && document.fonts) new window.FontFace('Monocraft', 'url(/fonts/monocraft.ttf)').load().then((f) => document.fonts.add(f)).catch(() => {}); } catch (e) { /* */ }
   if (!window.jOSPolice) { const s = document.createElement('script'); s.src = SOURCE + '/px/bion-app/jOSPolice.js'; s.async = true; s.onerror = () => s.remove(); document.head.appendChild(s); }
   window.jOSVerrou = creerVerrou();   // Face ID pour les ploxions
   // les fichiers de l'app : le fetch d'origine (jamais le relais) et jamais plus de 3 s (le démarrage n'attend jamais le réseau)
@@ -568,6 +573,10 @@ async function demarrer() {
     }).catch(() => {});
   }; })();
   if (window.jOSVeille) { carteWidget(true); window.jOSVeille.sur('visite', () => carteWidget(true)); }
+  // ▦ (0.99.78, RS-7 coord #2258 ; le plan de RS-1) l'agenda du widget : les prochains évènements du calendrier du labo → « ploxi0n.agenda »
+  const agendaWidget = creerAgenda({ fetch: (u, o) => window.fetch(u, o), ecrire: (t) => widgetsPx.ecrireBrut('ploxi0n.agenda', t), connecte: () => modeConnecte && compte.etat().connecte && navigator.onLine !== false });
+  setTimeout(() => agendaWidget.maj().catch(() => {}), 12000); setInterval(() => agendaWidget.maj().catch(() => {}), 30 * 60e3);
+  window.addEventListener('online', () => agendaWidget.maj().catch(() => {}));
   // ◌ (0.99.73) le septax : l'activité du moment (CoreMotion, la dernière des 15 minutes), relue toutes les 5 minutes
   const septaxActivite = () => { const V = window.jOSVeille; if (!V || !V.activites) return; V.activites({ depuis: Date.now() - 15 * 60e3 }).then(l => { const a = l && l.length ? l[l.length - 1] : null; septaxAct(a ? a.m : null); }).catch(() => {}); };
   septaxActivite(); setInterval(septaxActivite, 5 * 60e3);
@@ -1009,13 +1018,17 @@ async function demarrer() {
     // ◌ (0.99.75, le septax des koins) à l'accueil, les koins ouverts montrent ce que tu vas ouvrir maintenant (le bion jOSPrediction)
     if (!id) { const l = predicteur.maintenant(4); if (!l.length) return null; const cat = routeur.catalogue();
       return Promise.resolve({ html: '<div class="xk__b px-xk-decl px-xk-septax">' + l.map((x, i) => { const p = cat.find(c => c.id === x.id); return '<button type="button" data-a="' + i + '"><span>◌</span><small>' + escK(p ? p.nom : x.id) + '</small></button>'; }).join('') + '</div>', lancer: (i) => l[i] && routeurProxy.ouvrir(l[i].id) }); }
-    const dk = koinsDeclares.get(id); if (!dk || !dk.actions.length) return null; return Promise.resolve({ html: '<div class="xk__b px-xk-decl">' + dk.actions.map((a, i) => '<button type="button" data-a="' + i + '"><span>' + escK(a.glyphe || '◇') + '</span><small>' + escK(a.nom || '') + '</small></button>').join('') + '</div>', lancer: (i) => { try { return dk.actions[i] && dk.actions[i].faire(); } catch (e) { return null; } } }); };
+    // △ (0.99.78, RS-1) un ploxion du labo sans koins déclarés : ses actions lues dans son describe() (relu à chaque ouverture), lancées par jOSPorts
+    const dk0 = koinsDeclares.get(id);
+    const dk = dk0 && dk0.actions.length ? dk0 : (() => { const l = actionsDescribe(window.jOSApps && window.jOSApps[id]); return l.length ? { actions: l.map(a => ({ glyphe: a.glyphe, nom: a.nom, faire: () => lancerAction(id, a) })) } : null; })();
+    if (!dk || !dk.actions.length) return null; return Promise.resolve({ html: '<div class="xk__b px-xk-decl">' + dk.actions.map((a, i) => '<button type="button" data-a="' + i + '"><span>' + escK(a.glyphe || '◇') + '</span><small>' + escK(a.nom || '') + '</small></button>').join('') + '</div>', lancer: (i) => { try { return dk.actions[i] && dk.actions[i].faire(); } catch (e) { return null; } } }); };
   const xerkoinCourant = () => { const id = routeur.courant(); if (!id) return null; return xerkoinBion().then((X) => { const x = X.pour(id); return { html: X.bande(x.cells, { t: 64, acts: x.acts }), lancer: (i) => X.lancer(id, x.acts[i]) }; }).catch(() => null); };
   // ◺ (0.99.67, le mode xerboxion du 20.11 réconcilié, RS-7 coord #2120 : « intégrer tout le xer des koins dans le mode xerboxion, pck chill-tekk
   // c'est pour chiller, xerboxion pour essayer d'arriver aussi loin que moi ») : en xerboxion aussi, les koins toujours (le dock s'efface), dessinés
   // avec les réglages des glyphes de l'alien (xb:alien:glyphes) ; une seule bande entre eux, celle de l'app (app.css : celle d'un ploxion s'efface)
   // ▣ (0.99.68, RS-7 23.11 « le but c'est de donner le xer alien en plus à ploxi0n ») : l'alien (ou ton xerion) se balade au-dessus de la bande
-  const persoAlien = creerPersoAlien({ W: window, actif: () => prefs.lire().compagnon === 'partout' || ((prefs.lire().mode === 'xerboxion' || prefs.lire().mode === 'xeroction') && prefs.lire().compagnon !== 'off'), calme: () => !!prefs.lire().calme, ouvrir: (id) => routeurProxy.ouvrir(id), commande: (t) => commandes.executer(t) });   // (0.99.73) partout si tu veux ; ses /commandes = celles de l'app
+  const persoAlien = creerPersoAlien({ W: window, actif: () => prefs.lire().compagnon === 'partout' || ((prefs.lire().mode === 'xerboxion' || prefs.lire().mode === 'xeroction') && prefs.lire().compagnon !== 'off'), calme: () => !!prefs.lire().calme, ouvrir: (id) => routeurProxy.ouvrir(id), commande: (t) => commandes.executer(t),   // (0.99.73) partout si tu veux ; ses /commandes = celles de l'app
+    skinDistant: async () => { const jb = compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null; if (!jb || !jb.load) return null; const nom = String(compte.etat().nom || '').toLowerCase().replace(/[^a-z0-9-]/g, ''); for (const k of [nom ? 'skin-' + nom : null, 'skin'].filter(Boolean)) { try { const r = await jb.load('compagnon', k); const d = r && r.data !== undefined ? r.data : r; const u = typeof d === 'string' ? d : d && (d.png || d.url || d.skin); if (u) return u; } catch (e) { /* suivant */ } } return null; } });   // (0.99.78, RS-1) le skin choisi au labo
   setTimeout(() => { try { persoAlien.maj(); } catch (e) { /* le perso attendra */ } }, 2500);
   setTimeout(() => { majRegleFormes(window).then((ok) => { if (ok) { try { majAccueil({ redessiner: true }); } catch (e) { /* plus tard */ } } }); }, 3000);   // la règle a changé au labo : les kions suivent
   prefs.surChangement(() => { try { persoAlien.maj(); } catch (e) { /* plus tard */ } });   // un mode changé (xerboxion, calme) : il vient ou s'en va
@@ -1028,7 +1041,7 @@ async function demarrer() {
     // (22.11, RS-7 coord #2234) un message qui dit où on en est (« pas encore semé ici » était obscur), posé au-dessus de la bande (app.css)
     koins: () => (routeur.connait('xerkion-perso-koin-ion') ? routeur.ouvrir('xerkion-perso-koin-ion') : routeur.signaler('△ : pas encore de koin pour cette vue')),
     xerkoin: koinsDuCourant,   // △ (0.99.73) les koins déclarés par le ploxion ouvert (pas la bande du labo)
-    ouvert: () => { const id = routeur.courant(); if (!id) return 'grand'; const dk = koinsDeclares.get(id); if (dk && dk.ouvert) return dk.ouvert; try { const v = (JSON.parse(localStorage.getItem('xerkoin:valid') || '{}') || {})[id] || {}; return v.ouvert || 'compact'; } catch (e) { return 'compact'; } },
+    ouvert: () => { const id = routeur.courant(); if (!id) return 'grand'; const dk = koinsDeclares.get(id); if (dk && dk.ouvert) return dk.ouvert; try { const v = (JSON.parse(localStorage.getItem('xerkoin:valid') || '{}') || {})[id] || {}; return v.ouvert || (actionsDescribe(window.jOSApps && window.jOSApps[id]).length ? 'bande' : 'compact'); } catch (e) { return 'compact'; } },   // (0.99.78) un ploxion du labo à koins : la bande
     temps: () => routeurProxy.ouvrir('passe'),   // ○ (0.97) le wormion : se balader dans le temps (le passé)
     xers: () => routeur.faire('mes-xers'), carte: () => routeur.faire('map'),   // □ portion : la map (0.90) ; (0.99.47) ces deux-là étaient avalés par le commentaire d'au-dessus
     // ⊠ (0.99.47) la case xer : les quatre modes, sur place ; en choisir un change le xer de l'accueil

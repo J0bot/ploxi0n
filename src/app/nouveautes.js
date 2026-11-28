@@ -7,6 +7,12 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.78', titre: 'L\'agenda, le xeroction partout, les koins du labo', points: [
+    '▦ Le widget « Agenda » : tes prochains évènements du calendrier (le labo, tes trajets CFF), sur l\'écran d\'accueil et l\'écran verrouillé.',
+    '◆ Le logo du xeroction partout : l\'écran de démarrage (sur noir, plus d\'éclair blanc), l\'écran verrouillé, le glyphe des koins.',
+    '△ Les ploxions du labo ont leurs koins dans l\'app : leurs actions, lues à chaque ouverture.',
+    '▣ Ton perso porte le skin que tu as choisi au labo. Les commandes / s\'écrivent en Monocraft.',
+  ] },
   { v: '0.99.77', titre: 'Le terrax à plusieurs', points: [
     '◎ Dans l\'AR du terrax, à plusieurs : les iPhone autour qui ouvrent le terrax se trouvent sans réseau ; ce que chacun pose apparaît chez les autres, au même endroit ; tu vois où ils sont.',
     '◌ Le septax tient compte du temps qu\'il fait (WeatherKit).',
