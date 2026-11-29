@@ -5,7 +5,17 @@ RS-7, coord #2108 (20.11.2026) : « un seul build de ploxi0n par jour, chaque jo
 Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j0bot.ch) passe sans build ; ce fichier liste ce qui part dans le build de 00:00 (heure de Zurich). Un lot = des changements finis et testés, jamais une rustine.
 
 
+
+## 0.99.87 (29.11, RS-1) : les glyphes de tes photos
+
+RS-7 : « dans la galerie de ploxi0n je veux avoir aussi la détection de glyphes ». La puce ◈ glyphes de la galerie (src/lot/galerie.js) regarde les
+photos dans le téléphone avec le bion du labo jOSCahier3D (servi seul : /px/bion-app/jOSCahier3D.js, il s'améliore sans build) : un dessin au stylo
+sur papier (assez de papier clair, des traits fins), puis là où les traits s'emboîtent. Testé sur ses 16 pages de cahier du 29.11 (toutes trouvées)
+et sur des photos ordinaires (aucune prise pour un glyphe). En grand, ◭ 3d lève le glyphe (les zones recalculées sur l'image entière).
+Tests : tests/galerie.test.mjs (filtrer, noterVu, aRegarder, la puce avec une fausse analyse) ; 578 / 578.
 ## Pour RS-1 : les icônes 3D du xerboxion (0.99.85-0.99.86) — RS-7 : « partage les icônes avec rs-1, c'est important pour tout le xerboxion en entier »
+
+(0.99.88) RS-7 : « mets pas des glyphes dans des glyphes ; si tu veux mettre un glyphe dans une forme 3d, mets-le sur une de ses faces ». Les formes ne sont plus des cages : un solide de métal sombre, ses arêtes lilas, le glyphe en relief posé sur la face avant (`solideDe`, `faceAvant` dans src/app/icones-3d/scene.js) ; le tesseract et le penteract en verre avec un ou deux cubes dedans. Et le canvas prend la taille de son icône (il débordait hors de l'app). `partage/jOSIcones3D` est rebâti : à recopier au labo.
 
 RS-7 a demandé, dans l'ordre : « une icône en 3d qui les représente parfaitement », « le vrai style chill-tekk, pas de carré, juste l'app en 3d »,
 « qu'on puisse tourner les app en 3d », « le tsoin en 3d aussi », puis « pour les ploxions et les cubions, faudra avoir aussi un truc 3d ».

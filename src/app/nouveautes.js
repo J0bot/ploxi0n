@@ -7,9 +7,14 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
-  { v: '0.99.87', titre: 'Les formes en solides, le glyphe sur une face', points: [
+  { v: '0.99.88', titre: 'Les formes en solides, le glyphe sur une face', points: [
     '◆ Les ploxions et les cubions sans objet sont maintenant des solides de métal sombre aux arêtes lilas (l\'octaèdre, le cube…), et leur glyphe est posé en relief sur la face tournée vers toi, plus perdu dans une cage. Le tesseract et le penteract : une enveloppe de verre, le cube dedans.',
     '↻ Les icônes 3D gardent leur taille partout (au labo et dans les pages aussi) : on les voit en entier, et elles se tournent toujours au doigt.',
+    '◈ Et dans le même build, la 0.99.87 de RS-1 : les glyphes de tes photos (la puce « glyphes » de la galerie ; en grand, ◭ 3d lève le glyphe de la page).',
+  ] },
+  { v: '0.99.87', titre: 'Les glyphes de tes photos', points: [
+    '◈ Dans la galerie, la puce « glyphes » : tes photos sont regardées dans le téléphone (rien ne part), les plus récentes d\'abord, et seules celles où il y a des glyphes dessinés restent ; ce qui a déjà été regardé n\'est jamais revu.',
+    '◭ En grand, « 3d » : le glyphe de la photo se lève de la page, chaque trait d\'autant plus haut qu\'il est entouré d\'autres traits ; un doigt tourne, deux zooment.',
   ] },
   { v: '0.99.86', titre: 'Tous les ploxions et les cubions en 3D', points: [
     '◆ Un ploxion ou un cubion qui n\'a pas encore son objet prend la forme de son type en 3D, comme au labo : l\'octaèdre pour un ploxion, le cube pour un cubion, le tesseract pour un xer… une cage de métal lilas, et son propre glyphe en volume au centre. Lui aussi se tourne au doigt.',

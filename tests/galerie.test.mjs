@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { ceJourLa, filtrer, grouper, creerGalerie } from '../src/lot/galerie.js';
+import { ceJourLa, filtrer, grouper, creerGalerie, noterVu, aRegarder } from '../src/lot/galerie.js';
 
 const MAINT = new Date(2026, 10, 27, 12).getTime();
 const ITEMS = [
@@ -46,4 +46,33 @@ test('▦ hors de l\'iPhone : un message clair', () => {
   const W = new JSDOM('<!doctype html><body><div id="h"></div></body>').window;
   const G = creerGalerie({ W }); const h = W.document.getElementById('h'); G.mount(h);
   assert.match(h.querySelector('[data-gl-info]').textContent, /dans l'app sur l'iPhone/);
+});
+
+test('◈ filtrer les glyphes, noter ce qui a été vu, ce qu\'il reste à regarder', () => {
+  assert.deepEqual(filtrer(ITEMS, 'glyphes', MAINT, new Set(['b', 'c'])).map(x => x.id), ['c'], 'une vidéo n\'a pas de glyphe');
+  assert.deepEqual(filtrer(ITEMS, 'glyphes', MAINT, null), []);
+  const vus = noterVu({}, 'a', 0); noterVu(vus, 'c', 2);
+  assert.deepEqual(aRegarder(ITEMS, vus, 5).map(x => x.id), ['d'], 'pas les vidéos, pas ce qui est déjà vu');
+  const plein = {}; for (let i = 0; i < 5; i++) noterVu(plein, 'p' + i, 0, 3); assert.deepEqual(Object.keys(plein), ['p2', 'p3', 'p4'], 'les plus anciens oubliés');
+});
+
+test('◈ la puce glyphes : les photos regardées dans le téléphone, seules celles avec des glyphes, le ◭ 3d en grand', async () => {
+  const W = new JSDOM('<!doctype html><body><div id="h"></div></body>', { pretendToBeVisual: true, url: 'https://ploxi0n.test/' }).window, regardees = [];
+  const plugin = {
+    lister: async (o) => ({ total: ITEMS.length, limite: false, items: ITEMS.slice(o.debut, o.debut + o.n) }),
+    vignettes: async (o) => ({ vignettes: Object.fromEntries(o.ids.map(id => [id, 'B64' + id])) }),
+    original: async (o) => ({ chemin: '/tmp/galerie/' + o.id + '.jpg', type: 'photo' }),
+  };
+  const analyser = async (u) => { regardees.push(u); return u.endsWith('B64c') ? { dessin: true, zones: [{ x: 0, y: 0, w: 1, h: 1 }] } : { dessin: false, zones: [] }; };
+  const G = creerGalerie({ W, plugin, maintenant: () => MAINT, analyser, glyphesBion: async () => ({}) });
+  const h = W.document.getElementById('h'); G.mount(h);
+  await new Promise(r => setTimeout(r, 80));
+  h.querySelector('[data-gl-puce="glyphes"]').click();
+  await new Promise(r => setTimeout(r, 200));
+  assert.equal(regardees.length, 3, 'les trois photos, pas la vidéo');
+  assert.deepEqual([...h.querySelectorAll('[data-g-i]')].map(c => c.getAttribute('data-g-id')), ['c'], 'seule la photo avec des glyphes');
+  assert.match(h.querySelector('[data-gl-info]').textContent, /1 photo avec des glyphes · 3 \/ 3 regardées/);
+  assert.equal(JSON.parse(W.localStorage.getItem('xb:galerie:glyphes')).c, 1, 'ce qui a été vu est noté');
+  h.querySelector('[data-g-i="0"]').click(); await new Promise(r => setTimeout(r, 20));
+  assert.ok(W.document.querySelector('.px-gl-grand [data-glg="g3d"]'), 'le ◭ 3d en grand');
 });
