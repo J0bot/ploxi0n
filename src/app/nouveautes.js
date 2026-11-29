@@ -7,6 +7,10 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.82', titre: 'Le xer de xerion : simple', points: [
+    '○ Un nouveau xer, le plus simple : xerion. Tes ploxions comme sur un téléphone, la date, une recherche, ceux de tous les jours en grandes icônes avec leur nom entier, tous les autres dans une liste. Dans un ploxion : ‹ et son nom, rien d\'autre. Pas de koins, rien qui bouge.',
+    '◇ C\'est le xer de base pour qui installe ploxi0n. Le tien ne change pas : essaie-le dans ⚙ › Ton xer › xerion · simple (ou la case xer des koins) ; tes réglages restent, reviens quand tu veux.',
+  ] },
   { v: '0.99.81', titre: 'Le trippion ne gèle plus', points: [
     '✺ La fractale du voyage à la mesure de ton téléphone : elle calculait ses images d\'avance d\'un seul bloc, un téléphone lent ne répondait plus. Elle mesure maintenant ce que ton téléphone tient et choisit sa taille : l\'écran reste vivant pendant tout le voyage.',
   ] },

@@ -8,6 +8,9 @@
 //   mode        (0.94) organique (membranes et neurones, src/app/neurones.js) | chill-tekk (0.99.47, RS-7 : « le mode de base quand on installe
 //               l'appli, c'est le plus simple pour prendre en main ») | xerboxion | xeroction (0.99.67, RS-7 #2221 : « le mode xerbot de ploxi0n
 //               c'est le mode xeroction » : l'ancien xerbot, renommé ; un « xerbot » rangé passe tout seul à « xeroction », modeNormal)
+//               | xerion (0.99.82, RS-7 : « le ui entier est en mode xeroction, il faut le ui xer de xerion de base, un humain classique qui utiliserait
+//               le truc, et il faut que tout soit simple ») : le xer de base à l'installation. Il ne réécrit AUCUN réglage : XERION est posé par-dessus
+//               à la lecture (sans koins, l'icône carrée, un accueil simple, rien qui bouge) ; revenir à un autre xer rend tout tel quel
 //   organiqueVu (0.94) la bascule unique vers l'organique est faite (le xer d'avant est gardé dans « mes xers », src/app/xers.js)
 //   ecriture    (0.96) comment tout s'écrit : xerboxion (forme + glyphe + nom) | texte-glyphes | glyphes (rien que) | texte (rien que) | emoji | minimal
 //               | humain (0.99.8 : zéro texte, des glyphes et des maths ; src/bions/humain.js)
@@ -17,7 +20,12 @@
 //   barreClavier (20.11) la barre ∧ ∨ ✓ du clavier : coupée de base (RS-7 #2128 : sur iOS 26 elle flottait sur les koins du bas) ;
 //               barreClavierVue : la bascule unique vers « coupée » est faite (plus bas) ; l'ordre à l'iPhone : src/natif/clavier-ios.js
 //   styleIcones (0.99.67) apple (de base : le carré d'Apple, RS-7 #2227) | xerboxion | glyphe ; iconesAppleVu : la bascule unique est faite
-export const PREFS_DEFAUT = { barreClavier: false, barreClavierVue: true, telecommande: true, pleinEcran: false, clicDroit: true, gestes: {}, haptique: true, grain: true, calme: false, icones: 'normales', contraste: 'normal', bords: true, appuiLong: true, maxVivants: 12, sommeil: 5, dock: true, plaque: true, barreHaut: true, reprendre: true, themeVivant: true, webNatif: true, mode: 'chill-tekk', miniDocks: 2, pxChill: true, glyphes: true, styleIcones: 'kion', iconesAppleVu: true, fractale: true, pagesCote: true, bande: false, koins: true, activites: true, cibles: 'auto', regard: 'non', animations: {}, regardInverse: false, organiqueVu: true, variante: 'nerfs', ecriture: 'xerboxion', police: 'mixte', langue: 'auto', taille: 1.15, peau: 'legere', policePartout: false };
+export const PREFS_DEFAUT = { barreClavier: false, barreClavierVue: true, telecommande: true, pleinEcran: false, clicDroit: true, gestes: {}, haptique: true, grain: true, calme: false, icones: 'normales', contraste: 'normal', bords: true, appuiLong: true, maxVivants: 12, sommeil: 5, dock: true, plaque: true, barreHaut: true, reprendre: true, themeVivant: true, webNatif: true, mode: 'xerion', miniDocks: 2, pxChill: true, glyphes: true, styleIcones: 'kion', iconesAppleVu: true, fractale: true, pagesCote: true, bande: false, koins: true, activites: true, cibles: 'auto', regard: 'non', animations: {}, regardInverse: false, organiqueVu: true, variante: 'nerfs', ecriture: 'xerboxion', police: 'mixte', langue: 'auto', taille: 1.15, peau: 'legere', policePartout: false };
+
+/** (0.99.82) le xer de xerion : ce qu'il pose par-dessus tes réglages (à la lecture, jamais écrit) : un téléphone ordinaire, rien de plus */
+export const XERION = { koins: false, styleIcones: 'apple', ecriture: 'xerboxion', glyphes: true, plaque: false, grain: false, themeVivant: false, fractale: false, pagesCote: false, miniDocks: 0, bande: false, dock: true, bords: false, compagnon: 'off', peau: 'legere', telecommande: true };
+/** les réglages vraiment en vigueur : le xer de xerion posé par-dessus, s'il est choisi */
+export const effectifs = (p) => (p && p.mode === 'xerion' ? { ...p, ...XERION } : p);
 
 /** (0.96) RS-7 23.10 : « un mode texte + glyphes, un mode pur glyphes, pur texte, emoji, minimal, xerboxion : tous les modes » */
 import { POLICES, poserPolice } from '../bions/polices.js';
@@ -31,6 +39,7 @@ export const modeNormal = (m) => m;
 export function creerPrefs({ W = globalThis.window, boxion }) {
   let p = { ...PREFS_DEFAUT };
   const abonnes = new Set();
+  const P0 = () => p;
   // ♿ (0.64, l'accessibilité de l'App Store : « Animations réduites ») « Réduire les animations » d'iOS = le mode Calme, sans rien régler
   let mq = null; try { mq = W.matchMedia ? W.matchMedia('(prefers-reduced-motion: reduce)') : null; } catch (e) { mq = null; }
   const ios = () => !!(mq && mq.matches);
@@ -38,6 +47,8 @@ export function creerPrefs({ W = globalThis.window, boxion }) {
   const pret = boxion.get('reglages', 'app').then(v => {
     if (!v || typeof v !== 'object') return;
     p = { ...PREFS_DEFAUT, ...v };
+    // ○ (0.99.82) xerion devient la base des NOUVELLES installations ; un réglage d'avant sans mode garde l'ancienne base (chill-tekk)
+    if (!v.mode) p.mode = 'chill-tekk';
     // 〰 (0.94, RS-7 : « avant on avait le xer ploxi0n, maintenant c'est le xer chill-tekk ; le truc de base, c'est ce qu'on fait maintenant ») :
     // une fois, le chill-tekk d'avant passe à l'organique ; son snapshot reste dans « mes xers » (xers.js), on y revient d'un toucher
     // (0.99.47) chill-tekk est redevenu le mode de base : la bascule ne change plus le mode, elle pose seulement la marque
@@ -58,9 +69,10 @@ export function creerPrefs({ W = globalThis.window, boxion }) {
     if (ecrire) boxion.put('reglages', 'app', p).catch(() => {});
   }).catch(() => {});
   /** le style des icônes vraiment affiché : l'écriture peut imposer le glyphe seul (texte + glyphes, glyphes, humain), l'emoji n'en montre aucun */
-  function styleEffectif() { const e = p.ecriture || 'xerboxion'; return e === 'emoji' || (e === 'xerboxion' && p.glyphes === false) ? 'aucun' : e === 'texte-glyphes' || e === 'glyphes' || e === 'humain' ? 'glyphe' : (p.styleIcones || 'kion'); }
+  function styleEffectif(q = effectifs(p)) { const e = q.ecriture || 'xerboxion'; return e === 'emoji' || (e === 'xerboxion' && q.glyphes === false) ? 'aucun' : e === 'texte-glyphes' || e === 'glyphes' || e === 'humain' ? 'glyphe' : (q.styleIcones || 'kion'); }
   function appliquer() {
     const h = W.document.documentElement;
+    const p = effectifs(P0());   // (0.99.82) le xer de xerion par-dessus : la suite lit les réglages en vigueur
     h.classList.toggle('px-sans-grain', !p.grain);
     h.classList.toggle('px-calme', !!p.calme || ios());
     h.classList.toggle('px-px-chill', p.pxChill !== false);   // ◇ (0.52) tous les ploxions en chill-tekk
@@ -77,7 +89,7 @@ export function creerPrefs({ W = globalThis.window, boxion }) {
     h.classList.toggle('px-telecommande', p.telecommande !== false);
     h.classList.toggle('px-organique', p.mode === 'organique');
     // ▢ (0.99.67) les icônes à l'Apple : la grille et les noms comme l'écran d'accueil d'un iPhone (app.css)
-    h.classList.toggle('px-icones-apple', styleEffectif() === 'apple' || styleEffectif() === 'kion');   // (0.99.68) la grille d'un iPhone, pour le kion aussi
+    h.classList.toggle('px-icones-apple', styleEffectif(p) === 'apple' || styleEffectif(p) === 'kion');   // (0.99.68) la grille d'un iPhone, pour le kion aussi
     // (0.99.19) la peau légère : les cellules en CSS, sans la couche SVG des membranes (trop lourde sur l'iPhone) ; auto = légère en économie d'énergie
     h.classList.toggle('px-leger', p.peau === 'pleine' ? false : p.peau === 'auto' ? h.getAttribute('data-px-economie') === '1' : true);
     for (const e of ECRITURES) h.classList.toggle('px-e-' + e[0], (p.ecriture || 'xerboxion') === e[0]);   // (0.96) l'écriture
@@ -88,7 +100,9 @@ export function creerPrefs({ W = globalThis.window, boxion }) {
   return {
     pret, appliquer,
     // (0.96) l'écriture décide des glyphes et du style des icônes (sans toucher à ce que tu avais réglé : revenir à xerboxion le rend)
-    lire: () => { const e = p.ecriture || 'xerboxion'; return { ...p, calme: !!p.calme || ios(), calmeIos: ios(), glyphes: e === 'emoji' ? false : e === 'xerboxion' ? p.glyphes : true, styleIcones: e === 'texte-glyphes' || e === 'glyphes' || e === 'humain' ? 'glyphe' : p.styleIcones }; },
+    lire: () => { const q = effectifs(p), e = q.ecriture || 'xerboxion'; return { ...q, calme: !!q.calme || ios(), calmeIos: ios(), glyphes: e === 'emoji' ? false : e === 'xerboxion' ? q.glyphes : true, styleIcones: e === 'texte-glyphes' || e === 'glyphes' || e === 'humain' ? 'glyphe' : q.styleIcones }; },
+    /** (0.99.82) tes réglages à toi, sans le xer de xerion par-dessus (les réglages les montrent et les changent) */
+    brut: () => ({ ...p }),
     async regler(patch) {
       p = { ...p, ...patch };
       if (p.mode === 'xerbot') p.mode = modeNormal(p.mode);   // (0.99.67) un vieux lien, un vieux widget, un xer d'avant : xeroction

@@ -12,7 +12,7 @@ const propre = (s, n) => String(s == null ? '' : s).slice(0, n);
 // ◈ (0.99.59, RS-7 : « les widgets connectés au xerploxion, les descriptions des ploxions et les différents xers ») : un ploxion qui ne publie
 // rien montre sa fiche (sa description, sa catégorie, ses bions) au lieu d'un « ouvrir » vide ; les xers (organique, chill-tekk, xerboxion,
 // xeroction, l'ancien xerbot) sont choisissables aussi (id « xer:<mode> », ploxi0n://xer/<mode>). mappion : la mini-carte de tes zones (« ploxi0n.carte »).
-export const XERS_WIDGET = [['organique', 'organique', 'l\'accueil vivant : tes ploxions en membranes et en neurones, la map'], ['chill-tekk', 'chill-tekk', 'tes ploxions, calme ; les koins au pouce'],
+export const XERS_WIDGET = [['xerion', 'xerion', 'le xer simple : tes ploxions comme sur un téléphone, une recherche, rien qui bouge'], ['organique', 'organique', 'l\'accueil vivant : tes ploxions en membranes et en neurones, la map'], ['chill-tekk', 'chill-tekk', 'tes ploxions, calme ; les koins au pouce'],
   ['xerboxion', 'xerboxion', 'le xer chill-tekk du labo, avec tout le natif de l\'iPhone'], ['xerbot', 'xerbot', 'le monde physique : la blouse, le Bluetooth, la maison, la lampe, le NFC'], ['xeroction', 'xeroction', 'le xer du palier xeroction : tout le xer des koins, le perso']];
 export function creerWidgetsPloxions({ boxion, ecrire = async () => {}, glyphePng = async () => null, catalogue = () => [], courant = () => null, maintenant = () => Date.now() }) {
   let px = {};

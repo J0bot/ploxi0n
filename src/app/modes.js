@@ -11,6 +11,8 @@
 //   ✕ xeroction  (0.99.67, RS-7 coord #2221 : « le mode xerbot de ploxi0n c'est le mode xeroction ») l'ancien mode xerbot, le même : XERB0T,
 //                 la couche robotique, le poste de pilotage du monde physique — la blouse (labo-cape), les appareils Bluetooth, la maison
 //                 (HomeKit), la lampe, les tags NFC (les kions dans le réel), le Wi-Fi, et le bus xerbot.cmd ; « xerbot » rangé → xeroction
+//   ○ xerion     (0.99.82, RS-7 : « le ui xer de xerion de base, un humain classique, tout simple ») le xer de base à l'installation :
+//                 tes ploxions comme sur un téléphone, une recherche, une barre ‹ dans un ploxion ; pas de koins (prefs.js : XERION)
 // Réglage : prefs.mode ; <html> porte px-m-<mode> (le CSS cache la grille quand un panneau la remplace).
 /** « avance 1 », « tourne 90 », « stop » → la commande legacy du contrat xerbot v1 { cmd, d?, deg?, src, ts } */
 export function commandeLegacy(t) {
@@ -23,11 +25,11 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '
 import { glyphe as G, versGlyphe } from './glyphes.js';   // ◇ (0.54) des glyphes, plus d'emoji
 import { modeNormal } from './prefs.js';
 export { modeNormal };
-export const MODES = [['organique', 'neurone', 'organique'], ['chill-tekk', 'chilltekk', 'chill-tekk'], ['xerboxion', 'xerboxion', 'xerboxion'], ['xerbot', 'xerbot', 'xerbot'], ['xeroction', 'xeroction', 'xeroction']];   // (0.99.69) xerbot revient, xeroction est un xer à part
+export const MODES = [['xerion', 'compte', 'xerion'], ['organique', 'neurone', 'organique'], ['chill-tekk', 'chilltekk', 'chill-tekk'], ['xerboxion', 'xerboxion', 'xerboxion'], ['xerbot', 'xerbot', 'xerbot'], ['xeroction', 'xeroction', 'xeroction']];   // (0.99.69) xerbot revient, xeroction est un xer à part
 
 export function creerModes({ W = globalThis.window, prefs, ouvrir = () => {}, connait = () => false, source = 'https://labo.j0bot.ch', chemin = '/home', vibrer = () => {}, cadres = null, controleur = null, connecter = null, xerboxion = null }) {
   const D = W.document, N = () => W.jOSNatif || {};
-  const mode = () => { const m = modeNormal(prefs.lire().mode || ''); return MODES.some(x => x[0] === m) ? m : 'chill-tekk'; };   // (0.99.47) le mode de base : chill-tekk
+  const mode = () => { const m = modeNormal(prefs.lire().mode || ''); return MODES.some(x => x[0] === m) ? m : 'xerion'; };   // (0.99.82) le mode de base : xerion (avant : chill-tekk)
   const appliquer = () => { for (const [m] of MODES) D.documentElement.classList.toggle('px-m-' + m, mode() === m); };
   appliquer(); prefs.surChangement(appliquer);
   const xb = { messages: [], maison: null, nfc: null, ble: null, wifi: null, lampe: false };
@@ -108,6 +110,7 @@ export function creerModes({ W = globalThis.window, prefs, ouvrir = () => {}, co
   function monterXbx() { const place = D.querySelector('.px-accueil [data-xbx-place]'); if (place && xerboxion) xerboxion.monter(place); }
   function panneau() {
     const m = mode();
+    if (m === 'xerion') return '';   // ○ (0.99.82) le xer de xerion : pas d'onglets de modes à l'accueil (on change de xer dans ⚙ › Ton xer)
     // (0.99.69) xeroction : un type de xer, le xer natif et le perso alien (xerbot garde son panneau du monde physique)
     if ((m === 'xerboxion' || m === 'xeroction') && natifXbx()) { W.setTimeout(monterXbx, 0); return puces() + '<div class="px-mode-p px-xbx-place" data-xbx-place></div>'; }
     if (m === 'xerboxion') sonder();

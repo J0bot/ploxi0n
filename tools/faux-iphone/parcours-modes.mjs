@@ -3,6 +3,8 @@ export default async function ({ page, ecrire, appels }) {
   await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /passer/i.test(x.textContent)); if (b) b.click(); });
   const clic = (sel) => page.evaluate((s) => { const b = document.querySelector(s); if (b) b.click(); return !!b; }, sel);
   const r = {};
+  // (0.99.82) la base est devenue xerion (sans onglets de modes) : ce parcours part du chill-tekk, comme avant
+  await page.evaluate(async () => { await window.ploxi0n.prefs.regler({ mode: 'chill-tekk' }); await window.ploxi0n.routeur.accueil(); }); await page.waitForTimeout(500);
   r.puces = await page.evaluate(() => [...document.querySelectorAll('.px-modes button')].map(b => b.textContent + (b.classList.contains('on') ? ' ●' : '')));
   await clic('[data-mode="xerbot"]'); await page.waitForTimeout(500);
   await clic('[data-xb="maison"]'); await page.waitForTimeout(500);

@@ -69,9 +69,9 @@ test('⊠ (0.99.47) la case xer change de xer (les modes) sur place ; l\'appui l
   } finally { p.fin(); }
 });
 
-test('🏁 (0.99.47) chill-tekk est le mode de base à l\'installation ; en mode koin, l\'en-tête de l\'accueil s\'efface', async () => {
+test('🏁 (0.99.82) xerion est le mode de base à l\'installation (avant : chill-tekk) ; en mode koin, l\'en-tête de l\'accueil s\'efface', async () => {
   const { PREFS_DEFAUT } = await import('../src/app/prefs.js');
-  assert.equal(PREFS_DEFAUT.mode, 'chill-tekk');
+  assert.equal(PREFS_DEFAUT.mode, 'xerion');
   const { readFileSync } = await import('node:fs');
   const css = readFileSync(new URL('../src/app/app.css', import.meta.url), 'utf8');
   assert.ok(css.includes('html.px-koins .px-tete h1,html.px-koins .px-modes{display:none}'));

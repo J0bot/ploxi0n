@@ -521,11 +521,41 @@ export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false,
       + (md.length ? '<div class="px-auj-liste">' + md.slice(0, 12).map(m => '<button class="px-auj-l" ' + (m.ploxion ? 'data-reprendre="' + texte(m.ploxion) + '"' : 'data-md="' + texte(m.cle) + '"') + '><span class="px-ic">' + (m.ploxion ? icone(parId.get(m.ploxion) || { id: m.ploxion, nom: m.titre }) : G('musique')) + '</span><span class="px-auj-tx"><b>' + texte(m.titre || '') + '</b><small>' + texte(m.sous || '') + '</small></span></button>').join('') + '</div>'
         : '<p class="px-sous">Rien d\'ouvert. Tes ploxions vivants, la musique, les vidéos à reprendre viendront ici.</p>');
   }
+  // ○ (0.99.82, RS-7 : « le ui xer de xerion de base, un humain classique qui utiliserait le truc, et il faut que tout soit simple ») L'ACCUEIL
+  // DU XERION : un téléphone ordinaire. La date, une recherche, les ploxions du quotidien en grandes icônes (tes épinglés, tes plus utilisés,
+  // puis ceux de tous les jours), le reste replié dans « tous les ploxions » (une liste, par nom). Pas de modes, de vues, de pages, de koins.
+  const QUOTIDIEN = ['proche', 'contacts', 'galerie', 'musique', 'trip', 'map', 'mappion', 'autour', 'notes', 'agenda', 'meteo', 'ambiances', 'sante', 'journal-tsoins', 'notifs', 'marketplace', 'reglages-app'];
+  async function accueilXerion(tous) {
+    const u = ((usage && await usage().catch(() => null)) || {}).px || {};
+    const ep = hud ? (hud.config().epingles || []) : [];
+    const plusUtilises = [...tous].filter(p => (u[p.id] || {}).seconds > 60).sort((a, b) => ((u[b.id] || {}).seconds || 0) - ((u[a.id] || {}).seconds || 0)).slice(0, 4).map(p => p.id);
+    const vus = new Set(), devant = [];
+    for (const id of [...ep, ...plusUtilises, ...QUOTIDIEN]) { if (vus.has(id) || !parId.has(id)) continue; vus.add(id); devant.push(parId.get(id)); }
+    if (!devant.some(p => p.id === 'reglages-app') && parId.has('reglages-app')) { devant.push(parId.get('reglages-app')); }
+    let jour = ''; try { jour = new Date().toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { /* */ }
+    const reste = [...tous].sort((a, b) => String(a.nom || a.id).localeCompare(String(b.nom || b.id), 'fr'));
+    ecran.innerHTML = '<div class="px-accueil px-xerion">'
+      + '<header class="px-xr-tete"><div><p class="px-xr-jour">' + texte(jour) + '</p><h1>ploxi0n</h1></div>'
+      + (parId.has('reglages-app') ? '<button class="px-xr-reglages" data-id="reglages-app" aria-label="réglages">' + G('reglages') + '</button>' : '') + '</header>'
+      + '<label class="px-xr-cherche">' + G('chercher') + '<input type="search" data-xr-cherche placeholder="chercher un ploxion" autocomplete="off" enterkeyhint="go"></label>'
+      + arriere()
+      + '<div class="px-grille px-xr-grille" data-xr-devant>' + devant.map(tuile).join('') + '</div>'
+      + '<details class="px-xr-tout" data-xr-tout><summary>tous les ploxions · ' + tous.length + '</summary><div class="px-xr-liste">' + reste.map(p => ligne(p, p.desc || p.categorie || '')).join('') + '</div></details>'
+      + '</div>';
+    const champ = ecran.querySelector('[data-xr-cherche]'), tout = ecran.querySelector('[data-xr-tout]'), grille = ecran.querySelector('[data-xr-devant]');
+    if (champ) champ.addEventListener('input', () => {
+      const q = champ.value.trim().toLowerCase();
+      if (grille) grille.hidden = !!q;
+      if (tout) { if (q) tout.open = true; for (const l of tout.querySelectorAll('.px-ligne')) l.hidden = !!q && !l.textContent.toLowerCase().includes(q); }
+    });
+    if (champ) champ.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const l = tout && [...tout.querySelectorAll('.px-ligne')].find(x => !x.hidden); if (l) l.click(); });
+  }
   async function accueil() {
     fermer(); noterSession();
     vueAccueil();
     await pret;
     const tous = [...parId.values()];
+    if (prefs().mode === 'xerion' && dossierOuvert === null && !edition) return accueilXerion(tous);   // ○ (0.99.82) le xer de xerion : l'accueil simple
     const vue = VUES_ACCUEIL.some(v => v[0] === accueilDoc.vue) ? accueilDoc.vue : 'grille';
     if (dossierOuvert !== null && accueilDoc.dossiers[dossierOuvert]) {
       const d = accueilDoc.dossiers[dossierOuvert];
@@ -791,6 +821,12 @@ export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false,
   }
   function barre(p, id) {
     const autres = vivants.size - 1 + endormis.length;
+    // ○ (0.99.82) le xer de xerion : la barre d'un téléphone ordinaire, ‹ retour et le nom du ploxion (et ses propres boutons, s'il en a)
+    if (prefs().mode === 'xerion') {
+      ecran.innerHTML = '<div class="px-barre px-barre-xerion"><button class="px-retour" data-retour aria-label="retour">' + G('retour') + '</button><span>' + texte(p.nom || id) + '</span>'
+        + '<span class="px-hud">' + (boutonsBarre ? (boutonsBarre(id) || []).map(x => '<button class="px-mini" data-barre-x="' + texte(x.cle) + '" data-barre-px="' + texte(id) + '" aria-label="' + texte(x.label || x.cle) + '">' + texte(x.texte) + '</button>').join('') : '') + '</span></div>';
+      return;
+    }
     ecran.innerHTML = '<div class="px-barre" data-neurones data-neurones-cellules=".px-retour,.px-mini,.px-hud-c>button">' + '<button class="px-retour" data-retour aria-label="retour">' + G('retour') + '</button><span>' + (prefs().glyphes === false ? icone(p) : glyphePloxion(p)) + ' ' + texte(p.nom || id) + '</span>'
       + '<span class="px-hud"><span class="px-hud-c">' + (hud ? hud.html(true) : '') + '</span>'
       + (autres > 0 ? '<button class="px-mini" data-basculer aria-label="basculer entre les ploxions ouverts">' + G('basculer') + '<b>' + (autres + 1) + '</b></button>' : '')

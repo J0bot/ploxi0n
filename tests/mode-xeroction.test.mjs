@@ -14,7 +14,7 @@ const fenetre = () => new JSDOM('<!doctype html><html><body><div class="px-accue
 const fauxPrefs = (mode) => { let p = { mode }; const ab = new Set(); return { lire: () => p, regler: async (x) => { p = { ...p, ...x }; for (const f of ab) f(p); }, surChangement: (f) => { ab.add(f); return () => ab.delete(f); } }; };
 
 test('xerbot et xeroction : deux modes, chacun le sien ; plus de renommage', () => {
-  assert.deepEqual(MODES.map(m => m[0]), ['organique', 'chill-tekk', 'xerboxion', 'xerbot', 'xeroction']);
+  assert.deepEqual(MODES.map(m => m[0]), ['xerion', 'organique', 'chill-tekk', 'xerboxion', 'xerbot', 'xeroction']);
   assert.ok(GLYPHES.xeroction && GLYPHES.xerbot);
   for (const m of ['xerbot', 'xeroction', 'organique']) assert.equal(modeNormal(m), m);
   assert.deepEqual(nettoyerPrefs({ mode: 'xerbot' }), { mode: 'xerbot' }); assert.deepEqual(nettoyerPrefs({ mode: 'xeroction' }), { mode: 'xeroction' });
