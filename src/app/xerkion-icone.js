@@ -289,7 +289,7 @@ function svg3D(p, s, { fond = true, cls = 'xki' } = {}) {
     + tuile('translate(6.5 4.6) scale(.87)', C.face)                       // le cœur de la face
     + '<path d="M12 30C14 14 24 8.5 50 8.5S86 14 88 30C76 23 64 21 50 21S24 23 12 30Z" fill="#ffffff" fill-opacity=".08"/>' : '';   // le reflet : un croissant de lumière
   // (0.99.86, RS-7 : « pour les ploxions et les cubions, faudra avoir aussi un truc 3d ») la forme du type selon la règle du labo : la 3D vivante
-  // la dessine (une cage usinée, le glyphe en volume dedans : src/app/icones-3d/scene.js) ; cette image reste le repli
+  // la dessine (0.99.87 : le solide de sa forme, le glyphe en volume posé sur sa face avant : src/app/icones-3d/scene.js) ; cette image reste le repli
   let forme = ''; try { forme = formeKion(globalThis.window, s.type, p && p.id, Array.isArray(p && p.koins) ? p.koins.length : +((p && p.koins) || 0)) || ''; } catch (e) { forme = ''; }
   return '<svg class="' + cls + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false" data-type="' + s.type + '" data-style="3d"' + (forme ? ' data-3d-forme="' + forme.replace(/"/g, '') + '"' : '') + '>'
     + tuiles + glyphe(2.4, C.relief, 7.5) + glyphe(1.2, C.relief, 7.5) + glyphe(0, C.encre, 6.5) + '</svg>';

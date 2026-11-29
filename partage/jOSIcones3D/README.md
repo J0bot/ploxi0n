@@ -25,7 +25,7 @@ Les sources sont dans ploxi0n (le dépôt est public) : `src/app/icones-3d/` (`m
 jOSIcones3D.monter(el, { id: 'notifs' })                       // un objet modélisé (jOSIcones3D.modeles() : la liste)
 jOSIcones3D.monter(el, { forme: 'Cube', glyphe: '<rect …/>' }) // tout ploxion, cubion, xer… : sa forme du xerboxion et son glyphe (SVG 100 × 100)
 jOSIcones3D.hydrater(racine)                                   // toute icône <span class="px-ic"><svg data-3d="id"> ou <svg data-3d-forme="…"><g data-glyphe>…</g></svg>
-jOSIcones3D.cageDe('Tesseract')                                // les sommets et arêtes d'une forme (pour la dessiner autrement)
+jOSIcones3D.cageDe('Tesseract')                                // les sommets et arêtes d'une forme (pour la dessiner en fil, autrement)
 ```
 
 `el` prend la taille de l'icône (ex. 64 × 64). Un seul contexte WebGL pour toutes ; rien ne tourne quand personne ne touche (pas de boucle) ;
@@ -41,8 +41,11 @@ qui vit (la pastille d'une notif, la personne en ligne, l'épingle « tu es là 
 
 Les mêmes noms que `/px/formes.json` (le ploxion formes du labo) : le ploxion = **Octaèdre**, le cubion = **Cube**, le xer = **Tesseract**,
 le boxion = **Penteract**, le bion = **Hypersphère 4D**, le kion = **Simplexe 4D**, le koin et le trion = **Tétraèdre**, les xerkions selon
-leurs koins (Cylindre, Pyramide carrée, Prisme N-gonal, Bipyramide, Icosaèdre…). Une forme inconnue : l'Octaèdre. La cage est en barres de
-métal lilas, ses sommets en nœuds pâles ; le glyphe du ploxion est mis en volume au centre (les traits en joncs, les pleins en épaisseur).
+leurs koins (Cylindre, Pyramide carrée, Prisme N-gonal, Bipyramide, Icosaèdre…). Une forme inconnue : l'Octaèdre. Chaque forme est un
+solide de métal sombre à facettes, ses arêtes en lilas usiné ; le glyphe du ploxion est mis en volume (les traits en joncs, les pleins en
+épaisseur) et **posé sur la face avant** du solide, celle qui regarde la caméra (RS-7, 0.99.87 : « pas des glyphes dans des glyphes ; un glyphe
+dans une forme 3d, sur une de ses faces »). Le tesseract et le penteract : une enveloppe de verre lilas, un ou deux cubes dedans ; le simplexe :
+un tétraèdre de verre, un petit dedans ; l'hypersphère : une sphère tranchée devant.
 
 ## Ajouter un objet
 

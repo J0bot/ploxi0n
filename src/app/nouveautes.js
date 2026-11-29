@@ -7,6 +7,10 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.87', titre: 'Les formes en solides, le glyphe sur une face', points: [
+    '◆ Les ploxions et les cubions sans objet sont maintenant des solides de métal sombre aux arêtes lilas (l\'octaèdre, le cube…), et leur glyphe est posé en relief sur la face tournée vers toi, plus perdu dans une cage. Le tesseract et le penteract : une enveloppe de verre, le cube dedans.',
+    '↻ Les icônes 3D gardent leur taille partout (au labo et dans les pages aussi) : on les voit en entier, et elles se tournent toujours au doigt.',
+  ] },
   { v: '0.99.86', titre: 'Tous les ploxions et les cubions en 3D', points: [
     '◆ Un ploxion ou un cubion qui n\'a pas encore son objet prend la forme de son type en 3D, comme au labo : l\'octaèdre pour un ploxion, le cube pour un cubion, le tesseract pour un xer… une cage de métal lilas, et son propre glyphe en volume au centre. Lui aussi se tourne au doigt.',
     '⇄ Les icônes 3D partent au labo : un bion à part (jOSIcones3D), pour tout le xerboxion.',

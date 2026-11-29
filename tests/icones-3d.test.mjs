@@ -69,6 +69,20 @@ test('◆ (0.99.86) les formes du xerboxion en cage : la règle du labo (Octaèd
   assert.ok(cageDe('Hypersphère 4D').o.length >= 3, 'des anneaux'); assert.deepEqual(n('Une forme qui n\'existe pas'), [6, 12]);
 });
 
+test('◆ (0.99.87, RS-7 : « pas des glyphes dans des glyphes ») chaque forme est un solide avec une face avant (vers la caméra) où poser le glyphe', async () => {
+  const { solideDe, faceAvant } = await import('../src/app/icones-3d/scene.js');
+  const formes = ['Octaèdre', 'Cube', 'Tesseract', 'Penteract', 'Hypersphère 4D', 'Simplexe 4D', 'Tétraèdre', 'Icosaèdre', 'Cylindre', 'Pyramide carrée', 'Prisme hexagonal', 'Bipyramide hexagonale', 'Prisme à 11 côtés', 'Une forme qui n\'existe pas'];
+  for (const f of formes) {
+    const s = solideDe(f), g = s.corps || s.verre; assert.ok(g, f + ' : un corps');
+    const face = faceAvant(g); assert.ok(face, f + ' : une face avant');
+    assert.ok(face.r > 0.25, f + ' : la face tient un glyphe (r = ' + face.r.toFixed(2) + ')');
+    assert.ok(face.z > 0.2, f + ' : la face est devant le centre');
+    assert.ok(Math.hypot(face.c.x, face.c.y) < 0.6, f + ' : la face est au milieu de l\'icône');
+  }
+  assert.ok(solideDe('Tesseract').verre && solideDe('Tesseract').interieur.length === 1, 'le tesseract : le verre et le cube dedans');
+  assert.equal(solideDe('Penteract').interieur.length, 2);
+});
+
 test('◆ (0.99.86) un ploxion ou un cubion sans objet porte sa forme et son glyphe ; la couche vivante les prend aussi', async () => {
   const p = svgXerkion({ id: 'xp', nom: 'Jeu', cat: 'jeux' }, { style: '3d' }), c = svgXerkion({ id: 'cubion-x', nom: 'un cubion' }, { style: '3d' });
   assert.match(p, /data-3d-forme="Octaèdre"/); assert.match(c, /data-3d-forme="Cube"/); assert.match(p, /data-glyphe="1"/);

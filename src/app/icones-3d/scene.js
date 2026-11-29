@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MODELES, POSE } from './modeles.js';
 
 /** la boîte à outils des modèles : les matières du chill-tekk et des formes de base */
@@ -108,14 +109,79 @@ export function glypheEnVolume(K, corps, mTrait, mPlein) {
   const k = 1.1 / 100; g.scale.set(k, -k, k); g.position.set(-50 * k, 50 * k, 0);
   const h = new T.Group(); h.add(g); return h;
 }
-/** l'objet d'une forme du xerboxion : la cage et le glyphe */
+// (0.99.87, RS-7 : « mets pas des glyphes dans des glyphes comme ça ; si tu veux mettre un glyphe dans une forme 3d, mets-le sur une de ses
+// faces ») LA FORME EN SOLIDE : le corps de métal sombre (ses facettes), ses arêtes en lilas usiné, et le glyphe en relief POSÉ SUR SA FACE
+// AVANT (la face tournée vers la caméra), à la taille de cette face. Le tesseract, le penteract et le simplexe : une enveloppe de verre lilas,
+// le solide intérieur visible au travers, le glyphe sur la face du verre. L'hypersphère : une sphère tranchée devant (une face plate pour le glyphe).
+const Z = V(0, 0, 1);
+function triangles(geo) {
+  const p = geo.attributes.position, l = [];
+  for (let i = 0; i + 2 < p.count; i += 3) { const a = V(p.getX(i), p.getY(i), p.getZ(i)), b = V(p.getX(i + 1), p.getY(i + 1), p.getZ(i + 1)), c = V(p.getX(i + 2), p.getY(i + 2), p.getZ(i + 2));
+    const n = b.clone().sub(a).cross(c.clone().sub(a)); if (n.lengthSq() < 1e-12) continue; l.push({ a, b, c, n: n.normalize() }); }
+  return l;
+}
+/** tourne la géométrie pour que sa face la plus proche de la direction voulue regarde la caméra (+Z) */
+function orienter(geo, vers = Z) {
+  const g = geo.index ? geo.toNonIndexed() : geo, d = vers.clone().normalize();
+  const t = triangles(g).reduce((m, x) => (!m || x.n.dot(d) > m.n.dot(d) ? x : m), null);
+  if (t) g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(t.n, Z));
+  g.computeVertexNormals(); return g;
+}
+/** la face avant (normale ≈ +Z) : son centre, sa hauteur z, le rayon du cercle qui y tient */
+export function faceAvant(geo) {
+  const plats = triangles(geo).filter(t => Math.abs(t.n.z) > 0.995); if (!plats.length) return null;
+  const haut = Math.max(...plats.map(t => Math.min(t.a.z, t.b.z, t.c.z))), ts = plats.filter(t => Math.min(t.a.z, t.b.z, t.c.z) > haut - 0.01);
+  const q = (x) => ((Math.round(x * 1000) + 0) / 1000).toFixed(3);   // + 0 : « -0 » et « 0 » font le même sommet
+  const cle = (v) => q(v.x) + ',' + q(v.y), aretes = new Map(), pts = new Map();
+  for (const t of ts) for (const [u, w] of [[t.a, t.b], [t.b, t.c], [t.c, t.a]]) { const k = [cle(u), cle(w)].sort().join('|'); aretes.set(k, (aretes.get(k) || { n: 0, u, w })); aretes.get(k).n++; pts.set(cle(u), u); pts.set(cle(w), w); }
+  const l = [...pts.values()], c = l.reduce((s, v) => s.add(v), V(0, 0, 0)).multiplyScalar(1 / l.length);
+  let r = Infinity;
+  for (const { n, u, w } of aretes.values()) { if (n !== 1) continue; const ab = new THREE.Vector2(w.x - u.x, w.y - u.y), ap = new THREE.Vector2(c.x - u.x, c.y - u.y);
+    const t = Math.max(0, Math.min(1, ap.dot(ab) / Math.max(1e-9, ab.lengthSq()))); r = Math.min(r, Math.hypot(c.x - (u.x + ab.x * t), c.y - (u.y + ab.y * t))); }
+  return { c, z: Math.max(...l.map(v => v.z)), r: isFinite(r) ? r : 0.5 };
+}
+const tourneY = (g) => { g.rotateX(Math.PI / 2); return g; };   // l'axe y d'une géométrie de three → l'axe de la caméra
+/** le solide d'une forme : { corps: géométrie orientée, verre?: l'enveloppe, interieur?: géométries dedans } */
+export function solideDe(nom) {
+  const n = String(nom || '').toLowerCase();
+  const N = { pentagonal: 5, hexagonal: 6, hexagonale: 6, heptagonal: 7, heptagonale: 7, octogonal: 8, octogonale: 8, ennéagonal: 9, ennéagonale: 9 };
+  const cote = (() => { const m = /(\d+) côtés/.exec(n); if (m) return +m[1]; for (const [k, x] of Object.entries(N)) if (n.includes(k)) return x; return 0; })();
+  if (n.startsWith('cube')) return { corps: orienter(new THREE.BoxGeometry(1.5, 1.5, 1.5)) };
+  if (n.startsWith('tétraèdre')) return { corps: orienter(new THREE.TetrahedronGeometry(1.25)) };
+  if (n.startsWith('icosaèdre')) return { corps: orienter(new THREE.IcosahedronGeometry(1.1)) };
+  if (n.startsWith('tesseract') || n.startsWith('penteract')) {
+    const dedans = n.startsWith('penteract') ? [0.95, 0.5] : [0.8];
+    return { verre: orienter(new THREE.BoxGeometry(1.6, 1.6, 1.6)), interieur: dedans.map(c => orienter(new THREE.BoxGeometry(c, c, c))) };
+  }
+  if (n.startsWith('simplexe')) return { verre: orienter(new THREE.TetrahedronGeometry(1.35)), interieur: [orienter(new THREE.TetrahedronGeometry(0.55))] };
+  if (n.startsWith('hypersphère')) { const h = 0.72, pts = []; for (let i = 0; i <= 40; i++) { const a = -Math.PI / 2 + (i / 40) * (Math.asin(h) + Math.PI / 2); pts.push(new THREE.Vector2(Math.cos(a), Math.sin(a))); } pts.push(new THREE.Vector2(0, h));
+    const g = tourneY(new THREE.LatheGeometry(pts, 64)).toNonIndexed(); g.computeVertexNormals(); return { corps: g, anneau: true }; }
+  if (n.startsWith('cylindre')) return { corps: orienter(tourneY(new THREE.CylinderGeometry(0.85, 0.85, 1.3, 48)).toNonIndexed(), Z) };
+  if (n.startsWith('pyramide')) return { corps: orienter(new THREE.ConeGeometry(1.05, 1.4, 4)) };
+  if (n.startsWith('prisme') && cote) return { corps: orienter(tourneY(new THREE.CylinderGeometry(0.9, 0.9, 1.2, cote)).toNonIndexed(), Z) };
+  if (n.startsWith('bipyramide') && cote) { const h = new THREE.ConeGeometry(0.95, 0.95, cote).toNonIndexed(); h.translate(0, 0.475, 0); const b = h.clone(); b.rotateX(Math.PI);
+    return { corps: orienter(mergeGeometries([h, b])) }; }
+  return { corps: orienter(new THREE.OctahedronGeometry(1.15)) };   // l'Octaèdre : le ploxion, et toute forme inconnue
+}
+function aretesDe(K, geo, m, r = 0.024) {
+  const e = new THREE.EdgesGeometry(geo, 18), p = e.attributes.position, l = [];
+  for (let i = 0; i + 1 < p.count; i += 2) l.push(barre([p.getX(i), p.getY(i), p.getZ(i)], [p.getX(i + 1), p.getY(i + 1), p.getZ(i + 1)], r, m));
+  return l;
+}
+/** l'objet d'une forme du xerboxion : le solide, ses arêtes, le glyphe sur sa face avant */
 function objetForme(K, nom, corps) {
-  const { P, sphere, grp, at } = K, c = cageDe(nom), metal = P.clair(), noeud = P.pale();
-  const barres = c.a.map(([i, j]) => barre(c.v[i], c.v[j], 0.032, metal));
-  const noeuds = c.v.map(p => at(sphere(0.065, noeud, 16), p));
-  const anneaux = (c.o || []).map(([R, axe, y]) => at(K.torus(R, 0.03, metal), [0, y, 0], axe === 'y' ? [Math.PI / 2, 0, 0] : axe === 'x' ? [0, Math.PI / 2, 0] : [0, 0, 0]));
-  const gl = corps ? at(glypheEnVolume(K, corps, P.pale(), P.vivant()), [], [], 1.28) : null;
-  return grp(...barres, ...noeuds, ...anneaux, gl);
+  const { P, M, grp, at } = K, s = solideDe(nom), metal = P.clair();
+  const morceaux = [];
+  if (s.corps) { const m = new THREE.MeshPhysicalMaterial({ color: 0x3e3558, roughness: 0.32, metalness: 0.55, clearcoat: 0.6, clearcoatRoughness: 0.35, flatShading: !s.anneau, side: s.anneau ? THREE.DoubleSide : THREE.FrontSide });
+    morceaux.push(new THREE.Mesh(s.corps, m), ...aretesDe(K, s.corps, metal)); }
+  if (s.verre) { morceaux.push(new THREE.Mesh(s.verre, M(0xa597cf, { r: 0.15, m: 0, op: 0.16, cc: 1 })), ...aretesDe(K, s.verre, metal, 0.026));
+    for (const g of s.interieur || []) { const m = new THREE.MeshPhysicalMaterial({ color: 0x3e3558, roughness: 0.32, metalness: 0.55, clearcoat: 0.6, flatShading: true }); morceaux.push(new THREE.Mesh(g, m), ...aretesDe(K, g, metal, 0.018)); } }
+  const face = faceAvant(s.corps || s.verre);
+  if (corps && face) {
+    const gl = glypheEnVolume(K, corps, P.pale(), P.vivant()), k = (face.r * 2 * 0.8) / 1.1;
+    morceaux.push(at(gl, [face.c.x, face.c.y, face.z + 0.02], [], k));
+  }
+  return grp(...morceaux);
 }
 
 /** le rendu partagé ; cote = le côté d'une icône en pixels de l'écran (× la densité) */
@@ -135,7 +201,7 @@ export function creerRendu({ cote = 192, doc = globalThis.document } = {}) {
   function objet(id) {
     if (objets.has(id)) return objets.get(id);
     const f = formes.get(id);
-    const def = MODELES[id] || (f ? { objet: (k) => objetForme(k, f.forme, f.glyphe), taille: 1.9, pose: [0.32, -0.62, 0] } : null); if (!def) return null;
+    const def = MODELES[id] || (f ? { objet: (k) => objetForme(k, f.forme, f.glyphe), taille: 2.05, pose: [0.26, -0.42, 0] } : null); if (!def) return null;
     const o = def.objet(K), g = new THREE.Group(), pivot = new THREE.Group();
     g.add(o); g.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(g), t = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());

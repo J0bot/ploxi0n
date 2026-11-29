@@ -2,20 +2,21 @@ import * as e from "three";
 import { RoundedBoxGeometry as t } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment as n } from "three/addons/environments/RoomEnvironment.js";
 import { SVGLoader as r } from "three/addons/loaders/SVGLoader.js";
+import { mergeGeometries as i } from "three/addons/utils/BufferGeometryUtils.js";
 //#region \0rolldown/runtime.js
-var i = Object.defineProperty, a = (e, t) => {
+var a = Object.defineProperty, o = (e, t) => {
 	let n = {};
-	for (var r in e) i(n, r, {
+	for (var r in e) a(n, r, {
 		get: e[r],
 		enumerable: !0
 	});
-	return t || i(n, Symbol.toStringTag, { value: "Module" }), n;
-}, o = Math.PI, s = [
+	return t || a(n, Symbol.toStringTag, { value: "Module" }), n;
+}, s = Math.PI, c = [
 	.24,
 	-.5,
 	0
 ];
-function c(e, t, n) {
+function l(e, t, n) {
 	let { lathe: r, sphere: i, grp: a, at: o } = e;
 	return a(r([
 		[0, -1],
@@ -38,7 +39,7 @@ function c(e, t, n) {
 		.55
 	]));
 }
-function l(e, t, n = 2.2, r = 1.5) {
+function u(e, t, n = 2.2, r = 1.5) {
 	let { extrude: i, rrect: a, forme: o, grp: s, at: c } = e, l = i(a(n, r, .5), .34, t, .12), u = o();
 	return u.moveTo(0, 0), u.lineTo(.55, 0), u.lineTo(-.05, -.55), u.lineTo(0, 0), s(l, c(i(u, .34, t, .1), [
 		-n / 2 + .6,
@@ -46,7 +47,7 @@ function l(e, t, n = 2.2, r = 1.5) {
 		0
 	]));
 }
-var u = {
+var d = {
 	"journal-tsoins": { objet: (e) => {
 		let { P: t, forme: n, extrude: r, tube: i, sphere: a, grp: o, at: s } = e, c = (e, t) => [(e - 50) / 50, (50 - t) / 50], l = n();
 		l.moveTo(...c(22, 12)), l.lineTo(...c(78, 12)), l.quadraticCurveTo(...c(56, 50), ...c(78, 88)), l.lineTo(...c(22, 88)), l.quadraticCurveTo(...c(44, 50), ...c(22, 12));
@@ -69,8 +70,8 @@ var u = {
 		]), a(.1, t.vivant()));
 	} },
 	notifs: { objet: (e) => {
-		let { P: t, lathe: n, sphere: r, torus: i, grp: a, at: s } = e;
-		return s(a(n([
+		let { P: t, lathe: n, sphere: r, torus: i, grp: a, at: o } = e;
+		return o(a(n([
 			[0, 1.05],
 			[.1, 1.04],
 			[.17, .99],
@@ -85,23 +86,23 @@ var u = {
 			[.87, -.56],
 			[.8, -.6],
 			[0, -.6]
-		], t.corps()), s(i(.84, .05, t.clair()), [
+		], t.corps()), o(i(.84, .05, t.clair()), [
 			0,
 			-.55,
 			0
 		], [
-			o / 2,
+			s / 2,
 			0,
 			0
-		]), s(r(.15, t.clair()), [
+		]), o(r(.15, t.clair()), [
 			0,
 			-.72,
 			0
-		]), s(i(.12, .045, t.clair()), [
+		]), o(i(.12, .045, t.clair()), [
 			0,
 			1.12,
 			0
-		]), s(r(.19, t.vivant()), [
+		]), o(r(.19, t.vivant()), [
 			.62,
 			.72,
 			.3
@@ -113,7 +114,7 @@ var u = {
 	} },
 	messages: { objet: (e) => {
 		let { P: t, sphere: n, grp: r, at: i } = e;
-		return r(l(e, t.corps()), i(n(.16, t.pale()), [
+		return r(u(e, t.corps()), i(n(.16, t.pale()), [
 			-.55,
 			0,
 			.3
@@ -128,7 +129,7 @@ var u = {
 		]));
 	} },
 	proche: { objet: (e) => {
-		let { P: t, sphere: n, tube: r, torus: i, grp: a, at: s } = e, c = t.corps(), l = t.clair(), u = t.clair(), d = [
+		let { P: t, sphere: n, tube: r, torus: i, grp: a, at: o } = e, c = t.corps(), l = t.clair(), u = t.clair(), d = [
 			[
 				-1,
 				-.35,
@@ -149,53 +150,53 @@ var u = {
 			0,
 			0,
 			0
-		], e], .07, c)), ...d.map((e) => s(n(.24, l), e)), n(.32, t.vivant()), ...[.62, .92].map((e) => s(i(e, .05, u, 1.3), [
+		], e], .07, c)), ...d.map((e) => o(n(.24, l), e)), n(.32, t.vivant()), ...[.62, .92].map((e) => o(i(e, .05, u, 1.3), [
 			0,
 			.1,
 			0
 		], [
 			0,
 			0,
-			o / 2 - .65
+			s / 2 - .65
 		])));
 	} },
 	mappion: { objet: (e) => {
-		let { P: t, sphere: n, torus: r, grp: i, at: a } = e, s = t.clair(), l = [
-			a(r(1.005, .03, s), [], [
-				o / 2,
+		let { P: t, sphere: n, torus: r, grp: i, at: a } = e, o = t.clair(), c = [
+			a(r(1.005, .03, o), [], [
+				s / 2,
 				0,
 				0
 			]),
-			a(r(1.005, .03, s), [], [
+			a(r(1.005, .03, o), [], [
 				0,
 				.55,
 				0
 			]),
-			a(r(1.005, .03, s), [], [
+			a(r(1.005, .03, o), [], [
 				0,
 				-.55,
 				0
 			]),
-			a(r(.866, .028, s), [
+			a(r(.866, .028, o), [
 				0,
 				.5,
 				0
 			], [
-				o / 2,
+				s / 2,
 				0,
 				0
 			]),
-			a(r(.866, .028, s), [
+			a(r(.866, .028, o), [
 				0,
 				-.5,
 				0
 			], [
-				o / 2,
+				s / 2,
 				0,
 				0
 			])
 		];
-		return i(n(1, t.corps(), 64), ...l, a(c(e, t.vivant(), t.creux()), [
+		return i(n(1, t.corps(), 64), ...c, a(l(e, t.vivant(), t.creux()), [
 			.42,
 			1.08,
 			.45
@@ -207,15 +208,15 @@ var u = {
 	} },
 	coord: { objet: (e) => {
 		let { P: t, box: n, grp: r, at: i } = e;
-		return r(i(l(e, t.clair(), 2, 1.35), [
+		return r(i(u(e, t.clair(), 2, 1.35), [
 			.55,
 			.45,
 			-.45
 		], [
 			0,
-			o,
+			s,
 			0
-		], .82), l(e, t.corps()), ...[.22, -.18].map((e, r) => i(n(r ? .9 : 1.35, .13, .08, .06, r ? t.vivant() : t.pale()), [
+		], .82), u(e, t.corps()), ...[.22, -.18].map((e, r) => i(n(r ? .9 : 1.35, .13, .08, .06, r ? t.vivant() : t.pale()), [
 			-.12 - (r ? .22 : 0),
 			e,
 			.3
@@ -351,7 +352,7 @@ var u = {
 				.6,
 				.05
 			]
-		], .05, t.vivant()), a(c(e, t.pale(), t.creux()), [
+		], .05, t.vivant()), a(l(e, t.pale(), t.creux()), [
 			.45,
 			.62,
 			.35
@@ -362,33 +363,33 @@ var u = {
 		], .38));
 	} },
 	autour: { objet: (e) => {
-		let { P: t, torus: n, M: r, grp: i, at: a } = e, s = r(7985570, {
+		let { P: t, torus: n, M: r, grp: i, at: a } = e, o = r(7985570, {
 			r: .4,
 			e: 7985570,
 			ei: .5,
 			op: .7
 		});
-		return i(c(e, t.clair(), t.vivant()), a(n(.42, .045, s), [
+		return i(l(e, t.clair(), t.vivant()), a(n(.42, .045, o), [
 			0,
 			-1.02,
 			0
 		], [
-			o / 2,
+			s / 2,
 			0,
 			0
-		]), a(n(.75, .035, s), [
+		]), a(n(.75, .035, o), [
 			0,
 			-1.02,
 			0
 		], [
-			o / 2,
+			s / 2,
 			0,
 			0
 		]));
 	} },
 	ambiances: { objet: (e) => {
-		let { P: t, box: n, cyl: r, sphere: i, torus: a, grp: s, at: c } = e, l = t.vivant();
-		return s(c(n(.8, 1.2, .7, .18, t.corps()), [
+		let { P: t, box: n, cyl: r, sphere: i, torus: a, grp: o, at: c } = e, l = t.vivant();
+		return o(c(n(.8, 1.2, .7, .18, t.corps()), [
 			-.7,
 			0,
 			0
@@ -397,7 +398,7 @@ var u = {
 			.05,
 			.4
 		], [
-			o / 2,
+			s / 2,
 			0,
 			0
 		]), c(i(.13, t.clair()), [
@@ -419,11 +420,11 @@ var u = {
 		])));
 	} },
 	sante: { objet: (e) => {
-		let { P: t, extrude: n, forme: r, tube: i, grp: a, at: s } = e, c = r();
-		return c.moveTo(5, 5), c.bezierCurveTo(5, 5, 4, 0, 0, 0), c.bezierCurveTo(-6, 0, -6, 7, -6, 7), c.bezierCurveTo(-6, 11, -3, 15.4, 5, 19), c.bezierCurveTo(12, 15.4, 16, 11, 16, 7), c.bezierCurveTo(16, 7, 16, 0, 10, 0), c.bezierCurveTo(7, 0, 5, 5, 5, 5), a(s(n(c, 5, t.clair(), 2.2), [], [
+		let { P: t, extrude: n, forme: r, tube: i, grp: a, at: o } = e, c = r();
+		return c.moveTo(5, 5), c.bezierCurveTo(5, 5, 4, 0, 0, 0), c.bezierCurveTo(-6, 0, -6, 7, -6, 7), c.bezierCurveTo(-6, 11, -3, 15.4, 5, 19), c.bezierCurveTo(12, 15.4, 16, 11, 16, 7), c.bezierCurveTo(16, 7, 16, 0, 10, 0), c.bezierCurveTo(7, 0, 5, 5, 5, 5), a(o(n(c, 5, t.clair(), 2.2), [], [
 			0,
 			0,
-			o
+			s
 		], .1), i([
 			[
 				-1.15,
@@ -468,16 +469,16 @@ var u = {
 			0,
 			.62,
 			0
-		]), a(r(.42, .075, t.pale(), o), [
+		]), a(r(.42, .075, t.pale(), s), [
 			0,
 			.72,
 			0
 		]));
 	} },
 	"reglages-app": { objet: (e) => {
-		let { P: t, extrude: n, forme: r, trou: i, cyl: a, grp: s, at: c } = e, l = r(), u = .78;
+		let { P: t, extrude: n, forme: r, trou: i, cyl: a, grp: o, at: c } = e, l = r(), u = .78;
 		for (let e = 0; e < 9; e++) {
-			let t = e / 9 * o * 2, n = o / 9, r = [
+			let t = e / 9 * s * 2, n = s / 9, r = [
 				[u, t - n * .62],
 				[1, t - n * .34],
 				[1, t + n * .34],
@@ -488,19 +489,21 @@ var u = {
 		}
 		l.closePath();
 		let d = i();
-		return d.absarc(0, 0, .34, 0, o * 2, !0), l.holes.push(d), s(n(l, .36, t.corps(), .06), c(a(.5, .5, .2, t.clair()), [], [
-			o / 2,
+		return d.absarc(0, 0, .34, 0, s * 2, !0), l.holes.push(d), o(n(l, .36, t.corps(), .06), c(a(.5, .5, .2, t.clair()), [], [
+			s / 2,
 			0,
 			0
 		]));
 	} }
-}, d = /* @__PURE__ */ a({
-	cageDe: () => v,
-	creerRendu: () => S,
-	glypheEnVolume: () => b,
-	kit: () => f
+}, f = /* @__PURE__ */ o({
+	cageDe: () => y,
+	creerRendu: () => A,
+	faceAvant: () => T,
+	glypheEnVolume: () => x,
+	kit: () => p,
+	solideDe: () => D
 });
-function f() {
+function p() {
 	let n = (t, n = {}) => new e.MeshPhysicalMaterial({
 		color: t,
 		roughness: n.r ?? .38,
@@ -590,8 +593,8 @@ function f() {
 		at: (e, [t = 0, n = 0, r = 0] = [], [i = 0, a = 0, o = 0] = [], s = 1) => (e.position.set(t, n, r), e.rotation.set(i, a, o), Array.isArray(s) ? e.scale.set(...s) : e.scale.setScalar(s), e)
 	};
 }
-var p = (t, n, r) => new e.Vector3(t, n, r);
-function m(e, t, n, r = 0) {
+var m = (t, n, r) => new e.Vector3(t, n, r);
+function h(e, t, n, r = 0) {
 	return Array.from({ length: e }, (i, a) => {
 		let o = r + a / e * Math.PI * 2;
 		return [
@@ -601,11 +604,11 @@ function m(e, t, n, r = 0) {
 		];
 	});
 }
-var h = (e) => e.flatMap((t, n) => e.map((e, t) => t > n ? [n, t] : null).filter(Boolean));
-function g(e, t = 0) {
+var g = (e) => e.flatMap((t, n) => e.map((e, t) => t > n ? [n, t] : null).filter(Boolean));
+function _(e, t = 0) {
 	return e.map((n, r) => [r + t, (r + 1) % e.length + t]);
 }
-function _(e) {
+function v(e) {
 	let t = [];
 	for (let n of [-e, e]) for (let r of [-e, e]) for (let i of [-e, e]) t.push([
 		n,
@@ -614,10 +617,10 @@ function _(e) {
 	]);
 	return {
 		v: t,
-		a: h(t).filter(([e, n]) => t[e].filter((e, r) => e !== t[n][r]).length === 1)
+		a: g(t).filter(([e, n]) => t[e].filter((e, r) => e !== t[n][r]).length === 1)
 	};
 }
-function v(e) {
+function y(e) {
 	let t = String(e || "").toLowerCase(), n = {
 		pentagonal: 5,
 		hexagonal: 6,
@@ -634,7 +637,7 @@ function v(e) {
 		for (let [e, r] of Object.entries(n)) if (t.includes(e)) return r;
 		return 0;
 	})();
-	if (t.startsWith("cube")) return _(.72);
+	if (t.startsWith("cube")) return v(.72);
 	if (t.startsWith("tétraèdre")) {
 		let e = [
 			[
@@ -660,7 +663,7 @@ function v(e) {
 		].map((e) => e.map((e) => e * .62));
 		return {
 			v: e,
-			a: h(e)
+			a: g(e)
 		};
 	}
 	if (t.startsWith("icosaèdre")) {
@@ -728,7 +731,7 @@ function v(e) {
 		].map((e) => e.map((e) => e * t)), r = (e, t) => Math.hypot(...n[e].map((e, r) => e - n[t][r]));
 		return {
 			v: n,
-			a: h(n).filter(([e, n]) => r(e, n) < 2.1 * t)
+			a: g(n).filter(([e, n]) => r(e, n) < 2.1 * t)
 		};
 	}
 	if (t.startsWith("tesseract") || t.startsWith("penteract")) {
@@ -738,7 +741,7 @@ function v(e) {
 			.25
 		] : [.78, .4], n = [], r = [];
 		return e.forEach((e, t) => {
-			let i = _(e), a = n.length;
+			let i = v(e), a = n.length;
 			if (n.push(...i.v), r.push(...i.a.map(([e, t]) => [e + a, t + a])), t) for (let e = 0; e < 8; e++) r.push([a - 8 + e, a + e]);
 		}), {
 			v: n,
@@ -746,7 +749,7 @@ function v(e) {
 		};
 	}
 	if (t.startsWith("simplexe")) {
-		let e = v("tétraèdre");
+		let e = y("tétraèdre");
 		e.v = e.v.map((e) => e.map((e) => e * 1.25)), e.v.push([
 			0,
 			0,
@@ -787,7 +790,7 @@ function v(e) {
 		]
 	};
 	if (t.startsWith("cylindre")) {
-		let e = m(6, .7, .62), t = m(6, .7, -.62);
+		let e = h(6, .7, .62), t = h(6, .7, -.62);
 		return {
 			v: [...e, ...t],
 			a: e.map((e, t) => [t, t + 6]),
@@ -803,29 +806,29 @@ function v(e) {
 		};
 	}
 	if (t.startsWith("pyramide")) {
-		let e = m(4, .85, -.55, Math.PI / 4);
+		let e = h(4, .85, -.55, Math.PI / 4);
 		return {
 			v: [...e, [
 				0,
 				.8,
 				0
 			]],
-			a: [...g(e), ...e.map((e, t) => [t, 4])]
+			a: [..._(e), ...e.map((e, t) => [t, 4])]
 		};
 	}
 	if (t.startsWith("prisme") && r) {
-		let e = m(r, .74, .6), t = m(r, .74, -.6);
+		let e = h(r, .74, .6), t = h(r, .74, -.6);
 		return {
 			v: [...e, ...t],
 			a: [
-				...g(e),
-				...g(t, r),
+				..._(e),
+				..._(t, r),
 				...e.map((e, t) => [t, t + r])
 			]
 		};
 	}
 	if (t.startsWith("bipyramide") && r) {
-		let e = m(r, .78, 0);
+		let e = h(r, .78, 0);
 		return {
 			v: [
 				...e,
@@ -840,7 +843,7 @@ function v(e) {
 					0
 				]
 			],
-			a: [...g(e), ...e.flatMap((e, t) => [[t, r], [t, r + 1]])]
+			a: [..._(e), ...e.flatMap((e, t) => [[t, r], [t, r + 1]])]
 		};
 	}
 	let i = [
@@ -877,14 +880,14 @@ function v(e) {
 	];
 	return {
 		v: i,
-		a: h(i).filter(([e, t]) => e % 2 != 0 || t !== e + 1)
+		a: g(i).filter(([e, t]) => e % 2 != 0 || t !== e + 1)
 	};
 }
-function y(t, n, r, i) {
-	let a = p(...t), o = p(...n), s = o.clone().sub(a), c = s.length(), l = new e.Mesh(new e.CylinderGeometry(r, r, c, 14), i);
-	return l.position.copy(a).add(o).multiplyScalar(.5), l.quaternion.setFromUnitVectors(p(0, 1, 0), s.normalize()), l;
+function b(t, n, r, i) {
+	let a = m(...t), o = m(...n), s = o.clone().sub(a), c = s.length(), l = new e.Mesh(new e.CylinderGeometry(r, r, c, 14), i);
+	return l.position.copy(a).add(o).multiplyScalar(.5), l.quaternion.setFromUnitVectors(m(0, 1, 0), s.normalize()), l;
 }
-function b(e, t, n, i) {
+function x(e, t, n, i) {
 	let { THREE: a } = e, o = new a.Group(), s = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><g fill=\"none\" stroke=\"#ffffff\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">" + t + "</g></svg>", c;
 	try {
 		c = new r().parse(s);
@@ -908,7 +911,7 @@ function b(e, t, n, i) {
 			for (let t of e.subPaths) {
 				let e = t.getPoints(36);
 				if (e.length < 2) continue;
-				let i = t.autoClose || e[0].distanceTo(e[e.length - 1]) < .6, s = (i && e[0].distanceTo(e[e.length - 1]) < .6 ? e.slice(0, -1) : e).map((e) => p(e.x, e.y, 0));
+				let i = t.autoClose || e[0].distanceTo(e[e.length - 1]) < .6, s = (i && e[0].distanceTo(e[e.length - 1]) < .6 ? e.slice(0, -1) : e).map((e) => m(e.x, e.y, 0));
 				if (s.length < 2) continue;
 				let c = new a.CatmullRomCurve3(s, i, "catmullrom", .02);
 				if (o.add(new a.Mesh(new a.TubeGeometry(c, Math.min(240, s.length * 4), r, 10, i), n)), !i) for (let e of [s[0], s[s.length - 1]]) {
@@ -923,27 +926,165 @@ function b(e, t, n, i) {
 	let u = new a.Group();
 	return u.add(o), u;
 }
-function x(e, t, n) {
-	let { P: r, sphere: i, grp: a, at: o } = e, s = v(t), c = r.clair(), l = r.pale(), u = s.a.map(([e, t]) => y(s.v[e], s.v[t], .032, c)), d = s.v.map((e) => o(i(.065, l, 16), e)), f = (s.o || []).map(([t, n, r]) => o(e.torus(t, .03, c), [
-		0,
-		r,
-		0
-	], n === "y" ? [
-		Math.PI / 2,
-		0,
-		0
-	] : n === "x" ? [
-		0,
-		Math.PI / 2,
-		0
-	] : [
-		0,
-		0,
-		0
-	])), p = n ? o(b(e, n, r.pale(), r.vivant()), [], [], 1.28) : null;
-	return a(...u, ...d, ...f, p);
+var S = m(0, 0, 1);
+function C(e) {
+	let t = e.attributes.position, n = [];
+	for (let e = 0; e + 2 < t.count; e += 3) {
+		let r = m(t.getX(e), t.getY(e), t.getZ(e)), i = m(t.getX(e + 1), t.getY(e + 1), t.getZ(e + 1)), a = m(t.getX(e + 2), t.getY(e + 2), t.getZ(e + 2)), o = i.clone().sub(r).cross(a.clone().sub(r));
+		o.lengthSq() < 1e-12 || n.push({
+			a: r,
+			b: i,
+			c: a,
+			n: o.normalize()
+		});
+	}
+	return n;
 }
-function S({ cote: t = 192, doc: r = globalThis.document } = {}) {
+function w(t, n = S) {
+	let r = t.index ? t.toNonIndexed() : t, i = n.clone().normalize(), a = C(r).reduce((e, t) => !e || t.n.dot(i) > e.n.dot(i) ? t : e, null);
+	return a && r.applyQuaternion(new e.Quaternion().setFromUnitVectors(a.n, S)), r.computeVertexNormals(), r;
+}
+function T(t) {
+	let n = C(t).filter((e) => Math.abs(e.n.z) > .995);
+	if (!n.length) return null;
+	let r = Math.max(...n.map((e) => Math.min(e.a.z, e.b.z, e.c.z))), i = n.filter((e) => Math.min(e.a.z, e.b.z, e.c.z) > r - .01), a = (e) => ((Math.round(e * 1e3) + 0) / 1e3).toFixed(3), o = (e) => a(e.x) + "," + a(e.y), s = /* @__PURE__ */ new Map(), c = /* @__PURE__ */ new Map();
+	for (let e of i) for (let [t, n] of [
+		[e.a, e.b],
+		[e.b, e.c],
+		[e.c, e.a]
+	]) {
+		let e = [o(t), o(n)].sort().join("|");
+		s.set(e, s.get(e) || {
+			n: 0,
+			u: t,
+			w: n
+		}), s.get(e).n++, c.set(o(t), t), c.set(o(n), n);
+	}
+	let l = [...c.values()], u = l.reduce((e, t) => e.add(t), m(0, 0, 0)).multiplyScalar(1 / l.length), d = Infinity;
+	for (let { n: t, u: n, w: r } of s.values()) {
+		if (t !== 1) continue;
+		let i = new e.Vector2(r.x - n.x, r.y - n.y), a = new e.Vector2(u.x - n.x, u.y - n.y), o = Math.max(0, Math.min(1, a.dot(i) / Math.max(1e-9, i.lengthSq())));
+		d = Math.min(d, Math.hypot(u.x - (n.x + i.x * o), u.y - (n.y + i.y * o)));
+	}
+	return {
+		c: u,
+		z: Math.max(...l.map((e) => e.z)),
+		r: isFinite(d) ? d : .5
+	};
+}
+var E = (e) => (e.rotateX(Math.PI / 2), e);
+function D(t) {
+	let n = String(t || "").toLowerCase(), r = {
+		pentagonal: 5,
+		hexagonal: 6,
+		hexagonale: 6,
+		heptagonal: 7,
+		heptagonale: 7,
+		octogonal: 8,
+		octogonale: 8,
+		ennéagonal: 9,
+		ennéagonale: 9
+	}, a = (() => {
+		let e = /(\d+) côtés/.exec(n);
+		if (e) return +e[1];
+		for (let [e, t] of Object.entries(r)) if (n.includes(e)) return t;
+		return 0;
+	})();
+	if (n.startsWith("cube")) return { corps: w(new e.BoxGeometry(1.5, 1.5, 1.5)) };
+	if (n.startsWith("tétraèdre")) return { corps: w(new e.TetrahedronGeometry(1.25)) };
+	if (n.startsWith("icosaèdre")) return { corps: w(new e.IcosahedronGeometry(1.1)) };
+	if (n.startsWith("tesseract") || n.startsWith("penteract")) {
+		let t = n.startsWith("penteract") ? [.95, .5] : [.8];
+		return {
+			verre: w(new e.BoxGeometry(1.6, 1.6, 1.6)),
+			interieur: t.map((t) => w(new e.BoxGeometry(t, t, t)))
+		};
+	}
+	if (n.startsWith("simplexe")) return {
+		verre: w(new e.TetrahedronGeometry(1.35)),
+		interieur: [w(new e.TetrahedronGeometry(.55))]
+	};
+	if (n.startsWith("hypersphère")) {
+		let t = .72, n = [];
+		for (let r = 0; r <= 40; r++) {
+			let i = -Math.PI / 2 + r / 40 * (Math.asin(t) + Math.PI / 2);
+			n.push(new e.Vector2(Math.cos(i), Math.sin(i)));
+		}
+		n.push(new e.Vector2(0, t));
+		let r = E(new e.LatheGeometry(n, 64)).toNonIndexed();
+		return r.computeVertexNormals(), {
+			corps: r,
+			anneau: !0
+		};
+	}
+	if (n.startsWith("cylindre")) return { corps: w(E(new e.CylinderGeometry(.85, .85, 1.3, 48)).toNonIndexed(), S) };
+	if (n.startsWith("pyramide")) return { corps: w(new e.ConeGeometry(1.05, 1.4, 4)) };
+	if (n.startsWith("prisme") && a) return { corps: w(E(new e.CylinderGeometry(.9, .9, 1.2, a)).toNonIndexed(), S) };
+	if (n.startsWith("bipyramide") && a) {
+		let t = new e.ConeGeometry(.95, .95, a).toNonIndexed();
+		t.translate(0, .475, 0);
+		let n = t.clone();
+		return n.rotateX(Math.PI), { corps: w(i([t, n])) };
+	}
+	return { corps: w(new e.OctahedronGeometry(1.15)) };
+}
+function O(t, n, r, i = .024) {
+	let a = new e.EdgesGeometry(n, 18).attributes.position, o = [];
+	for (let e = 0; e + 1 < a.count; e += 2) o.push(b([
+		a.getX(e),
+		a.getY(e),
+		a.getZ(e)
+	], [
+		a.getX(e + 1),
+		a.getY(e + 1),
+		a.getZ(e + 1)
+	], i, r));
+	return o;
+}
+function k(t, n, r) {
+	let { P: i, M: a, grp: o, at: s } = t, c = D(n), l = i.clair(), u = [];
+	if (c.corps) {
+		let n = new e.MeshPhysicalMaterial({
+			color: 4076888,
+			roughness: .32,
+			metalness: .55,
+			clearcoat: .6,
+			clearcoatRoughness: .35,
+			flatShading: !c.anneau,
+			side: c.anneau ? e.DoubleSide : e.FrontSide
+		});
+		u.push(new e.Mesh(c.corps, n), ...O(t, c.corps, l));
+	}
+	if (c.verre) {
+		u.push(new e.Mesh(c.verre, a(10852303, {
+			r: .15,
+			m: 0,
+			op: .16,
+			cc: 1
+		})), ...O(t, c.verre, l, .026));
+		for (let n of c.interieur || []) {
+			let r = new e.MeshPhysicalMaterial({
+				color: 4076888,
+				roughness: .32,
+				metalness: .55,
+				clearcoat: .6,
+				flatShading: !0
+			});
+			u.push(new e.Mesh(n, r), ...O(t, n, l, .018));
+		}
+	}
+	let d = T(c.corps || c.verre);
+	if (r && d) {
+		let e = x(t, r, i.pale(), i.vivant()), n = d.r * 2 * .8 / 1.1;
+		u.push(s(e, [
+			d.c.x,
+			d.c.y,
+			d.z + .02
+		], [], n));
+	}
+	return o(...u);
+}
+function A({ cote: t = 192, doc: r = globalThis.document } = {}) {
 	let i = r.createElement("canvas"), a = new e.WebGLRenderer({
 		canvas: i,
 		antialias: !0,
@@ -952,25 +1093,25 @@ function S({ cote: t = 192, doc: r = globalThis.document } = {}) {
 		powerPreference: "low-power"
 	});
 	a.setPixelRatio(1), a.setSize(t, t, !1), a.setClearColor(0, 0), a.outputColorSpace = e.SRGBColorSpace, a.toneMapping = e.ACESFilmicToneMapping, a.toneMappingExposure = 1.15;
-	let o = new e.PMREMGenerator(a).fromScene(new n(), .04).texture, c = new e.Scene();
-	c.environment = o, c.environmentIntensity = .45, c.add(new e.HemisphereLight(15261951, 1709094, .7));
+	let o = new e.PMREMGenerator(a).fromScene(new n(), .04).texture, s = new e.Scene();
+	s.environment = o, s.environmentIntensity = .45, s.add(new e.HemisphereLight(15261951, 1709094, .7));
 	let l = new e.DirectionalLight(16775423, 2);
-	l.position.set(-2.6, 4, 5.5), c.add(l);
-	let d = new e.DirectionalLight(10852303, 3.2);
-	d.position.set(3.5, 2.5, -4), c.add(d);
-	let p = new e.DirectionalLight(8022696, .8);
-	p.position.set(-1, -3, 2), c.add(p);
+	l.position.set(-2.6, 4, 5.5), s.add(l);
+	let u = new e.DirectionalLight(10852303, 3.2);
+	u.position.set(3.5, 2.5, -4), s.add(u);
+	let f = new e.DirectionalLight(8022696, .8);
+	f.position.set(-1, -3, 2), s.add(f);
 	let m = new e.PerspectiveCamera(26, 1, .1, 60);
 	m.position.set(0, 0, 7), m.lookAt(0, 0, 0);
-	let h = /* @__PURE__ */ new Map(), g = /* @__PURE__ */ new Map(), _ = f();
+	let h = /* @__PURE__ */ new Map(), g = /* @__PURE__ */ new Map(), _ = p();
 	function v(t) {
 		if (h.has(t)) return h.get(t);
-		let n = g.get(t), r = u[t] || (n ? {
-			objet: (e) => x(e, n.forme, n.glyphe),
-			taille: 1.9,
+		let n = g.get(t), r = d[t] || (n ? {
+			objet: (e) => k(e, n.forme, n.glyphe),
+			taille: 2.05,
 			pose: [
-				.32,
-				-.62,
+				.26,
+				-.42,
 				0
 			]
 		} : null);
@@ -979,17 +1120,17 @@ function S({ cote: t = 192, doc: r = globalThis.document } = {}) {
 		a.add(i), a.updateMatrixWorld(!0);
 		let s = new e.Box3().setFromObject(a), c = s.getSize(new e.Vector3()), l = s.getCenter(new e.Vector3());
 		i.position.sub(l), a.scale.setScalar((r.taille || 2.35) / Math.max(c.x, c.y, c.z * .9)), o.add(a);
-		let d = {
+		let u = {
 			pivot: o,
 			def: r
 		};
-		return h.set(t, d), d;
+		return h.set(t, u), u;
 	}
 	function y(e, t = null, { rx: n = 0, ry: r = 0 } = {}) {
 		let o = v(e);
 		if (!o) return !1;
-		let l = o.def.pose || s;
-		return o.pivot.rotation.set(l[0] + n, l[1] + r, l[2] || 0, "YXZ"), c.add(o.pivot), a.render(c, m), c.remove(o.pivot), t && (t.clearRect(0, 0, t.canvas.width, t.canvas.height), t.drawImage(i, 0, 0, t.canvas.width, t.canvas.height)), !0;
+		let l = o.def.pose || c;
+		return o.pivot.rotation.set(l[0] + n, l[1] + r, l[2] || 0, "YXZ"), s.add(o.pivot), a.render(s, m), s.remove(o.pivot), t && (t.clearRect(0, 0, t.canvas.width, t.canvas.height), t.drawImage(i, 0, 0, t.canvas.width, t.canvas.height)), !0;
 	}
 	function b(e, t, n) {
 		return g.has(e) || g.set(e, {
@@ -1000,7 +1141,7 @@ function S({ cote: t = 192, doc: r = globalThis.document } = {}) {
 	return {
 		dessiner: y,
 		ajouterForme: b,
-		ids: () => Object.keys(u),
+		ids: () => Object.keys(d),
 		canvas: i,
 		fin() {
 			for (let { pivot: e } of h.values()) e.traverse((e) => {
@@ -1012,7 +1153,7 @@ function S({ cote: t = 192, doc: r = globalThis.document } = {}) {
 }
 //#endregion
 //#region src/app/icones-3d/vivantes.js
-function C(e, t, { frottement: n = 3.2, rappel: r = 9, attente: i = 1.4 } = {}) {
+function j(e, t, { frottement: n = 3.2, rappel: r = 9, attente: i = 1.4 } = {}) {
 	let a = { ...e };
 	a.ry += a.vy * t, a.rx += a.vx * t;
 	let o = Math.exp(-n * t);
@@ -1024,14 +1165,14 @@ function C(e, t, { frottement: n = 3.2, rappel: r = 9, attente: i = 1.4 } = {}) 
 	}
 	return a.fini = Math.abs(a.ry) < .002 && Math.abs(a.rx) < .002 && a.vy === 0 && a.vx === 0, a.fini && (a.ry = 0, a.rx = 0), a;
 }
-var w = (e) => {
+var M = (e) => {
 	let t = 2166136261;
 	for (let n = 0; n < e.length; n++) t ^= e.charCodeAt(n), t = Math.imul(t, 16777619) >>> 0;
 	return t.toString(36);
 };
-function T({ W: e = globalThis.window, charger: t = () => Promise.resolve().then(() => d), densite: n = () => Math.min(2.5, e && e.devicePixelRatio || 2) } = {}) {
+function N({ W: e = globalThis.window, charger: t = () => Promise.resolve().then(() => f), densite: n = () => Math.min(2.5, e && e.devicePixelRatio || 2) } = {}) {
 	let r = e.document, i = null, a = null, o = 0, s = 0, c = 0, l = /* @__PURE__ */ new Set(), u = /* @__PURE__ */ new WeakMap();
-	async function f(e) {
+	async function d(e) {
 		return i && e <= o ? i : ((!a || e > o) && (o = Math.max(o, e), a = t().then((e) => (i && i.fin(), i = e.creerRendu({
 			cote: o,
 			doc: r
@@ -1060,7 +1201,7 @@ function T({ W: e = globalThis.window, charger: t = () => Promise.resolve().then
 				continue;
 			}
 			let i = Math.min(.05, Math.max(.001, (t - (r.t || t)) / 1e3));
-			r.t = t, Object.assign(r, C(r, i)), p(e), r.fini ? l.delete(e) : n = !0;
+			r.t = t, Object.assign(r, j(r, i)), p(e), r.fini ? l.delete(e) : n = !0;
 		}
 		n && (s = e.requestAnimationFrame(m));
 	}
@@ -1111,7 +1252,7 @@ function T({ W: e = globalThis.window, charger: t = () => Promise.resolve().then
 		if (!i.length) return 0;
 		let a = Math.max(...i.map((e) => e.parentNode.clientWidth || 62)), s;
 		try {
-			s = await f(Math.round(a * n()));
+			s = await d(Math.round(a * n()));
 		} catch {
 			return 0;
 		}
@@ -1122,10 +1263,10 @@ function T({ W: e = globalThis.window, charger: t = () => Promise.resolve().then
 			if (!t) {
 				let n = e.getAttribute("data-3d-forme"), r = e.querySelector("[data-glyphe]"), i = r ? r.innerHTML : "";
 				if (!s.ajouterForme) continue;
-				t = s.ajouterForme("f|" + n + "|" + w(i), n, i);
+				t = s.ajouterForme("f|" + n + "|" + M(i), n, i);
 			}
 			let n = e.parentNode, i = r.createElement("canvas");
-			i.width = i.height = o, i.className = "px-3d", i.setAttribute("data-3d-vivant", t), i.setAttribute("aria-hidden", "true");
+			i.width = i.height = o, i.className = "px-3d", i.setAttribute("data-3d-vivant", t), i.setAttribute("aria-hidden", "true"), i.style.cssText = "width:100%;height:100%;display:block;max-width:100%";
 			let a = i.getContext("2d");
 			a && (u.set(i, {
 				id: t,
@@ -1159,22 +1300,22 @@ function T({ W: e = globalThis.window, charger: t = () => Promise.resolve().then
 }
 //#endregion
 //#region src/app/icones-3d/bion.js
-var E = {
-	creerRendu: S,
-	cageDe: v,
-	glypheEnVolume: b,
-	kit: f
-}, D = null, O = () => D ||= T({
+var P = {
+	creerRendu: A,
+	cageDe: y,
+	glypheEnVolume: x,
+	kit: p
+}, F = null, I = () => F ||= N({
 	W: window,
-	charger: async () => E
-}), k = {
-	monter: (e, t) => O().monter(e, t),
-	hydrater: (e) => O().hydrater(e),
-	creerRendu: S,
-	cageDe: v,
-	physique: C,
-	POSE: s,
-	modeles: () => Object.keys(u),
+	charger: async () => P
+}), L = {
+	monter: (e, t) => I().monter(e, t),
+	hydrater: (e) => I().hydrater(e),
+	creerRendu: A,
+	cageDe: y,
+	physique: j,
+	POSE: c,
+	modeles: () => Object.keys(d),
 	FORMES: [
 		"Octaèdre",
 		"Cube",
@@ -1190,6 +1331,6 @@ var E = {
 		"Bipyramide hexagonale"
 	]
 };
-typeof window < "u" && (window.jOSIcones3D = k);
+typeof window < "u" && (window.jOSIcones3D = L);
 //#endregion
-export { k as default };
+export { L as default };

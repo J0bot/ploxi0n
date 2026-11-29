@@ -92,6 +92,9 @@ export function creerIcones3D({ W = globalThis.window, charger = () => import('.
       if (!id) { const forme = svg.getAttribute('data-3d-forme'), gl = svg.querySelector('[data-glyphe]'), corps = gl ? gl.innerHTML : ''; if (!R.ajouterForme) continue; id = R.ajouterForme('f|' + forme + '|' + empreinte(corps), forme, corps); }
       const ic = svg.parentNode, cv = D.createElement('canvas');
       cv.width = cv.height = cote; cv.className = 'px-3d'; cv.setAttribute('data-3d-vivant', id); cv.setAttribute('aria-hidden', 'true');
+      // (0.99.87, RS-7 : « j'arrive rien à voir ») le canvas a la taille de l'écran × la densité (≈ 500 px sur un iPhone) : sans taille d'affichage, il
+      // débordait de sa place partout où le CSS de l'app n'est pas (le labo, une page) ; il prend celle de son icône
+      cv.style.cssText = 'width:100%;height:100%;display:block;max-width:100%';
       const ctx = cv.getContext('2d'); if (!ctx) continue;
       etat.set(cv, { id, ctx, rx: 0, ry: 0, vx: 0, vy: 0 });
       if (!R.dessiner(id, ctx)) continue;

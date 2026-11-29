@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1795930098000,"0.99.85 : tes ploxions en 3D, qu'on tourne au doigt — un objet 3D par ploxion dans le vrai style chill-tekk et sans carré (la cloche, le globe, le cadre, la not"],
+export const COMMITS = [[1795930845000,"0.99.86 : tous les ploxions et les cubions en 3D — sans objet modélisé, la forme de leur type selon la règle du labo (l'octaèdre, le cube, le tesseract…) en cag"],
+  [1795930098000,"0.99.85 : tes ploxions en 3D, qu'on tourne au doigt — un objet 3D par ploxion dans le vrai style chill-tekk et sans carré (la cloche, le globe, le cadre, la not"],
   [1795928765000,"0.99.84 : le xerion en 3D — les icônes en 3D dans le xer de xerion (une tuile épaisse éclairée d'en haut, le glyphe en relief, une teinte par ploxion, l'enfonce"],
   [1795927926000,"0.99.83 : partager avec ploxi0n — la photo partagée depuis la Galerie n'est plus vide (le shim envoyait /_capacitor_file_/ au relais : 204 octets d'erreur) ; l'"],
   [1795925398000,"0.99.83 : rs-1 tes ploxions à jour tout de suite (la version du labo toutes les 2 min, l'ouvert rechargé sans couper ta saisie) et les scripts du labo en chemin"],
