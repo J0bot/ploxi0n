@@ -138,7 +138,8 @@ import { creerIconesLabo } from './app/icones-labo.js';
 import { creerConnexionLabo } from './natif/connexion-labo.js';
 import { creerControleur } from './xerbot/controleur.js';
 import { semerKoinIon } from './terrax/koin-ion.js';
-import { svgXerkion } from './app/xerkion-icone.js';
+import { svgXerkion, id3D } from './app/xerkion-icone.js';
+import { VERSION_3D } from './app/icones-3d/liste.js';
 import { creerXerXerboxion } from './app/xer-xerboxion.js';   // ⬡ (0.99.63) le xer xerboxion natif
 import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
@@ -1101,6 +1102,23 @@ async function demarrer() {
   // ◆ (0.99.85, RS-7 : « qu'on puisse tourner les app en 3d ») l'accueil du xerion dessiné : ses objets 3D deviennent vivants
   const icones3D = creerIcones3D({ W: window }); window.ploxi0n.icones3D = icones3D;
   window.addEventListener('ploxi0n:accueil-xerion', (e) => { const ec = e.detail && e.detail.ecran; window.requestAnimationFrame(() => { icones3D.hydrater(ec).catch(() => {}); }); });
+  // ◆ (méga tsoin du xer, RS-7 via RS-1) l'accueil du xerion en xer de portion : le donut (jOSBande3D, porté par l'app), les familles sur l'anneau,
+  // leurs ploxions sur le tube, l'objet 3D ou le glyphe dans chaque case, un « + » partout ; la grille simple reste si le bion manque
+  let portionMontee = null;
+  window.addEventListener('ploxi0n:accueil-xerion', (e) => {
+    const d = e.detail || {}, hote = d.ecran && d.ecran.querySelector('[data-xr-portion]'); if (!hote) return;
+    if (portionMontee) { try { portionMontee.detruire(); } catch (er) { /* */ } portionMontee = null; }
+    import('./app/xer-portion.js').then(async (X) => {
+      const onglets = X.famillesPortion(d.devant || [], d.tous || []), apps = [...(d.devant || []), ...(d.tous || [])];
+      const nomEl = d.ecran.querySelector('[data-xr-portion-nom]');
+      hote.hidden = false;
+      const m = await X.monterPortion({ W: window, hote, onglets, nomEl, glyphes: X.glyphesPortion(apps, { id3D, glyphe: (p) => glyphePloxion(p), version: VERSION_3D }),
+        ouvrir: (id) => routeur.ouvrir(id), plus: () => routeur.ouvrir('marketplace') });
+      if (!m) { hote.hidden = true; return; }
+      portionMontee = m; hote.setAttribute('data-monte', '1'); if (nomEl) nomEl.hidden = false;
+      const grille = d.ecran.querySelector('[data-xr-devant]'); if (grille) grille.hidden = true;
+    }).catch(() => { hote.hidden = true; });
+  });
   brancherLiens({ routeur, compte, surLien: (r) => { const c = invitationDuLien(r); if (c) boxion.put('social', 'invitation', { code: c, le: Date.now() }).catch(() => {}); }, installer: (id) => routeurProxy.ouvrir(id), lecture: (c) => maintenant.commander(c), lire: (o) => lecteurNatif.ouvrir(o.url, o).catch(() => {}),
     // ☾ (0.64) ploxi0n://dodo et ploxi0n://reveil : un raccourci, le Toucher au dos, ou l'automatisation « quand Sommeil s'active » d'iOS le notent seuls
     actions: { partage: () => partageRecu.relever({ nouveau: true }).catch(() => {}), dodo: () => tsoinNatif.dodo().then(() => routeur.signaler('☾ dodo noté')).catch(() => {}), reveil: () => tsoinNatif.reveil().catch(() => {}),

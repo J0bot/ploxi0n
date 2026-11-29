@@ -6,8 +6,11 @@ export default async function ({ page, ecrire }) {
   await page.waitForTimeout(3000);
   const r = await page.evaluate(() => ({ webgl: !!window.WebGLRenderingContext, svg3d: document.querySelectorAll('.px-xerion svg[data-3d]').length, vivantes: document.querySelectorAll('.px-xerion canvas.px-3d').length }));
   await ecrire('v-01-accueil');
+  // (méga tsoin du xer) l'accueil du xerion est le donut : les icônes vivantes sont dans la liste « tous les ploxions », qu'on ouvre
+  await page.evaluate(() => { const t = document.querySelector('[data-xr-tout]'); if (t) t.open = true; const c = document.querySelector('[data-xr-tout] canvas[data-3d-vivant="notifs"]') || document.querySelector('[data-xr-tout] canvas.px-3d'); if (c) c.scrollIntoView({ block: 'center' }); });
+  await page.waitForTimeout(400);
   // glisser sur la cloche des notifs
-  const b = await page.evaluate(() => { const c = document.querySelector('canvas[data-3d-vivant="notifs"]') || document.querySelector('canvas.px-3d'); if (!c) return null; const q = c.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, id: c.getAttribute('data-3d-vivant') }; });
+  const b = await page.evaluate(() => { const c = document.querySelector('[data-xr-tout] canvas[data-3d-vivant="notifs"]') || document.querySelector('[data-xr-tout] canvas.px-3d'); if (!c) return null; const q = c.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, id: c.getAttribute('data-3d-vivant') }; });
   r.cible = b;
   if (b) {
     await page.mouse.move(b.x, b.y); await page.mouse.down();

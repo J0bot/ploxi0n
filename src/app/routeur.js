@@ -546,18 +546,22 @@ export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false,
       + (parId.has('reglages-app') ? '<button class="px-xr-reglages" data-id="reglages-app" aria-label="réglages">' + G('reglages') + '</button>' : '') + '</header>'
       + '<label class="px-xr-cherche">' + G('chercher') + '<input type="search" data-xr-cherche placeholder="chercher un ploxion" autocomplete="off" enterkeyhint="go"></label>'
       + ouvertsXerion()
+      // ◆ (méga tsoin du xer) le xer de portion : main.js y monte le donut (src/app/xer-portion.js) ; la grille reste dessous tant qu'il n'est pas là
+      + '<div class="px-xr-portion" data-xr-portion hidden></div><p class="px-xr-portion-nom" data-xr-portion-nom hidden></p>'
       + '<div class="px-grille px-xr-grille" data-xr-devant>' + devant.map(tuile).join('') + '</div>'
       + '<details class="px-xr-tout" data-xr-tout><summary>tous les ploxions · ' + tous.length + '</summary><div class="px-xr-liste">' + reste.map(p => ligne(p, p.desc || p.categorie || '')).join('') + '</div></details>'
       + '</div>';
     const champ = ecran.querySelector('[data-xr-cherche]'), tout = ecran.querySelector('[data-xr-tout]'), grille = ecran.querySelector('[data-xr-devant]');
+    const portion = ecran.querySelector('[data-xr-portion]');
     if (champ) champ.addEventListener('input', () => {
       const q = champ.value.trim().toLowerCase();
-      if (grille) grille.hidden = !!q;
+      if (grille) grille.hidden = !!q || (portion && portion.hasAttribute('data-monte'));
+      if (portion && portion.hasAttribute('data-monte')) { portion.hidden = !!q; const nom = ecran.querySelector('[data-xr-portion-nom]'); if (nom) nom.hidden = !!q; }
       if (tout) { if (q) tout.open = true; for (const l of tout.querySelectorAll('.px-ligne')) l.hidden = !!q && !l.textContent.toLowerCase().includes(q); }
     });
     if (champ) champ.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const l = tout && [...tout.querySelectorAll('.px-ligne')].find(x => !x.hidden); if (l) l.click(); });
     // ◆ (0.99.85) l'accueil est là : les icônes 3D deviennent vivantes (src/app/icones-3d/vivantes.js, branché par main.js)
-    try { W.dispatchEvent(new W.CustomEvent('ploxi0n:accueil-xerion', { detail: { ecran } })); } catch (e) { /* */ }
+    try { W.dispatchEvent(new W.CustomEvent('ploxi0n:accueil-xerion', { detail: { ecran, devant, tous: reste } })); } catch (e) { /* */ }
   }
   async function accueil() {
     fermer(); noterSession();

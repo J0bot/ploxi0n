@@ -47,3 +47,19 @@ La référence complète, avec tous ses mots dans l'ordre, est au labo : `docs/x
 6. **Le mode xerion reste simple** : moins de cases, plus grandes, mais le même relief, les mêmes glyphes, les mêmes boucles. Le relief vaut dans tous les modes (« relief partout »).
 
 Montre-lui une capture avant d'étendre une refonte visible (sa règle : montrer avant, valider dans coord).
+
+## Suivi (agent ploxi0n)
+
+- **Marche 1, l'accueil du xerion en xer de portion** (29.11, branche `glob/youthful-noether-v9xlop`, pas encore construite : la capture d'abord,
+  la règle de RS-7). Fichiers : `src/app/xer-portion.js` (`famillesPortion`, `glyphesPortion`, `monterPortion`), la place du donut dans
+  `accueilXerion` (`src/app/routeur.js`), le montage dans `src/main.js` (sur `ploxi0n:accueil-xerion`), le CSS à la fin de `src/app/app.css`.
+  - Sur l'anneau, les familles : le quotidien d'abord, puis les catégories, sept au plus (le reste va dans « autres »). Sur le tube, leurs
+    ploxions. Le « + » mène au marketplace.
+  - Dans les cases, l'objet 3D du ploxion (`public/icons/3d`), sinon son glyphe en traits fins. Le nom de la case de devant est écrit dessous.
+  - Le relief chill-tekk sur la recherche, ⚙, les ouverts et la liste : des contours fantômes en étages, coins vifs, fond noir.
+  - Sans le bion, la grille simple reste. Les icônes 3D vivantes (qu'on tourne au doigt) sont dans la liste « tous les ploxions ».
+- **jOSBande3D est porté par l'app** (`src/app/bande3d/jOSBande3D.js`, une copie telle quelle) : l'accueil doit marcher hors ligne, il ne peut
+  donc pas attendre le labo au lancement. Pour reprendre la version du labo : `node tools/bions-labo.mjs jOSBande3D`, puis relire le diff.
+- Deux souhaits pour le bion, côté labo : des rayons du tore réglables (pour des cases plus grandes, le xerion agrandit la scène en CSS),
+  et un rappel quand la case de devant change (l'app observe `.b3__c.on` pour écrire son nom).
+- Les marches 2 à 6 (les cylindres, le relief des autres boutons, les roues, le trippion) : après la validation de RS-7.
