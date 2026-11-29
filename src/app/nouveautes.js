@@ -7,6 +7,12 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.90', titre: 'Tout en relief : les cylindres et les roues', points: [
+    '◎ Dans le xerion, les barres d\'onglets sont des cylindres qui tournent : les puces de la galerie, les onglets de Proche, les sujets des notifs. Glisse, ou touche une case : elle vient devant et s\'ouvre. Un « + » dans chaque cylindre.',
+    '◉ Tes notifs sur une roue sans bout : glisse en haut ou en bas, après la dernière revient la première ; la carte de devant est en vert, la toucher ouvre son ploxion. « + une règle de notif » fait partie de la roue.',
+    '▣ Les pages des ploxions en chill-tekk : le fond noir, des coins vifs, des contours emboîtés en étages à la place des boutons arrondis pleins ; ce qui est choisi en vert.',
+    '＋ Le « + » de la galerie prend une photo, et la range dans Photos.',
+  ] },
   { v: '0.99.89', titre: 'L\'accueil en xer de portion', points: [
     '◇ L\'accueil du xerion est un donut : tes familles sur l\'anneau (le quotidien d\'abord), leurs ploxions sur le tube. Glisse dans tous les sens, même en diagonale : il n\'y a pas de bord, tout revient comme dans Pac-Man. Touche la case de devant pour l\'ouvrir ; son nom est écrit dessous.',
     '＋ Un « + » dans chaque anneau : un ploxion de plus, par le marketplace.',

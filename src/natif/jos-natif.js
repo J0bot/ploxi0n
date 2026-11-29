@@ -75,10 +75,10 @@ export function installerJosNatif(W = globalThis.window, { haptics = () => impor
     },
     async copier(texte) { texte = publierTexte(String(texte)); if (natif) { const { Clipboard } = await import('@capacitor/clipboard'); return Clipboard.write({ string: String(texte) }); } return W.navigator.clipboard.writeText(String(texte)); },
     async coller() { if (natif) { const { Clipboard } = await import('@capacitor/clipboard'); return (await Clipboard.read()).value || ''; } return W.navigator.clipboard.readText(); },
-    async photo({ source = 'camera' } = {}) {
+    async photo({ source = 'camera', garder = false } = {}) {   // garder : (méga tsoin, le « + » de la galerie) la photo prise va aussi dans Photos
       if (!natif) throw new Error('photo : seulement sur l\'iPhone');
       const { Camera, CameraResultType, CameraSource } = await import('@capacitor/camera');
-      const r = await Camera.getPhoto({ resultType: CameraResultType.DataUrl, source: source === 'galerie' ? CameraSource.Photos : CameraSource.Camera, quality: 85 });
+      const r = await Camera.getPhoto({ resultType: CameraResultType.DataUrl, source: source === 'galerie' ? CameraSource.Photos : CameraSource.Camera, quality: 85, saveToGallery: !!garder && source !== 'galerie' });
       return r.dataUrl;
     },
     async position() {

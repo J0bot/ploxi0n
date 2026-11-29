@@ -61,4 +61,11 @@ Montre-lui une capture avant d'étendre une refonte visible (sa règle : montrer
   donc pas attendre le labo au lancement. Pour reprendre la version du labo : `node tools/bions-labo.mjs jOSBande3D`, puis relire le diff.
 - Deux souhaits pour le bion, côté labo : des rayons du tore réglables (pour des cases plus grandes, le xerion agrandit la scène en CSS),
   et un rappel quand la case de devant change (l'app observe `.b3__c.on` pour écrire son nom).
-- Les marches 2 à 6 (les cylindres, le relief des autres boutons, les roues, le trippion) : après la validation de RS-7.
+- **Marches 2 à 4** (0.99.90) : `src/app/habiller-xer.js`, seulement dans le xerion, sans toucher aux ploxions.
+  - Les barres d'onglets en cylindre (jOSBande3D) : la galerie, Proche, les notifs. La barre d'origine reste, cachée, et chaque case clique
+    son vrai bouton. Pour en ajouter une : une ligne dans `HABITS` (le sélecteur de la barre, son « + »).
+  - La liste des notifs en roue sans bout, avec le « + » dedans.
+  - Le relief dans les pages des ploxions : coins vifs, contours fantômes.
+- **Marche 5** (le trippion) et la barre de Musique : ce sont des ploxions du labo. RS-1 les a déjà faits, l'app les reçoit sans build.
+- **Marche 6** : le xerion garde ses grandes cases et son accueil simple (la recherche, la liste de tout) ; le relief, les glyphes et les boucles
+  sont les mêmes que dans les autres xers.

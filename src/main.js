@@ -145,7 +145,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.89';
+const VERSION = '0.99.90';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -1098,12 +1098,14 @@ async function demarrer() {
     ouvrirLien: (u) => { const r = lienRecu(u); if (r && r.id) return routeurProxy.ouvrir(r.id, r.lien ? { lien: r.lien } : undefined); return window.jOSNatif.navigateur ? window.jOSNatif.navigateur(u) : window.open(u, '_blank'); },
     ploxions: () => routeur.catalogue().filter(p => !p.cache).sort((x, y) => String(x.nom || x.id).localeCompare(String(y.nom || y.id), 'fr')),
     ouvrirPloxion: async (id, partage) => { await routeurProxy.ouvrir(id, { partage }); if (window.jOSPorts && window.jOSPorts.emit) window.jOSPorts.emit(id, 'partage', partage); } });
-  window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.partageRecu = partageRecu;
+  window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.partageRecu = partageRecu; window.ploxi0n.notifsPx = notifsPx;   // (méga tsoin) le faux iPhone y pose des notifs
   // ◆ (0.99.85, RS-7 : « qu'on puisse tourner les app en 3d ») l'accueil du xerion dessiné : ses objets 3D deviennent vivants
   const icones3D = creerIcones3D({ W: window }); window.ploxi0n.icones3D = icones3D;
   window.addEventListener('ploxi0n:accueil-xerion', (e) => { const ec = e.detail && e.detail.ecran; window.requestAnimationFrame(() => { icones3D.hydrater(ec).catch(() => {}); }); });
   // ◆ (méga tsoin du xer, RS-7 via RS-1) l'accueil du xerion en xer de portion : le donut (jOSBande3D, porté par l'app), les familles sur l'anneau,
   // leurs ploxions sur le tube, l'objet 3D ou le glyphe dans chaque case, un « + » partout ; la grille simple reste si le bion manque
+  // ◆ (méga tsoin, marches 2 et 4) le xerion habille les ploxions : les barres d'onglets en cylindre, les listes en roues (src/app/habiller-xer.js)
+  import('./app/habiller-xer.js').then((H) => { window.ploxi0n.habits = H.creerHabillageXer({ W: window, racine, actif: () => prefs.lire().mode === 'xerion' }); }).catch(() => {});
   let portionMontee = null;
   window.addEventListener('ploxi0n:accueil-xerion', (e) => {
     const d = e.detail || {}, hote = d.ecran && d.ecran.querySelector('[data-xr-portion]'); if (!hote) return;
