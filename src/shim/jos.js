@@ -26,7 +26,9 @@ const NS_LS = 'localStorage';
 const NS_BOX = (ns) => 'box:' + ns;
 // (0.39, RS-7 : « ça reste bloqué » au lancement) /marketplace et /bions sont des fichiers DE L'APP : avant, en mode connecté, ils partaient
 // sur labo.j0bot.ch — sans délai, sur un réseau faible, le démarrage attendait pour toujours
-const ASSETS = /^\/(ploxions|assets|vendor|icons|fonts|img|data|marketplace|bions|coeur)\//;   // (0.99.17) coeur : le cœur Rust (WASM)
+const ASSETS = /^\/(ploxions|assets|vendor|icons|fonts|img|data|marketplace|bions|coeur|_capacitor_file_|_capacitor_content_)\//;   // (0.99.17) coeur : le cœur Rust (WASM)
+// ⇪ (0.99.83, RS-7 : la photo partagée depuis la Galerie pesait 204 octets) les fichiers de l'iPhone (Capacitor.convertFileSrc : /_capacitor_file_/…)
+// passaient au relais du labo (une erreur JSON à la place de la photo) : ils sont lus tels quels, comme les fichiers de l'app
 
 export async function installerShim({ boxion, fenetre = globalThis.window, routeur = null, journalSortant = null, relais = null, distant = null } = {}) {
   if (!boxion) throw new Error('shim jOS : boxion_local manquant');

@@ -284,6 +284,9 @@ natif.PloxiGalerie = {
   vignettes: (o) => ({ vignettes: Object.fromEntries((o.ids || []).map(id => [id, PIXEL])) }),
   original: (o) => ({ chemin: '/var/mobile/tmp/galerie/' + o.id + '.jpg', type: o.id === 'g2' ? 'video' : 'photo' }),
 };
+// ⇪ (0.99.83) « partager avec ploxi0n » : la boîte de l'extension de partage (vide ; un parcours y dépose un envoi : partageFaux.push(…))
+const partageFaux = [];
+natif.PloxiPartage = { recus: () => ({ recus: partageFaux.slice() }), effacer: (o) => { const i = partageFaux.findIndex(x => x.id === o.id); if (i >= 0) partageFaux.splice(i, 1); return {}; } };
 natif.PloxiContacts = { lister: () => ({ contacts: [{ prenom: 'Xerion', famille: 'Un', tels: ['079 000 00 01'], mails: ['xerion1@exemple.ch'], social: { instagram: 'xerion_1' } }, { prenom: 'Xerion', famille: 'Deux', tels: ['+41 78 000 00 02'], mails: [], social: {} }] }) };
 natif.PloxiVeille = {
   demarrer: (o) => { Object.assign(veilleFaux, { actif: true, fine: o.fine !== false, capteurs: !!o.capteurs }); veilleFaux.demarrages++; return { etat: 'toujours', fine: veilleFaux.fine, capteurs: veilleFaux.capteurs }; },
@@ -407,7 +410,7 @@ const etat = await page.evaluate(() => ({
   texte: document.body.innerText.slice(0, 600),
 }));
 let resultatsEtapes = null;
-if (scriptEtapes) { const m = await import(path.resolve(scriptEtapes)); try { resultatsEtapes = await m.default({ page, ecrire, journal, appels, prefs, emettre, ouvertsBrowser, verrous, eveil, activitesFaux, pushFaux, regardFaux, parTuyau: versApp, android, procheEnvoyes, pont, droneFaux, tailles, accueilFaux, xbFaux, trousseauFaux }); } catch (e) { journal.push('PARCOURS INTERROMPU · ' + e.message.split('\n')[0]); } }
+if (scriptEtapes) { const m = await import(path.resolve(scriptEtapes)); try { resultatsEtapes = await m.default({ page, ecrire, journal, appels, prefs, emettre, ouvertsBrowser, verrous, eveil, activitesFaux, pushFaux, regardFaux, parTuyau: versApp, android, procheEnvoyes, pont, droneFaux, tailles, accueilFaux, xbFaux, trousseauFaux, partageFaux }); } catch (e) { journal.push('PARCOURS INTERROMPU · ' + e.message.split('\n')[0]); } }
 clearInterval(mouvementMinuteur); clearInterval(regardFaux.minuterie);
 const resume = { url, mode: web ? 'web' : android ? 'android' : (opts.includes('--sans-plugions') ? 'ios-sans-plugions' : 'ios'), demarre, dureeBoot, etat,
   appelsNatifs: Object.entries(appels.reduce((a, x) => { const k = x.p + '.' + x.m; a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]),

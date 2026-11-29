@@ -3402,6 +3402,46 @@ public class PloxiGalerie: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+// ⇪ (0.99.83, RS-7 : « avoir l'option partager avec ploxi0n ») PloxiPartage : ce que l'extension de partage (ios/App/PloxionPartage) a posé
+// dans l'App Group (Partage/<id>/recu.json et ses fichiers) → l'app (src/natif/partage-recu.js), qui le range ; effacer une fois rangé.
+// Un dossier sans recu.json est encore en cours d'écriture : ignoré. Sans groupe d'apps : une liste vide.
+@objc(PloxiPartage)
+public class PloxiPartage: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "PloxiPartage"
+    public let jsName = "PloxiPartage"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "recus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "effacer", returnType: CAPPluginReturnPromise),
+    ]
+    private func racine() -> URL? {
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.ch.j0bot.ploxi0n")?.appendingPathComponent("Partage", isDirectory: true)
+    }
+    @objc func recus(_ call: CAPPluginCall) {
+        guard let r = racine(), let ids = try? FileManager.default.contentsOfDirectory(atPath: r.path) else { call.resolve(["recus": []]); return }
+        var liste: [[String: Any]] = []
+        for id in ids.sorted() where !id.hasPrefix(".") {
+            let d = r.appendingPathComponent(id, isDirectory: true)
+            guard let data = try? Data(contentsOf: d.appendingPathComponent("recu.json")),
+                  var o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { continue }
+            o["id"] = id
+            if let fs = o["fichiers"] as? [[String: Any]] {
+                o["fichiers"] = fs.map { f -> [String: Any] in
+                    var g = f
+                    if let n = f["nom"] as? String { g["chemin"] = d.appendingPathComponent(n).path }
+                    return g
+                }
+            }
+            liste.append(o)
+        }
+        call.resolve(["recus": liste])
+    }
+    @objc func effacer(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), !id.isEmpty, !id.contains("/"), !id.contains(".."), let r = racine() else { call.reject("id"); return }
+        try? FileManager.default.removeItem(at: r.appendingPathComponent(id, isDirectory: true))
+        call.resolve()
+    }
+}
+
 // ◍ (0.99.73, RS-7 : « un ploxion contacts pour tous les contacts ; tout ce qui est possible d'importer, on l'importe ») PloxiContacts : les
 // Contacts de l'iPhone en LECTURE seule (CNContactStore, avec la permission) → le ploxion Contacts (src/lot/contacts.js), qui les garde sur le
 // téléphone. Rien n'est jamais écrit dans les Contacts, rien ne part au labo.
@@ -3574,6 +3614,7 @@ class PloxionVC: CAPBridgeViewController {
         bridge?.registerPluginInstance(PloxiOndes())
         bridge?.registerPluginInstance(PloxiContacts())   // ◍ (0.99.73) les Contacts de l'iPhone, en lecture seule
         bridge?.registerPluginInstance(PloxiGalerie())   // ▦ (0.99.74) toute la galerie, en lecture
+        bridge?.registerPluginInstance(PloxiPartage())   // ⇪ (0.99.83) ce que « partager avec ploxi0n » a reçu (l'extension PloxionPartage)
         #if PLOXI0N_CARPLAY
         bridge?.registerPluginInstance(PloxiCarPlay())   // (0.99.31) CarPlay
         #endif

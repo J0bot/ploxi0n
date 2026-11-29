@@ -253,3 +253,11 @@ test('⇄ (0.99.19, le bilan de santé : quetes lisait /px/quetes.json dans l\'a
   assert.equal(h.status, 200, 'le mode avion ressert la copie'); assert.equal((await h.json()).quetes.length, 2);
   p.fin();
 });
+
+test('⇪ (0.99.83) un fichier de l\'iPhone (/_capacitor_file_/, Capacitor.convertFileSrc) est lu tel quel, jamais envoyé au relais (la photo de 204 octets)', async () => {
+  const p = await page();
+  const r = await p.w.fetch('/_capacitor_file_/private/var/mobile/tmp/galerie/photo.jpg');
+  assert.notEqual(r.status, 503, 'pas la réponse « hors ligne » du relais');
+  assert.deepEqual(p.shim.manques(), [], 'pas une route du serveur');
+  p.fin();
+});

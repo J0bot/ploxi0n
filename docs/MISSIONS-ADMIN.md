@@ -13,6 +13,10 @@ ce qu'il faut faire, où, et ce qu'elle débloque. Aucun secret ici : les clés 
   et le Team ID. Premier test sans labo : `node tools/push/envoyer-push.mjs --cle AuthKey_XXXX.p8 --kid … --team … --jeton <copié dans ⚙ ›
   Notifications>`. La clé ne va jamais dans git, une URL ou un agent. Débloque : les notifications app fermée (docs/PUSH.md).
 - **A4 · Les widgets** — Identifiers › `ch.j0bot.ploxi0n.widgets` › App Groups › `group.ch.j0bot.ploxi0n` (le même que l'app) ; build avec `widgets`.
+- **A6 · « Partager avec ploxi0n »** (0.99.83, l'extension de partage) — Certificates, IDs & Profiles › Identifiers › + › App IDs › App ›
+  `ch.j0bot.ploxi0n.partage` (nom « ploxi0n partage »), cocher App Groups › Configure › `group.ch.j0bot.ploxi0n` (le même que l'app et les
+  widgets) ; puis le dire à l'agent, qui lance un build avec `[partage]`. Si un build `[partage]` a déjà échoué avant ça : Run workflow avec
+  `partage` et `regenerer_profil` cochés (le profil sans le groupe est refait).
 - **A5 · La soumission App Store** (docs/APP-STORE.md) :
   - publier `docs/CONFIDENTIALITE.md` sur https://xerboxion.org/confidentialite (exigée aussi par Health Connect sur Android) ;
   - vérifier que « Supprimer mon compte » (⚙ › Compte, qui ouvre la page du compte) va vraiment jusqu'au bout (règle 5.1.1(v)) ;

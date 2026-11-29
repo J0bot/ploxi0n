@@ -23,6 +23,8 @@ WID_ID = "#{APP_ID}.widgets"
 WIDGETS = ENV["PLOXI0N_WIDGETS"] == "1"
 NOT_ID = "#{APP_ID}.notifs"
 NOTIFS = ENV["PLOXI0N_NOTIFS"] == "1"   # (0.99.45) les notifications riches (l'avatar, le glyphe) : sans lui, le build est celui d'avant
+PAR_ID = "#{APP_ID}.partage"
+PARTAGE = ENV["PLOXI0N_PARTAGE"] == "1"   # (0.99.83) « partager avec ploxi0n » (la feuille de partage d'iOS) : sans lui, le build est celui d'avant
 VLC = ENV["PLOXI0N_VLC"] == "1"   # le lecteur VLC (0.49) : sans lui, le lecteur intégré n'a que le moteur d'Apple   # l'interrupteur des widgets : sans lui, le build est exactement celui d'avant
 
 # Les WIDGETS (ios/App/PloxionWidgets) : la cible d'extension est ajoutée au projet ICI, sur le Mac de la CI (gem xcodeproj, livrée avec
@@ -87,6 +89,52 @@ def ajouter_notifs
   embarquer.add_file_reference(cible.product_reference).settings = { "ATTRIBUTES" => ["RemoveHeadersOnCopy"] }
   projet.save
   UI.success("cible PloxionNotifs ajoutée (#{NOT_ID}, #{version} (#{build}))")
+end
+
+# ⇪ « PARTAGER AVEC PLOXI0N » (0.99.83, ios/App/PloxionPartage, option PLOXI0N_PARTAGE) : l'extension de partage (Share Extension), ajoutée ICI
+# comme les widgets, idempotent, embarquée dans l'app (PlugIns), même version et même build. Elle pose ce qu'on partage dans l'App Group
+# group.ch.j0bot.ploxi0n : son identifiant doit avoir ce groupe dans le portail (docs/MISSIONS-ADMIN.md, A6), comme celui des widgets.
+def ajouter_partage
+  require "xcodeproj"
+  projet = Xcodeproj::Project.open(File.expand_path("../#{PROJET}", __dir__))
+  return UI.message("cible PloxionPartage déjà là") if projet.targets.any? { |t| t.name == "PloxionPartage" }
+  app = projet.targets.find { |t| t.name == "App" }
+  version = app.build_configurations.first.build_settings["MARKETING_VERSION"] || "1.0"
+  build = app.build_configurations.first.build_settings["CURRENT_PROJECT_VERSION"] || "1"
+  cible = projet.new_target(:app_extension, "PloxionPartage", :ios, "17.0", nil, :swift)
+  groupe = projet.main_group.new_group("PloxionPartage", "PloxionPartage")
+  cible.add_file_references([groupe.new_reference("PartageViewController.swift")])
+  groupe.new_reference("Info.plist")
+  groupe.new_reference("PloxionPartage.entitlements")
+  cible.add_system_frameworks(%w[UniformTypeIdentifiers UserNotifications])
+  cible.build_configurations.each do |c|
+    c.build_settings.merge!(
+      "PRODUCT_BUNDLE_IDENTIFIER" => PAR_ID, "PRODUCT_NAME" => "PloxionPartage", "INFOPLIST_FILE" => "PloxionPartage/Info.plist",
+      "CODE_SIGN_ENTITLEMENTS" => "PloxionPartage/PloxionPartage.entitlements", "SWIFT_VERSION" => "5.0", "TARGETED_DEVICE_FAMILY" => "1,2",
+      "IPHONEOS_DEPLOYMENT_TARGET" => "17.0", "MARKETING_VERSION" => version, "CURRENT_PROJECT_VERSION" => build,
+      "GENERATE_INFOPLIST_FILE" => "NO", "SKIP_INSTALL" => "YES", "APPLICATION_EXTENSION_API_ONLY" => "YES", "DEVELOPMENT_TEAM" => ENV["APPLE_TEAM_ID"],
+      "LD_RUNPATH_SEARCH_PATHS" => ["$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks"]
+    )
+  end
+  app.add_dependency(cible)
+  embarquer = app.copy_files_build_phases.find { |ph| ph.name == "Embed Foundation Extensions" } || begin
+    ph = app.new_copy_files_build_phase("Embed Foundation Extensions"); ph.symbol_dst_subfolder_spec = :plug_ins; ph
+  end
+  embarquer.add_file_reference(cible.product_reference).settings = { "ATTRIBUTES" => ["RemoveHeadersOnCopy"] }
+  projet.save
+  UI.success("cible PloxionPartage ajoutée (#{PAR_ID}, #{version} (#{build}))")
+end
+
+# l'identifiant de l'extension de partage, avec App Groups (le GROUPE lui-même s'assigne dans le portail : l'API ne le permet pas)
+def identifiant_partage
+  bid = asc(:get, "bundleIds?filter[identifier]=#{PAR_ID}")["data"].first
+  bid ||= asc(:post, "bundleIds", { data: { type: "bundleIds", attributes: { identifier: PAR_ID, name: "ploxi0n partage", platform: "IOS" } } })["data"]
+  begin
+    asc(:post, "bundleIdCapabilities", { data: { type: "bundleIdCapabilities", attributes: { capabilityType: "APP_GROUPS" },
+                                                relationships: { bundleId: { data: { type: "bundleIds", id: bid["id"] } } } } })
+  rescue => e
+    UI.message("App Groups sur #{PAR_ID} : #{e.message} (déjà là ?)")
+  end
 end
 
 def identifiant_notifs
@@ -297,8 +345,12 @@ platform :ios do
       ajouter_notifs
       identifiant_notifs
     end
-    ids = [APP_ID] + (WIDGETS ? [WID_ID] : []) + (NOTIFS ? [NOT_ID] : [])
-    cibles = ["App"] + (WIDGETS ? ["PloxionWidgets"] : []) + (NOTIFS ? ["PloxionNotifs"] : [])
+    if PARTAGE
+      ajouter_partage
+      identifiant_partage
+    end
+    ids = [APP_ID] + (WIDGETS ? [WID_ID] : []) + (NOTIFS ? [NOT_ID] : []) + (PARTAGE ? [PAR_ID] : [])
+    cibles = ["App"] + (WIDGETS ? ["PloxionWidgets"] : []) + (NOTIFS ? ["PloxionNotifs"] : []) + (PARTAGE ? ["PloxionPartage"] : [])
 
     if ENV["MATCH_GIT_URL"].to_s.empty?
       # signature gérée par Apple (cloud-managed) : xcodebuild s'authentifie avec la clé API, aucun dépôt de certificats
@@ -328,6 +380,11 @@ platform :ios do
         profils[NOT_ID] = ENV["sigh_#{NOT_ID}_appstore_profile-name"]
         update_code_signing_settings(path: PROJET, use_automatic_signing: false, team_id: ENV["APPLE_TEAM_ID"], targets: ["PloxionNotifs"],
                                      code_sign_identity: "Apple Distribution", profile_name: profils[NOT_ID], build_configurations: ["Release"])
+      end
+      if PARTAGE
+        profils[PAR_ID] = ENV["sigh_#{PAR_ID}_appstore_profile-name"]
+        update_code_signing_settings(path: PROJET, use_automatic_signing: false, team_id: ENV["APPLE_TEAM_ID"], targets: ["PloxionPartage"],
+                                     code_sign_identity: "Apple Distribution", profile_name: profils[PAR_ID], build_configurations: ["Release"])
       end
       build_app(project: PROJET, scheme: "App", configuration: "Release", output_directory: "build", export_method: "app-store",
                 export_options: { signingStyle: "manual", teamID: ENV["APPLE_TEAM_ID"], provisioningProfiles: profils })

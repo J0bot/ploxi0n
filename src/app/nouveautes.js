@@ -7,6 +7,10 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.83', titre: 'Partager avec ploxi0n', points: [
+    '⇪ La photo partagée depuis la Galerie partait vide (204 octets) : c\'est réparé, la vraie photo part.',
+    '⇪ « ploxi0n » dans la feuille de partage d\'iOS (une photo, une vidéo, un fichier, un lien, du texte, depuis n\'importe quelle app) : en revenant dans ploxi0n, une feuille propose de le ranger (dans ton boxion, en tsoin, l\'ouvrir, l\'envoyer à un ploxion). Elle arrive avec un prochain build, dès que l\'identifiant de l\'extension a son groupe d\'apps.',
+  ] },
   { v: '0.99.82', titre: 'Le xer de xerion : simple', points: [
     '○ Un nouveau xer, le plus simple : xerion. Tes ploxions comme sur un téléphone, la date, une recherche, ceux de tous les jours en grandes icônes avec leur nom entier, tous les autres dans une liste. Dans un ploxion : ‹ et son nom, rien d\'autre. Pas de koins, rien qui bouge.',
     '◇ C\'est le xer de base pour qui installe ploxi0n. Le tien ne change pas : essaie-le dans ⚙ › Ton xer › xerion · simple (ou la case xer des koins) ; tes réglages restent, reviens quand tu veux.',

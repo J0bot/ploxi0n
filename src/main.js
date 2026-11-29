@@ -43,6 +43,7 @@ import { creerNouveautes, NOUVEAUTES } from './app/nouveautes.js';
 import { creerContacts } from './lot/contacts.js';   // ◍ (0.99.73) le ploxion Contacts
 import { creerGalerie } from './lot/galerie.js';   // ▦ (0.99.74) le ploxion Galerie
 import { creerAgenda } from './natif/agenda.js';   // ▦ (0.99.78) l'agenda du widget calendrier
+import { creerPartageRecu } from './natif/partage-recu.js';   // ⇪ (0.99.83) « partager avec ploxi0n » : ce que l'extension de partage a reçu
 import { installerFractaleDouce } from './natif/fractale-douce.js';   // ✺ (0.99.81) la fractale du trippion à la mesure du téléphone (le gel d'Android)
 import { installerZonesSures } from './natif/zones-sures.js';   // ▭ (0.99.80) les zones sûres d'Android (SystemBars)   // ▦ (0.99.78) l'agenda du widget calendrier
 import { actionsDescribe, lancerAction } from './app/koins-describe.js';   // △ (0.99.78) les koins des ploxions du labo   // ▦ (0.99.78) l'agenda du widget calendrier   // ▦ (0.99.74) le ploxion Galerie   // ◍ (0.99.73) le ploxion Contacts
@@ -81,7 +82,7 @@ import { creerVueXers } from './app/vue-xers.js';
 import { creerApercus } from './natif/apercus.js';
 import { SOCIAUX, surveillerSocial, invitationDuLien, sessionSocial, supprimerCompteSocial } from './natif/social-apple.js';
 import { creerIconeApp } from './natif/icone-app.js';   // ◆ (0.99.68) l'icône de l'app : le logo du xeroction en violet
-import { PloxiGalerie, PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
+import { PloxiPartage, PloxiGalerie, PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
 import { creerRegardNatif } from './natif/regard-natif.js';
 import { creerRegard } from './app/regard.js';
 import { creerAccueil, brancherRetourAndroid } from './natif/accueil-natif.js';
@@ -102,7 +103,7 @@ import { installerTelVivant } from './app/tel-vivant.js';   // ◌ (0.99.11)   /
 import { creerTerrax } from './terrax/terrax.js';
 import { creerArNatif, brancherLiensAR } from './natif/ar-natif.js';
 import { creerReseauLocal } from './xerbot/reseau.js';
-import { envelopperQR, reparerAffichage } from './app/liens-publics.js';
+import { envelopperQR, reparerAffichage, lienRecu } from './app/liens-publics.js';
 import { creerPartage } from './app/partage.js';
 import { creerXers } from './app/xers.js';
 import { creerClickerNatif, toucherRapide } from './jeu/clicker-natif.js';
@@ -141,7 +142,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.82';
+const VERSION = '0.99.83';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -1081,9 +1082,18 @@ async function demarrer() {
   { let avant = 'non'; const suivre = () => { const m = prefs.lire().regard || 'non'; if (m === avant) return; avant = m; regard.regler(m).catch((e) => { routeur.signaler('👁 ' + ((e && e.message) || 'impossible')); avant = 'non'; prefs.regler({ regard: 'non' }).catch(() => {}); }); };
     suivre(); prefs.surChangement(suivre); }
   { let inv = !!prefs.lire().regardInverse; prefs.surChangement(() => { const n = !!prefs.lire().regardInverse; if (n !== inv) { inv = n; if (regard.mode() !== 'non') regard.regler(regard.mode()).catch(() => {}); } }); }
+  // ⇪ (0.99.83, RS-7 : « avoir l'option partager avec ploxi0n ») la boîte de réception de l'extension de partage (ios/App/PloxionPartage) :
+  // relevée au lancement, au retour au premier plan et sur ploxi0n://partage ; une feuille pour ranger chaque envoi (src/natif/partage-recu.js)
+  const partageRecu = creerPartageRecu({ W: window, plugin: ploxiIci('PloxiPartage') ? PloxiPartage : null, boxion, vibrer: (x) => vibrer(x),
+    convertir: (c) => (window.Capacitor && window.Capacitor.convertFileSrc ? window.Capacitor.convertFileSrc(c) : c),
+    versBoxion: (f, c) => (photosVersBoxion ? photosVersBoxion(f, c) : Promise.resolve(null)),
+    ouvrirLien: (u) => { const r = lienRecu(u); if (r && r.id) return routeurProxy.ouvrir(r.id, r.lien ? { lien: r.lien } : undefined); return window.jOSNatif.navigateur ? window.jOSNatif.navigateur(u) : window.open(u, '_blank'); },
+    ploxions: () => routeur.catalogue().filter(p => !p.cache).sort((x, y) => String(x.nom || x.id).localeCompare(String(y.nom || y.id), 'fr')),
+    ouvrirPloxion: async (id, partage) => { await routeurProxy.ouvrir(id, { partage }); if (window.jOSPorts && window.jOSPorts.emit) window.jOSPorts.emit(id, 'partage', partage); } });
+  window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.partageRecu = partageRecu;
   brancherLiens({ routeur, compte, surLien: (r) => { const c = invitationDuLien(r); if (c) boxion.put('social', 'invitation', { code: c, le: Date.now() }).catch(() => {}); }, installer: (id) => routeurProxy.ouvrir(id), lecture: (c) => maintenant.commander(c), lire: (o) => lecteurNatif.ouvrir(o.url, o).catch(() => {}),
     // ☾ (0.64) ploxi0n://dodo et ploxi0n://reveil : un raccourci, le Toucher au dos, ou l'automatisation « quand Sommeil s'active » d'iOS le notent seuls
-    actions: { dodo: () => tsoinNatif.dodo().then(() => routeur.signaler('☾ dodo noté')).catch(() => {}), reveil: () => tsoinNatif.reveil().catch(() => {}),
+    actions: { partage: () => partageRecu.relever({ nouveau: true }).catch(() => {}), dodo: () => tsoinNatif.dodo().then(() => routeur.signaler('☾ dodo noté')).catch(() => {}), reveil: () => tsoinNatif.reveil().catch(() => {}),
       // ⇄ (0.99.67) ploxi0n://cff?lien=… : « partager » un trajet de l'app CFF vers ploxi0n (une action de Raccourcis) → le calendrier, le rappel
       cff: (u) => { cff.ajouter(u.searchParams.get('lien') || u.searchParams.get('url') || u.searchParams.get('texte') || '').catch(() => routeur.signaler('⇄ pas pu lire ce trajet')); },
       tsoin: () => tsoinNatif.ouvrir({}), vocal: () => vocal.basculer().catch(() => {}), lampe: () => window.jOSNatif.lampe().catch(() => {}),
@@ -1194,6 +1204,7 @@ async function demarrer() {
   }, 15000);
   // un raccourci (Siri, l'app Raccourcis, une automatisation) a pu demander un ploxion ou noter un tsoin
   raccourcis.recevoir().catch(() => {});
+  partageRecu.relever({ nouveau: true }).catch(() => {});   // ⇪ (0.99.83) ce qu'on a partagé avec ploxi0n pendant qu'elle dormait
   publierValeurs().catch(() => {});
   // 📁 le dossier « Sur mon iPhone › ploxi0n » (l'app Fichiers) : en différé au lancement, puis à chaque passage en arrière-plan
   const dossier = creerDossier({ boxion, depot });
@@ -1216,7 +1227,7 @@ async function demarrer() {
   if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
     // Face ID (0.55) : en arrière-plan, les ploxions verrouillés se referment ; au retour, celui qui était à l'écran redemande le visage
     import('@capacitor/app').then(({ App }) => { let aReprendre = null; App.addListener('pause', () => { aReprendre = routeur.reverrouiller(); }); App.addListener('resume', () => { const id = aReprendre; aReprendre = null; if (id) routeur.redemander(id).catch(() => {}); }); }).catch(() => {});
-    import('@capacitor/app').then(({ App }) => App.addListener('appStateChange', (e) => { if (e.isActive) { raccourcis.recevoir().catch(() => {}); carteWidget(); push.releverLivrees().catch(() => {}); notifs.demarrer(); sante.synchroniser().catch(() => {}); } else { notifs.arreter(); publierValeurs().catch(() => {}); dossier.synchroniser().catch(() => {}); couperVideosArrierePlan(); } })).catch(() => {});
+    import('@capacitor/app').then(({ App }) => App.addListener('appStateChange', (e) => { if (e.isActive) { raccourcis.recevoir().catch(() => {}); partageRecu.relever({ nouveau: true }).catch(() => {}); carteWidget(); push.releverLivrees().catch(() => {}); notifs.demarrer(); sante.synchroniser().catch(() => {}); } else { notifs.arreter(); publierValeurs().catch(() => {}); dossier.synchroniser().catch(() => {}); couperVideosArrierePlan(); } })).catch(() => {});
   }
 }
 // (0.69) jamais un écran mort : la raison, ce qu'on peut y faire, et « réessayer » (la base fermée par iOS se rouvre une fois l'iPhone déverrouillé)
