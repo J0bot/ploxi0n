@@ -43,7 +43,8 @@ import { creerNouveautes, NOUVEAUTES } from './app/nouveautes.js';
 import { creerContacts } from './lot/contacts.js';   // ◍ (0.99.73) le ploxion Contacts
 import { creerGalerie } from './lot/galerie.js';   // ▦ (0.99.74) le ploxion Galerie
 import { creerAgenda } from './natif/agenda.js';   // ▦ (0.99.78) l'agenda du widget calendrier
-import { creerPartageRecu } from './natif/partage-recu.js';   // ⇪ (0.99.83) « partager avec ploxi0n » : ce que l'extension de partage a reçu
+import { creerPartageRecu } from './natif/partage-recu.js';
+import { creerIcones3D } from './app/icones-3d/vivantes.js';   // ◆ (0.99.85) les icônes 3D qu'on tourne au doigt (three.js chargé à la demande)   // ⇪ (0.99.83) « partager avec ploxi0n » : ce que l'extension de partage a reçu
 import { installerFractaleDouce } from './natif/fractale-douce.js';   // ✺ (0.99.81) la fractale du trippion à la mesure du téléphone (le gel d'Android)
 import { installerZonesSures } from './natif/zones-sures.js';   // ▭ (0.99.80) les zones sûres d'Android (SystemBars)   // ▦ (0.99.78) l'agenda du widget calendrier
 import { actionsDescribe, lancerAction } from './app/koins-describe.js';   // △ (0.99.78) les koins des ploxions du labo   // ▦ (0.99.78) l'agenda du widget calendrier   // ▦ (0.99.74) le ploxion Galerie   // ◍ (0.99.73) le ploxion Contacts
@@ -143,7 +144,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.84';
+const VERSION = '0.99.85';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -1095,6 +1096,9 @@ async function demarrer() {
     ploxions: () => routeur.catalogue().filter(p => !p.cache).sort((x, y) => String(x.nom || x.id).localeCompare(String(y.nom || y.id), 'fr')),
     ouvrirPloxion: async (id, partage) => { await routeurProxy.ouvrir(id, { partage }); if (window.jOSPorts && window.jOSPorts.emit) window.jOSPorts.emit(id, 'partage', partage); } });
   window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.partageRecu = partageRecu;
+  // ◆ (0.99.85, RS-7 : « qu'on puisse tourner les app en 3d ») l'accueil du xerion dessiné : ses objets 3D deviennent vivants
+  const icones3D = creerIcones3D({ W: window }); window.ploxi0n.icones3D = icones3D;
+  window.addEventListener('ploxi0n:accueil-xerion', (e) => { const ec = e.detail && e.detail.ecran; window.requestAnimationFrame(() => { icones3D.hydrater(ec).catch(() => {}); }); });
   brancherLiens({ routeur, compte, surLien: (r) => { const c = invitationDuLien(r); if (c) boxion.put('social', 'invitation', { code: c, le: Date.now() }).catch(() => {}); }, installer: (id) => routeurProxy.ouvrir(id), lecture: (c) => maintenant.commander(c), lire: (o) => lecteurNatif.ouvrir(o.url, o).catch(() => {}),
     // ☾ (0.64) ploxi0n://dodo et ploxi0n://reveil : un raccourci, le Toucher au dos, ou l'automatisation « quand Sommeil s'active » d'iOS le notent seuls
     actions: { partage: () => partageRecu.relever({ nouveau: true }).catch(() => {}), dodo: () => tsoinNatif.dodo().then(() => routeur.signaler('☾ dodo noté')).catch(() => {}), reveil: () => tsoinNatif.reveil().catch(() => {}),

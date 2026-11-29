@@ -2148,3 +2148,9 @@ html.px-m-xerion .px-md{display:none!important}
 .px-xerion .px-xr-ouvert>button[data-reprendre]{padding:0;margin:0;border:0;background:none;box-shadow:none;min-height:0}
 .px-xerion .px-xr-ouvert .px-ic{width:44px;height:44px}
 .px-xerion .px-xr-ouvert .px-x{position:absolute;top:-6px;right:-6px;width:20px;height:20px;min-height:0;padding:0;border-radius:50%;border:0;background:var(--surface2);color:var(--txt);font-size:10px;line-height:20px;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+/* ◆ (0.99.85, RS-7 : « le vrai style chill-tekk, pas de carré, juste l'app en 3d », « qu'on puisse tourner les app en 3d ») l'objet 3D seul,
+   posé sur son ombre ; le glisser horizontal le tourne (pan-y : la page défile toujours de haut en bas) */
+html.px-m-xerion .px-xerion .px-ic>svg[data-3d],html.px-m-xerion .px-xerion .px-ic>canvas.px-3d{width:100%;height:100%;display:block}
+html.px-m-xerion .px-xerion .px-ic>canvas.px-3d{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.px-m-xerion .px-xerion .px-xr-grille .px-tuile .px-ic{width:66px;height:66px}
+html.px-m-xerion .px-xerion .px-ic{filter:drop-shadow(0 8px 7px rgba(0,0,0,.6)) drop-shadow(0 0 10px rgba(165,151,207,.08))}

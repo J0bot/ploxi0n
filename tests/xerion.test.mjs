@@ -48,14 +48,15 @@ test('○ l\'accueil du xerion : la date, la recherche, le quotidien devant, le 
   try { R.fermer(); } catch (e) { /* */ } W.close();
 });
 
-test('◆ (0.99.84) l\'icône en 3D : la tuile et son flanc, le biseau, le glyphe en relief ; ni dégradé ni id (WebKit) ; l\'accueil sans le titre', async () => {
+test('◆ (0.99.84 → 0.99.85) l\'icône en 3D : sans objet, le glyphe en relief sans tuile ; ni dégradé ni id (WebKit) ; l\'accueil sans le titre', async () => {
   const { svgXerkion, STYLES, teinte3D, couleurs3D } = await import('../src/app/xerkion-icone.js');
   assert.ok(STYLES.includes('3d'));
   assert.notEqual(teinte3D({ id: 'proche', cat: 'ploxi0n' }), teinte3D({ id: 'galerie', cat: 'ploxi0n' }), 'une teinte par ploxion, pas une par catégorie « ploxi0n »');
   assert.match(couleurs3D(200).face, /^hsl\(200,/);
-  const s = svgXerkion({ id: 'galerie', nom: 'Galerie', cat: 'media' }, { style: '3d' });
+  // (0.99.85, RS-7 : « pas de carré, juste l'app en 3d ») un ploxion sans objet 3D : le glyphe en relief seul, sans la tuile
+  const s = svgXerkion({ id: 'xp', nom: 'Jeu', cat: 'jeux' }, { style: '3d' });
   assert.match(s, /data-style="3d"/);
-  assert.ok((s.match(/<path d="M/g) || []).length >= 4, 'le flanc, la face, le biseau, le cœur');
+  assert.equal((s.match(/<path d="M[\d.]+ [\d.]+C/g) || []).length, 0, 'plus de tuile');
   assert.ok((s.match(/<g transform/g) || []).length === 3, 'le glyphe : deux couches de relief et sa face');
   assert.doesNotMatch(s, /Gradient|\sid="/, 'ni dégradé ni id');
   assert.match(svgXerkion({ id: 'galerie', nom: 'Galerie' }, { style: '3d', masque: false }), /data-style="apple"/, 'l\'écran d\'accueil d\'iOS (un carré plein) garde le dessin à l\'Apple');
@@ -63,6 +64,6 @@ test('◆ (0.99.84) l\'icône en 3D : la tuile et son flanc, le biseau, le glyph
   const R = creerRouteur({ fenetre: dom.window, racine: dom.window.document.getElementById('ploxi0n'), catalogue: [{ id: 'proche', nom: 'Proche' }], prefs: () => ({ mode: 'xerion', styleIcones: '3d' }) });
   await R.accueil(); await new Promise(r => setTimeout(r, 20));
   assert.equal(dom.window.document.querySelector('.px-xerion h1'), null, 'RS-7 : « enlève le ploxi0n »');
-  assert.match(dom.window.document.querySelector('[data-xr-devant] .px-ic').innerHTML, /data-style="3d"/);
+  assert.match(dom.window.document.querySelector('[data-xr-devant] .px-ic').innerHTML, /data-3d="proche"/, '(0.99.85) l\'objet 3D de Proche');
   dom.window.close();
 });

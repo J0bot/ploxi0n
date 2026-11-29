@@ -556,6 +556,8 @@ export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false,
       if (tout) { if (q) tout.open = true; for (const l of tout.querySelectorAll('.px-ligne')) l.hidden = !!q && !l.textContent.toLowerCase().includes(q); }
     });
     if (champ) champ.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const l = tout && [...tout.querySelectorAll('.px-ligne')].find(x => !x.hidden); if (l) l.click(); });
+    // ◆ (0.99.85) l'accueil est là : les icônes 3D deviennent vivantes (src/app/icones-3d/vivantes.js, branché par main.js)
+    try { W.dispatchEvent(new W.CustomEvent('ploxi0n:accueil-xerion', { detail: { ecran } })); } catch (e) { /* */ }
   }
   async function accueil() {
     fermer(); noterSession();

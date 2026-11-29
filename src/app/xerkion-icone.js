@@ -14,6 +14,7 @@
 // restent légères.
 import { svgKion, couleurKion } from './kion-icone.js';
 import { GLYPHES, nomGlyphe, glyphePloxion } from './glyphes.js';
+import { ICONES_3D, VERSION_3D } from './icones-3d/liste.js';   // ◆ (0.99.85) les ploxions qui ont leur objet 3D
 
 /** les six palettes des xerkions du labo (jOSXerkionHub), ADOUCIES (0.58, RS-7 : « des couleurs moins flashy, là ça explose les yeux ») :
  *  les mêmes teintes, saturation et lumière baissées. bg = le fond, a = le trait, b = le cœur, f = l'aplat de la forme pleine (glyphe seul) */
@@ -224,7 +225,7 @@ export function svgXerkion(p, { perso = null, fond = true, photo = null, cls = '
   if (st === 'kion' && masque !== false && !photo) { const kc = couleurKion({ id: p && p.id, app: p && p.app, name: p && p.nom, provides: (p && p.provides) || [] });
     const kn = svgKion(globalThis.window || { localStorage: { getItem: () => null } }, p || {}, interieur(p, s.glyphe).replace(/ class="f"/g, ' fill="' + kc + '" stroke="none"').replace(/ class="p"/g, ' stroke-dasharray="7 7"'), { cls, type: s.type === 'xerkion' ? 'xerkion' : null, n: Array.isArray(p && p.koins) ? p.koins.length : 0 });
     if (k) { if (memo.size > 800) memo.clear(); memo.set(k, kn); } return kn; }
-  if (st === '3d' && masque !== false && !photo) { const a = svg3D(p, s, { fond, cls }); if (k) { if (memo.size > 800) memo.clear(); memo.set(k, a); } return a; }   // (0.99.84) le 3D du xerion
+  if (st === '3d' && masque !== false && !photo) { const i3 = id3D(p); const a = i3 ? svgObjet3D(i3, s, cls) : svg3D(p, s, { fond: false, cls }); if (k) { if (memo.size > 800) memo.clear(); memo.set(k, a); } return a; }   // (0.99.84) le 3D du xerion
   if (st === 'apple' || st === 'kion' || st === '3d') { const a = svgApple(p, s, { fond, photo, cls, masque }); if (k) { if (memo.size > 800) memo.clear(); memo.set(k, a); } return a; }
   const glypheSeul = st === 'glyphe';
   // glyphe seul : la forme du type, pleine, et le glyphe découpé dessus ; sinon la forme au trait et le glyphe dans son disque
@@ -278,7 +279,7 @@ const hsl = (h, sat, l) => 'hsl(' + h + ',' + sat + '%,' + l + '%)';
 /** les couleurs d'une tuile 3D d'une teinte : sourdes (RS-7 0.58 : « pas flashy »), la lumière dessus, l'ombre dessous */
 export const couleurs3D = (h) => ({ bord: hsl(h, 34, 19), face: hsl(h, 34, 29), clair: hsl(h, 45, 64), flanc: hsl(h, 28, 8), encre: hsl(h, 55, 94), relief: hsl(h, 38, 12) });
 function svg3D(p, s, { fond = true, cls = 'xki' } = {}) {
-  const C = couleurs3D(teinte3D(p)), corps = interieur(p, s.glyphe), z = glypheFerme(corps) ? 0.58 : 0.54, o = 50 - 50 * z;
+  const C = couleurs3D(teinte3D(p)), corps = interieur(p, s.glyphe), z = (glypheFerme(corps) ? 0.58 : 0.54) * (fond ? 1 : 1.45), o = 50 - 50 * z;
   const tuile = (t, couleur, op) => '<path d="' + SQUIRCLE + '" transform="' + t + '" fill="' + couleur + '"' + (op != null ? ' fill-opacity="' + op + '"' : '') + '/>';
   const glyphe = (dy, couleur, w) => '<g transform="translate(' + f1(o) + ' ' + f1(o - 3 + dy) + ') scale(' + z + ')" fill="none" stroke="' + couleur + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">'
     + corps.replace(/ class="f"/g, ' fill="' + couleur + '" stroke="none"').replace(/ class="p"/g, ' stroke-dasharray="7 7"') + '</g>';
@@ -289,6 +290,25 @@ function svg3D(p, s, { fond = true, cls = 'xki' } = {}) {
     + '<path d="M12 30C14 14 24 8.5 50 8.5S86 14 88 30C76 23 64 21 50 21S24 23 12 30Z" fill="#ffffff" fill-opacity=".08"/>' : '';   // le reflet : un croissant de lumière
   return '<svg class="' + cls + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false" data-type="' + s.type + '" data-style="3d">'
     + tuiles + glyphe(2.4, C.relief, 7.5) + glyphe(1.2, C.relief, 7.5) + glyphe(0, C.encre, 6.5) + '</svg>';
+}
+
+// ◆ (0.99.85, RS-7 : « une icône en 3d qui les représente parfaitement » ; « le vrai style chill-tekk, pas de carré, juste l'app en 3d ») L'OBJET 3D
+// d'un ploxion (src/app/icones-3d/modeles.js) : son image de repli (public/icons/3d/<id>.webp, rendue par tools/icones-3d/rendre.mjs) ; à
+// l'accueil du xerion, l'objet vivant prend sa place et se tourne au doigt (src/app/icones-3d/vivantes.js, data-3d). Les ploxions du labo
+// se reconnaissent aussi à leur nom (leur id peut différer d'une installation à l'autre).
+const NOMS_3D = { 'messages': 'messages', 'trip report': 'trip', 'trippion': 'trip', 'trip': 'trip', 'mappion': 'mappion', 'coord': 'coord', 'musique': 'musique', 'la map': 'map',
+  'tsoins': 'journal-tsoins', 'réglages': 'reglages-app', 'santé iphone': 'sante', 'santé': 'sante', 'notifs': 'notifs', 'proche': 'proche', 'contacts': 'contacts', 'galerie': 'galerie',
+  'autour': 'autour', 'ambiances': 'ambiances', 'marketplace': 'marketplace' };
+/** l'objet 3D d'un ploxion (son id dans modeles.js) ou null */
+export function id3D(p) {
+  const id = String((p && p.id) || '');
+  if (ICONES_3D.has(id)) return id;
+  const n = NOMS_3D[String((p && p.nom) || '').trim().toLowerCase()];
+  return n && ICONES_3D.has(n) ? n : null;
+}
+function svgObjet3D(i3, s, cls) {
+  return '<svg class="' + cls + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false" data-type="' + s.type + '" data-style="3d" data-3d="' + i3 + '">'
+    + '<image href="/icons/3d/' + i3 + '.webp?v=' + VERSION_3D + '" x="0" y="0" width="100" height="100"/></svg>';
 }
 
 /** le PNG (base64 sans préfixe) d'une icône, pour les clips de l'écran d'accueil ; null sans canvas.

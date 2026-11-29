@@ -1,6 +1,6 @@
 {
   "name": "ploxi0n",
-  "version": "0.99.84",
+  "version": "0.99.85",
   "private": true,
   "type": "module",
   "description": "ploxi0n v1 : les ploxions du xerboxion sur iOS, 100 % hors ligne (Capacitor + boxion_local)",
@@ -52,7 +52,8 @@
     "@capgo/capacitor-wifi": "^8.5.6",
     "fflate": "^0.8.2",
     "jsqr": "^1.4.0",
-    "qrcode-generator": "^2.0.4"
+    "qrcode-generator": "^2.0.4",
+    "three": "0.170.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
