@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1795894530000,"0.99.78 : le lot de RS-1 repris — le widget Agenda (ploxi0n.agenda), le xeroction partout (écran de démarrage sur noir, icônes, glyphe d'après le SVG), les koin"],
+export const COMMITS = [[1795896311000,"0.99.80 : le trippion sur tous les systèmes — les zones sûres d'Android lues comme Capacitor les donne (var(--safe-area-inset-*) d'abord, env() en repli ; l'app"],
+  [1795894530000,"0.99.78 : le lot de RS-1 repris — le widget Agenda (ploxi0n.agenda), le xeroction partout (écran de démarrage sur noir, icônes, glyphe d'après le SVG), les koin"],
   [1795894307000,"rs-1 app 0.99.78 maj android sans rien effacer proche alien"],
   [1795891815000,"rs-1 app maj android garde tout avant"],
   [1795891122000,"rs-1 app proche habit alien carte relais"],

@@ -43,6 +43,7 @@ import { creerNouveautes, NOUVEAUTES } from './app/nouveautes.js';
 import { creerContacts } from './lot/contacts.js';   // ◍ (0.99.73) le ploxion Contacts
 import { creerGalerie } from './lot/galerie.js';   // ▦ (0.99.74) le ploxion Galerie
 import { creerAgenda } from './natif/agenda.js';   // ▦ (0.99.78) l'agenda du widget calendrier
+import { installerFractaleDouce } from './natif/fractale-douce.js';   // ✺ (0.99.81) la fractale du trippion à la mesure du téléphone (le gel d'Android)
 import { installerZonesSures } from './natif/zones-sures.js';   // ▭ (0.99.80) les zones sûres d'Android (SystemBars)   // ▦ (0.99.78) l'agenda du widget calendrier
 import { actionsDescribe, lancerAction } from './app/koins-describe.js';   // △ (0.99.78) les koins des ploxions du labo   // ▦ (0.99.78) l'agenda du widget calendrier   // ▦ (0.99.74) le ploxion Galerie   // ◍ (0.99.73) le ploxion Contacts
 import { creerNotifsPx } from './lot/notifs-px.js';   // 🔔 (0.99.64) le ploxion Notifs
@@ -140,7 +141,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.80';
+const VERSION = '0.99.81';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -600,6 +601,8 @@ async function demarrer() {
   // ▭ (0.99.80, RS-7 « le trippion complètement buggé sur Android ») Android : SystemBars de Capacitor donne les marges en --safe-area-inset-*
   // (env() n'y est juste qu'avec une WebView 140 ou plus) ; l'app lit la variable d'abord (app.css), les ploxions du labo sont réécrits à la volée
   installerZonesSures({ W: window, android: plateforme() === 'android' });
+  // ✺ (0.99.81, RS-7 « l'écran est juste freeze ») la fractale du trippion calculait 24 images d'avance sur le fil principal : sa taille à la mesure du téléphone
+  installerFractaleDouce({ W: window, journal: (m) => { try { console.info('[ploxi0n] ' + m); } catch (e) { /* */ } } });
   const accueilAndroid = creerAccueil({ plugin: natifLot && ploxiIci('PloxiAccueil') ? PloxiAccueil : null });
   if (accueilAndroid.dispo()) { window.jOSAccueil = accueilAndroid; internes.push(creerApplis({ W: window, accueil: accueilAndroid, vibrer: (x) => vibrer(x) }).ploxion); }
   // ▸ (0.99.33, RS-7 : « le xerboxion en entier, avec xb ») l'agent xb : ce téléphone devient un appareil du labo (src/bions/xb-agent.js)

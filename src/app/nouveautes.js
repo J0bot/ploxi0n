@@ -7,6 +7,9 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.81', titre: 'Le trippion ne gèle plus', points: [
+    '✺ La fractale du voyage à la mesure de ton téléphone : elle calculait ses images d\'avance d\'un seul bloc, un téléphone lent ne répondait plus. Elle mesure maintenant ce que ton téléphone tient et choisit sa taille : l\'écran reste vivant pendant tout le voyage.',
+  ] },
   { v: '0.99.80', titre: 'Le trippion partout, Android compris', points: [
     '∿ Le trippion sur Android : l\'en-tête sous la barre d\'état (la place gardée une seule fois, comme sur l\'iPhone), plus de bande vide au-dessus des koins quand aucun tsoin n\'est encore là.',
     '▭ Les zones sûres d\'Android lues comme Capacitor les donne (la variable d\'abord, l\'ancienne valeur en repli) : l\'app ET les ploxions du labo, sans toucher à leur code ; plus de saut au lancement.',

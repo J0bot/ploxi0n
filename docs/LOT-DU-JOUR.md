@@ -5,6 +5,23 @@ RS-7, coord #2108 (20.11.2026) : « un seul build de ploxi0n par jour, chaque jo
 Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j0bot.ch) passe sans build ; ce fichier liste ce qui part dans le build de 00:00 (heure de Zurich). Un lot = des changements finis et testés, jamais une rustine.
 
 
+## Le lot 0.99.81 (29.11) : le trippion qui gelait (RS-7 : « l'écran est juste freeze, c'est inutilisable »)
+
+Mesuré dans le faux Android, les vrais fichiers du labo, le processeur ralenti à celui d'un téléphone moyen (CDP `Emulation.setCPUThrottlingRate` ×6) :
+ouvrir le trippion, partir, les onglets à 60 images/s ; **l'onglet fractale : 9 images/s, 18 longues tâches en 3 s (la pire 166 ms), 2,7 s bloquées sur 3**.
+La cause : `jOSFractale.monter` → `rendreAvance()` calcule 24 images d'avance sur le fil principal, une par tâche, `setTimeout(rendreAvance, 4)`
+entre deux ; une image de 240 × 240 (110 à 120 itérations par pixel) coûte 150 ms et plus sur un téléphone lent.
+
+Dans l'app (fait) : `src/natif/fractale-douce.js` enveloppe `jOSFractale.monter` dès que le bion se pose sur window ; il mesure une image de
+48 px sur le téléphone (trois essais, le meilleur) et passe `taille` pour qu'une image tienne dans ~22 ms (multiple de 8, de 120 à 240/320).
+Résultat au même processeur : 46 images/s, 5 longues tâches, 0,3 s bloquée sur 3. Le bion n'est pas réécrit.
+
+Pour RS-1, dans le bion (la vraie réparation, pour le labo aussi) :
+1. **Le rendu hors du fil principal** : `rendre()` dans un Worker (le calcul pur sur un `Uint8ClampedArray`, transféré), ou au moins
+   `requestIdleCallback` / un budget par tâche (couper une image en bandes de lignes, rendre la main entre deux).
+2. **La taille à la mesure** : le bion mesure déjà `cout` (pour PAS) ; il pourrait aussi baisser TAILLE quand `cout` dépasse ~25 ms.
+3. **Le rejeu et le récap** rendent en 320 × 320 d'un coup à chaque mouvement du curseur (`jOSFractale.rendre(…, 320)`) : même remède.
+
 ## Le lot 0.99.80 (28.11, la nuit) : le trippion sur tous les systèmes (RS-7 : « surtout pour l'intégration du trippion sur tous les systèmes, actuellement c'est complètement buggé sur Android »)
 
 Par-dessus la 0.99.79 (main fe6d9b3). Vérifié dans le faux iPhone ET le faux Android avec les VRAIS fichiers du labo (`/px/trip/app.js` et ses bions
