@@ -7,6 +7,10 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.86', titre: 'Tous les ploxions et les cubions en 3D', points: [
+    '◆ Un ploxion ou un cubion qui n\'a pas encore son objet prend la forme de son type en 3D, comme au labo : l\'octaèdre pour un ploxion, le cube pour un cubion, le tesseract pour un xer… une cage de métal lilas, et son propre glyphe en volume au centre. Lui aussi se tourne au doigt.',
+    '⇄ Les icônes 3D partent au labo : un bion à part (jOSIcones3D), pour tout le xerboxion.',
+  ] },
   { v: '0.99.85', titre: 'Tes ploxions en 3D, qu\'on tourne au doigt', points: [
     '◆ Dans le xer de xerion, chaque ploxion a son objet en 3D, dans le vrai style chill-tekk (le métal violet sombre, le lilas délavé, la veilleuse verte pour ce qui vit) et sans carré : la cloche des notifs, le globe de mappion, le cadre de la galerie, la note de musique, le cœur de santé, l\'engrenage des réglages…',
     '⧗ Le tsoin en 3D : son glyphe en volume, le cadre en sablier, les deux triangles, la veilleuse au centre.',

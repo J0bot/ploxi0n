@@ -5,6 +5,36 @@ RS-7, coord #2108 (20.11.2026) : « un seul build de ploxi0n par jour, chaque jo
 Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j0bot.ch) passe sans build ; ce fichier liste ce qui part dans le build de 00:00 (heure de Zurich). Un lot = des changements finis et testés, jamais une rustine.
 
 
+## Pour RS-1 : les icônes 3D du xerboxion (0.99.85-0.99.86) — RS-7 : « partage les icônes avec rs-1, c'est important pour tout le xerboxion en entier »
+
+RS-7 a demandé, dans l'ordre : « une icône en 3d qui les représente parfaitement », « le vrai style chill-tekk, pas de carré, juste l'app en 3d »,
+« qu'on puisse tourner les app en 3d », « le tsoin en 3d aussi », puis « pour les ploxions et les cubions, faudra avoir aussi un truc 3d ».
+C'est fait dans ploxi0n, et réuni pour le labo dans **`partage/jOSIcones3D/`** (le dépôt est public) :
+
+- `jOSIcones3D.js` : le bion en UN fichier (three.js 0.170.0 compris, ~720 Ko), `window.jOSIcones3D`. À poser tel quel en
+  `/px/bion-app/jOSIcones3D.js`. `module.js` : le même en module ES sans three.js (~26 Ko), si une page charge déjà three.
+- `icons/<id>.webp` : les images de repli (192 × 192, fond transparent) des 16 objets.
+- `demo.html` : la galerie, à ouvrir telle quelle (aussi en page : https://claude.ai/artifact/KEVKtSGuJZHnJoXwcCQy4S, à faire partager par RS-7).
+- `README.md` : l'API, le style, comment ajouter un objet.
+
+L'API : `jOSIcones3D.monter(el, { id: 'notifs' })` (un objet modélisé, vivant : glisser le tourne, l'élan puis le retour à la pose, un toucher
+laisse passer le clic) ; `jOSIcones3D.monter(el, { forme: 'Cube', glyphe: '<rect …/>' })` (tout ploxion, cubion, xer… : sa forme et son glyphe) ;
+`jOSIcones3D.hydrater(racine)` (toute icône `<svg data-3d="id">` ou `<svg data-3d-forme="…"><g data-glyphe>…</g></svg>`).
+
+**Les formes suivent ta règle** (`/px/formes.json`, le ploxion formes) : Octaèdre (ploxion), Cube (cubion), Tesseract (xer), Penteract (boxion),
+Hypersphère 4D (bion), Simplexe 4D (kion), Tétraèdre (koin, trion), Cylindre, Pyramide carrée, prismes, bipyramides, Icosaèdre (les xerkions selon
+leurs koins). En cage de métal lilas (des barres, des nœuds), le glyphe du ploxion en volume au centre. Une forme inconnue : l'Octaèdre.
+
+Ce qui servirait au labo (proposé, rien n'est touché au labo) :
+1. **jOSXerkion / le kion du labo en 3D** : là où le labo dessine le kion d'un ploxion (la forme de sa règle + son glyphe), `monter(el, { forme, glyphe })`
+   donne la même chose en volume ; l'image plate reste le repli (sans WebGL, une liste longue, un widget).
+2. **Le xer chill-tekk** : les ploxions de l'accueil avec leur objet (`monter(el, { id })` quand `jOSIcones3D.modeles()` le connaît, sinon la forme).
+3. **Les cubions et les xers dans le marketplace et la map** : leur forme en 3D (Cube, Tesseract) au lieu du dessin plat.
+4. **Un ploxion qui veut son objet** : une entrée dans `src/app/icones-3d/modeles.js` (ploxi0n), puis `node tools/icones-3d/rendre.mjs` et
+   `node tools/icones-3d/bion.mjs` ; ou dis-moi lesquels manquent, je les modélise.
+5. **La couleur** reste celle du chill-tekk (le métal violet sombre `#3e3558`, le lilas `#a597cf`, la veilleuse `#79d9a2` seulement pour ce qui vit) :
+   si le labo veut une teinte par famille (ton `couleurKion`), le kit le permet (`K.M(couleur)`), mais RS-7 a demandé le vrai chill-tekk.
+
 ## Le lot 0.99.81 (29.11) : le trippion qui gelait (RS-7 : « l'écran est juste freeze, c'est inutilisable »)
 
 Mesuré dans le faux Android, les vrais fichiers du labo, le processeur ralenti à celui d'un téléphone moyen (CDP `Emulation.setCPUThrottlingRate` ×6) :

@@ -57,7 +57,7 @@ test('◆ (0.99.84 → 0.99.85) l\'icône en 3D : sans objet, le glyphe en relie
   const s = svgXerkion({ id: 'xp', nom: 'Jeu', cat: 'jeux' }, { style: '3d' });
   assert.match(s, /data-style="3d"/);
   assert.equal((s.match(/<path d="M[\d.]+ [\d.]+C/g) || []).length, 0, 'plus de tuile');
-  assert.ok((s.match(/<g transform/g) || []).length === 3, 'le glyphe : deux couches de relief et sa face');
+  assert.ok((s.match(/<g( data-glyphe="1")? transform/g) || []).length === 3, 'le glyphe : deux couches de relief et sa face (0.99.86 : la face marquée data-glyphe)');
   assert.doesNotMatch(s, /Gradient|\sid="/, 'ni dégradé ni id');
   assert.match(svgXerkion({ id: 'galerie', nom: 'Galerie' }, { style: '3d', masque: false }), /data-style="apple"/, 'l\'écran d\'accueil d\'iOS (un carré plein) garde le dessin à l\'Apple');
   const dom = new JSDOM('<!doctype html><html><body><div id="ploxi0n"></div></body></html>', { url: 'https://localhost/' });

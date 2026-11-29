@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>jOSIcones3D · les icônes 3D du xerboxion</title>
+<!-- ◆ (0.99.86) la démonstration du bion jOSIcones3D (ploxi0n → le labo) : ouvrir ce fichier dans un navigateur, glisser une icône pour la tourner -->
+<style>
+body{margin:0;background:#07050c;color:#ddd6ea;font:15px/1.45 system-ui,-apple-system,sans-serif;padding:24px 16px 60px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 12px;color:#a597cf;font-weight:600}p{margin:0 0 8px;color:#7f7699;max-width:720px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:18px 10px;max-width:900px}
+.c{text-align:center}.i{width:88px;height:88px;margin:0 auto 6px;filter:drop-shadow(0 8px 7px rgba(0,0,0,.6))}.c b{display:block;font-weight:500;font-size:13px}.c small{color:#7f7699;font-size:12px}
+code{background:#151021;padding:1px 5px;border-radius:5px;font-size:13px}
+</style></head><body>
+<h1>Les icônes 3D du xerboxion</h1>
+<p>Le bion <code>jOSIcones3D</code>, sorti de ploxi0n (0.99.85-0.99.86) : chill-tekk, sans tuile, vivantes. Glisse une icône à l'horizontale pour la tourner : elle garde son élan, puis revient à sa pose.</p>
+<h2>Les objets modélisés (un par ploxion)</h2><div class="g" id="objets"></div>
+<h2>Les formes du xerboxion (tout ploxion, cubion, xer… sans objet : sa forme et son glyphe)</h2><div class="g" id="formes"></div>
+<script src="./jOSIcones3D.js"></script>
+<script>
+const FORMES = [["Octaèdre", "<path d=\"M30 32h40a18 18 0 0 1 18 20l-4 18a10 10 0 0 1-18 2l-6-10H40l-6 10a10 10 0 0 1-18-2l-4-18a18 18 0 0 1 18-20z\"/><line x1=\"30\" y1=\"44\" x2=\"30\" y2=\"56\"/><line x1=\"24\" y1=\"50\" x2=\"36\" y2=\"50\"/><circle cx=\"66\" cy=\"46\" r=\"3\" class=\"f\"/><circle cx=\"72\" cy=\"54\" r=\"3\" class=\"f\"/>", "un ploxion"], ["Cube", "<path d=\"M14 32 50 16l36 16v40L50 88 14 72zM14 32l36 16 36-16M50 48v40\"/>", "un cubion"], ["Tesseract", "<rect x=\"14\" y=\"14\" width=\"72\" height=\"72\"/><rect x=\"34\" y=\"34\" width=\"32\" height=\"32\"/><line x1=\"14\" y1=\"14\" x2=\"34\" y2=\"34\"/><line x1=\"86\" y1=\"14\" x2=\"66\" y2=\"34\"/><line x1=\"14\" y1=\"86\" x2=\"34\" y2=\"66\"/><line x1=\"86\" y1=\"86\" x2=\"66\" y2=\"66\"/>", "un xer"], ["Hypersphère 4D", "<circle cx=\"50\" cy=\"50\" r=\"6\" class=\"f\"/><ellipse cx=\"50\" cy=\"50\" rx=\"36\" ry=\"13\"/><ellipse cx=\"50\" cy=\"50\" rx=\"36\" ry=\"13\" transform=\"rotate(60 50 50)\"/><ellipse cx=\"50\" cy=\"50\" rx=\"36\" ry=\"13\" transform=\"rotate(120 50 50)\"/>", "un bion"], ["Simplexe 4D", "<polygon points=\"50,10 90,50 50,90 10,50\"/><line x1=\"50\" y1=\"10\" x2=\"50\" y2=\"90\"/><line x1=\"10\" y1=\"50\" x2=\"90\" y2=\"50\"/>", "un kion"], ["Tétraèdre", "<polygon points=\"50,14 88,82 12,82\"/><circle cx=\"50\" cy=\"60\" r=\"5\" class=\"f\"/>", "un koin"], ["Penteract", "<rect x=\"18\" y=\"32\" width=\"50\" height=\"50\"/><path d=\"M18 32 34 16h50v50L68 82M68 32 84 16\"/><path d=\"M30 44l20 26M50 44 30 70\"/>", "un boxion"], ["Prisme hexagonal", "<circle cx=\"30\" cy=\"72\" r=\"10\"/><circle cx=\"70\" cy=\"64\" r=\"10\"/><path d=\"M40 72V24l40-8v48\"/>", "un xerkion à 8 koins"], ["Icosaèdre", "<circle cx=\"50\" cy=\"50\" r=\"36\"/><ellipse cx=\"50\" cy=\"50\" rx=\"15\" ry=\"36\"/><line x1=\"14\" y1=\"50\" x2=\"86\" y2=\"50\"/>", "un xerkion à 20 koins"]];
+(async () => {
+  const J = window.jOSIcones3D;
+  for (const id of J.modeles()) { const c = document.createElement('div'); c.className = 'c'; c.innerHTML = '<div class="i"></div><b>' + id + '</b>'; document.getElementById('objets').appendChild(c); await J.monter(c.querySelector('.i'), { id }); }
+  for (const [forme, glyphe, nom] of FORMES) { const c = document.createElement('div'); c.className = 'c'; c.innerHTML = '<div class="i"></div><b>' + forme + '</b><small>' + nom + '</small>'; document.getElementById('formes').appendChild(c); await J.monter(c.querySelector('.i'), { forme, glyphe }); }
+  window.__pret = true;
+})();
+</script>
+</body></html>

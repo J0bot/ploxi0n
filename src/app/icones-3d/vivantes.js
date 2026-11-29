@@ -1,5 +1,6 @@
-// @bion jOSIcones3DVivantes — les icônes 3D de l'accueil du xerion, qu'on tourne au doigt | api: creerIcones3D, physique
-// ◆ (0.99.85, RS-7 : « qu'on puisse tourner les app en 3d »). Chaque icône qui a son objet (svg[data-3d], xerkion-icone.js) devient un <canvas>
+// @bion jOSIcones3DVivantes — les icônes 3D de l'accueil du xerion, qu'on tourne au doigt | api: creerIcones3D (hydrater, monter), physique
+// ◆ (0.99.85, RS-7 : « qu'on puisse tourner les app en 3d »). Chaque icône qui a son objet (svg[data-3d], xerkion-icone.js) — et (0.99.86) tout autre
+// ploxion ou cubion, par sa forme du xerboxion et son glyphe (svg[data-3d-forme]) — devient un <canvas>
 // dessiné par le rendu partagé (scene.js, three.js chargé à la demande, seulement ici). Glisser à l'horizontale sur une icône la fait tourner
 // (le haut-bas de la page défile toujours : touch-action pan-y) ; lâchée, elle garde son élan, ralentit, puis revient doucement à sa pose.
 // Un toucher sans glisser l'ouvre, comme avant. Rien ne tourne quand personne ne touche (pas de boucle : la batterie). Sans WebGL : l'image.
@@ -18,6 +19,9 @@ export function physique(e, dt, { frottement = 3.2, rappel = 9, attente = 1.4 } 
   if (n.fini) { n.ry = 0; n.rx = 0; }
   return n;
 }
+
+/** une empreinte courte d'un texte (la clé d'une forme et de son glyphe) */
+const empreinte = (t) => { let h = 2166136261 >>> 0; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 
 export function creerIcones3D({ W = globalThis.window, charger = () => import('./scene.js'), densite = () => Math.min(2.5, (W && W.devicePixelRatio) || 2) } = {}) {
   const D = W.document;
@@ -76,21 +80,35 @@ export function creerIcones3D({ W = globalThis.window, charger = () => import('.
   /** remplace les images des objets 3D de cette racine par des icônes vivantes */
   async function hydrater(racine) {
     if (!racine || !W.WebGLRenderingContext) return 0;
-    const svgs = [...racine.querySelectorAll('.px-ic > svg[data-3d]')];
+    // (0.99.86) les objets modélisés (data-3d) et, pour tout autre ploxion ou cubion, sa forme du xerboxion et son glyphe (data-3d-forme)
+    const svgs = [...racine.querySelectorAll('.px-ic > svg[data-3d], .px-ic > svg[data-3d-forme]')];
     if (!svgs.length) return 0;
     const taille = Math.max(...svgs.map(s => (s.parentNode.clientWidth || 62)));
     let R; try { R = await pret(Math.round(taille * densite())); } catch (e) { return 0; }
     let n = 0;
     for (const svg of svgs) {
       if (!svg.isConnected) continue;
+      let id = svg.getAttribute('data-3d');
+      if (!id) { const forme = svg.getAttribute('data-3d-forme'), gl = svg.querySelector('[data-glyphe]'), corps = gl ? gl.innerHTML : ''; if (!R.ajouterForme) continue; id = R.ajouterForme('f|' + forme + '|' + empreinte(corps), forme, corps); }
       const ic = svg.parentNode, cv = D.createElement('canvas');
-      cv.width = cv.height = cote; cv.className = 'px-3d'; cv.setAttribute('data-3d-vivant', svg.getAttribute('data-3d')); cv.setAttribute('aria-hidden', 'true');
+      cv.width = cv.height = cote; cv.className = 'px-3d'; cv.setAttribute('data-3d-vivant', id); cv.setAttribute('aria-hidden', 'true');
       const ctx = cv.getContext('2d'); if (!ctx) continue;
-      etat.set(cv, { id: svg.getAttribute('data-3d'), ctx, rx: 0, ry: 0, vx: 0, vy: 0 });
-      if (!R.dessiner(svg.getAttribute('data-3d'), ctx)) continue;
+      etat.set(cv, { id, ctx, rx: 0, ry: 0, vx: 0, vy: 0 });
+      if (!R.dessiner(id, ctx)) continue;
       ic.replaceChild(cv, svg); brancher(cv); n++;
     }
     return n;
   }
-  return { hydrater, actives: () => actives.size };
+  /** (0.99.86, pour le labo et tout le xerboxion) monter une icône 3D vivante dans un élément : { id } (un objet modélisé, modeles.js) ou
+   *  { forme: 'Octaèdre' | 'Cube' | 'Tesseract'…, glyphe: '<path …/>' (le SVG 100 × 100 du glyphe) } ; → le canvas, ou null sans WebGL */
+  async function monter(hote, { id = null, forme = null, glyphe = '' } = {}) {
+    if (!hote) return null;
+    const ic = D.createElement('span'); ic.className = 'px-ic px-ic-3d'; ic.style.cssText = 'display:block;width:100%;height:100%';
+    const svg = D.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 100 100');
+    if (id) svg.setAttribute('data-3d', id); else { svg.setAttribute('data-3d-forme', forme || 'Octaèdre'); const g = D.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('data-glyphe', '1'); g.innerHTML = glyphe || ''; svg.appendChild(g); }
+    ic.appendChild(svg); hote.appendChild(ic);
+    await hydrater(hote);
+    return ic.querySelector('canvas');
+  }
+  return { hydrater, monter, actives: () => actives.size };
 }

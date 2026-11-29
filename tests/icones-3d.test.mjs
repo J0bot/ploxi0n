@@ -59,3 +59,33 @@ test('◆ three.js n\'entre que par l\'accueil du xerion (un import à la demand
   assert.match(v, /import\('\.\/scene\.js'\)/); assert.doesNotMatch(v, /^import .* from 'three'/m);
   assert.doesNotMatch(main, /from 'three'|icones-3d\/scene/);
 });
+
+test('◆ (0.99.86) les formes du xerboxion en cage : la règle du labo (Octaèdre, Cube, Tesseract, Simplexe…), une forme inconnue = l\'Octaèdre', async () => {
+  const { cageDe } = await import('../src/app/icones-3d/scene.js');
+  const n = (f) => { const c = cageDe(f); return [c.v.length, c.a.length]; };
+  assert.deepEqual(n('Octaèdre'), [6, 12]); assert.deepEqual(n('Cube'), [8, 12]); assert.deepEqual(n('Tétraèdre'), [4, 6]);
+  assert.deepEqual(n('Tesseract'), [16, 32]); assert.deepEqual(n('Simplexe 4D'), [5, 10]); assert.deepEqual(n('Prisme hexagonal'), [12, 18]);
+  assert.deepEqual(n('Icosaèdre'), [12, 30]); assert.deepEqual(n('Bipyramide hexagonale'), [8, 18]); assert.deepEqual(n('Prisme à 11 côtés'), [22, 33]);
+  assert.ok(cageDe('Hypersphère 4D').o.length >= 3, 'des anneaux'); assert.deepEqual(n('Une forme qui n\'existe pas'), [6, 12]);
+});
+
+test('◆ (0.99.86) un ploxion ou un cubion sans objet porte sa forme et son glyphe ; la couche vivante les prend aussi', async () => {
+  const p = svgXerkion({ id: 'xp', nom: 'Jeu', cat: 'jeux' }, { style: '3d' }), c = svgXerkion({ id: 'cubion-x', nom: 'un cubion' }, { style: '3d' });
+  assert.match(p, /data-3d-forme="Octaèdre"/); assert.match(c, /data-3d-forme="Cube"/); assert.match(p, /data-glyphe="1"/);
+  const W = new JSDOM('<!doctype html><html><body><div id="e"><span class="px-ic">' + c + '</span></div></body></html>', { pretendToBeVisual: true }).window;
+  W.WebGLRenderingContext = function () {}; W.HTMLCanvasElement.prototype.getContext = function () { return { canvas: this, clearRect() {}, drawImage() {} }; };
+  const formes = [];
+  const I = creerIcones3D({ W, densite: () => 2, charger: async () => ({ creerRendu: () => ({ ajouterForme: (cle, f, g) => { formes.push([f, g.length > 10]); return cle; }, dessiner: () => true, fin() {} }) }) });
+  assert.equal(await I.hydrater(W.document.getElementById('e')), 1);
+  assert.deepEqual(formes, [['Cube', true]], 'la forme du cubion et son glyphe');
+  assert.match(W.document.querySelector('canvas').getAttribute('data-3d-vivant'), /^f\|Cube\|/);
+  W.close();
+});
+
+test('◆ (0.99.86) le partage pour le labo : partage/jOSIcones3D (le bion autonome, son module, ses images, la démo, le mode d\'emploi)', () => {
+  const ici = (f) => new URL('../partage/jOSIcones3D/' + f, import.meta.url);
+  for (const f of ['jOSIcones3D.js', 'module.js', 'demo.html', 'README.md']) assert.ok(existsSync(ici(f)), f);
+  for (const id of ICONES_3D) assert.ok(existsSync(ici('icons/' + id + '.webp')), 'icons/' + id + '.webp (relancer tools/icones-3d/bion.mjs)');
+  assert.match(readFileSync(ici('jOSIcones3D.js'), 'utf8'), /jOSIcones3D/);
+  const lisez = readFileSync(ici('README.md'), 'utf8'); for (const m of ['monter', 'hydrater', 'Octaèdre', 'Cube', 'Tesseract']) assert.ok(lisez.includes(m), m);
+});

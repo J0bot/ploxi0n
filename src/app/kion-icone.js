@@ -66,6 +66,8 @@ function nom(W, type, id, n) { const r = regle(W); return (id && !/^xerkion-\d+$
   }
 const HEXRE = /^#[0-9a-f]{6}$/i;
 export function familleKion(p) { return famille(p); }
+/** (0.99.86) le nom de la forme d'un type selon la règle du labo (Octaèdre, Cube, Tesseract…) : la 3D des ploxions et des cubions (src/app/icones-3d/scene.js) */
+export function formeKion(W, type, id, n) { return nom(W || { localStorage: { getItem: () => null } }, type, id, n); }
 export function couleurKion(p) { const f = famille(p); return (PAR[f] || AUTRE).hex; }
 function melange(hex, base, t) { const a = parseInt(hex.slice(1), 16), b = parseInt(base.slice(1), 16), c = (s) => Math.round(((a >> s) & 255) * t + ((b >> s) & 255) * (1 - t));
   return '#' + [16, 8, 0].map((s) => c(s).toString(16).padStart(2, '0')).join(''); }

@@ -12,7 +12,7 @@
 // glyphe pour elle (l'atelier de l'écran d'accueil) et peut PROPOSER son icône au labo. La forme, elle, ne se retouche pas : c'est un fait.
 // Rien que des attributs (pas de CSS, pas d'id, pas de filtre) : le même SVG sert au DOM et au canvas (PNG des clips), et quarante tuiles
 // restent légères.
-import { svgKion, couleurKion } from './kion-icone.js';
+import { svgKion, couleurKion, formeKion } from './kion-icone.js';
 import { GLYPHES, nomGlyphe, glyphePloxion } from './glyphes.js';
 import { ICONES_3D, VERSION_3D } from './icones-3d/liste.js';   // ◆ (0.99.85) les ploxions qui ont leur objet 3D
 
@@ -281,14 +281,17 @@ export const couleurs3D = (h) => ({ bord: hsl(h, 34, 19), face: hsl(h, 34, 29), 
 function svg3D(p, s, { fond = true, cls = 'xki' } = {}) {
   const C = couleurs3D(teinte3D(p)), corps = interieur(p, s.glyphe), z = (glypheFerme(corps) ? 0.58 : 0.54) * (fond ? 1 : 1.45), o = 50 - 50 * z;
   const tuile = (t, couleur, op) => '<path d="' + SQUIRCLE + '" transform="' + t + '" fill="' + couleur + '"' + (op != null ? ' fill-opacity="' + op + '"' : '') + '/>';
-  const glyphe = (dy, couleur, w) => '<g transform="translate(' + f1(o) + ' ' + f1(o - 3 + dy) + ') scale(' + z + ')" fill="none" stroke="' + couleur + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">'
+  const glyphe = (dy, couleur, w) => '<g' + (dy === 0 ? ' data-glyphe="1"' : '') + ' transform="translate(' + f1(o) + ' ' + f1(o - 3 + dy) + ') scale(' + z + ')" fill="none" stroke="' + couleur + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">'
     + corps.replace(/ class="f"/g, ' fill="' + couleur + '" stroke="none"').replace(/ class="p"/g, ' stroke-dasharray="7 7"') + '</g>';
   const tuiles = fond ? tuile('translate(4 7.5) scale(.92)', C.flanc)   // le flanc : l'épaisseur, dessous
     + tuile('translate(4 2) scale(.92)', C.bord)                           // la face (son bord sombre en bas)
     + tuile('translate(6 3) scale(.88)', C.clair, 0.4)                     // le biseau : la lumière d'en haut
     + tuile('translate(6.5 4.6) scale(.87)', C.face)                       // le cœur de la face
     + '<path d="M12 30C14 14 24 8.5 50 8.5S86 14 88 30C76 23 64 21 50 21S24 23 12 30Z" fill="#ffffff" fill-opacity=".08"/>' : '';   // le reflet : un croissant de lumière
-  return '<svg class="' + cls + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false" data-type="' + s.type + '" data-style="3d">'
+  // (0.99.86, RS-7 : « pour les ploxions et les cubions, faudra avoir aussi un truc 3d ») la forme du type selon la règle du labo : la 3D vivante
+  // la dessine (une cage usinée, le glyphe en volume dedans : src/app/icones-3d/scene.js) ; cette image reste le repli
+  let forme = ''; try { forme = formeKion(globalThis.window, s.type, p && p.id, Array.isArray(p && p.koins) ? p.koins.length : +((p && p.koins) || 0)) || ''; } catch (e) { forme = ''; }
+  return '<svg class="' + cls + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false" data-type="' + s.type + '" data-style="3d"' + (forme ? ' data-3d-forme="' + forme.replace(/"/g, '') + '"' : '') + '>'
     + tuiles + glyphe(2.4, C.relief, 7.5) + glyphe(1.2, C.relief, 7.5) + glyphe(0, C.encre, 6.5) + '</svg>';
 }
 
