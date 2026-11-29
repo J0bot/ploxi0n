@@ -7,6 +7,10 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.84', titre: 'Le xerion en 3D', points: [
+    '◆ Dans le xer de xerion, les icônes sont en 3D : une tuile épaisse éclairée d\'en haut, le glyphe en relief, une couleur par ploxion ; un toucher les enfonce. La recherche, ⚙ et la liste sont en relief aussi.',
+    '○ L\'accueil du xerion : plus de titre « ploxi0n », la date seule ; les ploxions restés ouverts dans une rangée en haut (la pastille ▤ +1 ne mord plus sur les icônes) ; 4 colonnes comme un iPhone (3 en grandes icônes).',
+  ] },
   { v: '0.99.83', titre: 'Partager avec ploxi0n', points: [
     '⇪ La photo partagée depuis la Galerie partait vide (204 octets) : c\'est réparé, la vraie photo part.',
     '⇪ « ploxi0n » dans la feuille de partage d\'iOS (une photo, une vidéo, un fichier, un lien, du texte, depuis n\'importe quelle app) : en revenant dans ploxi0n, une feuille propose de le ranger (dans ton boxion, en tsoin, l\'ouvrir, l\'envoyer à un ploxion). Elle arrive avec un prochain build, dès que l\'identifiant de l\'extension a son groupe d\'apps.',

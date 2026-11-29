@@ -31,9 +31,9 @@ export const CENTRES = ['wormion', 'portion', 'kion'];
  *  tsoin », « ça doit donner feeling comme si c'était l'OS de base d'Apple d'un iPhone ») apple, LE STYLE DE BASE : le carré arrondi d'Apple
  *  (la super-ellipse), un fond sombre, le glyphe au centre dessiné au trait des xers du Figma, dans sa couleur. Les deux autres restent au choix. */
 // (0.99.68, RS-7 23.11 « tous les icônes doivent être les mêmes que ceux du xer du labo ») : le kion du labo (src/app/kion-icone.js), le style de base
-export const STYLES = ['kion', 'apple', 'xerboxion', 'glyphe'];
+export const STYLES = ['kion', 'apple', 'xerboxion', 'glyphe', '3d'];   // (0.99.84) 3d : le style du xer de xerion
 export const STYLE_BASE = 'kion';
-const NOMS_STYLES = { kion: 'kion (comme le labo)', apple: 'à l\'Apple', xerboxion: 'xerboxion', glyphe: 'glyphe seul' };
+const NOMS_STYLES = { kion: 'kion (comme le labo)', apple: 'à l\'Apple', xerboxion: 'xerboxion', glyphe: 'glyphe seul', '3d': 'en 3D' };
 /** le nom d'un style, pour les réglages et l'atelier */
 export const nomStyle = (s) => NOMS_STYLES[s] || s;
 
@@ -224,7 +224,8 @@ export function svgXerkion(p, { perso = null, fond = true, photo = null, cls = '
   if (st === 'kion' && masque !== false && !photo) { const kc = couleurKion({ id: p && p.id, app: p && p.app, name: p && p.nom, provides: (p && p.provides) || [] });
     const kn = svgKion(globalThis.window || { localStorage: { getItem: () => null } }, p || {}, interieur(p, s.glyphe).replace(/ class="f"/g, ' fill="' + kc + '" stroke="none"').replace(/ class="p"/g, ' stroke-dasharray="7 7"'), { cls, type: s.type === 'xerkion' ? 'xerkion' : null, n: Array.isArray(p && p.koins) ? p.koins.length : 0 });
     if (k) { if (memo.size > 800) memo.clear(); memo.set(k, kn); } return kn; }
-  if (st === 'apple' || st === 'kion') { const a = svgApple(p, s, { fond, photo, cls, masque }); if (k) { if (memo.size > 800) memo.clear(); memo.set(k, a); } return a; }
+  if (st === '3d' && masque !== false && !photo) { const a = svg3D(p, s, { fond, cls }); if (k) { if (memo.size > 800) memo.clear(); memo.set(k, a); } return a; }   // (0.99.84) le 3D du xerion
+  if (st === 'apple' || st === 'kion' || st === '3d') { const a = svgApple(p, s, { fond, photo, cls, masque }); if (k) { if (memo.size > 800) memo.clear(); memo.set(k, a); } return a; }
   const glypheSeul = st === 'glyphe';
   // glyphe seul : la forme du type, pleine, et le glyphe découpé dessus ; sinon la forme au trait et le glyphe dans son disque
   const [corps, cx, cy, t] = glypheSeul ? formePleine(s, P) : forme(s, P), e = glypheSeul ? t : t * 1.62, r = glypheSeul ? t / 2 : t, z = e / 100;
@@ -253,6 +254,41 @@ function svgApple(p, s, { fond = true, photo = null, cls = 'xki', masque = true 
     ? (masque ? '<clipPath id="xkq"><path d="' + SQUIRCLE + '"/></clipPath>' : '') + '<image href="' + photo + '" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"' + (masque ? ' clip-path="url(#xkq)"' : '') + '/>'
     : '<g transform="translate(' + o + ' ' + o + ') scale(' + z + ')" fill="none" stroke="' + C.trait + '" stroke-linecap="round" stroke-linejoin="round">' + traitFigma(corps, { fond: C.fond }) + '</g>';
   return '<svg class="' + cls + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false" data-type="' + s.type + '" data-style="apple">' + (fond ? forme : '') + centre + '</svg>';
+}
+
+/** (0.99.84, RS-7 : « améliore les icônes de chaque ploxion, je veux un truc en 3d ; le mode xerion du xerion, tout est en 3d de base ») L'ICÔNE
+ *  EN 3D : une tuile épaisse (la super-ellipse et son flanc dessous), éclairée d'en haut (un biseau clair en haut, un bord sombre en bas, un
+ *  reflet), le glyphe en relief (son épaisseur en deux couches sombres, sa face claire). Des aplats et des opacités seulement : ni dégradé ni
+ *  id (WebKit casse un dégradé quand la première tuile qui le porte est cachée : la recherche du xerion cache la grille). L'ombre portée, douce,
+ *  est celle du CSS (drop-shadow sur l'icône, app.css). La couleur : la teinte du ploxion (teinte3D). */
+// (0.99.84) une teinte PAR PLOXION, comme les apps d'un téléphone : choisie pour ceux de tous les jours, la catégorie pour ceux du labo, sinon
+// tirée de l'identifiant (les internes sont tous « ploxi0n » : avec la palette de la catégorie, ils sortaient tous de la même couleur)
+const TEINTES_3D = { proche: 265, contacts: 205, galerie: 330, musique: 295, map: 135, mappion: 135, autour: 95, ambiances: 30, sante: 355, 'journal-tsoins': 45, notifs: 15, marketplace: 185,
+  'reglages-app': 230, coord: 250, messages: 200, trip: 280, synthe: 310, passe: 40, terrax: 160, galerie2: 330, inviter: 175, 'mes-xers': 260, systeme: 215 };
+const TEINTES_CAT = { blocs: 265, systeme: 215, espace: 235, creer: 330, meta: 265, media: 295, cartes: 135, son: 30, notes: 45, social: 185, maison: 95, savoir: 50, jeux: 5, outils: 170 };
+const ROUE_3D = [170, 205, 235, 265, 295, 330, 5, 30, 45, 95, 135, 185];
+export function teinte3D(p) {
+  const id = String((p && p.id) || '');
+  if (TEINTES_3D[id] != null) return TEINTES_3D[id];
+  const c = categorieDe(p);
+  if (c && TEINTES_CAT[c] != null) return TEINTES_CAT[c];
+  return ROUE_3D[hHash(id) % ROUE_3D.length];
+}
+const hsl = (h, sat, l) => 'hsl(' + h + ',' + sat + '%,' + l + '%)';
+/** les couleurs d'une tuile 3D d'une teinte : sourdes (RS-7 0.58 : « pas flashy »), la lumière dessus, l'ombre dessous */
+export const couleurs3D = (h) => ({ bord: hsl(h, 34, 19), face: hsl(h, 34, 29), clair: hsl(h, 45, 64), flanc: hsl(h, 28, 8), encre: hsl(h, 55, 94), relief: hsl(h, 38, 12) });
+function svg3D(p, s, { fond = true, cls = 'xki' } = {}) {
+  const C = couleurs3D(teinte3D(p)), corps = interieur(p, s.glyphe), z = glypheFerme(corps) ? 0.58 : 0.54, o = 50 - 50 * z;
+  const tuile = (t, couleur, op) => '<path d="' + SQUIRCLE + '" transform="' + t + '" fill="' + couleur + '"' + (op != null ? ' fill-opacity="' + op + '"' : '') + '/>';
+  const glyphe = (dy, couleur, w) => '<g transform="translate(' + f1(o) + ' ' + f1(o - 3 + dy) + ') scale(' + z + ')" fill="none" stroke="' + couleur + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">'
+    + corps.replace(/ class="f"/g, ' fill="' + couleur + '" stroke="none"').replace(/ class="p"/g, ' stroke-dasharray="7 7"') + '</g>';
+  const tuiles = fond ? tuile('translate(4 7.5) scale(.92)', C.flanc)   // le flanc : l'épaisseur, dessous
+    + tuile('translate(4 2) scale(.92)', C.bord)                           // la face (son bord sombre en bas)
+    + tuile('translate(6 3) scale(.88)', C.clair, 0.4)                     // le biseau : la lumière d'en haut
+    + tuile('translate(6.5 4.6) scale(.87)', C.face)                       // le cœur de la face
+    + '<path d="M12 30C14 14 24 8.5 50 8.5S86 14 88 30C76 23 64 21 50 21S24 23 12 30Z" fill="#ffffff" fill-opacity=".08"/>' : '';   // le reflet : un croissant de lumière
+  return '<svg class="' + cls + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false" data-type="' + s.type + '" data-style="3d">'
+    + tuiles + glyphe(2.4, C.relief, 7.5) + glyphe(1.2, C.relief, 7.5) + glyphe(0, C.encre, 6.5) + '</svg>';
 }
 
 /** le PNG (base64 sans préfixe) d'une icône, pour les clips de l'écran d'accueil ; null sans canvas.

@@ -23,7 +23,7 @@
 export const PREFS_DEFAUT = { barreClavier: false, barreClavierVue: true, telecommande: true, pleinEcran: false, clicDroit: true, gestes: {}, haptique: true, grain: true, calme: false, icones: 'normales', contraste: 'normal', bords: true, appuiLong: true, maxVivants: 12, sommeil: 5, dock: true, plaque: true, barreHaut: true, reprendre: true, themeVivant: true, webNatif: true, mode: 'xerion', miniDocks: 2, pxChill: true, glyphes: true, styleIcones: 'kion', iconesAppleVu: true, fractale: true, pagesCote: true, bande: false, koins: true, activites: true, cibles: 'auto', regard: 'non', animations: {}, regardInverse: false, organiqueVu: true, variante: 'nerfs', ecriture: 'xerboxion', police: 'mixte', langue: 'auto', taille: 1.15, peau: 'legere', policePartout: false };
 
 /** (0.99.82) le xer de xerion : ce qu'il pose par-dessus tes réglages (à la lecture, jamais écrit) : un téléphone ordinaire, rien de plus */
-export const XERION = { koins: false, styleIcones: 'apple', ecriture: 'xerboxion', glyphes: true, plaque: false, grain: false, themeVivant: false, fractale: false, pagesCote: false, miniDocks: 0, bande: false, dock: true, bords: false, compagnon: 'off', peau: 'legere', telecommande: true };
+export const XERION = { koins: false, styleIcones: '3d', ecriture: 'xerboxion', glyphes: true, plaque: false, grain: false, themeVivant: false, fractale: false, pagesCote: false, miniDocks: 0, bande: false, dock: true, bords: false, compagnon: 'off', peau: 'legere', telecommande: true };
 /** les réglages vraiment en vigueur : le xer de xerion posé par-dessus, s'il est choisi */
 export const effectifs = (p) => (p && p.mode === 'xerion' ? { ...p, ...XERION } : p);
 
@@ -89,7 +89,7 @@ export function creerPrefs({ W = globalThis.window, boxion }) {
     h.classList.toggle('px-telecommande', p.telecommande !== false);
     h.classList.toggle('px-organique', p.mode === 'organique');
     // ▢ (0.99.67) les icônes à l'Apple : la grille et les noms comme l'écran d'accueil d'un iPhone (app.css)
-    h.classList.toggle('px-icones-apple', styleEffectif(p) === 'apple' || styleEffectif(p) === 'kion');   // (0.99.68) la grille d'un iPhone, pour le kion aussi
+    h.classList.toggle('px-icones-apple', styleEffectif(p) === 'apple' || styleEffectif(p) === 'kion' || styleEffectif(p) === '3d');   // (0.99.68) la grille d'un iPhone, pour le kion aussi
     // (0.99.19) la peau légère : les cellules en CSS, sans la couche SVG des membranes (trop lourde sur l'iPhone) ; auto = légère en économie d'énergie
     h.classList.toggle('px-leger', p.peau === 'pleine' ? false : p.peau === 'auto' ? h.getAttribute('data-px-economie') === '1' : true);
     for (const e of ECRITURES) h.classList.toggle('px-e-' + e[0], (p.ecriture || 'xerboxion') === e[0]);   // (0.96) l'écriture

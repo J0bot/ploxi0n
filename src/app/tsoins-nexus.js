@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1795916737000,"0.99.82 : le xer de xerion — le xer simple, la base des nouvelles installations : un téléphone ordinaire (la date, une recherche, le quotidien en grandes icônes"],
+export const COMMITS = [[1795927926000,"0.99.83 : partager avec ploxi0n — la photo partagée depuis la Galerie n'est plus vide (le shim envoyait /_capacitor_file_/ au relais : 204 octets d'erreur) ; l'"],
+  [1795916737000,"0.99.82 : le xer de xerion — le xer simple, la base des nouvelles installations : un téléphone ordinaire (la date, une recherche, le quotidien en grandes icônes"],
   [1795915777000,"0.99.81 : le trippion ne gèle plus — la fractale du voyage (jOSFractale du labo, 24 images d'avance sur le fil principal) à la mesure du téléphone : une image d"],
   [1795896311000,"0.99.80 : le trippion sur tous les systèmes — les zones sûres d'Android lues comme Capacitor les donne (var(--safe-area-inset-*) d'abord, env() en repli ; l'app"],
   [1795894530000,"0.99.78 : le lot de RS-1 repris — le widget Agenda (ploxi0n.agenda), le xeroction partout (écran de démarrage sur noir, icônes, glyphe d'après le SVG), les koin"],

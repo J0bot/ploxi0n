@@ -24,7 +24,7 @@ test('○ la couche xerion se pose à la lecture, jamais écrite : revenir à un
   const pr = creerPrefs({ W, boxion: b }); await pr.pret;
   await pr.regler({ mode: 'xerion' });
   for (const [k, v] of Object.entries(XERION)) if (k !== 'glyphes' && k !== 'styleIcones') assert.deepEqual(pr.lire()[k], v, k);
-  assert.equal(pr.lire().styleIcones, 'apple');
+  assert.equal(pr.lire().styleIcones, '3d', '(0.99.84) le xerion en 3D');
   assert.equal(b.m.get('reglages/app').koins, true, 'rien d\'écrit : tes koins restent rangés');
   assert.equal(W.document.documentElement.classList.contains('px-sans-grain'), true, '<html> suit le xer en vigueur');
   await pr.regler({ mode: 'xeroction' });
@@ -46,4 +46,23 @@ test('○ l\'accueil du xerion : la date, la recherche, le quotidien devant, le 
   assert.deepEqual([...D.querySelectorAll('[data-xr-tout] .px-ligne:not([hidden])')].map(b => b.getAttribute('data-id')), ['banc']);
   assert.equal(D.querySelector('[data-xr-tout]').open, true); assert.equal(D.querySelector('[data-xr-devant]').hidden, true);
   try { R.fermer(); } catch (e) { /* */ } W.close();
+});
+
+test('◆ (0.99.84) l\'icône en 3D : la tuile et son flanc, le biseau, le glyphe en relief ; ni dégradé ni id (WebKit) ; l\'accueil sans le titre', async () => {
+  const { svgXerkion, STYLES, teinte3D, couleurs3D } = await import('../src/app/xerkion-icone.js');
+  assert.ok(STYLES.includes('3d'));
+  assert.notEqual(teinte3D({ id: 'proche', cat: 'ploxi0n' }), teinte3D({ id: 'galerie', cat: 'ploxi0n' }), 'une teinte par ploxion, pas une par catégorie « ploxi0n »');
+  assert.match(couleurs3D(200).face, /^hsl\(200,/);
+  const s = svgXerkion({ id: 'galerie', nom: 'Galerie', cat: 'media' }, { style: '3d' });
+  assert.match(s, /data-style="3d"/);
+  assert.ok((s.match(/<path d="M/g) || []).length >= 4, 'le flanc, la face, le biseau, le cœur');
+  assert.ok((s.match(/<g transform/g) || []).length === 3, 'le glyphe : deux couches de relief et sa face');
+  assert.doesNotMatch(s, /Gradient|\sid="/, 'ni dégradé ni id');
+  assert.match(svgXerkion({ id: 'galerie', nom: 'Galerie' }, { style: '3d', masque: false }), /data-style="apple"/, 'l\'écran d\'accueil d\'iOS (un carré plein) garde le dessin à l\'Apple');
+  const dom = new JSDOM('<!doctype html><html><body><div id="ploxi0n"></div></body></html>', { url: 'https://localhost/' });
+  const R = creerRouteur({ fenetre: dom.window, racine: dom.window.document.getElementById('ploxi0n'), catalogue: [{ id: 'proche', nom: 'Proche' }], prefs: () => ({ mode: 'xerion', styleIcones: '3d' }) });
+  await R.accueil(); await new Promise(r => setTimeout(r, 20));
+  assert.equal(dom.window.document.querySelector('.px-xerion h1'), null, 'RS-7 : « enlève le ploxi0n »');
+  assert.match(dom.window.document.querySelector('[data-xr-devant] .px-ic').innerHTML, /data-style="3d"/);
+  dom.window.close();
 });

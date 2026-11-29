@@ -3,6 +3,8 @@
 export default async function ({ page, ecrire, appels, emettre }) {
   await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /passer/i.test(x.textContent)); if (b) b.click(); });
   await page.waitForTimeout(500);
+  // (0.99.82) la base est devenue xerion (la grille du quotidien, le reste replié) : ce parcours part du chill-tekk, comme avant
+  await page.evaluate(async () => { await window.ploxi0n.prefs.regler({ mode: 'chill-tekk' }); await window.ploxi0n.routeur.accueil(); }); await page.waitForTimeout(500);
   const r = {};
   r.tuiles = await page.evaluate(() => [...document.querySelectorAll('.px-tuile[data-id]')].map(b => [b.getAttribute('data-id'), (b.querySelector('svg.xki') || {}).dataset ? b.querySelector('svg.xki').dataset.type : null]));
   await ecrire('02-icones-accueil');

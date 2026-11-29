@@ -525,6 +525,13 @@ export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false,
   // DU XERION : un téléphone ordinaire. La date, une recherche, les ploxions du quotidien en grandes icônes (tes épinglés, tes plus utilisés,
   // puis ceux de tous les jours), le reste replié dans « tous les ploxions » (une liste, par nom). Pas de modes, de vues, de pages, de koins.
   const QUOTIDIEN = ['proche', 'contacts', 'galerie', 'musique', 'trip', 'map', 'mappion', 'autour', 'notes', 'agenda', 'meteo', 'ambiances', 'sante', 'journal-tsoins', 'notifs', 'marketplace', 'reglages-app'];
+  // (0.99.84) les ploxions restés ouverts : une rangée en haut de l'accueil du xerion (la pastille ▤ +N des mini docks, flottante, mordait sur la grille)
+  function ouvertsXerion() {
+    const l = [...vivants.values()].filter(v => v !== courant).slice(0, 8);
+    if (!l.length) return '';
+    return '<div class="px-xr-ouverts"><span>ouverts</span><div>' + l.map(v => { const p = parId.get(v.id) || { id: v.id, nom: v.id };
+      return '<span class="px-xr-ouvert"><button data-reprendre="' + texte(v.id) + '" aria-label="reprendre ' + texte(p.nom || v.id) + '"><span class="px-ic">' + icone(p) + '</span></button><button class="px-x" data-tuer="' + texte(v.id) + '" aria-label="fermer ' + texte(p.nom || v.id) + '">✕</button></span>'; }).join('') + '</div></div>';
+  }
   async function accueilXerion(tous) {
     const u = ((usage && await usage().catch(() => null)) || {}).px || {};
     const ep = hud ? (hud.config().epingles || []) : [];
@@ -535,10 +542,10 @@ export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false,
     let jour = ''; try { jour = new Date().toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { /* */ }
     const reste = [...tous].sort((a, b) => String(a.nom || a.id).localeCompare(String(b.nom || b.id), 'fr'));
     ecran.innerHTML = '<div class="px-accueil px-xerion">'
-      + '<header class="px-xr-tete"><div><p class="px-xr-jour">' + texte(jour) + '</p><h1>ploxi0n</h1></div>'
+      + '<header class="px-xr-tete"><p class="px-xr-jour">' + texte(jour) + '</p>'   // (0.99.84, RS-7 : « enlève le ploxi0n ») la date seule
       + (parId.has('reglages-app') ? '<button class="px-xr-reglages" data-id="reglages-app" aria-label="réglages">' + G('reglages') + '</button>' : '') + '</header>'
       + '<label class="px-xr-cherche">' + G('chercher') + '<input type="search" data-xr-cherche placeholder="chercher un ploxion" autocomplete="off" enterkeyhint="go"></label>'
-      + arriere()
+      + ouvertsXerion()
       + '<div class="px-grille px-xr-grille" data-xr-devant>' + devant.map(tuile).join('') + '</div>'
       + '<details class="px-xr-tout" data-xr-tout><summary>tous les ploxions · ' + tous.length + '</summary><div class="px-xr-liste">' + reste.map(p => ligne(p, p.desc || p.categorie || '')).join('') + '</div></details>'
       + '</div>';

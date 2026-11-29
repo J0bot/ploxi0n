@@ -13,7 +13,7 @@ import { page } from './aide.mjs';
 
 test('▢ le style de base : apple ; le carré d\'Apple (la super-ellipse), le fond sombre, le glyphe pâle au centre, rien de rempli', () => {
   // (0.99.68) la base est devenue le kion du labo ; l'Apple reste au choix, et se dessine pareil quand on le choisit
-  assert.equal(STYLE_BASE, 'kion'); assert.deepEqual(STYLES, ['kion', 'apple', 'xerboxion', 'glyphe'], 'les autres restent au choix');
+  assert.equal(STYLE_BASE, 'kion'); assert.deepEqual(STYLES, ['kion', 'apple', 'xerboxion', 'glyphe', '3d'], 'les autres restent au choix (0.99.84 : 3d, celui du xerion)');
   assert.equal(PREFS_DEFAUT.styleIcones, 'kion');
   const p = { id: 'spotify', nom: 'Spotify', cat: 'son' }, s = specXerkion(p), C = IOS[s.pal], svg = svgXerkion(p, { style: 'apple' });
   assert.match(svg, /data-style="apple"/); assert.match(svg, /data-type="ploxion"/);
