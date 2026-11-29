@@ -1,5 +1,8 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1795934805000,"0.99.87 : les formes en solides, le glyphe posé sur une face — plus de cage avec le glyphe flottant dedans : le solide de métal sombre, ses arêtes lilas, le gly"],
+export const COMMITS = [[1795937370000,"méga tsoin du xer, marche 1 : l'accueil du xerion en xer de portion — le donut de jOSBande3D (le bion du labo, porté par l'app pour marcher hors ligne), les fam"],
+  [1795936743000,"rs-1 docs add le mega tsoin du xer pour le mode xerion"],
+  [1795934805000,"0.99.87 : les formes en solides, le glyphe posé sur une face — plus de cage avec le glyphe flottant dedans : le solide de métal sombre, ses arêtes lilas, le gly"],
+  [1795933751000,"0.99.87 : rs-1 les glyphes de tes photos (la puce ◈ glyphes de la galerie : tes photos regardées dans le téléphone, seules celles avec des glyphes dessinés ; en"],
   [1795930845000,"0.99.86 : tous les ploxions et les cubions en 3D — sans objet modélisé, la forme de leur type selon la règle du labo (l'octaèdre, le cube, le tesseract…) en cag"],
   [1795930098000,"0.99.85 : tes ploxions en 3D, qu'on tourne au doigt — un objet 3D par ploxion dans le vrai style chill-tekk et sans carré (la cloche, le globe, le cadre, la not"],
   [1795928765000,"0.99.84 : le xerion en 3D — les icônes en 3D dans le xer de xerion (une tuile épaisse éclairée d'en haut, le glyphe en relief, une teinte par ploxion, l'enfonce"],

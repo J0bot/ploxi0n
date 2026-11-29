@@ -7,6 +7,11 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.89', titre: 'L\'accueil en xer de portion', points: [
+    '◇ L\'accueil du xerion est un donut : tes familles sur l\'anneau (le quotidien d\'abord), leurs ploxions sur le tube. Glisse dans tous les sens, même en diagonale : il n\'y a pas de bord, tout revient comme dans Pac-Man. Touche la case de devant pour l\'ouvrir ; son nom est écrit dessous.',
+    '＋ Un « + » dans chaque anneau : un ploxion de plus, par le marketplace.',
+    '▣ Le relief chill-tekk : des contours emboîtés en étages, des coins vifs, le fond noir ; plus de boîtes arrondies pleines. Tes objets 3D sont dans les cases ; ceux qu\'on tourne au doigt sont dans « tous les ploxions ».',
+  ] },
   { v: '0.99.88', titre: 'Les formes en solides, le glyphe sur une face', points: [
     '◆ Les ploxions et les cubions sans objet sont maintenant des solides de métal sombre aux arêtes lilas (l\'octaèdre, le cube…), et leur glyphe est posé en relief sur la face tournée vers toi, plus perdu dans une cage. Le tesseract et le penteract : une enveloppe de verre, le cube dedans.',
     '↻ Les icônes 3D gardent leur taille partout (au labo et dans les pages aussi) : on les voit en entier, et elles se tournent toujours au doigt.',

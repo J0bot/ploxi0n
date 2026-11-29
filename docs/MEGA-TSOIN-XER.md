@@ -50,8 +50,7 @@ Montre-lui une capture avant d'étendre une refonte visible (sa règle : montrer
 
 ## Suivi (agent ploxi0n)
 
-- **Marche 1, l'accueil du xerion en xer de portion** (29.11, branche `glob/youthful-noether-v9xlop`, pas encore construite : la capture d'abord,
-  la règle de RS-7). Fichiers : `src/app/xer-portion.js` (`famillesPortion`, `glyphesPortion`, `monterPortion`), la place du donut dans
+- **Marche 1, l'accueil du xerion en xer de portion** (0.99.89, 29.11 : capture montrée, RS-7 : « je te laisse continuer »). Fichiers : `src/app/xer-portion.js` (`famillesPortion`, `glyphesPortion`, `monterPortion`), la place du donut dans
   `accueilXerion` (`src/app/routeur.js`), le montage dans `src/main.js` (sur `ploxi0n:accueil-xerion`), le CSS à la fin de `src/app/app.css`.
   - Sur l'anneau, les familles : le quotidien d'abord, puis les catégories, sept au plus (le reste va dans « autres »). Sur le tube, leurs
     ploxions. Le « + » mène au marketplace.
