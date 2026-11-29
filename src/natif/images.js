@@ -58,6 +58,7 @@ export function installerImages({ W = globalThis.window, source = 'https://labo.
   // aucun son. Même règle que les images : le site (https://labo.j0bot.ch/…) ; les fichiers de l'app et les adresses complètes ne bougent pas.
   sons();
   polices();
+  scripts();
   // Aa (0.99.71, RS-7 « j'ai même pas les polices du vrai xer » ; RS-1, LOT-DU-JOUR) LES POLICES : le bion jOSPolice du labo crée ses
   // polices en new FontFace(nom, 'url(/px/boxion/file/<id>)') ou url(/fonts/…) ; dans l'app, ce chemin visait capacitor://localhost. Même
   // règle : le site. Et le labo n'envoie pas d'en-tête CORS : octets(url) (le HTTP natif) va chercher la police d'abord, sans CORS.
@@ -77,6 +78,21 @@ export function installerImages({ W = globalThis.window, source = 'https://labo.
     };
     P.prototype = F.prototype; P.__pxPolice = true; P.vrai = F;
     W.FontFace = P;
+  }
+  // ⟳ (0.99.83, RS-1 coord #3386 « les scripts en chemin du site ») : un <script src="/js/…"> qu'un ploxion du labo ajoute (le lecteur commun
+  // /js/musique.js, /js/lecteur.js…) visait capacitor://localhost, où il n'existe pas : la musique ne se synchronisait jamais dans l'app. Le
+  // chemin du site part au labo (comme les images) ; les fichiers de l'app (LOCAL : /assets, /ploxions, /bions, /vendor…) ne bougent pas.
+  function scripts() {
+    const S = W.HTMLScriptElement && W.HTMLScriptElement.prototype, d = S && Object.getOwnPropertyDescriptor(S, 'src');
+    if (d && d.set && d.get && !d.set.__pxScript) {
+      const poser = function (v) { return d.set.call(this, distant(v) ? abs(v) : v); }; poser.__pxScript = true;
+      Object.defineProperty(S, 'src', { configurable: true, enumerable: d.enumerable, get: d.get, set: poser });
+    }
+    const E = W.Element && W.Element.prototype, sa = E && E.setAttribute;
+    if (sa && !sa.__pxScript) {
+      const nouveau = function (nom, v) { if (this && this.tagName === 'SCRIPT' && String(nom).toLowerCase() === 'src' && distant(v)) v = abs(v); return sa.call(this, nom, v); };
+      nouveau.__pxScript = true; E.setAttribute = nouveau;
+    }
   }
   function sons() {
     const M = W.HTMLMediaElement && W.HTMLMediaElement.prototype, d = M && Object.getOwnPropertyDescriptor(M, 'src');

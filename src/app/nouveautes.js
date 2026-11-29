@@ -11,7 +11,9 @@ export const NOUVEAUTES = [
     '◆ Dans le xer de xerion, les icônes sont en 3D : une tuile épaisse éclairée d\'en haut, le glyphe en relief, une couleur par ploxion ; un toucher les enfonce. La recherche, ⚙ et la liste sont en relief aussi.',
     '○ L\'accueil du xerion : plus de titre « ploxi0n », la date seule ; les ploxions restés ouverts dans une rangée en haut (la pastille ▤ +1 ne mord plus sur les icônes) ; 4 colonnes comme un iPhone (3 en grandes icônes).',
   ] },
-  { v: '0.99.83', titre: 'Partager avec ploxi0n', points: [
+  { v: '0.99.83', titre: 'Partager avec ploxi0n · tes ploxions à jour tout de suite', points: [
+    '⟳ Quand un ploxion du labo change, ploxi0n le voit dans les 2 minutes et prend la nouvelle version ; celui que tu as ouvert se recharge tout seul (jamais pendant que tu écris dedans). Avant, ça pouvait prendre 6 heures.',
+    '♫ Les ploxions qui chargent un lecteur commun du labo (la musique et sa synchro entre appareils) le trouvent enfin dans l\'app.',
     '⇪ La photo partagée depuis la Galerie partait vide (204 octets) : c\'est réparé, la vraie photo part.',
     '⇪ « ploxi0n » dans la feuille de partage d\'iOS (une photo, une vidéo, un fichier, un lien, du texte, depuis n\'importe quelle app) : en revenant dans ploxi0n, une feuille propose de le ranger (dans ton boxion, en tsoin, l\'ouvrir, l\'envoyer à un ploxion). Elle arrive avec un prochain build, dès que l\'identifiant de l\'extension a son groupe d\'apps.',
   ] },
