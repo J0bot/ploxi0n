@@ -7,6 +7,10 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.87', titre: 'Les glyphes de tes photos', points: [
+    '◈ Dans la galerie, la puce « glyphes » : tes photos sont regardées dans le téléphone (rien ne part), les plus récentes d\'abord, et seules celles où il y a des glyphes dessinés restent ; ce qui a déjà été regardé n\'est jamais revu.',
+    '◭ En grand, « 3d » : le glyphe de la photo se lève de la page, chaque trait d\'autant plus haut qu\'il est entouré d\'autres traits ; un doigt tourne, deux zooment.',
+  ] },
   { v: '0.99.86', titre: 'Tous les ploxions et les cubions en 3D', points: [
     '◆ Un ploxion ou un cubion qui n\'a pas encore son objet prend la forme de son type en 3D, comme au labo : l\'octaèdre pour un ploxion, le cube pour un cubion, le tesseract pour un xer… une cage de métal lilas, et son propre glyphe en volume au centre. Lui aussi se tourne au doigt.',
     '⇄ Les icônes 3D partent au labo : un bion à part (jOSIcones3D), pour tout le xerboxion.',
