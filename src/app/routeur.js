@@ -1010,6 +1010,19 @@ export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false,
     reinitialiserAccueil() { accueilDoc = { dossiers: [], pages: [] }; pageCourante = 0; dossierOuvert = null; garder(); },
     /** ↻ (0.80) son code a changé : 'fait' (déchargé), 'a-la-fermeture' (il est ouvert), 'interne' (un ploxion de l'app : rien) */
     oublier(id) { if (parId.has(id) && parId.get(id).interne) return 'interne'; if (vivants.has(id)) { aOublier.add(id); return 'a-la-fermeture'; } oublierCode(id); return 'fait'; },
+    /** ⟳ (0.99.83) un ploxion qui vient d'être mis à jour : ouvert et visible → rechargé tout de suite (avec ses paramètres), sauf si on écrit dedans ;
+     *  ouvert mais caché → fermé (il rouvre neuf) ; sinon rien (oublier() a déjà retiré son ancien code) */
+    rafraichir(id) {
+      const v = vivants.get(id); if (!v) return 'ferme';
+      const ecrit = D.activeElement && v.hote.contains(D.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(D.activeElement.tagName || '') || (D.activeElement && D.activeElement.isContentEditable && v.hote.contains(D.activeElement));
+      if (ecrit) return 'a-la-fermeture';
+      const visible = v === courant, params = v.params;
+      tuer(id); oublierCode(id);
+      if (visible) { ouvrir(id, params).catch(() => {}); return 'recharge'; }
+      return 'ferme';
+    },
+    /** les ploxions ouverts (vivants), le visible d'abord */
+    ouverts: () => [...(courant ? [courant.id] : []), ...[...vivants.keys()].filter(i => !courant || i !== courant.id)],
     /** les ploxions qui attendent leur fermeture pour prendre leur nouvelle version */
     enAttenteDeMaj: () => [...aOublier],
     /** ⧉ (0.81) le code d'un ploxion installé, dans la page, sans l'ouvrir (jOSApps.ensure / monter) → Promise<app> */

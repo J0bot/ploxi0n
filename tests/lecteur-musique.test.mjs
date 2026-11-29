@@ -52,3 +52,17 @@ test('◫ le toucher d\'un label sur un champ fichier caché ouvre le champ ; le
   const ev = new W.MouseEvent('click', { bubbles: true, cancelable: true }); D.querySelector('span').dispatchEvent(ev);
   assert.equal(ev.defaultPrevented, false);
 });
+
+test('⟳ (0.99.83) un <script src="/js/…"> d\'un ploxion du labo part au labo ; les fichiers de l\'app restent', () => {
+  const W = fenetre();
+  installerImages({ W, source: SOURCE });
+  const s = W.document.createElement('script'); s.src = '/js/musique.js';
+  assert.equal(s.getAttribute('src'), SOURCE + '/js/musique.js');
+  const t = W.document.createElement('script'); t.setAttribute('src', '/js/lecteur.js?v=3');
+  assert.equal(t.getAttribute('src'), SOURCE + '/js/lecteur.js?v=3');
+  const u = W.document.createElement('script'); u.src = '/assets/app.js';
+  assert.equal(u.getAttribute('src'), '/assets/app.js');
+  const v = W.document.createElement('script'); v.src = 'https://ailleurs.example/x.js';
+  assert.equal(v.getAttribute('src'), 'https://ailleurs.example/x.js');
+  const d = W.document.createElement('div'); d.setAttribute('src', '/js/pas-un-script.js'); assert.equal(d.getAttribute('src'), '/js/pas-un-script.js');
+});

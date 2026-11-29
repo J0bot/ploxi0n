@@ -107,6 +107,7 @@ import { creerPartage } from './app/partage.js';
 import { creerXers } from './app/xers.js';
 import { creerClickerNatif, toucherRapide } from './jeu/clicker-natif.js';
 import { creerMisesAJour } from './marketplace/mises-a-jour.js';
+import { creerMajDirecte } from './marketplace/maj-directe.js';
 import { creerRemontee } from './app/remontee-tsoins.js';
 import { creerSysteme } from './lot/systeme.js';
 import { creerKoins, glyphesAlien } from './app/koins.js';
@@ -141,7 +142,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.82';
+const VERSION = '0.99.83';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -445,6 +446,9 @@ async function demarrer() {
   const maj = creerMisesAJour({ depot, boxion, routeur: () => routeur, signaler: (t) => routeur && routeur.signaler(t), apres: () => majAccueil(),
     completer: async () => { if (await iconesLabo.recharger().catch(() => false)) await majAccueil().catch(() => {}); return installerDependances((await depot.dependances()).map(x => x.id)); } });   // ⧉ (0.81) les dépendances qui manquent, à chaque vérification
   window.ploxi0nMaj = maj;
+  // ⟳ (0.99.83) entre deux grands contrôles : toutes les 2 min, la version des ploxions installés ; ce qui a changé est relu, l'ouvert se recharge
+  const majDirecte = creerMajDirecte({ depot, boxion, http: creerHttp(window, enTetes), source: SOURCE, routeur: () => routeur, signaler: (t) => routeur && routeur.signaler(t), apres: () => majAccueil() });
+  window.ploxi0nMajDirecte = majDirecte;
   // les ploxions de base (index.json « base » : bother me pour les testeurs) : installés une fois, au premier lancement ; retirables ensuite
   const deja = (await boxion.get('reglages', 'base-installes')) || [];
   for (const id of (indexPack.base || []).filter(b => !deja.includes(b))) {
@@ -713,7 +717,7 @@ async function demarrer() {
     pull: async (kind) => { const r = await fetch('/nexus/pull?kind=' + encodeURIComponent(kind)); if (!r.ok) return []; const j = await r.json().catch(() => ({})); return Array.isArray(j.items) ? j.items : []; } } }).ploxion);
   window.jOSNatif.sante = sante.api;
   setTimeout(() => sante.synchroniser().catch(() => {}), 5000);   // ☁ hors du chemin critique : le résumé santé (si activé et connecté)
-  if (!modeSurJs) { maj.demarrer(); remontee.demarrer(); }   // ↻ (0.80) la première vérification 20 s après le lancement, puis à la fréquence choisie
+  if (!modeSurJs) { maj.demarrer(); remontee.demarrer(); majDirecte.demarrer(); }   // ⟳ (0.99.83) la version directe ; ↻ (0.80) la première vérification 20 s après le lancement, puis à la fréquence choisie
   setTimeout(() => iconesLabo.recharger().then(c => (c ? majAccueil() : null)).catch(() => {}), 3000);   // ⬡ (0.82) tes glyphes dessinés au labo
   window.jOSNatif.tsoin = (o) => tsoinNatif.ouvrir(o || {});
   const hud = creerHud({ compte, boxion, vocalEnCours: () => vocal.enCours(), trouver: (id) => routeur && routeur.catalogue().find(p => p.id === id), modeConnecte: () => modeConnecte, prefs: () => prefs.lire() });

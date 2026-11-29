@@ -7,6 +7,10 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.83', titre: 'Tes ploxions à jour tout de suite', points: [
+    '⟳ Quand un ploxion du labo change, ploxi0n le voit dans les 2 minutes et prend la nouvelle version ; celui que tu as ouvert se recharge tout seul (jamais pendant que tu écris dedans). Avant, ça pouvait prendre 6 heures.',
+    '♫ Les ploxions qui chargent un lecteur commun du labo (la musique et sa synchro entre appareils) le trouvent enfin dans l\'app.',
+  ] },
   { v: '0.99.82', titre: 'Le xer de xerion : simple', points: [
     '○ Un nouveau xer, le plus simple : xerion. Tes ploxions comme sur un téléphone, la date, une recherche, ceux de tous les jours en grandes icônes avec leur nom entier, tous les autres dans une liste. Dans un ploxion : ‹ et son nom, rien d\'autre. Pas de koins, rien qui bouge.',
     '◇ C\'est le xer de base pour qui installe ploxi0n. Le tien ne change pas : essaie-le dans ⚙ › Ton xer › xerion · simple (ou la case xer des koins) ; tes réglages restent, reviens quand tu veux.',
