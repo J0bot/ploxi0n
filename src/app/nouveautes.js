@@ -7,6 +7,9 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.94', titre: 'La barre du navigateur en bas', points: [
+    '◎ Dans le navigateur, la barre (l\'adresse, ‹ ›, ◈, ◇, ↻) et les onglets sont en bas de l\'écran, sous le pouce, juste au-dessus des koins ; la page prend le haut, et ne passe plus sous l\'heure et la batterie.',
+  ] },
   { v: '0.99.93', titre: 'Le navigateur intégré', points: [
     '◎ Un navigateur dans ploxi0n : le ploxion Navigateur. Tape une adresse ou ce que tu cherches (Brave Search), la page s\'ouvre ici, dans le xer, avec tes onglets (un appui long en ferme un), tes favoris ◇ et ton historique.',
     '◈ Les boucliers de Brave : les pubs et les traqueurs bloqués, le HTTPS pour le contenu mixte, le « ne me suis pas » (Global Privacy Control). Touche ◈ pour les éteindre sur un site qui casse ; c\'est retenu.',

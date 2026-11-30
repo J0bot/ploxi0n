@@ -120,12 +120,13 @@ export function creerNavigateur({ W = globalThis.window, plugin = null, externe 
 
   function mount(h) {
     hote = h;
-    h.innerHTML = '<div class="px-page px-nv">'
+    // (0.99.94, RS-7 : « mets la barre de recherche en bas de l'écran, c'est plus simple pour moi ») la page en haut, puis les onglets et la barre EN BAS,
+    // sous le pouce, juste au-dessus des koins
+    h.innerHTML = '<div class="px-page px-nv"><div class="px-nv-page" data-nv-page></div>'
+      + '<i class="px-nv-progres" data-nv-progres hidden></i><p class="px-nv-msg" data-nv-msg hidden></p><nav class="px-nv-onglets" data-nv-onglets></nav>'
       + '<div class="px-nv-barre"><button type="button" data-nv="retour" aria-label="retour">‹</button><button type="button" data-nv="avant" aria-label="avant">›</button>'
       + '<input data-nv-adresse type="search" inputmode="url" enterkeyhint="go" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="chercher ou une adresse">'
-      + '<button type="button" data-nv="bouclier" aria-label="boucliers">◈</button><button type="button" data-nv="favori" aria-label="favori">◇</button><button type="button" data-nv="recharger" aria-label="recharger">↻</button></div>'
-      + '<i class="px-nv-progres" data-nv-progres hidden></i><p class="px-nv-msg" data-nv-msg hidden></p>'
-      + '<nav class="px-nv-onglets" data-nv-onglets></nav><div class="px-nv-page" data-nv-page></div></div>';
+      + '<button type="button" data-nv="bouclier" aria-label="boucliers">◈</button><button type="button" data-nv="favori" aria-label="favori">◇</button><button type="button" data-nv="recharger" aria-label="recharger">↻</button></div></div>';
     h.addEventListener('focusin', (e) => { const a = e.target.closest('[data-nv-adresse]'); const o = onglet(courant); if (a && o && o.url) { a.value = o.url; a.select(); } });
     h.addEventListener('focusout', (e) => { if (e.target.closest('[data-nv-adresse]')) W.setTimeout(peindreBarre, 0); });
     h.addEventListener('keydown', (e) => { const a = e.target.closest('[data-nv-adresse]'); if (!a || e.key !== 'Enter') return; e.preventDefault(); const t = a.value; a.blur(); aller(t); });
