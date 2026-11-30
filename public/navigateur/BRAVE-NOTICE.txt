@@ -1,0 +1,5 @@
+Fichiers repris tels quels de Brave iOS (https://github.com/brave/brave-core, commit eb8a10c, ios/brave-ios/Sources/Brave/) :
+  block-ads.json, mixed-content-upgrade.json  (WebFilters/ContentBlocker/Lists/)
+  gpc.js                                      (Frontend/UserContent/UserScripts/Scripts_Dynamic/Scripts/Paged/)
+Ils sont sous la Mozilla Public License 2.0 : https://mozilla.org/MPL/2.0/ (le code source de ces fichiers : le dépôt ci-dessus).
+ploxi0n les charge dans son navigateur intégré (PloxiNavigateur, ios/App/App/AppDelegate.swift) ; il ne les modifie pas.

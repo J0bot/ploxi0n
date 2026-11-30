@@ -48,7 +48,8 @@ import { creerIcones3D } from './app/icones-3d/vivantes.js';   // ◆ (0.99.85) 
 import { installerFractaleDouce } from './natif/fractale-douce.js';   // ✺ (0.99.81) la fractale du trippion à la mesure du téléphone (le gel d'Android)
 import { installerZonesSures } from './natif/zones-sures.js';   // ▭ (0.99.80) les zones sûres d'Android (SystemBars)   // ▦ (0.99.78) l'agenda du widget calendrier
 import { actionsDescribe, lancerAction } from './app/koins-describe.js';   // △ (0.99.78) les koins des ploxions du labo   // ▦ (0.99.78) l'agenda du widget calendrier   // ▦ (0.99.74) le ploxion Galerie   // ◍ (0.99.73) le ploxion Contacts
-import { creerNotifsPx } from './lot/notifs-px.js';   // 🔔 (0.99.64) le ploxion Notifs
+import { creerNotifsPx } from './lot/notifs-px.js';
+import { creerNavigateur } from './lot/navigateur.js';   // ◎ (0.99.93) le navigateur intégré   // 🔔 (0.99.64) le ploxion Notifs
 import { creerTsoinNatif } from './natif/tsoin-natif.js';
 import { creerBarreHaut } from './app/barre-haut.js';
 import { creerSante, etatInterieur } from './natif/sante.js';
@@ -83,7 +84,7 @@ import { creerVueXers } from './app/vue-xers.js';
 import { creerApercus } from './natif/apercus.js';
 import { SOCIAUX, surveillerSocial, invitationDuLien, sessionSocial, supprimerCompteSocial } from './natif/social-apple.js';
 import { creerIconeApp } from './natif/icone-app.js';   // ◆ (0.99.68) l'icône de l'app : le logo du xeroction en violet
-import { PloxiPartage, PloxiGalerie, PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
+import { PloxiNavigateur, PloxiPartage, PloxiGalerie, PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
 import { creerRegardNatif } from './natif/regard-natif.js';
 import { creerRegard } from './app/regard.js';
 import { creerAccueil, brancherRetourAndroid } from './natif/accueil-natif.js';
@@ -145,7 +146,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.92';
+const VERSION = '0.99.93';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -732,6 +733,14 @@ async function demarrer() {
   let pushRef = null;
   const notifsPx = creerNotifsPx({ W: window, boxion, vibrer: (x) => vibrer(x), ouvrir: (id, p) => routeurProxy.ouvrir(id, p || undefined), surMots: () => { if (pushRef) pushRef.redeclarer(); } });
   internes.push(notifsPx.ploxion);
+  // ◎ (0.99.93, RS-7 : « faut le browser intégré le ploxi0n ; brave est en public sur GitHub, reprends au max, zero bloat ») le navigateur : la vue
+  // native (PloxiNavigateur) et les boucliers de Brave iOS ; sans elle (le web, Android), le navigateur du système
+  const navNatif = natifLot && ploxiIci('PloxiNavigateur');
+  const navigateur = creerNavigateur({ W: window, plugin: navNatif ? PloxiNavigateur : null, boxion, vibrer: (x) => vibrer(x),
+    externe: (u) => import('@capacitor/browser').then(({ Browser }) => Browser.open({ url: u, presentationStyle: 'popover' })).catch(() => { window.open(u, '_blank', 'noopener'); }) });
+  internes.push(navigateur.ploxion);
+  // les liens que les ploxions ouvrent (jOSNatif.navigateur) s'ouvrent ici, dans un onglet neuf
+  if (navNatif) window.ploxi0nNavigateur = { ouvrir: (u) => Promise.resolve(routeurProxy.ouvrir('navigateur')).then(() => navigateur.aller(u, { nouveau: true })) };
   // ◍ (0.99.73, extrapolation 5 « importer le téléphone entier ») le ploxion Contacts : l'iPhone (PloxiContacts), .vcf, Telegram, Instagram ; fusion ; écrire
   const contactsPx = creerContacts({ W: window, boxion, plugin: natifLot && ploxiIci('PloxiContacts') ? PloxiContacts : null, fichiers: { ouvrir: (o) => window.jOSNatif.choisirFichiers(o) },
     ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u), ouvrir: (id) => routeurProxy.ouvrir(id), vibrer: (x) => vibrer(x),

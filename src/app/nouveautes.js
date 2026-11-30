@@ -7,6 +7,12 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.93', titre: 'Le navigateur intégré', points: [
+    '◎ Un navigateur dans ploxi0n : le ploxion Navigateur. Tape une adresse ou ce que tu cherches (Brave Search), la page s\'ouvre ici, dans le xer, avec tes onglets (un appui long en ferme un), tes favoris ◇ et ton historique.',
+    '◈ Les boucliers de Brave : les pubs et les traqueurs bloqués, le HTTPS pour le contenu mixte, le « ne me suis pas » (Global Privacy Control). Touche ◈ pour les éteindre sur un site qui casse ; c\'est retenu.',
+    '⊘ Un onglet privé : rien n\'est gardé, ni historique ni cookies.',
+    '↗ Les liens que tes ploxions ouvrent arrivent dans un onglet du navigateur, plus dans une fenêtre Safari.',
+  ] },
   { v: '0.99.92', titre: 'Le xeroction en relief', points: [
     '◇ Le méga tsoin du xer arrive dans le xeroction : les onglets du Home (Bureau, Portion, Labo, Capteurs, Quêtes, Xers) tournent sur un cylindre, avec un « + » qui mène au Labo.',
     '▣ Un nouvel onglet Portion : le donut de tes ploxions, tes familles sur l\'anneau, leurs ploxions sur le tube ; glisse dans tous les sens, touche celui de devant pour l\'ouvrir.',

@@ -3601,6 +3601,219 @@ class PloxiCarPlayScene: UIResponder, CPTemplateApplicationSceneDelegate {
 }
 #endif
 
+// ◎ (0.99.93, RS-7 : « faut le browser intégré le ploxi0n, et brave est en public sur GitHub donc reprend au max, mais zero bloat ») PloxiNavigateur :
+// le navigateur DANS l'app. La page (src/lot/navigateur.js) dessine tout le xer (la barre, les onglets, l'accueil, les favoris) ; ici, seulement les
+// vues web (WKWebView, une par onglet), posées par-dessus la page à l'endroit qu'elle donne (des points : ses pixels CSS × le zoom), cachées quand
+// elle le dit (un koin ouvert, un autre ploxion). Les boucliers sont ceux de Brave iOS (MPL-2.0, github.com/brave/brave-core), repris tels quels
+// dans public/navigateur/ : sa liste de pubs et de traqueurs déjà compilée pour WebKit (block-ads.json), la montée en HTTPS du contenu mixte
+// (mixed-content-upgrade.json), le Global Privacy Control (gpc.js). Ni moteur Rust, ni portefeuille, ni Leo : zéro bloat.
+@objc(PloxiNavigateur)
+public class PloxiNavigateur: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, WKUIDelegate {
+    public let identifier = "PloxiNavigateur"
+    public let jsName = "PloxiNavigateur"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "ouvrir", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "poser", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "aller", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "geste", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "boucliers", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "fermer", returnType: CAPPluginReturnPromise),
+    ]
+    private var vues: [String: WKWebView] = [:]
+    private var obs: [String: [NSKeyValueObservation]] = [:]
+    private var sansBoucliers: Set<String> = []
+    private var regles: [WKContentRuleList] = []
+    private var reglesPretes = false
+    private var enAttente: [() -> Void] = []
+
+    private func fichier(_ nom: String, _ ext: String) -> String? {
+        guard let p = Bundle.main.path(forResource: nom, ofType: ext, inDirectory: "public/navigateur") else { return nil }
+        return try? String(contentsOfFile: p, encoding: .utf8)
+    }
+    // les règles de Brave, compilées une seule fois par WebKit et gardées sous leur identifiant (les lancements suivants les relisent)
+    private func preparer(_ fini: @escaping () -> Void) {
+        if reglesPretes { fini(); return }
+        enAttente.append(fini)
+        if enAttente.count > 1 { return }
+        let store: WKContentRuleListStore = WKContentRuleListStore.default()   // non optionnel (comme Brave : ruleStore ?? .default())
+        let listes: [(String, String)] = [("block-ads", "ploxi0n-brave-pubs-1"), ("mixed-content-upgrade", "ploxi0n-brave-https-1")]
+        let groupe = DispatchGroup()
+        regles = []   // rempli sur le fil principal (une propriété : aucune variable locale modifiée depuis une closure)
+        for (nom, cle) in listes {
+            groupe.enter()
+            store.lookUpContentRuleList(forIdentifier: cle) { [weak self] liste, _ in
+                if let liste = liste { DispatchQueue.main.async { self?.regles.append(liste); groupe.leave() }; return }
+                guard let json = self?.fichier(nom, "json") else { DispatchQueue.main.async { groupe.leave() }; return }
+                store.compileContentRuleList(forIdentifier: cle, encodedContentRuleList: json) { [weak self] compilee, _ in
+                    DispatchQueue.main.async { if let compilee = compilee { self?.regles.append(compilee) }; groupe.leave() }
+                }
+            }
+        }
+        groupe.notify(queue: .main) { [weak self] in
+            guard let self = self else { return }
+            self.reglesPretes = true
+            let a = self.enAttente
+            self.enAttente = []
+            for f in a { f() }
+        }
+    }
+    private func configuration(prive: Bool) -> WKWebViewConfiguration {
+        let c = WKWebViewConfiguration()
+        c.websiteDataStore = prive ? WKWebsiteDataStore.nonPersistent() : WKWebsiteDataStore.default()
+        c.allowsInlineMediaPlayback = true
+        c.mediaTypesRequiringUserActionForPlayback = .all   // rien ne joue tout seul
+        if let gpc = fichier("gpc", "js") {
+            let source = gpc.replacingOccurrences(of: "$<is_enabled>", with: "true")
+            c.userContentController.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        }
+        return c
+    }
+    private func appliquer(_ id: String, _ w: WKWebView) {
+        let ucc = w.configuration.userContentController
+        ucc.removeAllContentRuleLists()
+        if !sansBoucliers.contains(id) { for r in regles { ucc.add(r) } }
+    }
+    private func cadre(_ call: CAPPluginCall) -> CGRect {
+        return CGRect(x: call.getDouble("x") ?? 0, y: call.getDouble("y") ?? 0, width: call.getDouble("l") ?? 0, height: call.getDouble("h") ?? 0)
+    }
+    private func idDe(_ w: WKWebView) -> String? {
+        for (k, v) in vues where v === w { return k }
+        return nil
+    }
+    private func observer(_ id: String, _ w: WKWebView) {
+        let envoyer: (WKWebView) -> Void = { [weak self] v in
+            self?.notifyListeners("etat", data: ["id": id, "url": v.url?.absoluteString ?? "", "titre": v.title ?? "", "progres": v.estimatedProgress,
+                                                 "charge": v.isLoading, "retour": v.canGoBack, "avant": v.canGoForward])
+        }
+        obs[id] = [
+            w.observe(\.url, options: [.new]) { v, _ in envoyer(v) },
+            w.observe(\.title, options: [.new]) { v, _ in envoyer(v) },
+            w.observe(\.estimatedProgress, options: [.new]) { v, _ in envoyer(v) },
+            w.observe(\.isLoading, options: [.new]) { v, _ in envoyer(v) },
+            w.observe(\.canGoBack, options: [.new]) { v, _ in envoyer(v) },
+        ]
+    }
+
+    @objc func ouvrir(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), !id.isEmpty else { call.reject("id"); return }
+        let adresse = call.getString("url") ?? ""
+        let prive = call.getBool("prive") ?? false
+        let visible = call.getBool("visible") ?? true
+        let sansB = call.getBool("boucliers") == false
+        let r = cadre(call)
+        DispatchQueue.main.async {
+            if sansB { self.sansBoucliers.insert(id) } else { self.sansBoucliers.remove(id) }
+            self.preparer {
+                guard let parent = self.bridge?.viewController?.view else { call.reject("vue"); return }
+                var w = self.vues[id]
+                if w == nil {
+                    let n = WKWebView(frame: r, configuration: self.configuration(prive: prive))
+                    n.navigationDelegate = self
+                    n.uiDelegate = self
+                    n.allowsBackForwardNavigationGestures = true
+                    n.isOpaque = false
+                    n.backgroundColor = .black
+                    self.vues[id] = n
+                    self.observer(id, n)
+                    w = n
+                }
+                guard let v = w else { call.reject("vue"); return }
+                self.appliquer(id, v)
+                if r.width > 0 && r.height > 0 { v.frame = r }
+                if v.superview == nil { parent.addSubview(v) }
+                v.isHidden = !visible
+                if !adresse.isEmpty, let u = URL(string: adresse) { v.load(URLRequest(url: u)) }
+                call.resolve()
+            }
+        }
+    }
+    @objc func poser(_ call: CAPPluginCall) {
+        guard let id = call.getString("id") else { call.reject("id"); return }
+        let r = cadre(call)
+        let visible = call.getBool("visible") ?? true
+        DispatchQueue.main.async {
+            if let v = self.vues[id] {
+                if r.width > 0 && r.height > 0 { v.frame = r }
+                v.isHidden = !visible
+            }
+            call.resolve()
+        }
+    }
+    @objc func aller(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), let s = call.getString("url"), let u = URL(string: s) else { call.reject("url"); return }
+        DispatchQueue.main.async {
+            self.vues[id]?.load(URLRequest(url: u))
+            call.resolve()
+        }
+    }
+    @objc func geste(_ call: CAPPluginCall) {
+        guard let id = call.getString("id") else { call.reject("id"); return }
+        let quoi = call.getString("quoi") ?? ""
+        DispatchQueue.main.async {
+            if let v = self.vues[id] {
+                switch quoi {
+                case "retour": _ = v.goBack()
+                case "avant": _ = v.goForward()
+                case "recharger": _ = v.reload()
+                case "arreter": v.stopLoading()
+                default: break
+                }
+            }
+            call.resolve()
+        }
+    }
+    @objc func boucliers(_ call: CAPPluginCall) {
+        guard let id = call.getString("id") else { call.reject("id"); return }
+        let on = call.getBool("on") ?? true
+        let recharger = call.getBool("recharger") ?? false
+        DispatchQueue.main.async {
+            if on { self.sansBoucliers.remove(id) } else { self.sansBoucliers.insert(id) }
+            guard let v = self.vues[id] else { call.resolve(); return }
+            self.preparer {
+                self.appliquer(id, v)
+                if recharger { _ = v.reload() }
+                call.resolve()
+            }
+        }
+    }
+    @objc func fermer(_ call: CAPPluginCall) {
+        guard let id = call.getString("id") else { call.reject("id"); return }
+        DispatchQueue.main.async {
+            if let v = self.vues[id] {
+                v.stopLoading()
+                v.navigationDelegate = nil
+                v.uiDelegate = nil
+                v.removeFromSuperview()
+            }
+            self.vues[id] = nil
+            self.obs[id] = nil
+            self.sansBoucliers.remove(id)
+            call.resolve()
+        }
+    }
+
+    // un lien tel:, mailto:, une app : iOS l'ouvre ; le web reste ici
+    public func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let u = navigationAction.request.url, let s = u.scheme?.lowercased() else { decisionHandler(.allow); return }
+        if ["http", "https", "about", "blob", "data"].contains(s) { decisionHandler(.allow); return }
+        decisionHandler(.cancel)
+        UIApplication.shared.open(u, options: [:], completionHandler: nil)
+    }
+    // target=_blank, window.open : dans le même onglet (la page peut en ouvrir un autre elle-même)
+    public func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if navigationAction.targetFrame == nil, let u = navigationAction.request.url { webView.load(URLRequest(url: u)) }
+        return nil
+    }
+    public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { signaler(webView, error) }
+    public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { signaler(webView, error) }
+    private func signaler(_ w: WKWebView, _ e: Error) {
+        let ns = e as NSError
+        if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCancelled { return }
+        guard let id = idDe(w) else { return }
+        notifyListeners("erreur", data: ["id": id, "message": e.localizedDescription])
+    }
+}
+
 class PloxionVC: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(PloxiVocal())
@@ -3615,6 +3828,7 @@ class PloxionVC: CAPBridgeViewController {
         bridge?.registerPluginInstance(PloxiContacts())   // ◍ (0.99.73) les Contacts de l'iPhone, en lecture seule
         bridge?.registerPluginInstance(PloxiGalerie())   // ▦ (0.99.74) toute la galerie, en lecture
         bridge?.registerPluginInstance(PloxiPartage())   // ⇪ (0.99.83) ce que « partager avec ploxi0n » a reçu (l'extension PloxionPartage)
+        bridge?.registerPluginInstance(PloxiNavigateur())   // ◎ (0.99.93) le navigateur intégré (les boucliers de Brave iOS)
         #if PLOXI0N_CARPLAY
         bridge?.registerPluginInstance(PloxiCarPlay())   // (0.99.31) CarPlay
         #endif

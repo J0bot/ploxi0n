@@ -2243,3 +2243,27 @@ html.px-m-xeroction .px-proche .px-cyl{background:transparent}
 /* les mini docks (les ploxions en arrière-plan) du xeroction et du xerion : coins vifs, un trait de leur couleur, rien de rempli */
 :is(html.px-m-xeroction,html.px-m-xerion) .px-md-c{border-radius:0;background:rgb(3,6,10);border:1px solid color-mix(in srgb,var(--acc) 28%,transparent);box-shadow:inset 3px 0 0 hsl(var(--t,270) 38% 62%)!important;outline:1px solid color-mix(in srgb,var(--acc) 10%,transparent);outline-offset:-5px}
 html.px-m-xeroction .px-modif{border-radius:0;background:rgba(0,0,0,.4);border:1px solid color-mix(in srgb,var(--acc) 34%,transparent);box-shadow:none;outline:1px solid color-mix(in srgb,var(--acc) 12%,transparent);outline-offset:-5px}
+
+/* ◎ (0.99.93) le navigateur intégré (src/lot/navigateur.js) : la barre, les onglets en bande fine, la place de la page (la vue native s'y pose) */
+.px-hote[data-ploxion="navigateur"]{overflow:hidden}
+.px-hote[data-ploxion="navigateur"]>.px-nv{position:absolute;inset:0;display:flex;flex-direction:column;padding:0;margin:0;box-sizing:border-box}
+.px-nv-barre{display:flex;align-items:center;gap:6px;padding:8px 10px 6px;flex:none}
+.px-nv-barre button{flex:none;width:36px;height:40px;min-height:0;padding:0;font:600 18px/1 var(--police);color:var(--txt);background:none;border:var(--trait) solid var(--bord);border-radius:10px}
+.px-nv-barre button:disabled{opacity:.35}
+.px-nv-barre [data-nv="bouclier"].on,.px-nv-barre [data-nv="favori"].on{color:#79d9a2;border-color:#79d9a2}
+.px-nv-barre input{flex:1;min-width:0;height:40px;padding:0 12px;border-radius:10px;border:var(--trait) solid var(--bord);background:var(--creux,#08060e);color:var(--txt);font:500 15px var(--police);-webkit-appearance:none;appearance:none}
+.px-nv-progres{display:block;flex:none;height:2px;margin:0 10px;background:#79d9a2;transform-origin:0 50%;transition:transform .2s}
+.px-nv-progres[hidden]{display:none}
+.px-nv-msg{flex:none;margin:2px 12px;font:600 11px var(--mono);color:var(--muted)}
+.px-nv-onglets{flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 10px 8px}
+.px-nv-onglets::-webkit-scrollbar{display:none}
+.px-nv-onglets button{flex:none;max-width:44vw;min-height:30px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 11px var(--mono);color:var(--muted);background:none;border:var(--trait) solid var(--bord);border-radius:8px}
+.px-nv-onglets button.on{color:var(--txt);border-color:var(--acc)}
+.px-nv-page{flex:1;min-height:0;position:relative;overflow:auto;background:#000}
+.px-nv-page:not(.px-nv-vide){overflow:hidden}
+.px-nv-accueil{padding:14px 14px 24px}
+.px-nv-accueil h3{margin:16px 2px 6px;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.px-nv-liste{display:flex;flex-direction:column;gap:6px}
+.px-nv-l{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:9px 12px;text-align:left;background:none;border:var(--trait) solid var(--bord);border-radius:10px;color:var(--txt)}
+.px-nv-l b{font:600 14px var(--police);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.px-nv-l small{font:500 11px var(--mono);color:var(--muted)}
+.px-nv-actions{display:flex;gap:8px;margin-top:18px}.px-nv-actions button{min-height:36px;padding:0 12px;background:none;border:var(--trait) solid var(--bord);border-radius:10px;color:var(--muted);font:600 12px var(--police)}
