@@ -145,7 +145,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.91';
+const VERSION = '0.99.92';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -902,6 +902,7 @@ async function demarrer() {
   };
   setTimeout(renvoyerSignalements, 8000);
   window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.commande = (t) => commandes.executer(t); window.ploxi0n.palette = (t) => palette.ouvrir(t);
+  let portionXbx = null;   // (30.11) le donut de l'onglet Portion : défait avant d'en monter un autre (ses écoutes sur la fenêtre)
   const xerXbx = creerXerXerboxion({ W: window, installes: () => (routeur ? routeur.catalogue() : []), labo: () => depot.catalogue({ reseau: false }).then(c => (c && c.items) || []),
     icone: (p) => svgXerkion(p, { style: prefs.lire().styleIcones }), ouvrir: (id) => routeurProxy.ouvrir(id), vibrer: (x) => vibrer(x),
     choisirMode: (id) => prefs.regler({ mode: id }).then(() => routeur && routeur.accueil()).catch(() => {}),
@@ -909,6 +910,9 @@ async function demarrer() {
     usage: () => boxion.get('usage', 'stats').then(u => (u && u.px) || {}).catch(() => ({})),
     maintenant: () => { const l = predicteur.maintenant(4, [routeur && routeur.courant()]); prechauffer(); publierMaintenant(l); return l; },
     commande: (t) => commandes.executer(t),
+    // ▣ (30.11, le méga tsoin dans le xeroction) l'onglet Portion : le donut de tes ploxions (le même que l'accueil du xerion)
+    portion: (el, o) => import('./app/xer-portion.js').then(async (X) => { if (portionXbx) { try { portionXbx.detruire(); } catch (e) { /* */ } portionXbx = null; } if (!el.isConnected) return; const onglets = X.famillesPortion(o.devant, o.tous);
+      portionXbx = await X.monterPortion({ W: window, hote: el, onglets, nomEl: o.nomEl, glyphes: X.glyphesPortion(o.tous, { id3D, glyphe: (p) => glyphePloxion(p), version: VERSION_3D }), ouvrir: (id) => routeurProxy.ouvrir(id), plus: () => xerXbx.onglet('labo') }); }).catch(() => {}),
     enLigne: () => { if (window.jOSNatif && window.jOSNatif.navigateur) window.jOSNatif.navigateur(SOURCE + '/xer/chill-tekk?app=ploxi0n'); else window.open(SOURCE + '/xer/chill-tekk', '_blank'); } });
   const modes = creerModes({ cadres, connecter: (c) => connexionLabo.adresse(c), prefs, ouvrir: (id) => routeurProxy.ouvrir(id), connait: (id) => !!(routeur && routeur.connait(id)), source: SOURCE, chemin: '/xer/chill-tekk', vibrer: (x) => vibrer(x), controleur: controleur.api, xerboxion: xerXbx });   // ⬡ (0.99.55) le xer xerboxion = le xer chill-tekk du labo
   modes.attacher(racine);
@@ -1035,7 +1039,7 @@ async function demarrer() {
   const koinsDuCourant = () => { const id = routeur.courant();
     // ◌ (0.99.75, le septax des koins) à l'accueil, les koins ouverts montrent ce que tu vas ouvrir maintenant (le bion jOSPrediction)
     if (!id) { const l = predicteur.maintenant(4); if (!l.length) return null; const cat = routeur.catalogue();
-      return Promise.resolve({ html: '<div class="xk__b px-xk-decl px-xk-septax">' + l.map((x, i) => { const p = cat.find(c => c.id === x.id); return '<button type="button" data-a="' + i + '"><span>◌</span><small>' + escK(p ? p.nom : x.id) + '</small></button>'; }).join('') + '</div>', lancer: (i) => l[i] && routeurProxy.ouvrir(l[i].id) }); }
+      return Promise.resolve({ html: '<div class="xk__b px-xk-decl px-xk-septax">' + l.map((x, i) => { const p = cat.find(c => c.id === x.id); return '<button type="button" data-a="' + i + '"><span class="px-xk-gl">' + glyphePloxion(p || { id: x.id }) + '</span><small>' + escK(p ? p.nom : x.id) + '</small></button>'; }).join('') + '</div>', lancer: (i) => l[i] && routeurProxy.ouvrir(l[i].id) }); }
     // △ (0.99.78, RS-1) un ploxion du labo sans koins déclarés : ses actions lues dans son describe() (relu à chaque ouverture), lancées par jOSPorts
     const dk0 = koinsDeclares.get(id);
     const dk = dk0 && dk0.actions.length ? dk0 : (() => { const l = actionsDescribe(window.jOSApps && window.jOSApps[id]); return l.length ? { actions: l.map(a => ({ glyphe: a.glyphe, nom: a.nom, faire: () => lancerAction(id, a) })) } : null; })();
@@ -1105,7 +1109,7 @@ async function demarrer() {
   // ◆ (méga tsoin du xer, RS-7 via RS-1) l'accueil du xerion en xer de portion : le donut (jOSBande3D, porté par l'app), les familles sur l'anneau,
   // leurs ploxions sur le tube, l'objet 3D ou le glyphe dans chaque case, un « + » partout ; la grille simple reste si le bion manque
   // ◆ (méga tsoin, marches 2 et 4) le xerion habille les ploxions : les barres d'onglets en cylindre, les listes en roues (src/app/habiller-xer.js)
-  import('./app/habiller-xer.js').then((H) => { window.ploxi0n.habits = H.creerHabillageXer({ W: window, racine, actif: () => prefs.lire().mode === 'xerion' }); }).catch(() => {});
+  import('./app/habiller-xer.js').then((H) => { window.ploxi0n.habits = H.creerHabillageXer({ W: window, racine, actif: () => ['xerion', 'xeroction'].includes(prefs.lire().mode) }); }).catch(() => {});   // (30.11) le xeroction aussi : RS-7 y vit
   let portionMontee = null;
   window.addEventListener('ploxi0n:accueil-xerion', (e) => {
     const d = e.detail || {}, hote = d.ecran && d.ecran.querySelector('[data-xr-portion]'); if (!hote) return;

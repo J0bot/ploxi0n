@@ -69,3 +69,6 @@ Montre-lui une capture avant d'étendre une refonte visible (sa règle : montrer
 - **Marche 5** (le trippion) et la barre de Musique : ce sont des ploxions du labo. RS-1 les a déjà faits, l'app les reçoit sans build.
 - **Marche 6** : le xerion garde ses grandes cases et son accueil simple (la recherche, la liste de tout) ; le relief, les glyphes et les boucles
   sont les mêmes que dans les autres xers.
+- **Dans le xeroction** (0.99.92, RS-7 : « faut améliorer le mode xeroction, pck c'est ce que j'utilise tout le temps ») : l'habillage (cylindres, roue)
+  y est actif ; les onglets du Home sont un cylindre, avec un onglet Portion (le donut) ; le relief y prend la forme de contours emboîtés vers
+  l'intérieur, au cyan du xeroction, sans ombre noire (le fond est une nébuleuse) ; les koins ouverts sur un voile sombre et flou.

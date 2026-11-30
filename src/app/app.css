@@ -2204,3 +2204,42 @@ html.px-m-xerion .px-barre-xerion .px-retour:active{transform:translate(2px,2px)
 html.px-m-xerion #ploxi0n .px-page :is(section[data-pr-section]:not([hidden]),.px-pr-fil,.px-pr-potes,.px-pr-pair,[data-neurone]:not(button):not(input)){border-radius:0!important;background:none!important;border:1px solid rgba(251,241,246,.18)!important;box-shadow:4px 4px 0 -1px #000,4px 4px 0 0 rgba(251,241,246,.1)!important}
 .px-proche .px-cyl{position:sticky;top:0;z-index:5;background:#000}
 html.px-m-xerion #ploxi0n .px-accueil.px-xerion{width:100%}   /* le donut n'a pas de largeur à lui : l'accueil prend toute la place, jamais celle de son contenu */
+
+/* ◇ (30.11, RS-7 : « faut améliorer le mode xeroction, pck c'est ce que j'utilise tout le temps ») le méga tsoin du xer dans le XEROCTION, à ses couleurs
+   (le cyan du chill-tekk du labo) et sur son fond (la nébuleuse) : coins vifs, rien de rempli, les contours EMBOÎTÉS vers l'intérieur (le bord, puis un
+   second trait en retrait : outline-offset négatif ; aucune ombre noire qui rayerait le fond) */
+html.px-m-xeroction .px-xbx-s{position:relative;border-radius:0;background:rgba(0,0,0,.28);border:1px solid color-mix(in srgb,var(--acc) 26%,transparent);outline:1px solid color-mix(in srgb,var(--acc) 10%,transparent);outline-offset:-5px}
+html.px-m-xeroction .px-xbx-t{position:relative;border-radius:0;background:rgba(0,0,0,.32);border:1px solid color-mix(in srgb,var(--acc) 34%,transparent);box-shadow:none;outline:1px solid color-mix(in srgb,var(--acc) 16%,transparent);outline-offset:-5px;transition:transform .12s}
+html.px-m-xeroction .px-xbx-t::after{content:'';position:absolute;inset:9px;border:1px solid color-mix(in srgb,var(--acc) 8%,transparent);pointer-events:none}
+html.px-m-xeroction .px-xbx-t:active{transform:translate(2px,2px) scale(.98);border-color:var(--acc)}
+html.px-m-xeroction .px-xbx-t.on{border-color:var(--acc);outline-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+html.px-m-xeroction .px-xbx-q,html.px-m-xeroction .px-xbx-lien{border-radius:0;background:rgba(0,0,0,.4);border:1px solid color-mix(in srgb,var(--acc) 34%,transparent);outline:1px solid color-mix(in srgb,var(--acc) 12%,transparent);outline-offset:-5px}
+html.px-m-xeroction .px-xbx-q:focus{outline-color:color-mix(in srgb,var(--acc) 50%,transparent)}
+.px-xbx-portion{position:relative;height:360px;margin:0 -10px;overflow:hidden}
+.px-xbx-portion.b3--grand .b3__c>svg{top:9px;width:46px;height:46px;margin-left:-23px}
+.px-xbx-portion-nom{margin:2px 0 6px;text-align:center;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--acc) 70%,#fff);min-height:14px}
+.px-xbx .px-cyl{margin:0 -10px}
+/* les pages des ploxions dans le xeroction */
+html.px-m-xeroction #ploxi0n .px-page :is(button,.px-gros,.px-nt-n,.px-ligne):not(.b3__c):not(.px-roue-plus):not(.px-x),
+html.px-m-xeroction #ploxi0n .px-page :is(input,select,textarea):not([type=range]):not([type=checkbox]){
+  border-radius:0!important;background:rgba(0,0,0,.36)!important;border:1px solid color-mix(in srgb,var(--acc) 34%,transparent)!important;box-shadow:none!important;outline:1px solid color-mix(in srgb,var(--acc) 13%,transparent);outline-offset:-5px}
+html.px-m-xeroction #ploxi0n .px-page :is(button,.px-gros,.px-nt-n,.px-ligne):not(.b3__c):not(.px-roue-plus):active{transform:translate(2px,2px)}
+html.px-m-xeroction #ploxi0n .px-page button.on:not(.b3__c){border-color:var(--acc)!important;color:var(--acc)!important}
+html.px-m-xeroction #ploxi0n .px-page :is(section[data-pr-section]:not([hidden]),.px-pr-fil,.px-pr-potes,.px-pr-pair,.px-nt-mots>div,[data-neurone]:not(button):not(input)){border-radius:0!important;background:rgba(0,0,0,.3)!important;border:1px solid color-mix(in srgb,var(--acc) 20%,transparent)!important;box-shadow:none!important}
+html.px-m-xeroction #ploxi0n .px-page .px-roue>:is(.px-nt-n,button,.px-gros,.px-ligne):not(.b3__c):not(.px-roue-plus){background:#03080c!important}
+html.px-m-xeroction #ploxi0n .px-page .px-roue>.px-roue-devant:is(.px-nt-n,button,.px-gros,.px-ligne):not(.b3__c):not(.px-roue-plus){border-color:#79d9a2!important}
+html.px-m-xeroction .px-proche .px-cyl{background:transparent}
+
+/* ◺◿ (30.11, RS-7 : le menu des koins flottait sur l'accueil, Musique et ses koins se mélangeaient) le voile des koins ouverts : assez sombre et flou
+   pour que les cases se lisent seules ; le xerkoin (les raccourcis, les koins du ploxion) en chill-tekk, coins vifs, rien de rempli */
+.px-koin-voile{background:rgba(2,4,8,.84);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.px-koin-xerkoin{z-index:42}
+.px-koin-xerkoin .xk__b{border-radius:0;border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);background:#000;outline:1px solid color-mix(in srgb,var(--acc) 20%,transparent);outline-offset:-5px;padding:6px}
+.px-koin-xerkoin svg [data-a]{fill:transparent}
+/* (30.11) le xerkoin : les cases en traits emboîtés, le glyphe du ploxion (plus de pavé teal rempli) */
+.px-koin-xerkoin .px-xk-decl button{border:1px solid color-mix(in srgb,var(--acc) 60%,transparent);border-radius:0;background:transparent;outline:1px solid color-mix(in srgb,var(--acc) 18%,transparent);outline-offset:-5px;min-width:70px;height:70px}
+.px-koin-xerkoin .px-xk-decl button:active{transform:translate(2px,2px);border-color:var(--acc)}
+.px-xk-gl .px-g{width:24px;height:24px}
+/* les mini docks (les ploxions en arrière-plan) du xeroction et du xerion : coins vifs, un trait de leur couleur, rien de rempli */
+:is(html.px-m-xeroction,html.px-m-xerion) .px-md-c{border-radius:0;background:rgb(3,6,10);border:1px solid color-mix(in srgb,var(--acc) 28%,transparent);box-shadow:inset 3px 0 0 hsl(var(--t,270) 38% 62%)!important;outline:1px solid color-mix(in srgb,var(--acc) 10%,transparent);outline-offset:-5px}
+html.px-m-xeroction .px-modif{border-radius:0;background:rgba(0,0,0,.4);border:1px solid color-mix(in srgb,var(--acc) 34%,transparent);box-shadow:none;outline:1px solid color-mix(in srgb,var(--acc) 12%,transparent);outline-offset:-5px}

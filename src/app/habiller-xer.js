@@ -4,7 +4,7 @@
 // clique son vrai bouton ; la roue pose les vraies cartes de la liste en 3D (leurs clics restent ceux du ploxion). Quand le ploxion redessine sa barre
 // ou sa liste, l'habit suit. Seulement dans le xerion (actif()), et seulement les barres et listes connues (HABITS).
 
-const SYMBOLES = { '▦': 'portion', '▷': 'wormion', '♥': 'losange', '⌖': 'x', '◷': 'sablier', '◈': 'ion', '◌': 'wormion', '✎': 'page', '⬡': 'portion', '◇': 'losange', '◉': 'wormion', '≡': 'page', '∿': 'trion', '▣': 'portion', '⧗': 'sablier', '♫': 'trion' };
+const SYMBOLES = { '▦': 'portion', '▷': 'wormion', '♥': 'losange', '⌖': 'x', '◷': 'sablier', '◈': 'ion', '◌': 'wormion', '✎': 'page', '⬡': 'portion', '◇': 'losange', '◉': 'wormion', '≡': 'page', '∿': 'trion', '▣': 'portion', '⧗': 'sablier', '♫': 'trion', '△': 'trion', '⊠': 'x' };
 const SES_GLYPHES = ['wormion', 'portion', 'koins', 'ion', 'sablier', 'trion', 'losange', 'x', 'page'];
 const cle = (b) => [...b.attributes].filter(a => a.name.startsWith('data-')).map(a => a.name + '=' + a.value).join('&');
 const mod = (x, n) => ((x % n) + n) % n;
@@ -28,6 +28,8 @@ export function poseRoue(i, s, n, { pas = 24, r = 190, vue = 2.7 } = {}) {
 
 // les barres et les listes que le xerion habille ; plus(hote) : le « + » de cette barre ou de cette roue
 export const HABITS = [
+  // (30.11) les onglets du Home du xeroction (Bureau, Portion, Labo, Capteurs, Quêtes, Xers) ; le « + » : le Labo, d'où s'installe un ploxion
+  { sel: '[data-xbx-ong]', type: 'cylindre', nom: 'home', plus: (hote) => { const b = hote.querySelector('[data-xbx-onglet="labo"]'); if (b) b.click(); } },
   { sel: '[data-gl-puces]', type: 'cylindre', nom: 'galerie', plus: (hote, W) => { const N = W.jOSNatif; if (N && N.photo) N.photo({ source: 'camera', garder: true }).then(() => { const t = hote.querySelector('[data-gl-puce="tout"]'); if (t) t.click(); }).catch(() => {}); } },
   { sel: '[data-pr-onglets]', type: 'cylindre', nom: 'proche', plus: (hote) => { const b = hote.querySelector('[data-pr-page="autour"]'); if (b) b.click(); const n = hote.querySelector('[data-pr-nom]'); if (n) n.focus(); } },
   { sel: '[data-nt-puces]', type: 'cylindre', nom: 'notifs', plus: (hote) => { const i = hote.querySelector('[data-nt-in="voir"]'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } } },

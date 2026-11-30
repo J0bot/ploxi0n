@@ -216,7 +216,11 @@ export function creerKoins({ W = globalThis.window, actif = () => false, actions
       // ◩ (15.11, RS-7 : « une symbiose entre les koins de xer et les koins de ploxion, un koin c'est un koin ») : le xerkoin du ploxion
       // courant (sa bande, ses actions en koins liés : bion jOSXerkoin) juste au-dessus des cases ; un toucher lance l'action
       if (actions.xerkoin) { const z = racine.querySelector('.px-koin-xerkoin'); Promise.resolve(actions.xerkoin()).then((x) => { if (!z || !racine || !etape.gauche) return; if (!x || !x.html) { z.hidden = true; return; }
-        z.innerHTML = x.html; z.hidden = false; z.__x = x; const m0 = racine.getAttribute('data-ouvert'); if (m0 === 'mini') { z.hidden = true; return; } const c0 = (m0 === 'bande') ? racine.querySelector('.px-koin-barre') : racine.querySelector('[data-cases]'); const r = c0 ? c0.getBoundingClientRect() : null; if (r && r.top > 0) z.style.bottom = Math.round((W.innerHeight || 800) - r.top + 10) + 'px'; }).catch(() => {}); }
+        z.innerHTML = x.html; z.hidden = false; z.__x = x; const m0 = racine.getAttribute('data-ouvert'); if (m0 === 'mini') { z.hidden = true; return; }
+        // (30.11, RS-7 sur Musique : le xerkoin passait sous la barre) posé au-dessus de la barre ou des cases, puis REPOSÉ quand elles ont fini de monter
+        // (la barre monte de la zone sûre + 12 px à l'ouverture en « bande » : mesuré trop tôt, le xerkoin restait dessous)
+        const placer = () => { if (!racine || z.hidden) return; const c0 = (m0 === 'bande') ? racine.querySelector('.px-koin-barre') : racine.querySelector('[data-cases]:not([hidden])') || racine.querySelector('[data-cases]'); const r = c0 ? c0.getBoundingClientRect() : null; if (r && r.top > 0) z.style.bottom = Math.round((W.innerHeight || 800) - r.top + 10) + 'px'; };
+        placer(); attendre(placer, 460); }).catch(() => {}); }
       if (!arrets.length) for (const g of Object.keys(fonds)) { const el = racine.querySelector('[data-pad="' + g + '"]') || racine.querySelector('[data-cases] [data-koin-a="' + g + '"]'); if (el && typeof fonds[g] === 'function') { try { arrets.push(fonds[g](el)); } catch (e) { /* */ } } }
     } else { racine.classList.remove('px-koins-ouverts'); montrer(false); const zx = racine.querySelector('.px-koin-xerkoin'); if (zx) zx.hidden = true; for (const a of arrets) { try { if (a) a(); } catch (e) { /* */ } } arrets = []; }
     vibrer(n ? 'fx-cran' : 'selection');

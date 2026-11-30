@@ -11,7 +11,9 @@
 // Rien n'est appelé sur le réseau ici : le catalogue vient du dépôt (son cache), l'ouverture passe par le routeur (qui installe au besoin).
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const ONGLETS = [['bureau', '△', 'Bureau'], ['labo', '⬡', 'Labo'], ['capteurs', '◉', 'Capteurs & bions'], ['quetes', '⧗', 'Quêtes'], ['xers', '⊠', 'Xers']];
+// (30.11, RS-7 : « faut améliorer le mode xeroction, pck c'est ce que j'utilise tout le temps » ; le méga tsoin du xer) ▣ Portion : le xer de portion, le donut
+// de tes ploxions (les familles sur l'anneau, les ploxions sur le tube) ; il n'est là que si l'app sait le monter (portion fourni)
+export const ONGLETS = [['bureau', '△', 'Bureau'], ['portion', '▣', 'Portion'], ['labo', '⬡', 'Labo'], ['capteurs', '◉', 'Capteurs & bions'], ['quetes', '⧗', 'Quêtes'], ['xers', '⊠', 'Xers']];
 const NATIF = /proche|autour|sante|veille|lampe|nfc|bluetooth|regard|controleur|cape|trackpad|banc|systeme|haptique|camera|photo|ondes|carplay|meteo/i;
 
 /** trier et filtrer : le texte cherché dans le nom, l'id, la catégorie, la description */
@@ -48,7 +50,7 @@ export function sections(onglet, { installes = [], labo = [], usage = {}, modes 
  * ouvrir(id) ; choisirMode(id) ; modes() → [{ id, nom, on, description }] ; usage() → Promise<{ id: { seconds } }> ; enLigne() (le xer du labo)
  */
 export function creerXerXerboxion({ W = globalThis.window, installes = () => [], labo = async () => [], icone = (p) => esc(p.icone || '◇'), ouvrir = () => {}, choisirMode = () => {},
-  modes = () => [], usage = async () => ({}), enLigne = null, vibrer = () => {}, maintenant = () => [], commande = null } = {}) {
+  modes = () => [], usage = async () => ({}), enLigne = null, vibrer = () => {}, maintenant = () => [], commande = null, portion = null } = {}) {
   const D = W.document;
   let hote = null, onglet = 'bureau', q = '', cacheLabo = [], cacheUsage = {}, charge = false;
   function tuile(p) {
@@ -64,6 +66,12 @@ export function creerXerXerboxion({ W = globalThis.window, installes = () => [],
     hote.querySelector('[data-xbx-compte]').textContent = total + ' ploxions · ' + cubions + ' cubions';
     for (const b of hote.querySelectorAll('[data-xbx-onglet]')) b.classList.toggle('on', b.getAttribute('data-xbx-onglet') === onglet);
     const corps = hote.querySelector('[data-xbx-corps]');
+    if (onglet === 'portion' && portion) {   // ▣ le donut, monté par l'app (src/app/xer-portion.js) ; le filtre garde son sens : il réduit le donut
+      const inst2 = filtrer(inst.filter(p => p && p.id && p.id !== 'accueil'), q), ord = [...inst2].sort((a, b) => (+((cacheUsage[b.id] || {}).seconds || 0)) - (+((cacheUsage[a.id] || {}).seconds || 0)));
+      corps.innerHTML = '<div class="px-xbx-portion" data-xbx-portion></div><p class="px-xbx-portion-nom" data-xbx-portion-nom></p>';
+      try { portion(corps.querySelector('[data-xbx-portion]'), { devant: ord.slice(0, 10), tous: inst2, nomEl: corps.querySelector('[data-xbx-portion-nom]') }); } catch (e) { /* */ }
+      return;
+    }
     corps.innerHTML = ss.map(s => '<section class="px-xbx-s"><h3><span>' + esc(s.glyphe) + '</span> ' + esc(s.titre) + ' <small>' + s.items.length + '</small></h3>'
       + (s.items.length ? '<div class="px-xbx-g">' + s.items.map(tuile).join('') + '</div>' : '<p class="px-xbx-vide">' + (q ? 'rien pour « ' + esc(q) + ' »' : 'rien ici pour l\'instant') + '</p>') + '</section>').join('')
       + (onglet === 'xers' && enLigne ? '<button type="button" class="px-xbx-lien" data-xbx-enligne>⬡ le xer du labo, en ligne (la page chill-tekk)</button>' : '')
@@ -81,7 +89,7 @@ export function creerXerXerboxion({ W = globalThis.window, installes = () => [],
       hote = D.createElement('div'); hote.className = 'px-xbx';
       hote.innerHTML = '<div class="px-xbx-tete"><span class="px-xbx-glo">⬡</span><b>Home</b><small data-xbx-compte></small>'
         + '<input class="px-xbx-q" data-xbx-q placeholder="filtrer… ou /commande" autocomplete="off" autocapitalize="off" enterkeyhint="search"></div><pre class="px-xbx-rep" data-xbx-rep hidden></pre>'
-        + '<nav class="px-xbx-ong">' + ONGLETS.map(([k, g, n]) => '<button type="button" data-xbx-onglet="' + k + '"><span>' + g + '</span> ' + esc(n) + '</button>').join('') + '</nav>'
+        + '<nav class="px-xbx-ong" data-xbx-ong>' + ONGLETS.filter(o => o[0] !== 'portion' || portion).map(([k, g, n]) => '<button type="button" data-xbx-onglet="' + k + '"><span>' + g + '</span> ' + esc(n) + '</button>').join('') + '</nav>'
         + '<div class="px-xbx-corps" data-xbx-corps></div>';
       hote.addEventListener('input', (e) => { if (e.target.matches('[data-xbx-q]')) { q = e.target.value; peindre(); } });
       // / (0.99.73) le filtre est aussi la ligne de commande : « /ouvre mappion », « /mode xerbot », « /tsoin … » + Entrée

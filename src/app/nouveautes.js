@@ -7,6 +7,13 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.92', titre: 'Le xeroction en relief', points: [
+    '◇ Le méga tsoin du xer arrive dans le xeroction : les onglets du Home (Bureau, Portion, Labo, Capteurs, Quêtes, Xers) tournent sur un cylindre, avec un « + » qui mène au Labo.',
+    '▣ Un nouvel onglet Portion : le donut de tes ploxions, tes familles sur l\'anneau, leurs ploxions sur le tube ; glisse dans tous les sens, touche celui de devant pour l\'ouvrir.',
+    '▭ Le Home, les sections, les tuiles et les pages des ploxions en chill-tekk à tes couleurs : coins vifs, contours emboîtés, rien de rempli ; ta nébuleuse reste derrière.',
+    '◺◿ Les koins ouverts sur un voile sombre et flou : les cases se lisent seules. Les raccourcis portent le glyphe de leur ploxion, et les koins d\'un ploxion (jouer, suivant… dans Musique) ne passent plus sous la barre.',
+    '◎ Les cylindres et la roue des notifs (galerie, Proche, notifs) marchent aussi dans le xeroction.',
+  ] },
   { v: '0.99.91', titre: 'Le xer en grand', points: [
     '◇ L\'accueil en donut et les cylindres passent au grand format du labo : des cases plus grandes, le nom entier de chaque ploxion (« messages », « Banc des animations »), tes objets 3D plus gros. On reconnaît tout du premier coup d\'œil.',
     '⧗ Le tsoin redessiné par RS-7 dans les cases : le cadre aux côtés courbés, les triangles emboîtés, le point au centre.',

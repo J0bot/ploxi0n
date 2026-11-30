@@ -63,7 +63,10 @@ function laboFaux(url) {
   if (u.hostname !== 'labo.j0bot.ch') throw new Error('Could not connect to the server.');
   // (0.99.80) --labo <dossier> : les VRAIS fichiers du labo, téléchargés à l'avance (<dossier>/px/<id>/app.js, <dossier>/px/bion-app/<nom>.js) :
   // pour faire tourner un vrai ploxion du labo (le trip, ses bions) dans le faux iPhone ou le faux Android
-  if (LABO_REEL) { const f = path.join(LABO_REEL, decodeURIComponent(u.pathname)); if (/^\/px\/[^/]+\/app\.js$|^\/px\/bion-app\/[^/]+\.js$/.test(u.pathname) && f.startsWith(LABO_REEL) && existsSync(f)) return r(200, readFileSync(f, 'utf8'), 'application/javascript'); }
+  if (LABO_REEL) { const f = path.join(LABO_REEL, decodeURIComponent(u.pathname)); if (/^\/px\/[^/]+\/app\.js$|^\/px\/bion-app\/[^/]+\.js$/.test(u.pathname) && f.startsWith(LABO_REEL) && existsSync(f)) return r(200, readFileSync(f, 'utf8'), 'application/javascript');
+    // (30.11) un ploxion servi DANS sa page (musique, spotify : pas d'app.js) : <dossier>/px/<id>.html ; son app.js absent répond le 404 du labo (une page HTML)
+    const m = /^\/px\/([^/]+?)(\/app\.js)?\/?$/.exec(u.pathname), pg = m && path.join(LABO_REEL, 'px', m[1] + '.html');
+    if (pg && pg.startsWith(LABO_REEL) && existsSync(pg)) return m[2] ? r(404, '<!doctype html><title>404</title>') : r(200, readFileSync(pg, 'utf8')); }
   if (u.pathname === '/px/changelog.json') return r(200, JSON.stringify({ head: 'faux', par_ploxion: {} }), 'application/json');   // (0.99.6) rien n'a changé
   // (0.82) l'atelier des glyphes du labo : un glyphe dessiné, posé sur l'icône de « social » pour tous
   if (u.pathname === '/px/icones.json') return r(200, JSON.stringify({ ok: true, tous: { social: { glyphe: 'dessine-rs7', pal: 2 } }, mien: {}, glyphes: [{ nom: 'dessine-rs7', corps: '<polygon points="50,8 92,92 8,92"/><circle cx="50" cy="64" r="11" class="f"/><script>alert(1)</script>' }], avis: {}, admin: false }), 'application/json');
