@@ -84,7 +84,8 @@ test('🧿 composer : les souvenirs de mappion et les ancres du nexus sont des c
     h.querySelector('[data-tx="graver"]').click(); await attendre(40);
     assert.equal(pousses.length, 1); assert.equal(pousses[0][0], 'ancre'); assert.equal(pousses[0][1].portee, 'nexus'); assert.equal(pousses[0][1].txt, 'pour tout le monde');
     assert.ok((await p.boxion.get('terrax', 'objets'))[0].partage, 'marqué partagé');
-    assert.deepEqual(depuisAncre({ id: 'x', lat: 1, lng: 2, e: '🎵', txt: 't' }, 'mappion'), { id: 'mappion:x', lat: 1, lon: 2, emoji: '🎵', texte: 't', lieu: 'terre', le: depuisAncre({ id: 'x', lat: 1, lng: 2, e: '🎵', txt: 't' }, 'mappion').le, source: 'mappion' });
+    const da = depuisAncre({ id: 'x', lat: 1, lng: 2, e: '🎵', txt: 't' }, 'mappion');   // (0.99.94) un seul appel : deux Date.now() pouvaient différer d'une milliseconde (la CI l'a vu)
+    assert.deepEqual(da, { id: 'mappion:x', lat: 1, lon: 2, emoji: '🎵', texte: 't', lieu: 'terre', le: da.le, source: 'mappion' });
     assert.equal(versAncre({ id: 'a', lat: 1, lon: 2, emoji: '🌳', texte: 'x', le: 5 }).lng, 2);
     inst.unmount();
   } finally { p.fin(); }
