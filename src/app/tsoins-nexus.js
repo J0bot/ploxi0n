@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1795945026000,"0.99.89 : l'accueil du xerion en xer de portion (méga tsoin du xer, marche 1, validée par RS-7) — le donut de jOSBande3D porté par l'app, les familles sur l'ann"],
+export const COMMITS = [[1795945871000,"0.99.90 : tout en relief, les cylindres et les roues (méga tsoin du xer, marches 2 à 4) — dans le xerion, les barres d'onglets en cylindre (galerie, Proche, not"],
+  [1795945026000,"0.99.89 : l'accueil du xerion en xer de portion (méga tsoin du xer, marche 1, validée par RS-7) — le donut de jOSBande3D porté par l'app, les familles sur l'ann"],
   [1795937370000,"méga tsoin du xer, marche 1 : l'accueil du xerion en xer de portion — le donut de jOSBande3D (le bion du labo, porté par l'app pour marcher hors ligne), les fam"],
   [1795936743000,"rs-1 docs add le mega tsoin du xer pour le mode xerion"],
   [1795934805000,"0.99.87 : les formes en solides, le glyphe posé sur une face — plus de cage avec le glyphe flottant dedans : le solide de métal sombre, ses arêtes lilas, le gly"],

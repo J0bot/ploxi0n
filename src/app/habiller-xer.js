@@ -28,9 +28,9 @@ export function poseRoue(i, s, n, { pas = 24, r = 190, vue = 2.7 } = {}) {
 
 // les barres et les listes que le xerion habille ; plus(hote) : le « + » de cette barre ou de cette roue
 export const HABITS = [
-  { sel: '[data-gl-puces]', type: 'cylindre', plus: (hote, W) => { const N = W.jOSNatif; if (N && N.photo) N.photo({ source: 'camera', garder: true }).then(() => { const t = hote.querySelector('[data-gl-puce="tout"]'); if (t) t.click(); }).catch(() => {}); } },
-  { sel: '[data-pr-onglets]', type: 'cylindre', plus: (hote) => { const b = hote.querySelector('[data-pr-page="autour"]'); if (b) b.click(); const n = hote.querySelector('[data-pr-nom]'); if (n) n.focus(); } },
-  { sel: '[data-nt-puces]', type: 'cylindre', plus: (hote) => { const i = hote.querySelector('[data-nt-in="voir"]'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } } },
+  { sel: '[data-gl-puces]', type: 'cylindre', nom: 'galerie', plus: (hote, W) => { const N = W.jOSNatif; if (N && N.photo) N.photo({ source: 'camera', garder: true }).then(() => { const t = hote.querySelector('[data-gl-puce="tout"]'); if (t) t.click(); }).catch(() => {}); } },
+  { sel: '[data-pr-onglets]', type: 'cylindre', nom: 'proche', plus: (hote) => { const b = hote.querySelector('[data-pr-page="autour"]'); if (b) b.click(); const n = hote.querySelector('[data-pr-nom]'); if (n) n.focus(); } },
+  { sel: '[data-nt-puces]', type: 'cylindre', nom: 'notifs', plus: (hote) => { const i = hote.querySelector('[data-nt-in="voir"]'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } } },
   { sel: '[data-nt-liste]', type: 'roue', plus: (hote) => { const i = hote.querySelector('[data-nt-in="voir"]'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, plusTexte: '＋ une règle de notif' },
 ];
 
@@ -52,7 +52,8 @@ export function creerHabillageXer({ W = globalThis.window, racine, actif = () =>
       const B = W.jOSBande3D; if (!B || !nav.isConnected) return;
       if (x.m) x.m.detruire();
       x.sig = sig; x.montre = on;
-      x.m = B.monter(el, { forme: 'cylindre', onglets: l.map(({ id, n, g }) => ({ id, n, g })), actif: on, plus: h.plus ? () => h.plus(hote, W) : false,
+      // (30.11) le grand format du bion, un peu resserré pour une barre : le nom entier sur deux lignes (« MESSA… » ne coupe plus) ; nom : tes gestes vont au tsoin
+      x.m = B.monter(el, { forme: 'cylindre', grand: true, case: 80, nom: h.nom || 'bande', onglets: l.map(({ id, n, g }) => ({ id, n, g })), actif: on, plus: h.plus ? () => h.plus(hote, W) : false,
         choisir: (id) => { const b = [...nav.children].find(c => c.tagName === 'BUTTON' && (cle(c) || (c.textContent || '').trim()) === id); if (b) { x.montre = id; b.click(); } } });
     }
     const obs = new W.MutationObserver(() => { poser(); });

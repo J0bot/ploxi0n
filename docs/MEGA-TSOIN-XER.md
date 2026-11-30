@@ -59,8 +59,8 @@ Montre-lui une capture avant d'étendre une refonte visible (sa règle : montrer
   - Sans le bion, la grille simple reste. Les icônes 3D vivantes (qu'on tourne au doigt) sont dans la liste « tous les ploxions ».
 - **jOSBande3D est porté par l'app** (`src/app/bande3d/jOSBande3D.js`, une copie telle quelle) : l'accueil doit marcher hors ligne, il ne peut
   donc pas attendre le labo au lancement. Pour reprendre la version du labo : `node tools/bions-labo.mjs jOSBande3D`, puis relire le diff.
-- Deux souhaits pour le bion, côté labo : des rayons du tore réglables (pour des cases plus grandes, le xerion agrandit la scène en CSS),
-  et un rappel quand la case de devant change (l'app observe `.b3__c.on` pour écrire son nom).
+- Deux souhaits pour le bion, côté labo : des rayons du tore réglables et un rappel quand la case de devant change. **Faits par RS-1**
+  (`grand`, `suivre`), repris dans l'app en 0.99.91 : l'accueil et les cylindres en grand format, le nom de devant par `suivre()` et `devant()`.
 - **Marches 2 à 4** (0.99.90) : `src/app/habiller-xer.js`, seulement dans le xerion, sans toucher aux ploxions.
   - Les barres d'onglets en cylindre (jOSBande3D) : la galerie, Proche, les notifs. La barre d'origine reste, cachée, et chaque case clique
     son vrai bouton. Pour en ajouter une : une ligne dans `HABITS` (le sélecteur de la barre, son « + »).

@@ -43,20 +43,30 @@ export function glyphesPortion(apps, { id3D = () => null, glyphe = () => '', ver
   return G;
 }
 
-/** monte le donut dans hote ; → { detruire } ou null (sans le bion) ; nomEl reçoit « famille · ploxion » de la case de devant */
+/** le nom de la case de devant : « famille · ploxion », « ＋ un ploxion » sur un « + » */
+export function nomDevant(onglets, d) {
+  if (!d) return '';
+  if (d.plus) return '＋ un ploxion';
+  const f = onglets.find(o => o.id === d.onglet); if (!f) return '';
+  const k = d.koin != null && f.koins ? f.koins.find(x => x.id === d.koin) : null;
+  return f.n + (k ? ' · ' + k.n : '');
+}
+
+/** monte le donut dans hote ; → { detruire, vers } ou null (sans le bion) ; nomEl reçoit le nom de la case de devant.
+ *  (30.11, le bion de RS-1 repris) le GRAND format (RS-7 au labo : « il est tout petit et on arrive rien à reconnaître ») : des cases de 96 px, le nom
+ *  entier, trois sur trois ; suivre() quand la bande s'arrête sur une autre case ; nom « accueil » : tes gestes vont dans le tsoin (jOSTsoin) */
 export async function monterPortion({ W, hote, onglets, glyphes = {}, ouvrir, plus, nomEl = null, charger = () => import('./bande3d/jOSBande3D.js') }) {
   if (!hote || !onglets || !onglets.length) return null;
   let B = W.jOSBande3D;
   if (!B) { try { await charger(); } catch (e) { return null; } B = W.jOSBande3D; }
   if (!B || !B.monter || !hote.isConnected) return null;
   Object.assign(B.G, glyphes);
-  const m = B.monter(hote, { forme: 'donut', onglets, actif: onglets[0].id, case: 62, choisir: (f, id) => { if (id && ouvrir) ouvrir(id); }, plus: () => { if (plus) plus(); } });
-  let obs = null, raf = 0;
-  if (nomEl && W.MutationObserver) {
-    const dire = () => { raf = 0; const on = hote.querySelector('.b3__c.on'); if (on) nomEl.textContent = on.getAttribute('aria-label') === 'ajouter' ? '＋ un ploxion' : on.getAttribute('aria-label') || ''; };
-    obs = new W.MutationObserver(() => { if (!raf) raf = W.requestAnimationFrame(dire); });
-    obs.observe(hote, { subtree: true, attributes: true, attributeFilter: ['class'] });
-    dire();
-  }
-  return { detruire() { if (obs) obs.disconnect(); if (m && m.detruire) m.detruire(); } };
+  let m = null, t = 0;
+  const dire = () => { if (nomEl && m && m.devant) nomEl.textContent = nomDevant(onglets, m.devant()); };
+  // suivre() ne vient jamais pour un « + » : après un geste, le nom est relu une fois la bande arrêtée
+  const plusTard = () => { W.clearTimeout(t); t = W.setTimeout(dire, 420); };
+  m = B.monter(hote, { forme: 'donut', nom: 'accueil', grand: true, onglets, actif: onglets[0].id, choisir: (f, id) => { if (id && ouvrir) ouvrir(id); }, plus: () => { if (plus) plus(); }, suivre: dire });
+  for (const ev of ['pointerup', 'keyup', 'wheel']) hote.addEventListener(ev, plusTard, { passive: true });
+  dire();
+  return { vers: (f, k) => (m && m.vers ? m.vers(f, k) : false), detruire() { W.clearTimeout(t); for (const ev of ['pointerup', 'keyup', 'wheel']) hote.removeEventListener(ev, plusTard); if (m && m.detruire) m.detruire(); } };
 }

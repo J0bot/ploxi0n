@@ -7,6 +7,12 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.91', titre: 'Le xer en grand', points: [
+    '◇ L\'accueil en donut et les cylindres passent au grand format du labo : des cases plus grandes, le nom entier de chaque ploxion (« messages », « Banc des animations »), tes objets 3D plus gros. On reconnaît tout du premier coup d\'œil.',
+    '⧗ Le tsoin redessiné par RS-7 dans les cases : le cadre aux côtés courbés, les triangles emboîtés, le point au centre.',
+    '◎ La molette et le pavé tactile font tourner les bandes aussi, et tes gestes sur le xer vont dans le tsoin en cours.',
+    '▭ L\'accueil du xerion reprend toute la largeur de l\'écran.',
+  ] },
   { v: '0.99.90', titre: 'Tout en relief : les cylindres et les roues', points: [
     '◎ Dans le xerion, les barres d\'onglets sont des cylindres qui tournent : les puces de la galerie, les onglets de Proche, les sujets des notifs. Glisse, ou touche une case : elle vient devant et s\'ouvre. Un « + » dans chaque cylindre.',
     '◉ Tes notifs sur une roue sans bout : glisse en haut ou en bas, après la dernière revient la première ; la carte de devant est en vert, la toucher ouvre son ploxion. « + une règle de notif » fait partie de la roue.',

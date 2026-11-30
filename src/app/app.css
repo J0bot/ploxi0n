@@ -2169,15 +2169,13 @@ html.px-m-xerion .px-xerion .px-xr-cherche input{font-family:ui-monospace,Menlo,
 html.px-m-xerion .px-xerion .px-xr-tout{margin-top:30px}
 html.px-m-xerion .px-xerion .px-xr-tout>summary{font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(251,241,246,.7)}
 html.px-m-xerion .px-xerion .px-xr-ouvert .px-x{border-radius:0;background:#000;border:1px solid rgba(251,241,246,.4);box-shadow:none}
-.px-xerion .px-xr-portion{position:relative;height:310px;margin:0 -18px;overflow:hidden}
+.px-xerion .px-xr-portion{position:relative;height:350px;margin:0 -18px;overflow:hidden}
 .px-xerion .px-xr-portion[hidden],.px-xerion .px-xr-portion-nom[hidden]{display:none}
-.px-xerion .px-xr-portion .b3__c{font-size:9px}
-.px-xerion .px-xr-portion .b3__c>svg{top:7px;width:32px;height:32px;margin-left:-16px}
+.px-xerion .px-xr-portion.b3--grand .b3__c>svg{top:9px;width:46px;height:46px;margin-left:-23px}   /* le grand format du bion ; tes objets 3D un peu plus grands */
 .px-xerion .px-xr-portion-nom{margin:4px 0 0;text-align:center;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(251,241,246,.6);min-height:14px}
-.px-xerion .px-xr-portion .b3__scene{transform:scale(1.34);transform-origin:50% 50%}   /* le xerion : les mêmes cases, plus grandes (le bion fixe les rayons du tore) */
 
 /* ◆ (méga tsoin, marche 2) les barres d'onglets du xerion en cylindre (src/app/habiller-xer.js) : la barre d'origine cachée, le cylindre à sa place */
-.px-cyl{position:relative;height:100px;margin:0 -10px 8px}
+.px-cyl{position:relative;height:118px;margin:0 -10px 8px}
 .px-cyl-cache{display:none!important}
 /* ◆ (marche 4) les listes en roues : les vraies cartes sur un cylindre couché, sans bout ; le « + » en fait partie */
 .px-roue{position:relative;height:min(58vh,440px);perspective:760px;perspective-origin:50% 50%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -2205,3 +2203,4 @@ html.px-m-xerion .px-barre-xerion .px-retour:active{transform:translate(2px,2px)
 /* (marche 3) les panneaux des pages du xerion : coins vifs, rien de rempli, un contour fantôme */
 html.px-m-xerion #ploxi0n .px-page :is(section[data-pr-section]:not([hidden]),.px-pr-fil,.px-pr-potes,.px-pr-pair,[data-neurone]:not(button):not(input)){border-radius:0!important;background:none!important;border:1px solid rgba(251,241,246,.18)!important;box-shadow:4px 4px 0 -1px #000,4px 4px 0 0 rgba(251,241,246,.1)!important}
 .px-proche .px-cyl{position:sticky;top:0;z-index:5;background:#000}
+html.px-m-xerion #ploxi0n .px-accueil.px-xerion{width:100%}   /* le donut n'a pas de largeur à lui : l'accueil prend toute la place, jamais celle de son contenu */
