@@ -7,6 +7,12 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.95', titre: 'Ta musique hors ligne', points: [
+    '⇩ Le ploxion Hors ligne : dans Musique, lance une playlist ou un album, puis touche « ⇩ garder ce qui joue » : les titres descendent sur le téléphone, rangés sous leur nom. Au labo, sans réseau, tu les écoutes là, écran verrouillé et écouteurs compris.',
+    '♫ La musique ne s\'arrête plus quand tu quittes Musique : ploxi0n savait mal qu\'elle jouait et l\'endormait au bout de cinq minutes. Un ploxion qui joue n\'est plus jamais fermé pour faire de la place.',
+    '◇ Chaque mot est un ploxion : un ploxion qui n\'existe nulle part (« /ouvre fleur », un lien, la recherche + Entrée) est créé. Écris ce qu\'il est pour toi ; il te montre ce que le wiki en dit, le web, et les ploxions qui en parlent.',
+    '▭ Les titres de Musique déjà gardés se lisent depuis le téléphone, même avec le réseau.',
+  ] },
   { v: '0.99.94', titre: 'La barre du navigateur en bas', points: [
     '◎ Dans le navigateur, la barre (l\'adresse, ‹ ›, ◈, ◇, ↻) et les onglets sont en bas de l\'écran, sous le pouce, juste au-dessus des koins ; la page prend le haut, et ne passe plus sous l\'heure et la batterie.',
   ] },

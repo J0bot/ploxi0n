@@ -50,7 +50,7 @@ export function sections(onglet, { installes = [], labo = [], usage = {}, modes 
  * ouvrir(id) ; choisirMode(id) ; modes() → [{ id, nom, on, description }] ; usage() → Promise<{ id: { seconds } }> ; enLigne() (le xer du labo)
  */
 export function creerXerXerboxion({ W = globalThis.window, installes = () => [], labo = async () => [], icone = (p) => esc(p.icone || '◇'), ouvrir = () => {}, choisirMode = () => {},
-  modes = () => [], usage = async () => ({}), enLigne = null, vibrer = () => {}, maintenant = () => [], commande = null, portion = null } = {}) {
+  modes = () => [], usage = async () => ({}), enLigne = null, vibrer = () => {}, maintenant = () => [], commande = null, portion = null, inconnu = null } = {}) {
   const D = W.document;
   let hote = null, onglet = 'bureau', q = '', cacheLabo = [], cacheUsage = {}, charge = false;
   function tuile(p) {
@@ -93,7 +93,10 @@ export function creerXerXerboxion({ W = globalThis.window, installes = () => [],
         + '<div class="px-xbx-corps" data-xbx-corps></div>';
       hote.addEventListener('input', (e) => { if (e.target.matches('[data-xbx-q]')) { q = e.target.value; peindre(); } });
       // / (0.99.73) le filtre est aussi la ligne de commande : « /ouvre mappion », « /mode xerbot », « /tsoin … » + Entrée
-      hote.addEventListener('keydown', async (e) => { const i = e.target.closest('[data-xbx-q]'); if (!i || e.key !== 'Enter' || !commande || !i.value.trim().startsWith('/')) return; e.preventDefault();
+      hote.addEventListener('keydown', async (e) => { const i = e.target.closest('[data-xbx-q]'); if (!i || e.key !== 'Enter') return;
+        // ◇ (0.99.95, RS-7 : « chaque mot est un ploxion ») un mot filtré qui ne trouve rien : Entrée le crée
+        if (inconnu && i.value.trim() && !i.value.trim().startsWith('/') && !hote.querySelector('[data-xbx-id]')) { e.preventDefault(); const t = i.value.trim(); i.value = ''; q = ''; peindre(); inconnu(t); return; }
+        if (!commande || !i.value.trim().startsWith('/')) return; e.preventDefault();
         const rep = await commande(i.value.trim()); vibrer('selection'); i.value = ''; q = ''; peindre(); const r = hote.querySelector('[data-xbx-rep]'); if (r) { r.textContent = rep || ''; r.hidden = !rep; } });
       hote.addEventListener('click', (e) => {
         const o = e.target.closest('[data-xbx-onglet]'); if (o) { e.stopPropagation(); onglet = o.getAttribute('data-xbx-onglet'); vibrer('selection'); peindre(); hote.querySelector('[data-xbx-corps]').scrollTop = 0; return; }

@@ -41,6 +41,7 @@ const bridge = readFileSync(path.join(RACINE, 'node_modules/@capacitor/ios/Capac
 const prefs = new Map([['ploxi0n.lancement', 'en-cours'], ['ploxi0n.plantages', '0'], ['ploxi0n.espace-libre', '12000000000'], ['ploxi0n.mode-sur', '0']]);
 const bases = new Map();
 const appels = [];            // chaque appel natif
+const telechargesFaux = [];   // ⇩ (0.99.95) Filesystem.downloadFile : ce qui est descendu sur le téléphone
 const nonSimules = new Map(); // plugin.methode → n
 const auditeurs = []; let presse = ''; const eveil = []; const ouvertsBrowser = [], verrous = [];         // { plugin, evenement, callbackId }
 let page = null, mouvementMinuteur = null;
@@ -126,6 +127,7 @@ const natif = {
   Filesystem: {
     mkdir: () => ({}), writeFile: (o) => ({ uri: 'file:///Documents/' + o.path }), readdir: () => ({ files: [] }), stat: () => { throw new Error('File does not exist'); },
     readFile: () => { throw new Error('File does not exist'); }, getUri: (o) => ({ uri: 'file:///Documents/' + o.path }), deleteFile: () => ({}), appendFile: () => ({}),
+    downloadFile: (o) => { telechargesFaux.push({ url: o.url, path: o.path, auth: !!(o.headers && o.headers.Authorization) }); return { path: 'file:///Documents/' + o.path }; },   // ⇩ (0.99.95) la musique gardée
     checkPermissions: () => ({ publicStorage: 'granted' }), requestPermissions: () => ({ publicStorage: 'granted' }),
   },
   Health: { isAvailable: () => ({ available: true, platform: 'ios' }), checkAuthorization: () => ({ readAuthorized: [], readDenied: [], writeAuthorized: [], writeDenied: [] }), requestAuthorization: () => ({ readAuthorized: [], readDenied: [], writeAuthorized: [], writeDenied: [] }), readSamples: () => ({ samples: [] }) },
@@ -420,7 +422,7 @@ const etat = await page.evaluate(() => ({
   texte: document.body.innerText.slice(0, 600),
 }));
 let resultatsEtapes = null;
-if (scriptEtapes) { const m = await import(path.resolve(scriptEtapes)); try { resultatsEtapes = await m.default({ page, ecrire, journal, appels, prefs, emettre, ouvertsBrowser, verrous, eveil, activitesFaux, pushFaux, regardFaux, parTuyau: versApp, android, procheEnvoyes, pont, droneFaux, tailles, accueilFaux, xbFaux, trousseauFaux, partageFaux, navFaux }); } catch (e) { journal.push('PARCOURS INTERROMPU · ' + e.message.split('\n')[0]); } }
+if (scriptEtapes) { const m = await import(path.resolve(scriptEtapes)); try { resultatsEtapes = await m.default({ page, ecrire, journal, appels, prefs, emettre, ouvertsBrowser, verrous, eveil, activitesFaux, pushFaux, regardFaux, parTuyau: versApp, android, procheEnvoyes, pont, droneFaux, tailles, accueilFaux, xbFaux, trousseauFaux, partageFaux, navFaux, telechargesFaux }); } catch (e) { journal.push('PARCOURS INTERROMPU · ' + e.message.split('\n')[0]); } }
 clearInterval(mouvementMinuteur); clearInterval(regardFaux.minuterie);
 const resume = { url, mode: web ? 'web' : android ? 'android' : (opts.includes('--sans-plugions') ? 'ios-sans-plugions' : 'ios'), demarre, dureeBoot, etat,
   appelsNatifs: Object.entries(appels.reduce((a, x) => { const k = x.p + '.' + x.m; a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]),

@@ -20,6 +20,8 @@ import { creerCommandes, creerPalette } from './app/commandes.js';
 import { creerCorps, creerThemeVivant } from './app/septax-corps.js';   // ◌ ✦ (0.99.73) le corps, le thème vivant
 import { fusionnerParId, COLLECTIONS } from './bions/boxion-maille.js';   // ⬡ (0.99.75) le boxion sans serveur   // ◌ ✦ (0.99.73) le corps, le thème vivant   // / (0.99.73) la ligne de commande du xerboxion   // ◌ (0.99.73) le septax : prédire, ne remonter que la surprise
 let mediaSigne = async () => null;   // (0.99.73) posé au démarrage (le relais HTTP)
+let horsLigneRef = null;
+let motsRef = null;   // ◇ (0.99.95) les mots devenus ploxions   // ⇩ (0.99.95) la musique gardée sur le téléphone : media(chemin) la demande d'abord
 const septaxZone = (z) => { const S = window.ploxi0n && window.ploxi0n.septax; if (S) S.etat.zone = z; };
 const septaxAct = (a) => { const S = window.ploxi0n && window.ploxi0n.septax; if (S) S.etat.activite = a; };   // 🗺 (0.99.59) la mini-carte du widget mappion
 import { creerPush, SUJETS as SUJETS_PUSH } from './natif/push.js';
@@ -49,7 +51,9 @@ import { installerFractaleDouce } from './natif/fractale-douce.js';   // ✺ (0.
 import { installerZonesSures } from './natif/zones-sures.js';   // ▭ (0.99.80) les zones sûres d'Android (SystemBars)   // ▦ (0.99.78) l'agenda du widget calendrier
 import { actionsDescribe, lancerAction } from './app/koins-describe.js';   // △ (0.99.78) les koins des ploxions du labo   // ▦ (0.99.78) l'agenda du widget calendrier   // ▦ (0.99.74) le ploxion Galerie   // ◍ (0.99.73) le ploxion Contacts
 import { creerNotifsPx } from './lot/notifs-px.js';
-import { creerNavigateur } from './lot/navigateur.js';   // ◎ (0.99.93) le navigateur intégré   // 🔔 (0.99.64) le ploxion Notifs
+import { creerNavigateur } from './lot/navigateur.js';   // ◎ (0.99.93) le navigateur intégré
+import { creerHorsLigne } from './lot/hors-ligne.js';
+import { creerMots, slugMot } from './lot/mots.js';   // ◇ (0.99.95) chaque mot est un ploxion   // ⇩ (0.99.95) la musique sur le téléphone, pour le labo sans réseau   // 🔔 (0.99.64) le ploxion Notifs
 import { creerTsoinNatif } from './natif/tsoin-natif.js';
 import { creerBarreHaut } from './app/barre-haut.js';
 import { creerSante, etatInterieur } from './natif/sante.js';
@@ -146,7 +150,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.94';
+const VERSION = '0.99.95';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -338,7 +342,14 @@ async function demarrer() {
       // (0.99.3) un BION n'est pas un ploxion (« le chemin » ouvre ses étapes jOSChemin, jOSForge… par jOS.openPloxion) : on ne l'installe pas
       // (« le serveur refuse jOSChemin »), on descend dans son neurone, le palier « bion » de la map
       if (estBion(id) && !routeur.connait(id)) return routeur.ouvrir('map', { palier: 'bion', bion: id });
-      if (!routeur.connait(id) && !(await installerAbsent(id))) return false;
+      // « Musique », « Réglages » : le nom normalisé d'abord (jamais un mot par-dessus un vrai ploxion) ; « Fleur de lys » ne s'installe jamais tel quel
+      const s = slugMot(id); if (!routeur.connait(id) && s && s !== id && (routeur.connait(s) || await installerAbsent(s))) return routeur.ouvrir(s, params);
+      if (!routeur.connait(id) && (s !== id || !(await installerAbsent(id)))) {
+        // ◇ (0.99.95, RS-7 : « quand y a un ploxion qui existe pas, il faut le créer, pck chaque mot est un ploxion ») ni dans l'app, ni au labo : il naît
+        const m = motsRef ? await motsRef.creer(id) : null; if (!m) return false;
+        for (const f of document.querySelectorAll('.px-installation.ko')) f.remove();   // le labo ne l'avait pas : ce n'est pas une erreur, c'est un mot
+        await majAccueil(); return routeur.ouvrir(m, params);
+      }
       return routeur.ouvrir(id, params);
     },
     connait: (id) => routeur.connait(id), fermer: () => routeur.fermer(),
@@ -399,6 +410,7 @@ async function demarrer() {
     const r = await fetchOrigine(url, { headers: h }); if (!r.ok) return null;
     return URL.createObjectURL(await r.blob());
   }, media: async (chemin) => {   // ♫ (0.99.71, RS-7 « mon lecteur ne fonctionne pas ») un son du compte : signé par le labo, sinon ses octets avec le jeton
+    const loc = horsLigneRef && horsLigneRef.local(chemin); if (loc) return loc;   // ⇩ (0.99.95) gardé sur le téléphone : sans réseau, sans compte
     if (!(compteRef && compteRef.etat().connecte)) return null;
     const u = await mediaSigne(chemin); if (u) return u;
     if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return null;
@@ -492,7 +504,7 @@ async function demarrer() {
     // ⬡ (0.82) le registre, puis les retouches du labo pour tous, puis les tiennes au labo, puis celles de l'atelier de l'app (src/app/icones-labo.js)
     const xk = (id) => { const o = Object.assign({}, (cat.get(id) || {}).xerkion, iconesLabo.tous(id), specPerso(iconesLabo.mien(id)), specPerso(perso[id])); return Object.keys(o).length ? o : null; };
     const liste = [...installes.map(p => ({ id: p.id, nom: p.nom, icone: p.icone, categorie: (cat.get(p.id) || {}).categorie || 'Autres', cat_icone: (cat.get(p.id) || {}).cat_icone || '📦', bions: p.bions || [], cat: (cat.get(p.id) || {}).cat || null, type: (cat.get(p.id) || {}).type || null, koins: (cat.get(p.id) || {}).koins, centre: (cat.get(p.id) || {}).centre || null, xerkion: xk(p.id) })),
-      ...internes.map(p => ({ categorie: 'ploxi0n', cat_icone: '◇', ...p }))];
+      ...internes.map(p => ({ categorie: 'ploxi0n', cat_icone: '◇', ...p })), ...(motsRef ? motsRef.ploxions() : [])];   // ◇ (0.99.95) les mots devenus ploxions
     routeur.majCatalogue(liste, o);
     if (raccourcis) raccourcis.publier(liste).catch(() => {});   // l'app Raccourcis et Siri proposent les ploxions installés
   }
@@ -739,6 +751,19 @@ async function demarrer() {
   const navigateur = creerNavigateur({ W: window, plugin: navNatif ? PloxiNavigateur : null, boxion, vibrer: (x) => vibrer(x),
     externe: (u) => import('@capacitor/browser').then(({ Browser }) => Browser.open({ url: u, presentationStyle: 'popover' })).catch(() => { window.open(u, '_blank', 'noopener'); }) });
   internes.push(navigateur.ploxion);
+  // ⇩ (0.99.95, RS-7 : « pas de co dans le labo, pas de 5G ni de wifi : je dois pouvoir télécharger des playlists ou des albums ») la musique gardée
+  const horsLigne = creerHorsLigne({ W: window, boxion, vibrer: (x) => vibrer(x), lecteur: () => window.jOSMusique || null,
+    convertir: (u) => (window.Capacitor && window.Capacitor.convertFileSrc ? window.Capacitor.convertFileSrc(u) : u),
+    adresse: async (chemin) => { const u = await mediaSigne(chemin); return u ? { url: u } : { url: SOURCE + chemin, headers: await enTetes() }; },
+    type: async (url, headers) => { const { CapacitorHttp } = await import('@capacitor/core'); const r = await CapacitorHttp.request({ method: 'HEAD', url, headers: headers || {} }); return (r && r.headers && (r.headers['Content-Type'] || r.headers['content-type'])) || null; },
+    fs: natifLot ? {
+      telecharger: async ({ url, headers, path }) => { const { Filesystem, Directory } = await import('@capacitor/filesystem'); const r = await Filesystem.downloadFile({ url, headers, path, directory: Directory.Data, recursive: true }); return { chemin: r && r.path }; },
+      supprimer: async (uri) => { const { Filesystem } = await import('@capacitor/filesystem'); return Filesystem.deleteFile({ path: uri }); } } : null });
+  horsLigneRef = horsLigne; internes.push(horsLigne.ploxion);
+  // ◇ (0.99.95) chaque mot est un ploxion : ceux déjà créés reviennent au catalogue
+  motsRef = creerMots({ W: window, boxion, existe: (id) => !!(routeur && routeur.connait(id)), glyphe: (p) => glyphePloxion(p), catalogue: () => (routeur ? routeur.catalogue() : []), ouvrir: (id) => routeurProxy.ouvrir(id),
+    wiki: (el, chemin) => wikiNatif.monter(el, chemin), web: (t) => window.ploxi0nNavigateur ? window.ploxi0nNavigateur.ouvrir(t) : window.jOSNatif.navigateur('https://search.brave.com/search?q=' + encodeURIComponent(t)) });
+  motsRef.pret.then(() => { if (routeur && motsRef.ploxions().length) majAccueil().catch(() => {}); }); window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.horsLigne = horsLigne;
   // les liens que les ploxions ouvrent (jOSNatif.navigateur) s'ouvrent ici, dans un onglet neuf
   if (navNatif) window.ploxi0nNavigateur = { ouvrir: (u) => Promise.resolve(routeurProxy.ouvrir('navigateur')).then(() => navigateur.aller(u, { nouveau: true })) };
   // ◍ (0.99.73, extrapolation 5 « importer le téléphone entier ») le ploxion Contacts : l'iPhone (PloxiContacts), .vcf, Telegram, Instagram ; fusion ; écrire
@@ -918,7 +943,7 @@ async function demarrer() {
     modes: () => MODES.map(([id, , nom]) => ({ id, nom, on: (prefs.lire().mode || 'chill-tekk') === id, description: (XERS_WIDGET.find(x => x[0] === id) || [])[2] || '' })),
     usage: () => boxion.get('usage', 'stats').then(u => (u && u.px) || {}).catch(() => ({})),
     maintenant: () => { const l = predicteur.maintenant(4, [routeur && routeur.courant()]); prechauffer(); publierMaintenant(l); return l; },
-    commande: (t) => commandes.executer(t),
+    commande: (t) => commandes.executer(t), inconnu: (t) => routeurProxy.ouvrir(t),   // ◇ (0.99.95) chaque mot est un ploxion
     // ▣ (30.11, le méga tsoin dans le xeroction) l'onglet Portion : le donut de tes ploxions (le même que l'accueil du xerion)
     portion: (el, o) => import('./app/xer-portion.js').then(async (X) => { if (portionXbx) { try { portionXbx.detruire(); } catch (e) { /* */ } portionXbx = null; } if (!el.isConnected) return; const onglets = X.famillesPortion(o.devant, o.tous);
       portionXbx = await X.monterPortion({ W: window, hote: el, onglets, nomEl: o.nomEl, glyphes: X.glyphesPortion(o.tous, { id3D, glyphe: (p) => glyphePloxion(p), version: VERSION_3D }), ouvrir: (id) => routeurProxy.ouvrir(id), plus: () => xerXbx.onglet('labo') }); }).catch(() => {}),
@@ -933,6 +958,7 @@ async function demarrer() {
     partager: (id) => partage.partagerPloxion(id),   // ↗ (0.76) le menu d'un ploxion › le partager
     toucherRapide,   // ◈ (0.78) le cœur d'un clicker n'est jamais un clic droit
     boutonsBarre: (id) => clickerNatif.boutonsBarre(id),   // 🏆 (0.79)
+    surInconnu: (t) => routeurProxy.ouvrir(t),   // ◇ (0.99.95) la recherche du xerion : un mot sans ploxion en devient un
     tsoin: () => tsoinNatif.ouvrir(), surSession: (x) => { boxion.put('reglages', 'session', x).catch(() => {}); barreHaut.peindre(); usage.track(x.courant); } });
   window.ploxi0nRouteur = routeur;
   // ▶ (0.63) les démos (un doigt fantôme fait le geste pour de vrai) et le HUD de tuto (haut gauche) : « le jeu, c'est le tuto »

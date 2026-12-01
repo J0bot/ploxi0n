@@ -2270,3 +2270,25 @@ html:not(.px-telecommande) .px-hote[data-ploxion="navigateur"]>.px-nv{padding-to
 .px-nv-l{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:9px 12px;text-align:left;background:none;border:var(--trait) solid var(--bord);border-radius:10px;color:var(--txt)}
 .px-nv-l b{font:600 14px var(--police);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.px-nv-l small{font:500 11px var(--mono);color:var(--muted)}
 .px-nv-actions{display:flex;gap:8px;margin-top:18px}.px-nv-actions button{min-height:36px;padding:0 12px;background:none;border:var(--trait) solid var(--bord);border-radius:10px;color:var(--muted);font:600 12px var(--police)}
+
+/* ⇩ (0.99.95) la musique hors ligne (src/lot/hors-ligne.js) */
+.px-hl .px-gros{width:100%;margin:6px 0 10px}
+.px-hl-lecteur{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px;margin:0 0 10px;padding:8px 10px;border:var(--trait) solid var(--acc);border-radius:12px;background:var(--surface)}
+.px-hl-lecteur[hidden]{display:none}
+.px-hl-lecteur>span{flex:1;min-width:0;display:flex;flex-direction:column}.px-hl-lecteur b{font:600 14px var(--police);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.px-hl-lecteur small{font:500 11px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.px-hl-lecteur button{flex:none;width:40px;height:40px;min-height:0;padding:0;font-size:18px}
+.px-hl-l{margin:0 0 8px;border:var(--trait) solid var(--bord);border-radius:12px;overflow:hidden}
+.px-hl-t{display:flex;align-items:center;gap:6px;padding:6px}
+.px-hl-nom{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding:4px 6px;background:none;border:0;text-align:left;color:var(--txt)}
+.px-hl-nom b{font:600 15px var(--police)}.px-hl-nom small{font:500 11px var(--mono);color:var(--muted)}
+.px-hl-t>button:not(.px-hl-nom){flex:none;width:38px;height:38px;min-height:0;padding:0}
+.px-hl-titres{display:flex;flex-direction:column;border-top:var(--trait) solid var(--bord)}
+.px-hl-titres button{display:flex;flex-direction:column;align-items:flex-start;padding:8px 12px;background:none;border:0;border-bottom:var(--trait) solid var(--bord);text-align:left;color:var(--txt)}
+.px-hl-titres button small{font:500 11px var(--mono);color:var(--muted)}
+/* ◇ (0.99.95) un mot devenu ploxion (src/lot/mots.js) */
+.px-mot-tete{display:flex;align-items:center;gap:12px;margin:4px 0 12px}.px-mot-tete h2{margin:0;font:700 24px var(--police)}.px-mot-tete .px-sous{margin:2px 0 0}
+.px-mot-g{width:56px;height:56px;flex:none}.px-mot-g svg{width:100%;height:100%}
+.px-mot-notes{width:100%;box-sizing:border-box;min-height:110px;padding:10px 12px;border-radius:12px;border:var(--trait) solid var(--bord);background:var(--creux,#08060e);color:var(--txt);font:500 15px/1.45 var(--police);resize:vertical}
+.px-mot-liens{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.px-mot-liens button{min-height:38px;padding:0 12px}
+.px-mot-h{margin:16px 2px 6px;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.px-mot-proches{display:flex;flex-direction:column;gap:6px}

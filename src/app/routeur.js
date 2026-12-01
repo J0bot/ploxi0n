@@ -27,7 +27,7 @@ const LOGO = '<svg class="px-logo" viewBox="0 0 1024 1024" aria-hidden="true"><p
 export const ACTIONS_BORDS = [['precedente', '← app précédente'], ['suivante', 'app suivante →'], ['accueil', '⌂ accueil'], ['minimiser', '▁ minimiser'], ['basculer', '⧉ basculer'],
   ['chercher', 'chercher'], ['reglages', 'réglages'], ['portion', '◈ portion'], ['tsoin', '⧗ noter un tsoin'], ['freefall', '◇ freefall (gyroscope)'],
   ['etat', '▣ l\'état : plein écran, pip, cadre'], ['tuto', '◎ le tuto ici'], ['carte', '⊞ tout le xerboxion'], ['holo', '◈ le xerploxion (l\'hologramme)'], ['cube', '▣ ses pages, dans le cube'], ['bande', '▥ la bande : vue d\'ensemble'], ['map', '▦ la map (les hubs)'], ['xers', '⊡ les xers à côté (aperçus, 4 directions)'], ['inviter', '✉ inviter quelqu\'un · partager'], ['mes-xers', '§ changer de xer'], ['rien', '— rien']];
-export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false, surChercher = null, surXers = null, racine, catalogue = [], base = '/ploxions/', delai = 10000, boxion = null, verrou = null, bundleLocal = null, hud = null, surUsage = null, ecranAccueil = null, usage = null, retirer = null, prefs = () => ({}), apresChargement = null, vibrer = () => {}, doubleBord = null, ouvrirExterne = null, surVocal = null, surSession = null, tsoin = null, panneau = null, miniDocks = null, surMontrer = null, surTuto = null, partager = null, silence = PLOXIONS_QUI_FUIENT, toucherRapide = null, boutonsBarre = null, habiller = null } = {}) {
+export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false, surChercher = null, surXers = null, racine, catalogue = [], base = '/ploxions/', delai = 10000, boxion = null, verrou = null, bundleLocal = null, hud = null, surUsage = null, ecranAccueil = null, usage = null, retirer = null, prefs = () => ({}), apresChargement = null, vibrer = () => {}, doubleBord = null, ouvrirExterne = null, surVocal = null, surSession = null, tsoin = null, panneau = null, miniDocks = null, surMontrer = null, surTuto = null, partager = null, silence = PLOXIONS_QUI_FUIENT, toucherRapide = null, boutonsBarre = null, habiller = null, surInconnu = null } = {}) {
   // ▤ (0.51) les mini docks : miniDocks = { surVivants(), surFermeture(id), page() } — ⧉ ouvre leur page, ils remplacent « en arrière-plan »
   const W = fenetre, D = W.document;
   let parId = new Map(catalogue.map(p => [p.id, p]));
@@ -559,7 +559,7 @@ export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false,
       if (portion && portion.hasAttribute('data-monte')) { portion.hidden = !!q; const nom = ecran.querySelector('[data-xr-portion-nom]'); if (nom) nom.hidden = !!q; }
       if (tout) { if (q) tout.open = true; for (const l of tout.querySelectorAll('.px-ligne')) l.hidden = !!q && !l.textContent.toLowerCase().includes(q); }
     });
-    if (champ) champ.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const l = tout && [...tout.querySelectorAll('.px-ligne')].find(x => !x.hidden); if (l) l.click(); });
+    if (champ) champ.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const l = tout && [...tout.querySelectorAll('.px-ligne')].find(x => !x.hidden); if (l) l.click(); else if (surInconnu && champ.value.trim()) surInconnu(champ.value.trim()); });   // ◇ (0.99.95) aucun ploxion : le mot en devient un
     // ◆ (0.99.85) l'accueil est là : les icônes 3D deviennent vivantes (src/app/icones-3d/vivantes.js, branché par main.js)
     try { W.dispatchEvent(new W.CustomEvent('ploxi0n:accueil-xerion', { detail: { ecran, devant, tous: reste } })); } catch (e) { /* */ }
   }
@@ -893,7 +893,8 @@ export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false,
     const muet = muets.delete(id);
     if (vivants.has(id)) { if (!params) { pile = pile.filter(x => x !== id); if (!muet) vibrer('reprendre', id); montrer(vivants.get(id)); return true; } tuer(id); }
     // la place : au-delà de MAX_VIVANTS, le plus anciennement vu s'endort pour de bon
-    while (vivants.size >= maxVivants()) { const vieux = [...vivants.values()].sort((a, b) => a.vu - b.vu)[0]; tuer(vieux.id); }
+    // ♫ (0.99.95) jamais celui qui joue (la musique) tant qu'un autre peut partir
+    while (vivants.size >= maxVivants()) { const tous = [...vivants.values()].sort((a, b) => a.vu - b.vu), vieux = tous.find(v => !joue(v)) || tous[0]; tuer(vieux.id); }
     if (!muet) vibrer('ouvrir', id);
     const hote = D.createElement('div'); hote.className = 'px-hote' + (p && p.interne ? '' : ' px-hote-labo'); hote.dataset.ploxion = id; scene.appendChild(hote);   // (0.99.21) un ploxion du labo : il garde sa police
     const v = { id, inst: {}, hote, debut: 0, vu: Date.now(), params: params || null };
@@ -981,7 +982,7 @@ export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false,
     /** (0.54) la mémoire : les ploxions vivants mais cachés s'ENDORMENT (démontés, gardés comme 💤 : un toucher les réveille) — avant
      *  une vidéo plein écran, iOS tuait sinon la page entière (« ça crash ») */
     endormirCaches() {
-      const l = [...vivants.values()].filter(v => v !== courant); if (!l.length) return 0;
+      const l = [...vivants.values()].filter(v => v !== courant && !joue(v)); if (!l.length) return 0;   // ♫ (0.99.95) la musique ne s'endort pas
       for (const v of l) { endormis = [{ id: v.id, params: v.params || null }, ...endormis.filter(e => e.id !== v.id)].slice(0, 12); tuer(v.id); }
       majBords(); if (courant) barre(parId.get(courant.id) || { nom: courant.id }, courant.id);
       return l.length;

@@ -34,6 +34,15 @@ export function installerGel({ W = globalThis.window, courant = () => null, viva
     const E = function (...a) { const ctx = new C(...a); const id = auteur(new Error().stack); if (id) sons.set(ctx, id); return ctx; };
     E.prototype = C.prototype; E.__gel = true; W[nom] = E;
   }
+  // ♫ (0.99.95, RS-7 : « la musique qui s'arrête ») LE SON D'UN <audio> DÉTACHÉ : le lecteur commun du labo joue dans un new Audio() hors de la page
+  // du ploxion ; le routeur ne le voyait pas jouer et endormait Musique (démontée : plus de son) 5 min après qu'on l'a quittée. Chaque média qui joue
+  // garde son PROPRIÉTAIRE : le ploxion qui l'a lancé (sa pile, sinon celui de devant au premier play ; un titre suivant ne le change pas)
+  const medias = new Map();   // élément → id du ploxion
+  const MP = W.HTMLMediaElement && W.HTMLMediaElement.prototype, jouer0 = MP && MP.play;
+  if (typeof jouer0 === 'function' && !jouer0.__gel) {
+    const jouer = function play() { if (!medias.has(this)) { const id = auteur(new Error().stack) || courant(); if (id) medias.set(this, id); } return jouer0.apply(this, arguments); };
+    jouer.__gel = true; MP.play = jouer;
+  }
   W.cancelAnimationFrame = function cancelAnimationFrame(k) { if (geles.has(k)) { geles.delete(k); return; } return caf(k); };
   return {
     /** le ploxion revient devant : ses images reprennent */
@@ -42,6 +51,12 @@ export function installerGel({ W = globalThis.window, courant = () => null, viva
     liberer(id) { for (const [k, g] of geles) if (g.id === id) geles.delete(k); },
     enAttente: () => geles.size,
     /** ce ploxion fait-il du son (Web Audio qui tourne) ? */
-    aDuSon(id) { for (const [ctx, x] of sons) { if (ctx.state === 'closed') { sons.delete(ctx); continue; } if (x === id && ctx.state === 'running') return true; } return false; },
+    aDuSon(id) {
+      for (const [ctx, x] of sons) { if (ctx.state === 'closed') { sons.delete(ctx); continue; } if (x === id && ctx.state === 'running') return true; }
+      for (const [m, x] of medias) { if (m.error || (!m.src && !m.currentSrc)) { medias.delete(m); continue; } if (x === id && !m.paused && !m.ended) return true; }
+      return false;
+    },
+    /** (0.99.95) le ploxion à qui appartient un média (le test, la commande /son) */
+    proprietaire: (m) => medias.get(m) || null,
   };
 }

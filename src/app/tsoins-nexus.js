@@ -1,5 +1,7 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1796061096000,"0.99.93 : le navigateur intégré — le ploxion Navigateur (la barre, les onglets, les favoris, l'historique, Brave Search) et PloxiNavigateur (une WKWebView par o"],
+export const COMMITS = [[1796071750000,"0.99.94 : le test du terrax ne compare plus deux Date.now() (la CI les a vus différer d'une milliseconde) — le build de la barre du navigateur en bas relancé [w"],
+  [1796070948000,"0.99.94 : la barre du navigateur en bas — l'adresse, ‹ ›, ◈, ◇, ↻ et les onglets sous le pouce, juste au-dessus des koins ; la page prend le haut et ne passe pl"],
+  [1796061096000,"0.99.93 : le navigateur intégré — le ploxion Navigateur (la barre, les onglets, les favoris, l'historique, Brave Search) et PloxiNavigateur (une WKWebView par o"],
   [1796060103000,"0.99.92 : le xeroction en relief — le méga tsoin du xer dans le xer que RS-7 utilise : les onglets du Home en cylindre, un onglet Portion (le donut de tes ploxi"],
   [1796053881000,"0.99.91 : le xer en grand — le bion jOSBande3D de RS-1 repris (le grand format, suivre, vers, devant, la molette, les gestes dans le tsoin, le tsoin redessiné p"],
   [1795945871000,"0.99.90 : tout en relief, les cylindres et les roues (méga tsoin du xer, marches 2 à 4) — dans le xerion, les barres d'onglets en cylindre (galerie, Proche, not"],
