@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1796097758000,"0.99.96 : le build (l'iPhone de RS-7 est en iOS 26 : le réveil par AlarmKit) [widgets] [notifs]"],
+export const COMMITS = [[1796098970000,"0.99.97 : l'écran d'accueil en widgets ploxi0n, les tsoins direct à l'akinator [widgets] [notifs]"],
+  [1796097758000,"0.99.96 : le build (l'iPhone de RS-7 est en iOS 26 : le réveil par AlarmKit) [widgets] [notifs]"],
   [1796097688000,"0.99.96 : réveil, appel, appel vidéo, tsoins de gestes, le fondu de 12 s, les réglages de Musique"],
   [1796095096000,"0.99.95 : ta musique hors ligne — le ploxion Hors ligne garde sur le téléphone la playlist ou l'album lancé dans Musique (Filesystem.downloadFile) et les joue s"],
   [1796071750000,"0.99.94 : le test du terrax ne compare plus deux Date.now() (la CI les a vus différer d'une milliseconde) — le build de la barre du navigateur en bas relancé [w"],

@@ -8,7 +8,7 @@ const INST = [{ id: 'mappion', nom: 'Mappion', categorie: 'outils' }, { id: 'pro
 const LABO = [{ id: 'a', nom: 'Alpha', categorie: 'outils' }, { id: 'b', nom: 'Beta', categorie: 'outils' }, { id: 'c', nom: 'Gamma', categorie: 'jeux', description: 'un jeu de cartes' }];
 
 test('⬡ les sections : bureau (par usage), labo (par catégorie, la plus grande d\'abord), capteurs (le natif), quêtes, xers', () => {
-  assert.deepEqual(ONGLETS.map(o => o[0]), ['bureau', 'portion', 'labo', 'capteurs', 'quetes', 'xers'], '(30.11) Portion : le xer de portion dans le xeroction');
+  assert.deepEqual(ONGLETS.map(o => o[0]), ['bureau', 'xerbots', 'portion', 'labo', 'capteurs', 'quetes', 'xers'], '(30.11) Portion : le xer de portion dans le xeroction ; (0.99.98) Xerbots : le xer de xerbot');
   assert.equal(sections('bureau', { installes: INST, usage: { quetes: { seconds: 99 } } })[0].items[0].id, 'quetes', 'le plus utilisé d\'abord');
   assert.deepEqual(sections('labo', { installes: INST, labo: LABO }).map(s => [s.titre, s.items.length]), [['outils', 2], ['jeux', 1]]);
   assert.deepEqual(sections('capteurs', { installes: INST })[0].items.map(p => p.id), ['proche']);

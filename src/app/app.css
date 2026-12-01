@@ -2346,3 +2346,37 @@ html:not(.px-telecommande) .px-hote[data-ploxion="navigateur"]>.px-nv{padding-to
    content-visibility:auto des tuiles de l'accueil (l'économie de rendu, plus haut) ne se réveille pas dans un tiroir qui défile, sur iOS. Dans les
    tiroirs et les feuilles : toujours peintes. */
 .px-tiroir .px-tuile,.px-tiroir .px-ligne,.px-feuille .px-tuile,.px-feuille .px-ligne,.px-voile .px-tuile,.px-voile .px-ligne{content-visibility:visible;contain-intrinsic-size:none}
+/* ◈ (0.99.98) le xer de xerbot : les xerbots (la base au pavé, leurs commandes, leurs capteurs), les appareils, les cubions ; le trait du xeroction */
+.px-xxb .px-xxb-f{margin:0 0 10px}
+.px-xxb-s{margin:0 0 14px}
+.px-xxb-s>h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:600 12px var(--mono,ui-monospace,monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.px-xxb-mini{margin-left:auto;min-height:28px;padding:2px 8px;font:11px var(--mono,ui-monospace,monospace);text-transform:none;letter-spacing:0}
+.px-xxb-bot,.px-xxb-dev,.px-xxb-cub{margin:0 0 8px;padding:8px;border:1px solid rgba(160,230,255,.22);outline:1px solid rgba(160,230,255,.07);outline-offset:-5px;background:rgba(3,8,14,.72)}
+.px-xxb-tete{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:0;background:transparent!important;border:0!important;box-shadow:none!important;text-align:left;color:inherit}
+.px-xxb-tete>i{flex:none;width:9px;height:9px;border-radius:50%;background:rgba(160,175,200,.35)}
+.px-xxb-tete>b{font:600 14px var(--police)}.px-xxb-tete>small{margin-left:auto;opacity:.6;font:11px var(--mono,ui-monospace,monospace);text-align:right;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.px-xxb-bot.on>.px-xxb-tete>i,.px-xxb-dev.on>.px-xxb-tete>i{background:#79d9a2;box-shadow:0 0 8px rgba(121,217,162,.7)}
+.px-xxb-pi{opacity:.82}
+.px-xxb-caps{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.px-xxb-caps span{display:flex;flex-direction:column;min-width:64px;padding:3px 6px;border:1px solid rgba(160,230,255,.14);font:600 13px var(--mono,ui-monospace,monospace)}
+.px-xxb-caps small{font:9px var(--mono,ui-monospace,monospace);opacity:.6}
+.px-xxb-cmds{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.px-xxb-cmds button{min-height:34px;padding:2px 10px;font:12px var(--mono,ui-monospace,monospace)}
+.px-xxb-ligne{display:flex;gap:6px;margin:0 0 6px}
+.px-xxb-ligne input{flex:1;min-width:0;padding:8px;background:#03080c;color:inherit;border:1px solid rgba(160,230,255,.22);font:12px var(--mono,ui-monospace,monospace)}
+.px-xxb-ligne select{max-width:38%;background:#03080c;color:inherit;border:1px solid rgba(160,230,255,.22);font:12px var(--mono,ui-monospace,monospace)}
+.px-xxb-sortie{max-height:180px;overflow:auto;margin:6px 0 0;padding:8px;background:#000;border:1px solid rgba(160,230,255,.18);font:11px/1.4 var(--mono,ui-monospace,monospace);white-space:pre-wrap;color:#cfefff}
+.px-xxb-sortie.px-xxb-ok{border-color:rgba(121,217,162,.6)}.px-xxb-sortie.px-xxb-echec,.px-xxb-sortie.px-xxb-refuse{border-color:rgba(255,93,115,.6)}
+.px-xxb-pilote{display:flex;gap:12px;align-items:center;margin:8px 0}
+.px-xxb-pad{position:relative;flex:none;width:min(52vw,210px);aspect-ratio:1;border:1px solid rgba(160,230,255,.35);outline:1px solid rgba(160,230,255,.1);outline-offset:-10px;background:radial-gradient(circle,rgba(121,217,162,.08),transparent 70%);touch-action:none}
+.px-xxb-pad::before,.px-xxb-pad::after{content:"";position:absolute;background:rgba(160,230,255,.14)}.px-xxb-pad::before{left:50%;top:6%;bottom:6%;width:1px}.px-xxb-pad::after{top:50%;left:6%;right:6%;height:1px}
+.px-xxb-pad>i{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border:2px solid #79d9a2;border-radius:50%;background:rgba(121,217,162,.18);box-shadow:0 0 14px rgba(121,217,162,.5);pointer-events:none}
+.px-xxb-pil-b{display:flex;flex-direction:column;gap:8px;min-width:0;font:12px var(--mono,ui-monospace,monospace)}
+.px-xxb-pil-b input{width:100%}
+.px-xxb-rendre{min-height:48px;border-color:#ff5d73!important;color:#ff5d73!important}
+.px-xxb-ents{display:flex;flex-direction:column;gap:6px;margin:6px 0 0}
+.px-xxb-ent{display:flex;align-items:center;gap:8px}.px-xxb-ent>button{flex:1;min-height:36px;text-align:left;font:13px var(--police)}
+.px-xxb-ent.on>button{border-color:#79d9a2!important;color:#79d9a2!important}
+.px-xxb-ent input[type=range]{width:38%}
+.px-xxb-membres{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.px-xxb-membres button{min-height:32px;padding:2px 8px;font:11px var(--mono,ui-monospace,monospace)}
+.px-xxb-bus{max-height:220px;overflow:auto;font:11px/1.45 var(--mono,ui-monospace,monospace)}.px-xxb-bus small{opacity:.55}.px-xxb-bus b{color:var(--acc)}
+.px-xxb-compact .px-grave{display:none}

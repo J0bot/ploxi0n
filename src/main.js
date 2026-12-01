@@ -59,6 +59,7 @@ import { creerReveil } from './lot/reveil.js';   // ☀ (0.99.96) le réveil
 import { creerAppels } from './lot/appel.js';   // ☏ ◉ (0.99.96) appel, appel vidéo
 import { creerWidgetsAccueil } from './natif/accueil-widgets.js';   // ✦ (0.99.97) l'écran d'accueil en widgets : soleil, météo, tempion
 import { creerVersDevin } from './natif/vers-devin.js';   // ◎ (0.99.97) tes tsoins, direct à l'akinator
+import { creerXerXerbot } from './lot/xer-xerbot.js';   // ◈ (0.99.98) le xer de xerbot
 import { creerMots, slugMot } from './lot/mots.js';   // ◇ (0.99.95) chaque mot est un ploxion   // ⇩ (0.99.95) la musique sur le téléphone, pour le labo sans réseau   // 🔔 (0.99.64) le ploxion Notifs
 import { creerTsoinNatif } from './natif/tsoin-natif.js';
 import { creerBarreHaut } from './app/barre-haut.js';
@@ -156,7 +157,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.97';
+const VERSION = '0.99.98';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -735,6 +736,22 @@ async function demarrer() {
   const controleur = creerControleur({ W: window, boxion, reseau: reseauLocal, vibrer: (x) => vibrer(x) });
   internes.push(controleur.ploxion);
   window.jOSXerbotReel = { devices: () => controleur.api.devices(), etat: (id) => controleur.api.etat(id) };
+  // ◈ (0.99.98, RS-7 : « en tant que xeroction je dois contrôler tous les xerbots et les cubions depuis ploxi0n ») le xer de xerbot : les xerbots du
+  // labo (les appareils xb : la base au pavé, leurs commandes, leurs capteurs), les appareils du contrôleur, les cubions (src/lot/xer-xerbot.js).
+  // Le labo par le fetch de l'app : en mode connecté, la route part au labo avec ton compte (le shim).
+  const requeteLabo = async (methode, chemin, corps) => {
+    const r = await window.fetch(chemin, { method: methode, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', ...(corps ? { 'Content-Type': 'application/json' } : {}) }, body: corps ? JSON.stringify(corps) : undefined });
+    let data = null; try { data = await r.json(); } catch (e) { data = null; }
+    return { status: r.status, data };
+  };
+  const xerXerbot = creerXerXerbot({ W: window, requete: requeteLabo, controleur: controleur.api, vibrer: (x) => vibrer(x), ouvrir: (id) => routeurProxy.ouvrir(id),
+    cubions: async () => {
+      try { const r = await requeteLabo('GET', '/cubions.json'); const l = r.data && Array.isArray(r.data.cubions) ? r.data.cubions : null; if (l) { boxion.put('reglages', 'cubions-labo', l).catch(() => {}); return l; } } catch (e) { /* hors ligne : la dernière liste */ }
+      return (await boxion.get('reglages', 'cubions-labo').catch(() => null)) || [];
+    },
+    // la console du cubion (le ploxion « cubion » du labo) lit window.jOSCubion : ses membres montés ensemble
+    ouvrirCubion: (c) => { window.jOSCubion = { id: c.id, name: c.name || c.id, icon: '⬡', members: (c.members || []).slice(0, 12) }; routeurProxy.ouvrir('cubion', { c: c.id }); } });
+  internes.push(xerXerbot.ploxion);
   // ✉ (0.76) inviter · partager : l'invitation du social (lien universel + QR natif), un palier, un ploxion, un lien reçu
   const estNatif = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const partage = creerPartage({ W: window, routeur: () => routeur, qr: estNatif ? (o) => PloxiApple.qr(o) : null, requete: (o) => reseauLocal.requete(o), vibrer: (x) => vibrer(x), racine });
@@ -978,7 +995,7 @@ async function demarrer() {
   setTimeout(renvoyerSignalements, 8000);
   window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.commande = (t) => commandes.executer(t); window.ploxi0n.palette = (t) => palette.ouvrir(t);
   let portionXbx = null;   // (30.11) le donut de l'onglet Portion : défait avant d'en monter un autre (ses écoutes sur la fenêtre)
-  const xerXbx = creerXerXerboxion({ W: window, installes: () => (routeur ? routeur.catalogue() : []), labo: () => depot.catalogue({ reseau: false }).then(c => (c && c.items) || []),
+  const xerXbx = creerXerXerboxion({ W: window, xerbots: (el) => xerXerbot.monter(el, { compact: true }), installes: () => (routeur ? routeur.catalogue() : []), labo: () => depot.catalogue({ reseau: false }).then(c => (c && c.items) || []),
     icone: (p) => svgXerkion(p, { style: prefs.lire().styleIcones }), ouvrir: (id) => routeurProxy.ouvrir(id), vibrer: (x) => vibrer(x),
     choisirMode: (id) => prefs.regler({ mode: id }).then(() => routeur && routeur.accueil()).catch(() => {}),
     modes: () => MODES.map(([id, , nom]) => ({ id, nom, on: (prefs.lire().mode || 'chill-tekk') === id, description: (XERS_WIDGET.find(x => x[0] === id) || [])[2] || '' })),

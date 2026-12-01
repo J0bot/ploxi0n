@@ -7,6 +7,13 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.98', titre: 'Le xer de xerbot', points: [
+    '◈ Le xer de xerbot : dans l\'accueil du xeroction, l\'onglet ◈ Xerbots (et le ploxion « Xer de xerbot »). Tous tes xerbots, tes appareils et tes cubions d\'un seul écran.',
+    '◎ Tes xerbots du labo (xerbot-1 et les autres appareils xb) : en ligne ou pas, leurs capteurs en direct, leurs commandes d\'un toucher (et leur sortie), une ligne de commande avec arguments.',
+    '◎ Piloter la base : un pavé pour les deux roues, la vitesse, ■ pour rendre la main. Si l\'app passe derrière, la main est rendue toute seule.',
+    '⌂ Tes appareils (Home Assistant, WLED, ESPHome, HomeKit…) : allumer, éteindre, la luminosité, une scène, ◐ tout éteindre. Une serrure ou une alarme reste dans le contrôleur.',
+    '⬡ Tes cubions : leurs ploxions, un toucher pour en ouvrir un, ou tout le cubion dans sa console.',
+  ] },
   { v: '0.99.97', titre: 'Ton écran d\'accueil en widgets ploxi0n', points: [
     '✦ Six nouveaux widgets : Horloge (numérique, analogique, kion, ou l\'heure en mots), Soleil (le prochain lever ou coucher, l\'arc du jour), Météo, Tempion, Mappion (aussi en grand) et Tableau, le grand qui met tout ensemble (l\'heure, la météo, le soleil, l\'agenda, tes tsoins, ce qui joue).',
     '◐ Chacun se règle : appui long › Modifier le widget. Son thème (celui de ploxi0n, chill-tekk, néon, alien, braise, le trait, verre sans fond), et pour l\'horloge, le style, la date, le soleil.',

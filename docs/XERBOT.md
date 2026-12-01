@@ -45,6 +45,21 @@ par séance et ne les garde qu'en mémoire. `boxion_local` ne garde que le fait 
 - rien de sensible n'est atteignable par le bus ;
 - le contrôleur ne parle au réseau que lorsqu'il est à l'écran : toutes les 5 s pour l'appareil ouvert, toutes les 20 s pour la liste.
 
+## Le xer de xerbot (0.99.98)
+
+RS-7 : « en tant que xeroction je dois contrôler tous les xerbots et les cubions depuis ploxi0n ». L'onglet ◈ Xerbots de l'accueil du xeroction (et le
+ploxion `xerbots`, `src/lot/xer-xerbot.js`) réunit trois choses sans les rebâtir :
+
+| quoi | d'où | ce qu'on fait |
+| --- | --- | --- |
+| ◎ les xerbots (xerbot-1, les Pi et les Arduino de xb) | le labo, comme son ploxion xerbot : `GET /mes-appareils` ; `GET /mes-appareils/<id>/capteurs` ; `POST /mes-appareils/<id>/lancer { cmd, args }` → `{ uid }` ; `GET /mes-appareils/sortie/<uid>?depuis=` | voir s'il est en ligne, ses capteurs en direct, ses commandes (celles qu'il annonce, `cmds`) d'un toucher ou avec des arguments, la sortie en direct |
+| ◎ la base roulante | `base-pilote 120`, puis `POST /mes-appareils/<id>/pilote { g, d }` (−1…1) toutes les 150 ms ; `{ g: 0, d: 0, fin: true }` pour rendre | un pavé (avant/arrière × gauche/droite → les deux roues, la règle `melange` du labo), la vitesse, ■ |
+| ⌂ les appareils | le contrôleur (ci-dessus) | basculer, la luminosité, une scène, ◐ tout éteindre |
+| ⬡ les cubions | `/cubions.json` du labo (gardé pour le hors-ligne) | ouvrir un membre, ou toute la console (`window.jOSCubion`, le ploxion `cubion`) |
+
+Ne pas nuire : rien ne part sans un geste ; l'appareil juge chaque commande (xb agent) ; la main de la base est rendue au ■, quand l'app passe derrière,
+ou quand le xer n'est plus à l'écran ; une entité sensible (serrure, alarme) reste dans le contrôleur ; le xer ne sonde le labo que lorsqu'il est visible.
+
 ## Le bus xerbot v1 (le contrat du labo)
 
 C'est le contrat de `/xerbot-contract.json` : `ploxion.xerbot.<appareil>.cmd|ack|state|telemetry`.
