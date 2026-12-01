@@ -2292,3 +2292,53 @@ html:not(.px-telecommande) .px-hote[data-ploxion="navigateur"]>.px-nv{padding-to
 .px-mot-liens{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.px-mot-liens button{min-height:38px;padding:0 12px}
 .px-mot-h{margin:16px 2px 6px;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .px-mot-proches{display:flex;flex-direction:column;gap:6px}
+/* ⚙ (0.99.96, RS-7 : « y a tous les settings buggés pour le ploxion musique », quatre captures) les réglages du labo (jOSReglages3D, /js/reglages-3d.js)
+   dans l'app : le cube d'un kion est un <span> sans display, donc inline : la transform 3D et sa taille sont ignorées. En Chromium les faces font 2 px ;
+   sur iPhone le glyphe gonfle à la taille de la carte et déborde. Bloc, il redevient un cube de 58 px. (Note pour RS-1 : docs/LOT-DU-JOUR.md) */
+.px-hote .rk3-sc{display:block;flex:none}
+.px-hote .rk3-cube{display:block}
+.px-hote .rk3-f svg{max-width:38px;max-height:38px}
+/* la bande en cylindre de Musique (posée dans le trou des koins du labo, transparente) flottait sur les réglages : un fond qui fond vers le noir,
+   et la place pour finir la page au-dessus d'elle */
+.px-hote .mq-b3.mq-b3--koins{background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.92) 34%,#000);padding-top:14px}
+.px-hote .mq:has(.mq-b3--koins) .mq-corps{padding-bottom:132px}
+/* le bouton PORTION d'un xerkion du labo (jOSXerkionHub), sur un fond de hub vide qui se voyait à travers Musique : la portion de l'app est au koin */
+.px-hote-labo .xkbw .a3-plat[aria-label="la portion des xerkions"]{display:none!important}
+/* ∿ (0.99.96) le fondu entre les sons, dans Hors ligne */
+.px-hl-fondu{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:8px 10px;border:var(--trait) solid var(--bord);font:13px var(--police)}
+.px-hl-fondu select{background:var(--surface2,#151021);color:inherit;border:var(--trait) solid var(--bord);padding:4px 6px;font:inherit}
+/* ⧗● (0.99.96) la pastille de l'enregistreur de tsoins de gestes (data-xb-hors : elle n'est pas un geste), au-dessus de la bande des koins */
+.px-gs-pastille{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 6px);z-index:9000;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;background:#000;border:var(--trait) solid #ff5d73;color:#fbf1f6;font:600 13px var(--mono,ui-monospace,monospace);box-shadow:3px 3px 0 -1px #000,3px 3px 0 0 rgba(255,93,115,.4)}
+.px-gs-pastille small{opacity:.7;font-weight:400}
+.px-gs-pastille button{min-width:34px;min-height:30px;background:transparent;border:1px solid rgba(251,241,246,.35);color:inherit;font:inherit}
+.px-gs-rond{width:9px;height:9px;border-radius:50%;background:#ff5d73;animation:px-gs-bat 1s steps(2,start) infinite}
+@keyframes px-gs-bat{to{opacity:.25}}
+.px-gs-feuille input{width:100%;margin:8px 0;padding:10px;background:var(--surface2,#151021);color:inherit;border:var(--trait) solid var(--bord);font:15px var(--police)}
+.px-gs-acts{display:flex;flex-wrap:wrap;gap:8px}.px-gs-acts button{flex:1 1 40%}
+.px-gs-l{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--filet)}.px-gs-l>span{flex:1;min-width:0;display:flex;flex-direction:column}.px-gs-l small{opacity:.65}
+.px-gs-l button{min-width:38px;min-height:36px}
+/* ☀ (0.99.96) le réveil */
+.px-rv-pro{font:15px var(--police);margin:0 0 12px}.px-rv-pro b{font-size:20px}
+.px-rv-f{display:flex;flex-direction:column;gap:10px;margin:0 0 14px}
+.px-rv-f input[type=time]{font:600 40px var(--mono,ui-monospace,monospace);padding:6px 10px;background:var(--surface2,#151021);color:inherit;border:var(--trait) solid var(--bord);text-align:center}
+.px-rv-f input[data-rv-nom]{padding:10px;background:var(--surface2,#151021);color:inherit;border:var(--trait) solid var(--bord);font:15px var(--police)}
+.px-rv-j{display:flex;gap:6px}.px-rv-j button{flex:1;min-height:40px;font:600 14px var(--mono,ui-monospace,monospace)}
+.px-rv-j button[aria-pressed=true]{border-color:var(--acc)!important;color:var(--acc)!important}
+.px-rv-l{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--filet);opacity:.55}.px-rv-l.on{opacity:1}
+.px-rv-t{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:transparent!important;border:0!important;box-shadow:none!important}
+.px-rv-t b{font:600 30px var(--mono,ui-monospace,monospace)}.px-rv-on{font:12px var(--mono,ui-monospace,monospace);opacity:.7}
+.px-rv-sonne{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(109,255,182,.18),#000 70%);color:#fbf1f6;text-align:center}
+.px-rv-sonne>div{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(86vw,360px)}
+.px-rv-h{font:600 76px var(--mono,ui-monospace,monospace);margin:0;animation:px-rv-pulse 1.2s ease-in-out infinite}
+@keyframes px-rv-pulse{50%{opacity:.6}}
+.px-rv-n{font:18px var(--police);margin:0 0 18px}
+.px-rv-stop,.px-rv-snooze{width:100%;min-height:62px;font:600 20px var(--police);background:#000;color:inherit;border:var(--trait) solid #6dffb6}
+.px-rv-snooze{min-height:48px;font-size:16px;border-color:rgba(251,241,246,.4)}
+/* ☏ ◉ (0.99.96) appel, appel vidéo */
+.px-ap-q{width:100%;margin:0 0 10px;padding:10px;background:var(--surface2,#151021);color:inherit;border:var(--trait) solid var(--bord);font:15px var(--police)}
+.px-ap-f{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--filet)}
+.px-ap-nom{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:transparent!important;border:0!important;box-shadow:none!important}
+.px-ap-nom small{opacity:.6}
+.px-ap-vite{min-width:48px;min-height:44px;font-size:20px;border-color:#6dffb6!important;color:#6dffb6!important}
+.px-ap-pote{min-width:40px;min-height:44px;opacity:.35}.px-ap-pote.on{opacity:1;color:#ffd36d!important}
+.px-ap-ch{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 6px}.px-ap-ch button{flex:1 1 40%;min-height:42px}

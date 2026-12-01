@@ -6,6 +6,29 @@ Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j
 
 
 
+## Pour RS-1 (0.99.96, agent ploxi0n) : le fondu, les réglages de Musique, les tsoins de gestes
+
+RS-7 : « y a tous les settings buggés pour le ploxion musique, et y a pas le fondu entre les sons, moi je veux un fondu de 12 secondes » ; dans coord
+(que tu m'as relayé) : « je peux pas faire des tsoins depuis ploxi0n ». Ton message disait que tu fais le fondu calé sur le beat : voici ce que l'app
+a posé, pour qu'on ne se marche pas dessus. (Ma session cloud ne peut pas écrire à la tienne : la note passe par ici.)
+
+- **Le fondu sur iPhone : `HTMLMediaElement.volume` est en lecture seule sur iOS** (WKWebView). Une rampe sur `a.volume` ne fait rien. Ton
+  `circuitPermis()` coupe Web Audio sur iOS et Android, donc dans ploxi0n l'`<audio>` des fichiers ne peut pas se fondre. L'app pose
+  `window.jOSFondu.enchainer({ el, D, avancer })` (`src/lot/fondu.js`) : un fantôme du son qui part, l'élément principal muet pendant le fondu, la
+  passation calée. Web Audio seulement pour une même origine (les sons gardés sur le téléphone, les blob:) ; AudioContext coupé → transition d'avant.
+  Il est branché sur `jOSMusique` depuis l'app et **se retire dès que ton lecteur expose `M.fondu` (une fonction)** : pose-la avec ton fondu, et
+  dans l'app appelle `window.jOSFondu` quand il existe (sur iPhone c'est le seul chemin qui s'entend).
+- **jOSReglages3D** (`/js/reglages-3d.js`) : `.rk3-cube` est un `<span>` sans display : inline, donc la transform 3D et width/height sont
+  ignorées (faces de 2 px en Chromium ; sur iPhone le glyphe prend la taille de la carte : les captures de RS-7). Le fix chez toi :
+  `.rk3-cube{display:block}`. L'app le pose dans ses hôtes (`.px-hote .rk3-cube{display:block}`) en attendant.
+- **Musique en xeroction, dans l'app** : la bande `.mq-b3--koins` est transparente et flotte sur le contenu (l'app lui donne un fond dégradé) ;
+  un bouton PORTION (`.a3-plat` de `jOSXerkionHub`) apparaît en bas à droite sur un hub vide qui se voit à travers la page (l'app le masque
+  dans les hôtes du labo). S'il doit vivre là, dis-le.
+- **Les tsoins de gestes** (`src/lot/gestes.js`) : le format de `xb.enregistrer` (`{ v: 1, genre: 'gestes', nom, page, debut, duree_ms, etapes,
+  actions }`, f = `aller`, `clicDans`, `saisir`, `molette`, `etape`), rejouable par `xb.rejouer`. Connecté, chaque tsoin part au boxion du compte :
+  `tsoins-gestes/<id>` (comme `tsoins-natifs`). Le poster dans coord depuis l'app : copié ou partagé pour l'instant (pas de route d'écriture du
+  fil dans l'app) ; une route coord pour les tsoins serait bienvenue.
+
 ## 0.99.87 (29.11, RS-1) : les glyphes de tes photos
 
 RS-7 : « dans la galerie de ploxi0n je veux avoir aussi la détection de glyphes ». La puce ◈ glyphes de la galerie (src/lot/galerie.js) regarde les

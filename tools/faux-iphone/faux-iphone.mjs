@@ -382,6 +382,10 @@ page.on('framenavigated', (fr) => { if (fr === page.mainFrame()) journal.push('N
 page.on('pageerror', (e) => journal.push('EXCEPTION · ' + (e.stack || e.message).slice(0, 600)));
 page.on('requestfailed', (r) => journal.push('requête échouée · ' + r.url().slice(0, 200) + ' · ' + (r.failure() || {}).errorText));
 page.on('response', (r) => { if (r.status() >= 400) journal.push('HTTP ' + r.status() + ' · ' + r.url().slice(0, 200)); });
+// (0.99.96) --labo : un <script src="/js/…"> qu'un ploxion du labo ajoute part au site (src/natif/images.js) ; le navigateur le charge lui-même :
+// <dossier>/js/<nom>.js (jOSReglages3D : /js/reglages-3d.js, le lecteur commun : /js/musique.js)
+if (LABO_REEL) await page.route(/^https:\/\/labo\.j0bot\.ch\/js\/[^/?]+\.js(\?.*)?$/, (rt) => { const n = new URL(rt.request().url()).pathname.slice(4), f = path.join(LABO_REEL, 'js', n);
+  return f.startsWith(path.join(LABO_REEL, 'js')) && existsSync(f) ? rt.fulfill({ status: 200, contentType: 'application/javascript', body: readFileSync(f, 'utf8') }) : rt.fulfill({ status: 404, body: '' }); });
 if (!web) {
   await page.exposeBinding('__natif', (_src, d) => repondre(d));
   const entetes = Object.entries(plugins).map(([name, methods]) => ({ name, methods: [

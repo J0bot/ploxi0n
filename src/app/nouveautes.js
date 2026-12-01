@@ -7,6 +7,13 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.96', titre: 'Réveil, appels, tsoins de gestes, le fondu', points: [
+    '☀ Le ploxion Réveil : pose l\'heure, les jours, un nom. Sur iOS 26, le réveil est posé dans l\'iPhone comme l\'Horloge : il sonne même en silencieux et app fermée. ☾ encore 9 min ; arrêté, il note ton réveil en tsoin.',
+    '☏ Appel et ◉ Appel vidéo : tes contacts, tes potes (★) en haut, tes appels récents ; un toucher appelle par Téléphone ou FaceTime, sinon WhatsApp, Signal, Telegram.',
+    '⧗● Enregistre un tsoin de gestes : le koin de droite (ou le ploxion Tsoins de gestes). Chaque toucher, chaque saisie (jamais un mot de passe), chaque ploxion ouvert ; ◆ une étape, ■ pour finir. Le même format qu\'au labo : il se garde, se copie pour coord, se rejoue ici et là-bas.',
+    '∿ Le fondu de 12 s entre les sons : le son qui part s\'efface pendant que le suivant monte, dans Musique et dans Hors ligne (réglable dans Hors ligne : aucun, 4, 8, 12 ou 20 s).',
+    '⚙ Les réglages de Musique ne débordent plus : les cubes des réglages retrouvent leur taille, la bande ne flotte plus sur la page.',
+  ] },
   { v: '0.99.95', titre: 'Ta musique hors ligne', points: [
     '⇩ Le ploxion Hors ligne : dans Musique, lance une playlist ou un album, puis touche « ⇩ garder ce qui joue » : les titres descendent sur le téléphone, rangés sous leur nom. Au labo, sans réseau, tu les écoutes là, écran verrouillé et écouteurs compris.',
     '♫ La musique ne s\'arrête plus quand tu quittes Musique : ploxi0n savait mal qu\'elle jouait et l\'endormait au bout de cinq minutes. Un ploxion qui joue n\'est plus jamais fermé pour faire de la place.',

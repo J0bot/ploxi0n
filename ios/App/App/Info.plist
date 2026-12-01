@@ -91,6 +91,8 @@
 	<string>ploxi0n montre toute ta galerie dans le ploxion Galerie, et ouvre une photo quand tu la donnes à un ploxion. Tes photos restent sur ton téléphone : rien ne part sans ton geste.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>ploxi0n enregistre dans tes photos ce que tu choisis d'exporter.</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>ploxi0n pose tes réveils dans l'iPhone, pour qu'ils sonnent même en silencieux et app fermée, comme l'Horloge.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>ploxi0n utilise le micro quand un ploxion enregistre ou écoute, seulement à ta demande.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

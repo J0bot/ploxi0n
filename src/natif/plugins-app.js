@@ -12,6 +12,7 @@ export const PloxiVeille = registerPlugin('PloxiVeille');   // ◷ (0.99.20) la 
 export const PloxiCarPlay = registerPlugin('PloxiCarPlay'); // 🚗 (0.99.31) CarPlay : les gabarits d'Apple dessinés depuis un modèle JS (option de build PLOXI0N_CARPLAY)
 export const PloxiGalerie = registerPlugin('PloxiGalerie');     // ▦ (0.99.74) toute la galerie, en lecture (src/lot/galerie.js)
 export const PloxiPartage = registerPlugin('PloxiPartage');
+export const PloxiReveil = registerPlugin('PloxiReveil');   // ☀ (0.99.96) le réveil : AlarmKit (src/lot/reveil.js)
 export const PloxiNavigateur = registerPlugin('PloxiNavigateur');   // ◎ (0.99.93) le navigateur intégré (src/lot/navigateur.js)   // ⇪ (0.99.83) ce que « partager avec ploxi0n » a reçu (src/natif/partage-recu.js)
 export const PloxiContacts = registerPlugin('PloxiContacts');   // ◍ (0.99.73) les Contacts de l'iPhone, en lecture seule (src/lot/contacts.js)
 export const PloxiOndes = registerPlugin('PloxiOndes');     // ᛒ (0.99.20) le Bluetooth bas niveau : scan brut + annonce (src/natif/ondes-natif.js)

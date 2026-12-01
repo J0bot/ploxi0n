@@ -1,7 +1,7 @@
 # ploxi0n
 
 **Le xerboxion dans ta poche.** ploxi0n est l'app iPhone (et Android) qui fait tourner les ploxions du xerboxion en natif, hors ligne d'abord :
-tes données vivent sur le téléphone, le labo (labo.j0bot.ch) s'ajoute quand tu es connecté. Version : voir `package.json` (0.99.95 au 01.12.2026).
+tes données vivent sur le téléphone, le labo (labo.j0bot.ch) s'ajoute quand tu es connecté. Version : voir `package.json` (0.99.96 au 01.12.2026).
 
 Ce fichier est la carte. Le détail de chaque chantier vit dans `docs/` ; l'historique, dans `docs/FEUILLE-DE-ROUTE.md` (une entrée par
 version) et dans les commits (chaque commit est un tsoin du nexus).

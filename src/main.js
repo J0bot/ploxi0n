@@ -53,6 +53,10 @@ import { actionsDescribe, lancerAction } from './app/koins-describe.js';   // �
 import { creerNotifsPx } from './lot/notifs-px.js';
 import { creerNavigateur } from './lot/navigateur.js';   // ◎ (0.99.93) le navigateur intégré
 import { creerHorsLigne } from './lot/hors-ligne.js';
+import { creerFondu, brancherLecteurLabo } from './lot/fondu.js';   // ∿ (0.99.96) le fondu de 12 s entre les sons
+import { creerGestes } from './lot/gestes.js';   // ⧗● (0.99.96) l'enregistreur de tsoins de gestes
+import { creerReveil } from './lot/reveil.js';   // ☀ (0.99.96) le réveil
+import { creerAppels } from './lot/appel.js';   // ☏ ◉ (0.99.96) appel, appel vidéo
 import { creerMots, slugMot } from './lot/mots.js';   // ◇ (0.99.95) chaque mot est un ploxion   // ⇩ (0.99.95) la musique sur le téléphone, pour le labo sans réseau   // 🔔 (0.99.64) le ploxion Notifs
 import { creerTsoinNatif } from './natif/tsoin-natif.js';
 import { creerBarreHaut } from './app/barre-haut.js';
@@ -88,7 +92,7 @@ import { creerVueXers } from './app/vue-xers.js';
 import { creerApercus } from './natif/apercus.js';
 import { SOCIAUX, surveillerSocial, invitationDuLien, sessionSocial, supprimerCompteSocial } from './natif/social-apple.js';
 import { creerIconeApp } from './natif/icone-app.js';   // ◆ (0.99.68) l'icône de l'app : le logo du xeroction en violet
-import { PloxiNavigateur, PloxiPartage, PloxiGalerie, PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
+import { PloxiReveil, PloxiNavigateur, PloxiPartage, PloxiGalerie, PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
 import { creerRegardNatif } from './natif/regard-natif.js';
 import { creerRegard } from './app/regard.js';
 import { creerAccueil, brancherRetourAndroid } from './natif/accueil-natif.js';
@@ -150,7 +154,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.95';
+const VERSION = '0.99.96';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -562,6 +566,12 @@ async function demarrer() {
   const tsoinNatif = creerTsoinNatif({ boxion, vibrer: (x) => vibrer(x), vocal, contexte: () => (routeur ? routeur.courant() : null), surTsoin: (e) => { surTsoin(e).catch(() => {}); },
     distant: () => (compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null) });
   internes.push(tsoinNatif.ploxion);
+  // ⧗● (0.99.96) l'enregistreur de tsoins de gestes : le format de xb.enregistrer du labo, rejouable ici et là-bas ; gardé comme les tsoins natifs
+  const gestes = creerGestes({ W: window, boxion, vibrer: (x) => vibrer(x), courant: () => (routeur ? routeur.courant() : null), ouvrir: (id) => routeurProxy.ouvrir(id),
+    distant: () => (compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null),
+    journal: (texte) => tsoinNatif.enregistrer({ texte, genre: 'fait', ploxion: routeur ? routeur.courant() : null }),
+    copier: (t) => window.jOSNatif.copier(t), partager: window.jOSNatif.natif ? (t) => window.jOSNatif.partager({ texte: t, titre: 'un tsoin de gestes' }) : null });
+  internes.push(gestes.ploxion); window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.gestes = gestes;
   // ▤ ≈ (0.88) le lot de ploxions de RS-7 : le système (btop) et les ambiances (Blanket), dans l'app, hors ligne
   const natifLot = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   // (0.99.32) Android : aucun plugin Swift ; chaque plugin de l'app se demande avant d'être appelé (ploxiIci), sinon le ploxion vit sans
@@ -752,7 +762,13 @@ async function demarrer() {
     externe: (u) => import('@capacitor/browser').then(({ Browser }) => Browser.open({ url: u, presentationStyle: 'popover' })).catch(() => { window.open(u, '_blank', 'noopener'); }) });
   internes.push(navigateur.ploxion);
   // ⇩ (0.99.95, RS-7 : « pas de co dans le labo, pas de 5G ni de wifi : je dois pouvoir télécharger des playlists ou des albums ») la musique gardée
+  // ∿ (0.99.96, RS-7 : « je veux un fondu de 12 secondes pour la transition entre les sons ») le fondu : Hors ligne et le lecteur commun du labo
+  // (jOSMusique, branché dès qu'il existe ; il se retire si le lecteur du labo expose son propre M.fondu) ; window.jOSFondu pour les ploxions
+  let fonduS = 12; boxion.get('reglages', 'fondu').then((v) => { if (typeof v === 'number') fonduS = v; }).catch(() => {});
+  const fondu = creerFondu({ W: window }); window.jOSFondu = fondu;
+  window.setInterval(() => brancherLecteurLabo({ W: window, fondu, duree: () => fonduS }), 4000);
   const horsLigne = creerHorsLigne({ W: window, boxion, vibrer: (x) => vibrer(x), lecteur: () => window.jOSMusique || null,
+    fondu, duree: () => fonduS, reglerFondu: (sec) => { fonduS = sec; boxion.put('reglages', 'fondu', sec).catch(() => {}); },
     convertir: (u) => (window.Capacitor && window.Capacitor.convertFileSrc ? window.Capacitor.convertFileSrc(u) : u),
     adresse: async (chemin) => { const u = await mediaSigne(chemin); return u ? { url: u } : { url: SOURCE + chemin, headers: await enTetes() }; },
     type: async (url, headers) => { const { CapacitorHttp } = await import('@capacitor/core'); const r = await CapacitorHttp.request({ method: 'HEAD', url, headers: headers || {} }); return (r && r.headers && (r.headers['Content-Type'] || r.headers['content-type'])) || null; },
@@ -771,6 +787,19 @@ async function demarrer() {
     ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u), ouvrir: (id) => routeurProxy.ouvrir(id), vibrer: (x) => vibrer(x),
     autour: () => { try { const p = proche.potes(); return (p.positions || []).map(x => x.de || x.id).filter(Boolean); } catch (e) { return []; } } });
   internes.push(contactsPx.ploxion);
+  // ☏ ◉ (0.99.96, RS-7 : « le ploxion appel, et le ploxion appel vidéo, pour pouvoir appeler mes potes ») sur les fiches de Contacts
+  const appels = creerAppels({ W: window, contacts: contactsPx, boxion, vibrer: (x) => vibrer(x), ios: plateforme(window) !== 'android',
+    ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u), ouvrir: (id) => routeurProxy.ouvrir(id) });
+  internes.push(...appels.ploxions);
+  // ☀ (0.99.96, RS-7 : « et avoir un réveil ») le réveil : AlarmKit (iOS 26, PloxiReveil), sinon les notifications locales ; arrêté → un tsoin « réveil »
+  const reveil = creerReveil({ W: window, boxion, vibrer: (x) => vibrer(x), natif: natifLot && ploxiIci('PloxiReveil') ? PloxiReveil : null,
+    notifs: natifLot ? {
+      planifier: async (notifications) => { const { LocalNotifications: L } = await import('@capacitor/local-notifications'); const p = await L.requestPermissions(); if (p.display !== 'granted') return false;
+        if (plateforme(window) === 'android') { try { await L.createChannel({ id: 'reveil', name: 'Réveil', importance: 5, visibility: 1, vibration: true }); } catch (e) { /* */ } notifications.forEach(n => { n.channelId = 'reveil'; }); }
+        await L.schedule({ notifications }); return true; },
+      annuler: async (ids) => { const { LocalNotifications: L } = await import('@capacitor/local-notifications'); await L.cancel({ notifications: ids.map(id => ({ id })) }); } } : null,
+    surReveil: () => { tsoinNatif.enregistrer({ texte: 'je me lève', genre: 'reveil' }).catch(() => {}); } });
+  internes.push(reveil.ploxion); window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.reveil = reveil;
   // ▦ (0.99.74, RS-7 : « pas que les contacts de l'iPhone, je veux aussi voir toute ma galerie ») le ploxion Galerie : Photos d'iOS en lecture (PloxiGalerie)
   const galeriePx = creerGalerie({ W: window, plugin: natifLot && ploxiIci('PloxiGalerie') ? PloxiGalerie : null, vibrer: (x) => vibrer(x),
     convertir: (c) => (window.Capacitor && window.Capacitor.convertFileSrc ? window.Capacitor.convertFileSrc(c) : c),
@@ -1096,6 +1125,8 @@ async function demarrer() {
     // ⊞ (0.99.67, RS-7 coord #2203) les réglages en koins depuis le koin gauche : les mises à jour (la capture : à jour tout seul, fréquence, les
     // bions aussi, vérifier), l'haptique, le calme…, installés, ⊞ tous les réglages
     reglages: () => reglagesKoins.liste(), basculerReglage: (id) => reglagesKoins.basculer(id),
+    // ⧗● (0.99.96, RS-7 dans coord : « je peux pas faire des tsoins depuis ploxi0n ») le koin de l'enregistreur de tsoins de gestes (src/lot/gestes.js)
+    gestes: () => gestes.basculer(), sous_gestes: () => (gestes.enCours() ? '● ' + gestes.chrono() : ''),
     // (22.11, RS-7 coord #2234) un message qui dit où on en est (« pas encore semé ici » était obscur), posé au-dessus de la bande (app.css)
     koins: () => (routeur.connait('xerkion-perso-koin-ion') ? routeur.ouvrir('xerkion-perso-koin-ion') : routeur.signaler('△ : pas encore de koin pour cette vue')),
     xerkoin: koinsDuCourant,   // △ (0.99.73) les koins déclarés par le ploxion ouvert (pas la bande du labo)

@@ -30,10 +30,10 @@ const artistes = (it) => (it.artistes || []).map(a => (a && a.nom) || a).filter(
  * fs : { telecharger({ url, headers, path }) → { chemin (l'uri) }, supprimer(uri) } ; adresse(chemin) → Promise<{ url, headers }> (signée ou avec le jeton) ;
  * type(url, headers) → Promise<string|null> (le type du son, HEAD) ; convertir(uri) → l'adresse jouable (Capacitor.convertFileSrc) ; boxion ; lecteur() → jOSMusique
  */
-export function creerHorsLigne({ W = globalThis.window, boxion = null, fs = null, adresse = null, type = async () => null, convertir = (u) => u, lecteur = () => null, vibrer = () => {} } = {}) {
+export function creerHorsLigne({ W = globalThis.window, boxion = null, fs = null, adresse = null, type = async () => null, convertir = (u) => u, lecteur = () => null, vibrer = () => {}, fondu = null, duree = () => 12, reglerFondu = null } = {}) {
   const D = W && W.document;
   let titres = {}, listes = [], file = [], enCours = null, erreurs = 0, hote = null, ouverte = null;
-  let audio = null, jeu = { liste: null, i: 0 };
+  let audio = null, jeu = { liste: null, i: 0 }, fonduVu = null;
   const pret = (async () => {
     if (!boxion) return;
     try { titres = (await boxion.get('hors-ligne', 'titres')) || {}; } catch (e) { titres = {}; }
@@ -95,9 +95,16 @@ export function creerHorsLigne({ W = globalThis.window, boxion = null, fs = null
     // la musique du labo s'arrête : une seule à la fois
     try { const M = lecteur(); if (M && M.pause) M.pause(); } catch (e) { /* */ }
     jeu = { liste: id, i: Math.max(0, Math.min(ts.length - 1, i)) };
-    if (!audio) { audio = new W.Audio(); audio.preload = 'auto'; audio.addEventListener('ended', () => sauter(1)); for (const ev of ['play', 'pause']) audio.addEventListener(ev, peindreLecteur); }
+    if (!audio) { audio = new W.Audio(); audio.preload = 'auto'; audio.addEventListener('ended', () => sauter(1)); for (const ev of ['play', 'pause']) audio.addEventListener(ev, peindreLecteur); audio.addEventListener('timeupdate', fondre); }
     const t = ts[jeu.i]; audio.src = convertir(t.fichier); const pr = audio.play(); if (pr && pr.catch) pr.catch(() => {});
     majSession(t); peindreLecteur();
+  }
+  // ∿ (0.99.96) le fondu de 12 s (src/lot/fondu.js) : à la fin d'un titre, le suivant monte pendant que lui s'efface (la liste boucle : toujours un suivant)
+  function fondre() {
+    if (!fondu || !audio || fondu.enCours()) return; const D0 = +duree() || 0, dur = audio.duration; if (D0 <= 0 || !isFinite(dur) || dur < 20) return;
+    const reste = dur - audio.currentTime; if (reste > Math.min(D0, dur / 3) || reste < 1.2) return;
+    const cle = jeu.liste + ':' + jeu.i; if (fonduVu === cle) return; fonduVu = cle;
+    fondu.enchainer({ el: audio, D: reste, avancer: () => sauter(1) }).catch(() => {});
   }
   function sauter(d) { const l = listes.find(x => x.id === jeu.liste), ts = titresDe(l); if (!ts.length) return; const i = (jeu.i + d + ts.length) % ts.length; jouer(jeu.liste, i); }   // la liste boucle
 
@@ -124,7 +131,10 @@ export function creerHorsLigne({ W = globalThis.window, boxion = null, fs = null
     hote = h;
     h.innerHTML = '<div class="px-page px-hl"><p class="px-grave">⇩ hors ligne</p><p class="px-sous" data-hl-etat></p>'
       + '<button type="button" class="px-gros" data-hl="garder"><b>⇩ garder ce qui joue</b><small>la playlist ou l\'album lancé dans Musique, sur le téléphone : pour le labo sans réseau</small></button>'
-      + '<p class="px-sous" data-hl-msg hidden></p><div class="px-hl-lecteur" data-hl-lecteur hidden></div><div data-hl-listes></div></div>';
+      + '<p class="px-sous" data-hl-msg hidden></p><div class="px-hl-lecteur" data-hl-lecteur hidden></div>'
+      + (reglerFondu ? '<label class="px-hl-fondu">∿ le fondu entre les sons <select data-hl-fondu>' + [0, 4, 8, 12, 20].map(s => '<option value="' + s + '"' + (s === (+duree() || 0) ? ' selected' : '') + '>' + (s ? s + ' s' : 'aucun') + '</option>').join('') + '</select></label>' : '')
+      + '<div data-hl-listes></div></div>';
+    const sf = h.querySelector('[data-hl-fondu]'); if (sf) sf.addEventListener('change', () => { reglerFondu(+sf.value || 0); vibrer('selection'); });
     h.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-hl],[data-hl-ouvrir],[data-hl-jouer],[data-hl-oublier],[data-hl-titre]'); if (!b) return;
       const k = b.getAttribute('data-hl');

@@ -15,6 +15,11 @@ import GameKit
 import WebKit
 import ObjectiveC
 import CoreMotion
+#if canImport(AlarmKit)
+import AlarmKit   // ☀ (0.99.96) le réveil : de vraies alarmes (iOS 26)
+import SwiftUI
+import ActivityKit
+#endif
 #if PLOXI0N_CARPLAY
 import CarPlay   // (0.99.31) PloxiCarPlay, option de build (l'autorisation CarPlay d'Apple est nécessaire)
 #endif
@@ -3607,6 +3612,106 @@ class PloxiCarPlayScene: UIResponder, CPTemplateApplicationSceneDelegate {
 // elle le dit (un koin ouvert, un autre ploxion). Les boucliers sont ceux de Brave iOS (MPL-2.0, github.com/brave/brave-core), repris tels quels
 // dans public/navigateur/ : sa liste de pubs et de traqueurs déjà compilée pour WebKit (block-ads.json), la montée en HTTPS du contenu mixte
 // (mixed-content-upgrade.json), le Global Privacy Control (gpc.js). Ni moteur Rust, ni portefeuille, ni Leo : zéro bloat.
+// ☀ (0.99.96, RS-7 : « je veux le ploxion réveil ») LE RÉVEIL : AlarmKit (iOS 26) pose une vraie alarme dans l'iPhone, comme l'app Horloge : elle
+// sonne en silencieux, en Concentration, app fermée. dispo() → { alarmkit, etat } ; autoriser() ; poser({ id (UUID), h, m, jours [0 = dimanche … 6],
+// titre }) ; retirer({ id }). Avant iOS 26 : alarmkit false, le ploxion passe par les notifications locales (src/lot/reveil.js).
+#if canImport(AlarmKit)
+@available(iOS 26.0, *)
+struct PxReveilMeta: AlarmMetadata {}
+#endif
+
+@objc(PloxiReveil)
+public class PloxiReveil: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "PloxiReveil"
+    public let jsName = "PloxiReveil"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "dispo", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "autoriser", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "poser", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "retirer", returnType: CAPPluginReturnPromise),
+    ]
+    #if canImport(AlarmKit)
+    @available(iOS 26.0, *)
+    static func nomEtat(_ e: AlarmManager.AuthorizationState) -> String {
+        switch e {
+        case .authorized: return "oui"
+        case .denied: return "non"
+        case .notDetermined: return "a-demander"
+        @unknown default: return "inconnu"
+        }
+    }
+    #endif
+    @objc func dispo(_ call: CAPPluginCall) {
+        #if canImport(AlarmKit)
+        if #available(iOS 26.0, *) {
+            call.resolve(["alarmkit": true, "etat": PloxiReveil.nomEtat(AlarmManager.shared.authorizationState)])
+            return
+        }
+        #endif
+        call.resolve(["alarmkit": false, "etat": "indisponible"])
+    }
+    @objc func autoriser(_ call: CAPPluginCall) {
+        #if canImport(AlarmKit)
+        if #available(iOS 26.0, *) {
+            Task {
+                do {
+                    let e = try await AlarmManager.shared.requestAuthorization()
+                    call.resolve(["etat": PloxiReveil.nomEtat(e)])
+                } catch {
+                    call.reject("autorisation : " + error.localizedDescription)
+                }
+            }
+            return
+        }
+        #endif
+        call.resolve(["etat": "indisponible"])
+    }
+    @objc func poser(_ call: CAPPluginCall) {
+        #if canImport(AlarmKit)
+        if #available(iOS 26.0, *) {
+            guard let ids = call.getString("id"), let uuid = UUID(uuidString: ids) else { call.reject("id : un UUID"); return }
+            let h = call.getInt("h") ?? 7
+            let m = call.getInt("m") ?? 0
+            let titre = call.getString("titre") ?? "réveil"
+            let jours: [Int] = (call.getArray("jours") ?? []).compactMap { ($0 as? NSNumber)?.intValue }
+            let semaine: [Locale.Weekday] = [.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday]
+            let choisis: [Locale.Weekday] = jours.filter { $0 >= 0 && $0 < 7 }.map { semaine[$0] }
+            let repete: Alarm.Schedule.Relative.Recurrence = choisis.isEmpty ? .never : .weekly(choisis)
+            let quand = Alarm.Schedule.relative(Alarm.Schedule.Relative(time: Alarm.Schedule.Relative.Time(hour: h, minute: m), repeats: repete))
+            let alerte: AlarmPresentation.Alert
+            if #available(iOS 26.1, *) {
+                alerte = AlarmPresentation.Alert(title: LocalizedStringResource(stringLiteral: titre))
+            } else {
+                alerte = AlarmPresentation.Alert(title: LocalizedStringResource(stringLiteral: titre), stopButton: AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.circle"))
+            }
+            let attributs = AlarmAttributes<PxReveilMeta>(presentation: AlarmPresentation(alert: alerte, countdown: nil, paused: nil), metadata: nil, tintColor: Color(red: 0.43, green: 1.0, blue: 0.71))
+            let config = AlarmManager.AlarmConfiguration<PxReveilMeta>.alarm(schedule: quand, attributes: attributs, stopIntent: nil, secondaryIntent: nil, sound: .default)
+            Task {
+                do {
+                    try? AlarmManager.shared.cancel(id: uuid)
+                    _ = try await AlarmManager.shared.schedule(id: uuid, configuration: config)
+                    call.resolve(["ok": true])
+                } catch {
+                    call.reject("poser : " + error.localizedDescription)
+                }
+            }
+            return
+        }
+        #endif
+        call.resolve(["ok": false])
+    }
+    @objc func retirer(_ call: CAPPluginCall) {
+        #if canImport(AlarmKit)
+        if #available(iOS 26.0, *) {
+            if let ids = call.getString("id"), let uuid = UUID(uuidString: ids) { try? AlarmManager.shared.cancel(id: uuid) }
+            call.resolve(["ok": true])
+            return
+        }
+        #endif
+        call.resolve(["ok": false])
+    }
+}
+
 @objc(PloxiNavigateur)
 public class PloxiNavigateur: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, WKUIDelegate {
     public let identifier = "PloxiNavigateur"
@@ -3829,6 +3934,7 @@ class PloxionVC: CAPBridgeViewController {
         bridge?.registerPluginInstance(PloxiGalerie())   // ▦ (0.99.74) toute la galerie, en lecture
         bridge?.registerPluginInstance(PloxiPartage())   // ⇪ (0.99.83) ce que « partager avec ploxi0n » a reçu (l'extension PloxionPartage)
         bridge?.registerPluginInstance(PloxiNavigateur())   // ◎ (0.99.93) le navigateur intégré (les boucliers de Brave iOS)
+        bridge?.registerPluginInstance(PloxiReveil())   // ☀ (0.99.96) le réveil (AlarmKit, iOS 26)
         #if PLOXI0N_CARPLAY
         bridge?.registerPluginInstance(PloxiCarPlay())   // (0.99.31) CarPlay
         #endif
