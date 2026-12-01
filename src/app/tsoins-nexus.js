@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1796095096000,"0.99.95 : ta musique hors ligne — le ploxion Hors ligne garde sur le téléphone la playlist ou l'album lancé dans Musique (Filesystem.downloadFile) et les joue s"],
+export const COMMITS = [[1796097688000,"0.99.96 : réveil, appel, appel vidéo, tsoins de gestes, le fondu de 12 s, les réglages de Musique"],
+  [1796095096000,"0.99.95 : ta musique hors ligne — le ploxion Hors ligne garde sur le téléphone la playlist ou l'album lancé dans Musique (Filesystem.downloadFile) et les joue s"],
   [1796071750000,"0.99.94 : le test du terrax ne compare plus deux Date.now() (la CI les a vus différer d'une milliseconde) — le build de la barre du navigateur en bas relancé [w"],
   [1796070948000,"0.99.94 : la barre du navigateur en bas — l'adresse, ‹ ›, ◈, ◇, ↻ et les onglets sous le pouce, juste au-dessus des koins ; la page prend le haut et ne passe pl"],
   [1796061096000,"0.99.93 : le navigateur intégré — le ploxion Navigateur (la barre, les onglets, les favoris, l'historique, Brave Search) et PloxiNavigateur (une WKWebView par o"],
