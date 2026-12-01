@@ -7,6 +7,14 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.97', titre: 'Ton écran d\'accueil en widgets ploxi0n', points: [
+    '✦ Six nouveaux widgets : Horloge (numérique, analogique, kion, ou l\'heure en mots), Soleil (le prochain lever ou coucher, l\'arc du jour), Météo, Tempion, Mappion (aussi en grand) et Tableau, le grand qui met tout ensemble (l\'heure, la météo, le soleil, l\'agenda, tes tsoins, ce qui joue).',
+    '◐ Chacun se règle : appui long › Modifier le widget. Son thème (celui de ploxi0n, chill-tekk, néon, alien, braise, le trait, verre sans fond), et pour l\'horloge, le style, la date, le soleil.',
+    '◷ Tempion : l\'heure en grand et quatre boutons, le temps ralentit, accélère, s\'arrête, boucle. Chaque toucher devient un tsoin.',
+    '◎ Tes tsoins vont direct à l\'akinator : chaque tsoin noté, chaque tsoin de gestes, chaque ploxion que tu ouvres. Plus besoin de « apprendre de tes tsoins ».',
+    '▦ Le widget « Un ploxion » ne dit plus juste « ouvrir » : Calendrier montre ton agenda, les autres leur glyphe.',
+    '▢ « Tes ploxions en apps » montre enfin tes ploxions à cocher.',
+  ] },
   { v: '0.99.96', titre: 'Réveil, appels, tsoins de gestes, le fondu', points: [
     '☀ Le ploxion Réveil : pose l\'heure, les jours, un nom. Sur iOS 26, le réveil est posé dans l\'iPhone comme l\'Horloge : il sonne même en silencieux et app fermée. ☾ encore 9 min ; arrêté, il note ton réveil en tsoin.',
     '☏ Appel et ◉ Appel vidéo : tes contacts, tes potes (★) en haut, tes appels récents ; un toucher appelle par Téléphone ou FaceTime, sinon WhatsApp, Signal, Telegram.',

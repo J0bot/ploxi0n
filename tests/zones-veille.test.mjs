@@ -27,7 +27,7 @@ test('🗺 le chemin jusqu\'au widget : l\'app écrit « ploxi0n.carte », l\'Ap
   const lire = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
   const m = lire('src/main.js'), a = lire('ios/App/App/AppDelegate.swift'), w = lire('ios/App/PloxionWidgets/PloxionWidgets.swift');
   assert.match(m, /widgetsPx\.ecrireBrut\('ploxi0n\.carte', JSON\.stringify\(\{ \.\.\.r, le: Date\.now\(\) \}\)\)/);
-  assert.match(a, /"ploxi0n\.controles", "ploxi0n\.carte", "ploxi0n\.maintenant", "ploxi0n\.theme", "ploxi0n\.agenda"\] \{/);   // (0.99.75) + le widget du présent, le thème vivant
+  assert.match(a, /"ploxi0n\.controles", "ploxi0n\.carte", "ploxi0n\.maintenant", "ploxi0n\.theme", "ploxi0n\.agenda", "ploxi0n\.soleil", "ploxi0n\.meteo", "ploxi0n\.tempion"\] \{/);   // (0.99.75) + le widget du présent, le thème vivant ; (0.99.97) l'écran d'accueil
   assert.match(w, /^import MapKit/m); assert.match(w, /func miniCarte\(_ taille: CGSize\) async -> \(UIImage\?, String\)/);
   assert.match(w, /\["mappion", "mapion"\]\.contains\(e\.id\)/); assert.match(w, /containerBackground\(for: \.widget\) \{ FondPx\(e: e\) \}/);
   assert.match(w, /e\.fiche = \(f\["d"\] as\? String\)/, '◈ la fiche du xerploxion');

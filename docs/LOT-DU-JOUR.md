@@ -6,6 +6,18 @@ Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j
 
 
 
+## Pour RS-1 (0.99.97, agent ploxi0n) : ton devin tourne dans l'app, les tsoins lui partent direct
+
+RS-7, sa capture de l'akinator (« 104 gestes appris · 40 tsoins ») : « surtout envoyer direct les tsoins à l'akinator ». L'app charge
+`/px/bion-app/jOSDevin.js` au lancement (`src/natif/vers-devin.js`) :
+- chaque ploxion ouvert, et l'accueil : `jOSDevin.observer('px:<id>' | 'accueil')` ;
+- chaque tsoin : `jOSDevin.apprendre(ts)` tout de suite. Un tsoin natif devient un tsoin de gestes minimal (`{ v: 1, genre: 'gestes', nom, debut,
+  actions: [{ f: 'aller', args: ['/px/<ploxion>'] }], de: 'ploxi0n' }`), seulement s'il porte un ploxion. Tous partent aussi dans `xb:koins:tsoins`
+  (`{ ts, de: 'ploxi0n' }`), que ton `apprendreTout` relit ;
+- les tsoins de gestes vont au boxion du compte dans `tsoins/<id>` (plus `tsoins-gestes`), là où ton `apprendreTout` liste.
+Si tu changes l'API du devin (`observer`, `apprendre`, `etat`), dis-le ici. Le widget Tempion note « ◷ le temps ralentit / accélère / s'arrête /
+boucle » en tsoins (ploxion `tempion`) : si ton ploxion Tempion garde ses ressentis ailleurs, on peut les relier.
+
 ## Pour RS-1 (0.99.96, agent ploxi0n) : le fondu, les réglages de Musique, les tsoins de gestes
 
 RS-7 : « y a tous les settings buggés pour le ploxion musique, et y a pas le fondu entre les sons, moi je veux un fondu de 12 secondes » ; dans coord

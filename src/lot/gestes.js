@@ -4,8 +4,8 @@
 //   { v: 1, genre: 'gestes', nom, page, debut (ISO), duree_ms, etapes: [{ nom, ms }], actions: [{ t, f, args }] }
 //   f : aller ['/px/<id>'] (le ploxion devant) · clicDans [sel, rx, ry] · saisir [sel, valeur] (jamais un mot de passe) · molette [sel, dx, dy] · etape [nom]
 // Rejouable ici (rejouer) ET au labo (xb.rejouer) : mêmes noms, mêmes arguments. La pastille qui pilote l'enregistrement porte data-xb-hors (comme
-// les koins du labo) : elle n'est pas un geste. Gardé : boxion local « tsoins-gestes/liste » ; connecté, au boxion du compte (« tsoins-gestes/<id> »,
-// comme les tsoins natifs) ; une ligne dans ton journal ⧗ ; copié ou partagé pour coord.
+// les koins du labo) : elle n'est pas un geste. Gardé : boxion local « tsoins-gestes/liste » ; connecté, au boxion du compte (« tsoins/<id> », là
+// où l'akinator relit tes tsoins) ; appris tout de suite par l'akinator (apprendre, src/natif/vers-devin.js) ; une ligne dans ton journal ⧗ ; copié ou partagé pour coord.
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cssEsc = (W, v) => (W.CSS && W.CSS.escape ? W.CSS.escape(v) : String(v).replace(/["\\]/g, '\\$&'));
 export const ACTIONS_REJEU = ['aller', 'ouvrir', 'clicDans', 'clic', 'saisir', 'molette', 'etape'];
@@ -33,9 +33,9 @@ export function tsoinDe(enr, fin = Date.now()) {
 
 /**
  * courant() → le ploxion devant ; ouvrir(id) ; boxion ; distant() → jOSBoxion connecté (ou null) ; journal(texte) → une ligne dans le journal ⧗ ;
- * copier(texte) ; partager(texte) ; vibrer ; vrai(ev) → un geste de toi (isTrusted ; les tests le simulent)
+ * copier(texte) ; partager(texte) ; vibrer ; vrai(ev) → un geste de toi (isTrusted ; les tests le simulent) ; apprendre(tsoin) → l'akinator
  */
-export function creerGestes({ W = globalThis.window, boxion = null, courant = () => null, ouvrir = () => {}, distant = () => null, journal = null, copier = null, partager = null, vibrer = () => {}, vrai = (ev) => ev.isTrusted } = {}) {
+export function creerGestes({ W = globalThis.window, boxion = null, courant = () => null, ouvrir = () => {}, distant = () => null, journal = null, copier = null, partager = null, vibrer = () => {}, vrai = (ev) => ev.isTrusted, apprendre = null } = {}) {
   const D = W.document;
   let enr = null, bas = null, pastille = null, tic = 0, devant = null, liste = [], hote = null, enRejeu = false;
   const pret = (async () => { if (!boxion) return; try { liste = (await boxion.get('tsoins-gestes', 'liste')) || []; } catch (e) { liste = []; } })();
@@ -107,7 +107,10 @@ export function creerGestes({ W = globalThis.window, boxion = null, courant = ()
     await pret;
     const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), x = { id, ...ts };
     liste = [x, ...liste].slice(0, 200); garderListe();
-    const jb = distant(); if (jb && jb.set) { try { await jb.set('tsoins-gestes', id, ts, ts.nom); } catch (e) { /* la copie du téléphone fait foi */ } }
+    // (0.99.97, RS-7 : « surtout envoyer direct les tsoins à l'akinator ») : au devin tout de suite, et au boxion du compte dans « tsoins » (là où
+    // l'akinator relit tes tsoins, de tous tes appareils)
+    if (apprendre) { try { apprendre(ts); } catch (e) { /* */ } }
+    const jb = distant(); if (jb && jb.set) { try { await jb.set('tsoins', id, ts, ts.nom); } catch (e) { /* la copie du téléphone fait foi */ } }
     if (journal) { try { await journal('⧗● ' + ts.nom + ' · ' + (ts.duree_ms / 1000).toFixed(1) + ' s · ' + ts.actions.length + ' gestes'); } catch (e) { /* */ } }
     if (hote) peindreListe();
     return id;

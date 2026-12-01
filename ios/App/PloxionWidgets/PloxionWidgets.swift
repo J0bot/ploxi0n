@@ -7,6 +7,8 @@
 //                          et il tourne de lui-même toutes les 20 min. Le gyroscope EN DIRECT est impossible ici (ni capteurs ni
 //                          animation continue pour un widget) : l'aperçu de l'app (⚙ › Widgets) le fait.
 //   ♫ À l'écoute (0.48)    ce que jouent les ploxions (ploxi0n.lecture + la pochette lecture.jpg, copiées par l'app), ⏮ ⏯ ⏭
+//   ✦ (0.99.97) l'écran d'accueil : Horloge (numérique, analogique, kion, en mots), Soleil, Météo, Tempion, Mappion, Tableau (grand) ;
+//                          chacun réglable (appui long › Modifier) : son thème (ploxi0n, chill-tekk, néon, alien, braise, le trait, verre)
 // Sinon aucune minuterie : la timeline ne se rafraîchit que quand l'app publie (policy .never).
 import WidgetKit
 import SwiftUI
@@ -970,6 +972,7 @@ struct PxEntree: TimelineEntry {
     let serie: [Double]; let boutonTitre: String?; let boutonUrl: URL?; let img: UIImage?; let le: Date?
     var fiche: String = ""; var ligne: String = ""   // ◈ (0.99.59) la fiche du xerploxion : sa description ; sa catégorie et ses bions
     var carte: UIImage? = nil; var carteSous: String = ""   // 🗺 (0.99.59) mappion : la mini-carte de tes zones
+    var rdv: [Rdv] = []   // ▦ (0.99.97, RS-7 : « les widgets calendrier et autres ploxions marchent pas ») : un calendrier montre ton agenda
     var lien: URL? { id.hasPrefix("xer:") ? URL(string: "ploxi0n://xer/" + id.dropFirst(4)) : URL(string: "ploxi0n://px/\(id)") }
 }
 
@@ -1039,13 +1042,19 @@ struct FournisseurPx: AppIntentTimelineProvider {
         let nom = (d["nom"] as? String) ?? pxWidgetsTous().first(where: { $0.id == ident })?.nom ?? ident
         let b = d["bouton"] as? [String: Any]
         let lien = (b?["lien"] as? String).flatMap { URL(string: $0) }
-        let img = (d["g64"] as? String).flatMap { Data(base64Encoded: $0) }.flatMap { UIImage(data: $0) }
+        // (0.99.97) le glyphe de chaque ploxion, même s'il ne publie rien (« g » : l'app les rend tous)
+        let g64 = (d["g64"] as? String) ?? ((o["g"] as? [String: Any])?[ident] as? String)
+        let img = g64.flatMap { Data(base64Encoded: $0) }.flatMap { UIImage(data: $0) }
         var e = PxEntree(date: Date(), id: ident, nom: nom, valeur: (d["valeur"] as? String) ?? "", unite: (d["unite"] as? String) ?? "", sous: (d["sous"] as? String) ?? "",
                         serie: (d["serie"] as? [Double]) ?? [], boutonTitre: b?["titre"] as? String, boutonUrl: lien,
                         img: img, le: (d["le"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) })
         if let f = (o["fiche"] as? [String: Any])?[ident] as? [String: Any] {
             e.fiche = (f["d"] as? String) ?? ""
             e.ligne = ([(f["c"] as? String) ?? ""] + ((f["b"] as? [String]) ?? [])).filter { !$0.isEmpty }.joined(separator: " · ")
+        }
+        if ["calendar", "calendrier", "agenda", "taches", "unil"].contains(ident) && e.valeur.isEmpty {
+            let maintenant = Date()
+            e.rdv = FournisseurAgenda().tous().filter { $0.debut > maintenant.addingTimeInterval(-1800) }
         }
         return e
     }
@@ -1088,14 +1097,27 @@ struct VuePx: View {
             }
             Spacer(minLength: 0)
             if e.valeur.isEmpty {
-                if e.carte != nil {
+                if !e.rdv.isEmpty {
+                    ForEach(Array(e.rdv.prefix(famille == .systemMedium ? 2 : 1))) { r in
+                        HStack(alignment: .top, spacing: 6) {
+                            RoundedRectangle(cornerRadius: 1.5).fill(r.couleur).frame(width: 3)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(r.debut, style: .time).font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundColor(PEAU.acc)
+                                Text(r.titre).font(.system(size: 12, weight: .semibold)).foregroundColor(PEAU.trait).lineLimit(1)
+                            }
+                        }
+                    }
+                } else if e.carte != nil {
                     Text(e.carteSous).font(.system(size: 10, design: .monospaced)).foregroundColor(PEAU.trait).shadow(color: .black, radius: 3)
                 } else if !e.fiche.isEmpty {
                     Text(e.fiche).font(.system(size: famille == .accessoryRectangular ? 10 : 11)).foregroundColor(PEAU.trait.opacity(0.88))
                         .lineLimit(famille == .systemMedium ? 3 : 4).fixedSize(horizontal: false, vertical: true)
                     if !e.ligne.isEmpty && famille != .accessoryRectangular { Text(e.ligne).font(.system(size: 9, design: .monospaced)).foregroundColor(PEAU.muet).lineLimit(1) }
                 } else {
-                    Text("ouvrir").font(.system(size: 13, design: .monospaced)).foregroundColor(PEAU.muet)
+                    HStack(spacing: 8) {
+                        if let i = e.img { Image(uiImage: i).renderingMode(.template).resizable().scaledToFit().foregroundColor(PEAU.acc).frame(width: 40, height: 40).lueur(PEAU.acc) }
+                        Text("ouvrir ›").font(.system(size: 13, design: .monospaced)).foregroundColor(PEAU.muet)
+                    }
                 }
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -1135,6 +1157,719 @@ struct WidgetUnPloxion: Widget {
     }
 }
 
+// ---- ✦ L'ÉCRAN D'ACCUEIL EN WIDGETS (0.99.97, RS-7 : « j'aimerais remplacer tout mon écran par des widgets ploxi0n, je veux que tu les améliores
+// au maximum, et pouvoir les customiser à fond, et avoir horloge, tempion, lever et coucher de soleil ; on a un ploxion météo aussi, on a le mappion »).
+// Chacun se règle (appui long › Modifier le widget) : son THÈME (celui de ploxi0n, chill-tekk, néon, alien, braise, le trait, verre : sans fond) et ce
+// qui lui est propre (le style de l'horloge, la date, le soleil). Les données, écrites par l'app (src/natif/accueil-widgets.js) : « ploxi0n.soleil »
+// (calculé sur le téléphone, 14 jours), « ploxi0n.meteo » (WeatherKit), « ploxi0n.tempion » ; et celles d'avant (agenda, valeurs, lecture, carte).
+enum PxTheme: String, AppEnum {
+    case vivant, chill, neon, alien, braise, mono, verre
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Thème"
+    static var caseDisplayRepresentations: [PxTheme: DisplayRepresentation] = [
+        .vivant: "le thème de ploxi0n", .chill: "chill-tekk", .neon: "néon", .alien: "alien", .braise: "braise", .mono: "le trait", .verre: "verre (sans fond)"
+    ]
+}
+func peauTheme(_ t: PxTheme) -> Peau {
+    switch t {
+    case .vivant: return PEAU
+    case .chill: return Peau.chill
+    case .mono: return Peau.mono
+    case .neon: return Peau(fond0: Color(red: 0.02, green: 0.07, blue: 0.06), fond1: Color(red: 0.0, green: 0.02, blue: 0.02), trait: Color(red: 0.86, green: 1.0, blue: 0.93),
+                            acc: Color(red: 0.43, green: 1.0, blue: 0.71), bio: Color(red: 0.43, green: 1.0, blue: 0.71), muet: Color(red: 0.42, green: 0.62, blue: 0.54), lueur: 6)
+    case .alien: return Peau(fond0: Color(red: 0.07, green: 0.03, blue: 0.10), fond1: Color(red: 0.02, green: 0.0, blue: 0.04), trait: Color(red: 0.98, green: 0.95, blue: 0.97),
+                             acc: Color(red: 0.71, green: 0.55, blue: 1.0), bio: Color(red: 1.0, green: 0.36, blue: 0.62), muet: Color(red: 0.58, green: 0.50, blue: 0.66), lueur: 6)
+    case .braise: return Peau(fond0: Color(red: 0.10, green: 0.04, blue: 0.02), fond1: Color(red: 0.03, green: 0.01, blue: 0.0), trait: Color(red: 1.0, green: 0.93, blue: 0.86),
+                              acc: Color(red: 1.0, green: 0.58, blue: 0.26), bio: Color(red: 1.0, green: 0.82, blue: 0.36), muet: Color(red: 0.62, green: 0.50, blue: 0.42), lueur: 5)
+    case .verre: return Peau(fond0: Color.clear, fond1: Color.clear, trait: Color.white, acc: PEAU.acc, bio: PEAU.bio, muet: Color.white.opacity(0.62), lueur: 0)
+    }
+}
+/** le fond d'un thème : le HUD à ses couleurs ; verre : rien */
+struct FondTheme: View {
+    let t: PxTheme
+    var body: some View {
+        let p = peauTheme(t)
+        if t == .verre {
+            Color.clear
+        } else {
+            ZStack {
+                LinearGradient(colors: [p.fond0, p.fond1], startPoint: .top, endPoint: .bottom)
+                RadialGradient(colors: [p.acc.opacity(0.22), Color.clear], center: .topLeading, startRadius: 0, endRadius: 170)
+                Grille().stroke(p.trait.opacity(0.045), lineWidth: 0.5)
+                ContainerRelativeShape().inset(by: 4).stroke(p.trait.opacity(0.10), lineWidth: 1)
+                Crochets().stroke(p.acc.opacity(0.75), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+            }
+        }
+    }
+}
+/** ◇ TITRE ········ ÉTIQUETTE, aux couleurs d'un thème */
+struct TeteT: View {
+    let p: Peau
+    let titre: String
+    let etiquette: String
+    var body: some View {
+        HStack(spacing: 5) {
+            Kion().stroke(p.acc, lineWidth: 1).frame(width: 9, height: 9).widgetAccentable()
+            Text(titre.uppercased()).font(.system(size: 9, weight: .bold, design: .monospaced)).tracking(1.4).foregroundColor(p.trait).lineLimit(1)
+            Spacer(minLength: 4)
+            Text(etiquette.uppercased()).font(.system(size: 8, weight: .medium, design: .monospaced)).tracking(1).foregroundColor(p.muet).lineLimit(1)
+        }
+    }
+}
+/** une date en français, quelle que soit la langue de l'iPhone */
+private func fr(_ format: String, _ d: Date) -> String {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "fr_CH")
+    f.dateFormat = format
+    return f.string(from: d)
+}
+private func dureeTexte(_ s: TimeInterval) -> String {
+    let m = max(0, Int(s / 60))
+    return "\(m / 60) h " + String(format: "%02d", m % 60)
+}
+struct ReglerTheme: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Thème"
+    static var description = IntentDescription("Le thème de ce widget.")
+    @Parameter(title: "Thème", default: .vivant) var theme: PxTheme
+}
+
+// ☀ le soleil (« ploxi0n.soleil » : { jours: [{ j, lever, coucher }] }, en millisecondes)
+struct SoleilJour {
+    let lever: Date?
+    let coucher: Date?
+}
+private func soleilsLus() -> [SoleilJour] {
+    let o = lireJSON("ploxi0n.soleil") as? [String: Any] ?? [:]
+    let jours = o["jours"] as? [[String: Any]] ?? []
+    return jours.map { j in
+        SoleilJour(lever: (j["lever"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }, coucher: (j["coucher"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) })
+    }
+}
+private func soleilDuJour(_ d: Date, _ l: [SoleilJour]) -> SoleilJour? {
+    return l.first(where: { (j: SoleilJour) -> Bool in
+        guard let r = j.lever ?? j.coucher else { return false }
+        return Calendar.current.isDate(r, inSameDayAs: d)
+    })
+}
+/** le prochain lever ou coucher après d : (lever ?, quand) */
+private func prochainSoleil(_ d: Date, _ l: [SoleilJour]) -> (Bool, Date)? {
+    var ev: [(Bool, Date)] = []
+    for j in l {
+        if let a = j.lever { ev.append((true, a)) }
+        if let b = j.coucher { ev.append((false, b)) }
+    }
+    return ev.filter { $0.1 > d }.min(by: { $0.1 < $1.1 })
+}
+private func fractionSoleil(_ d: Date, _ j: SoleilJour?) -> Double? {
+    guard let l = j?.lever, let c = j?.coucher, d > l, d < c else { return nil }
+    return d.timeIntervalSince(l) / c.timeIntervalSince(l)
+}
+private func longueurJour(_ j: SoleilJour?) -> String {
+    guard let l = j?.lever, let c = j?.coucher else { return "" }
+    return dureeTexte(c.timeIntervalSince(l)) + " de jour"
+}
+/** l'arc du jour : le soleil y est posé entre son lever et son coucher (la nuit : l'arc seul) */
+struct ArcSoleil: View {
+    let p: Peau
+    let fraction: Double?
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width
+            let h = g.size.height
+            ZStack {
+                Path { pa in
+                    pa.move(to: CGPoint(x: 0, y: h))
+                    pa.addQuadCurve(to: CGPoint(x: w, y: h), control: CGPoint(x: w / 2, y: -h * 0.9))
+                }.stroke(p.trait.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                Rectangle().fill(p.trait.opacity(0.2)).frame(width: w, height: 0.5).position(x: w / 2, y: h)
+                if let f = fraction {
+                    let t = CGFloat(f)
+                    let u: CGFloat = 1 - t
+                    let y: CGFloat = h * (u * u - 1.8 * u * t + t * t)   // la courbe de Bézier quadratique, son point de contrôle à -0,9 h
+                    Circle().fill(p.bio).frame(width: 10, height: 10).lueur(p.bio).position(x: w * t, y: y)
+                }
+            }
+        }
+    }
+}
+
+// ◷ l'horloge
+enum StyleHorloge: String, AppEnum {
+    case numerique, analogique, kion, mots
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Style"
+    static var caseDisplayRepresentations: [StyleHorloge: DisplayRepresentation] = [
+        .numerique: "numérique", .analogique: "analogique", .kion: "kion (des carrés qui tournent)", .mots: "en mots"
+    ]
+}
+struct ReglerHorloge: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Horloge"
+    static var description = IntentDescription("L'heure, à ta façon : numérique, analogique, kion, en mots.")
+    @Parameter(title: "Style", default: .numerique) var style: StyleHorloge
+    @Parameter(title: "Thème", default: .vivant) var theme: PxTheme
+    @Parameter(title: "La date", default: true) var avecDate: Bool
+    @Parameter(title: "Le soleil", default: true) var avecSoleil: Bool
+}
+private let UNITES = ["zéro", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize"]
+private func nombreFr(_ n: Int) -> String {
+    if n >= 0 && n <= 16 { return UNITES[n] }
+    if n < 20 { return "dix-" + UNITES[n - 10] }
+    let dizaines = ["", "", "vingt", "trente", "quarante", "cinquante"]
+    let d = dizaines[min(5, n / 10)]
+    let u = n % 10
+    if u == 0 { return d }
+    if u == 1 { return d + " et une" }
+    return d + "-" + UNITES[u]
+}
+/** l'heure en mots : « sept heures et quart », « midi vingt-trois » */
+func heureEnMots(_ d: Date) -> String {
+    let c = Calendar.current
+    let h = c.component(.hour, from: d)
+    let m = c.component(.minute, from: d)
+    let hs = h == 0 ? "minuit" : (h == 12 ? "midi" : nombreFr(h) + (h == 1 ? " heure" : " heures"))
+    if m == 0 { return hs + " pile" }
+    if m == 15 { return hs + " et quart" }
+    if m == 30 { return hs + " et demie" }
+    return hs + " " + nombreFr(m)
+}
+struct HorlogeEntree: TimelineEntry {
+    let date: Date
+    let style: StyleHorloge
+    let theme: PxTheme
+    let avecDate: Bool
+    let prochain: (Bool, Date)?
+}
+struct FournisseurHorloge: AppIntentTimelineProvider {
+    func entree(_ d: Date, _ c: ReglerHorloge, _ l: [SoleilJour]) -> HorlogeEntree {
+        return HorlogeEntree(date: d, style: c.style, theme: c.theme, avecDate: c.avecDate, prochain: c.avecSoleil ? prochainSoleil(d, l) : nil)
+    }
+    func placeholder(in context: Context) -> HorlogeEntree { HorlogeEntree(date: Date(), style: .numerique, theme: .vivant, avecDate: true, prochain: nil) }
+    func snapshot(for configuration: ReglerHorloge, in context: Context) async -> HorlogeEntree { entree(Date(), configuration, soleilsLus()) }
+    func timeline(for configuration: ReglerHorloge, in context: Context) async -> Timeline<HorlogeEntree> {
+        let l = soleilsLus()
+        let maintenant = Date()
+        let debut = Calendar.current.dateInterval(of: .minute, for: maintenant)?.start ?? maintenant
+        var entrees: [HorlogeEntree] = []
+        for i in 0..<120 { entrees.append(entree(debut.addingTimeInterval(Double(i) * 60), configuration, l)) }
+        return Timeline(entries: entrees, policy: .atEnd)
+    }
+}
+/** le cadran : analogique (douze traits, deux aiguilles) ou kion (des carrés emboîtés qui tournent avec l'heure) */
+struct Cadran: View {
+    let date: Date
+    let p: Peau
+    let kion: Bool
+    var body: some View {
+        GeometryReader { g in
+            let r = min(g.size.width, g.size.height) / 2
+            let h = Double(Calendar.current.component(.hour, from: date) % 12)
+            let m = Double(Calendar.current.component(.minute, from: date))
+            ZStack {
+                if kion {
+                    ForEach(0..<4, id: \.self) { i in
+                        Rectangle().stroke(p.trait.opacity(0.2 + 0.15 * Double(i)), lineWidth: 1)
+                            .frame(width: r * 1.6 * CGFloat(1 - 0.22 * Double(i)), height: r * 1.6 * CGFloat(1 - 0.22 * Double(i)))
+                            .rotationEffect(.degrees((h * 30 + m * 0.5) * Double(i + 1) / 4))
+                    }
+                } else {
+                    Circle().stroke(p.trait.opacity(0.25), lineWidth: 1).frame(width: r * 2, height: r * 2)
+                    ForEach(0..<12, id: \.self) { i in
+                        Rectangle().fill(i % 3 == 0 ? p.acc : p.trait.opacity(0.5))
+                            .frame(width: i % 3 == 0 ? 2 : 1, height: i % 3 == 0 ? r * 0.16 : r * 0.08)
+                            .offset(y: -r * (i % 3 == 0 ? 0.84 : 0.88))
+                            .rotationEffect(.degrees(Double(i) * 30))
+                    }
+                }
+                Capsule().fill(p.trait).frame(width: 3, height: r * 0.52).offset(y: -r * 0.26).rotationEffect(.degrees(h * 30 + m * 0.5))
+                Capsule().fill(p.acc).frame(width: 2, height: r * 0.78).offset(y: -r * 0.39).rotationEffect(.degrees(m * 6)).lueur(p.acc)
+                Circle().fill(p.acc).frame(width: 6, height: 6)
+            }.frame(width: g.size.width, height: g.size.height)
+        }
+    }
+}
+struct VueHorloge: View {
+    @Environment(\.widgetFamily) var famille
+    let e: HorlogeEntree
+    var body: some View {
+        let p = peauTheme(e.theme)
+        VStack(alignment: .leading, spacing: 4) {
+            if e.style == .analogique || e.style == .kion {
+                HStack(spacing: 12) {
+                    Cadran(date: e.date, p: p, kion: e.style == .kion).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if famille != .systemSmall {
+                        VStack(alignment: .leading, spacing: 4) {
+                            heureTexte(p, 30)
+                            infos(p)
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            } else if e.style == .mots {
+                Text(heureEnMots(e.date)).font(.system(size: famille == .systemSmall ? 20 : 28, weight: .light)).foregroundColor(p.trait).lineLimit(4).minimumScaleFactor(0.5)
+                Spacer(minLength: 0)
+                infos(p)
+            } else {
+                Spacer(minLength: 0)
+                heureTexte(p, famille == .systemSmall ? 46 : (famille == .systemLarge ? 96 : 64))
+                infos(p)
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .widgetURL(URL(string: "ploxi0n://px/horloge"))
+    }
+    func heureTexte(_ p: Peau, _ taille: CGFloat) -> some View {
+        Text(fr("HH:mm", e.date)).font(.system(size: taille, weight: .thin, design: .monospaced)).foregroundColor(p.trait).lineLimit(1).minimumScaleFactor(0.4).lueur(p.acc)
+    }
+    @ViewBuilder func infos(_ p: Peau) -> some View {
+        if e.avecDate {
+            Text(fr("EEEE d MMMM", e.date)).font(.system(size: 11, weight: .medium, design: .monospaced)).foregroundColor(p.acc).lineLimit(1).minimumScaleFactor(0.6)
+        }
+        if let s = e.prochain {
+            HStack(spacing: 4) {
+                Image(systemName: s.0 ? "sunrise" : "sunset").font(.system(size: 10))
+                Text(fr("HH:mm", s.1)).font(.system(size: 10, design: .monospaced))
+            }.foregroundColor(p.muet)
+        }
+    }
+}
+struct WidgetHorloge: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "ploxi0n.horloge", intent: ReglerHorloge.self, provider: FournisseurHorloge()) { e in
+            VueHorloge(e: e).containerBackground(for: .widget) { FondTheme(t: e.theme) }
+        }
+        .configurationDisplayName("Horloge")
+        .description("L'heure à ta façon (numérique, analogique, kion, en mots), la date, le prochain lever ou coucher. Appui long › Modifier.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    }
+}
+
+// ☀ le soleil : le prochain lever ou coucher, l'arc du jour
+struct SoleilEntree: TimelineEntry {
+    let date: Date
+    let theme: PxTheme
+    let jour: SoleilJour?
+    let prochain: (Bool, Date)?
+}
+struct FournisseurSoleil: AppIntentTimelineProvider {
+    func entree(_ d: Date, _ t: PxTheme, _ l: [SoleilJour]) -> SoleilEntree {
+        return SoleilEntree(date: d, theme: t, jour: soleilDuJour(d, l), prochain: prochainSoleil(d, l))
+    }
+    func placeholder(in context: Context) -> SoleilEntree {
+        SoleilEntree(date: Date(), theme: .vivant, jour: SoleilJour(lever: Date().addingTimeInterval(-10800), coucher: Date().addingTimeInterval(18000)), prochain: (false, Date().addingTimeInterval(18000)))
+    }
+    func snapshot(for configuration: ReglerTheme, in context: Context) async -> SoleilEntree { context.isPreview ? placeholder(in: context) : entree(Date(), configuration.theme, soleilsLus()) }
+    func timeline(for configuration: ReglerTheme, in context: Context) async -> Timeline<SoleilEntree> {
+        let l = soleilsLus()
+        let maintenant = Date()
+        var entrees: [SoleilEntree] = []
+        for i in 0..<48 { entrees.append(entree(maintenant.addingTimeInterval(Double(i) * 900), configuration.theme, l)) }
+        return Timeline(entries: entrees, policy: .atEnd)
+    }
+}
+struct VueSoleil: View {
+    @Environment(\.widgetFamily) var famille
+    let e: SoleilEntree
+    var body: some View {
+        let p = peauTheme(e.theme)
+        VStack(alignment: .leading, spacing: 5) {
+            TeteT(p: p, titre: "soleil", etiquette: longueurJour(e.jour))
+            if let pr = e.prochain {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: pr.0 ? "sunrise.fill" : "sunset.fill").font(.system(size: famille == .systemSmall ? 18 : 22)).foregroundColor(p.bio)
+                    Text(fr("HH:mm", pr.1)).font(.system(size: famille == .systemSmall ? 34 : 40, weight: .thin, design: .monospaced)).foregroundColor(p.trait).lineLimit(1).minimumScaleFactor(0.5).lueur(p.acc)
+                }
+                Text((pr.0 ? "lever" : "coucher") + " · dans " + dureeTexte(pr.1.timeIntervalSince(e.date))).font(.system(size: 9, weight: .medium, design: .monospaced)).foregroundColor(p.acc).lineLimit(1)
+            } else {
+                Text("ouvre ploxi0n une fois : il calcule le soleil de là où tu es").font(.system(size: 11)).foregroundColor(p.muet)
+            }
+            if famille != .systemSmall {
+                ArcSoleil(p: p, fraction: fractionSoleil(e.date, e.jour)).frame(height: 34).padding(.horizontal, 4)
+                HStack {
+                    ligneSoleil(p, "sunrise", e.jour?.lever)
+                    Spacer()
+                    ligneSoleil(p, "sunset", e.jour?.coucher)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .widgetURL(URL(string: "ploxi0n://px/meteo"))
+    }
+    func ligneSoleil(_ p: Peau, _ symbole: String, _ d: Date?) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: symbole).font(.system(size: 9))
+            Text(d.map { fr("HH:mm", $0) } ?? "—").font(.system(size: 10, design: .monospaced))
+        }.foregroundColor(p.muet)
+    }
+}
+struct WidgetSoleil: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "ploxi0n.soleil", intent: ReglerTheme.self, provider: FournisseurSoleil()) { e in
+            VueSoleil(e: e).containerBackground(for: .widget) { FondTheme(t: e.theme) }
+        }
+        .configurationDisplayName("Soleil")
+        .description("Le prochain lever ou coucher du soleil, là où tu es, et l'arc du jour.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+// ☼ la météo (« ploxi0n.meteo », WeatherKit par l'app)
+struct MeteoJour: Identifiable {
+    let id: Int
+    let j: String
+    let max: Int?
+    let symbole: String
+}
+struct MeteoLue {
+    let temp: Int?
+    let ciel: String
+    let symbole: String
+    let min: Int?
+    let max: Int?
+    let pluie: Int?
+    let lieu: String
+    let jours: [MeteoJour]
+}
+private func meteoLue() -> MeteoLue? {
+    guard let o = lireJSON("ploxi0n.meteo") as? [String: Any] else { return nil }
+    let brut = o["jours"] as? [[String: Any]] ?? []
+    var jours: [MeteoJour] = []
+    for (i, j) in brut.enumerated() { jours.append(MeteoJour(id: i, j: (j["j"] as? String) ?? "", max: j["max"] as? Int, symbole: (j["symbole"] as? String) ?? "cloud")) }
+    return MeteoLue(temp: o["temp"] as? Int, ciel: (o["ciel"] as? String) ?? "", symbole: (o["symbole"] as? String) ?? "cloud", min: o["min"] as? Int, max: o["max"] as? Int,
+                    pluie: o["pluie"] as? Int, lieu: (o["lieu"] as? String) ?? "", jours: jours)
+}
+private func degres(_ v: Int?) -> String { v.map { "\($0)°" } ?? "—" }
+private func resumeMeteo(_ m: MeteoLue) -> String {
+    var s = "↓ " + degres(m.min)
+    s += "  ↑ " + degres(m.max)
+    if let pl = m.pluie { s += "  ☂ \(pl) %" }
+    return s
+}
+struct MeteoEntree: TimelineEntry {
+    let date: Date
+    let theme: PxTheme
+    let m: MeteoLue?
+}
+struct FournisseurMeteo: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> MeteoEntree {
+        MeteoEntree(date: Date(), theme: .vivant, m: MeteoLue(temp: 4, ciel: "nuageux", symbole: "cloud.sun.fill", min: 0, max: 5, pluie: 10, lieu: "", jours: []))
+    }
+    func snapshot(for configuration: ReglerTheme, in context: Context) async -> MeteoEntree {
+        context.isPreview ? placeholder(in: context) : MeteoEntree(date: Date(), theme: configuration.theme, m: meteoLue())
+    }
+    func timeline(for configuration: ReglerTheme, in context: Context) async -> Timeline<MeteoEntree> {
+        return Timeline(entries: [MeteoEntree(date: Date(), theme: configuration.theme, m: meteoLue())], policy: .after(Date().addingTimeInterval(3600)))
+    }
+}
+struct VueMeteo: View {
+    @Environment(\.widgetFamily) var famille
+    let e: MeteoEntree
+    var body: some View {
+        let p = peauTheme(e.theme)
+        VStack(alignment: .leading, spacing: 4) {
+            TeteT(p: p, titre: "météo", etiquette: e.m?.lieu ?? "")
+            if let m = e.m {
+                HStack(alignment: .center, spacing: 8) {
+                    Image(systemName: m.symbole).symbolRenderingMode(.multicolor).font(.system(size: famille == .systemSmall ? 26 : 32))
+                    Text(degres(m.temp)).font(.system(size: famille == .systemSmall ? 38 : 46, weight: .thin, design: .monospaced)).foregroundColor(p.trait).lineLimit(1).minimumScaleFactor(0.5).lueur(p.acc)
+                }
+                Text(m.ciel).font(.system(size: 11)).foregroundColor(p.trait.opacity(0.85)).lineLimit(1)
+                Text(resumeMeteo(m)).font(.system(size: 10, design: .monospaced)).foregroundColor(p.muet).lineLimit(1)
+                if famille != .systemSmall && m.jours.count > 1 {
+                    HStack(spacing: 0) {
+                        ForEach(Array(m.jours.dropFirst().prefix(5))) { j in
+                            VStack(spacing: 2) {
+                                Text(j.j).font(.system(size: 8, weight: .semibold, design: .monospaced)).foregroundColor(p.acc)
+                                Image(systemName: j.symbole).symbolRenderingMode(.multicolor).font(.system(size: 12))
+                                Text(degres(j.max)).font(.system(size: 9, design: .monospaced)).foregroundColor(p.trait)
+                            }.frame(maxWidth: .infinity)
+                        }
+                    }
+                }
+                Spacer(minLength: 0)
+                Text("\u{F8FF} Weather").font(.system(size: 7)).foregroundColor(p.muet)
+            } else {
+                Spacer(minLength: 0)
+                Text("ouvre ploxi0n une fois : la météo de là où tu es").font(.system(size: 11)).foregroundColor(p.muet)
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .widgetURL(URL(string: "ploxi0n://px/meteo"))
+    }
+}
+struct WidgetMeteo: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "ploxi0n.meteo", intent: ReglerTheme.self, provider: FournisseurMeteo()) { e in
+            VueMeteo(e: e).containerBackground(for: .widget) { FondTheme(t: e.theme) }
+        }
+        .configurationDisplayName("Météo")
+        .description("Le temps qu'il fait là où tu es, et les jours qui viennent.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+// ◷ le tempion : l'heure en grand, et le temps tel que tu le vis (◁ ralentit, ▷ accélère, ▢ s'arrête, ↻ boucle : un tsoin)
+struct Ressenti: Identifiable {
+    let id: String
+    let nom: String
+    let g: String
+}
+private let RESSENTIS_W: [Ressenti] = [Ressenti(id: "ralentit", nom: "ralentit", g: "◁"), Ressenti(id: "accelere", nom: "accélère", g: "▷"),
+                                       Ressenti(id: "arrete", nom: "s'arrête", g: "▢"), Ressenti(id: "boucle", nom: "boucle", g: "↻")]
+struct TempionEntree: TimelineEntry {
+    let date: Date
+    let theme: PxTheme
+    let texte: String
+    let glyphe: String
+    let le: Date?
+}
+struct FournisseurTempion: AppIntentTimelineProvider {
+    func entree(_ d: Date, _ t: PxTheme) -> TempionEntree {
+        let o = lireJSON("ploxi0n.tempion") as? [String: Any] ?? [:]
+        return TempionEntree(date: d, theme: t, texte: (o["texte"] as? String) ?? "", glyphe: (o["glyphe"] as? String) ?? "◷", le: (o["le"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) })
+    }
+    func placeholder(in context: Context) -> TempionEntree { TempionEntree(date: Date(), theme: .vivant, texte: "le temps ralentit", glyphe: "◁", le: nil) }
+    func snapshot(for configuration: ReglerTheme, in context: Context) async -> TempionEntree { entree(Date(), configuration.theme) }
+    func timeline(for configuration: ReglerTheme, in context: Context) async -> Timeline<TempionEntree> {
+        let maintenant = Date()
+        let debut = Calendar.current.dateInterval(of: .minute, for: maintenant)?.start ?? maintenant
+        var entrees: [TempionEntree] = []
+        for i in 0..<120 { entrees.append(entree(debut.addingTimeInterval(Double(i) * 60), configuration.theme)) }
+        return Timeline(entries: entrees, policy: .atEnd)
+    }
+}
+struct VueTempion: View {
+    @Environment(\.widgetFamily) var famille
+    let e: TempionEntree
+    var body: some View {
+        let p = peauTheme(e.theme)
+        VStack(alignment: .leading, spacing: 4) {
+            TeteT(p: p, titre: "tempion", etiquette: "le temps vécu")
+            Text(fr("HH:mm", e.date)).font(.system(size: famille == .systemSmall ? 44 : 52, weight: .thin, design: .monospaced)).foregroundColor(p.trait).lineLimit(1).minimumScaleFactor(0.4).lueur(p.acc)
+            if e.texte.isEmpty {
+                Text("comment passe le temps ?").font(.system(size: 11)).foregroundColor(p.muet)
+            } else {
+                HStack(spacing: 4) {
+                    Text(e.glyphe + " " + e.texte).font(.system(size: 11, weight: .medium)).foregroundColor(p.acc).lineLimit(1)
+                    if let le = e.le { Text(le, style: .relative).font(.system(size: 9, design: .monospaced)).foregroundColor(p.muet).lineLimit(1) }
+                }
+            }
+            Spacer(minLength: 0)
+            if famille != .systemSmall {
+                HStack(spacing: 6) {
+                    ForEach(RESSENTIS_W) { r in
+                        Link(destination: URL(string: "ploxi0n://tempion/" + r.id) ?? URL(string: "ploxi0n://")!) {
+                            VStack(spacing: 1) {
+                                Text(r.g).font(.system(size: 14))
+                                Text(r.nom).font(.system(size: 7, weight: .semibold, design: .monospaced)).lineLimit(1).minimumScaleFactor(0.6)
+                            }
+                            .foregroundColor(p.trait)
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .overlay(Rectangle().stroke(p.acc.opacity(0.6), lineWidth: 1))
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .widgetURL(URL(string: "ploxi0n://px/tempion"))
+    }
+}
+struct WidgetTempion: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "ploxi0n.tempion", intent: ReglerTheme.self, provider: FournisseurTempion()) { e in
+            VueTempion(e: e).containerBackground(for: .widget) { FondTheme(t: e.theme) }
+        }
+        .configurationDisplayName("Tempion")
+        .description("L'heure en grand, et le temps tel que tu le vis : ralentit, accélère, s'arrête, boucle (un tsoin à chaque toucher).")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+// 🗺 mappion : la carte de tes zones, bord à bord, en petit, moyen ou grand
+struct MappionEntree: TimelineEntry {
+    let date: Date
+    let theme: PxTheme
+    let carte: UIImage?
+    let sous: String
+}
+struct FournisseurMappion: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> MappionEntree { MappionEntree(date: Date(), theme: .vivant, carte: nil, sous: "tes zones") }
+    func snapshot(for configuration: ReglerTheme, in context: Context) async -> MappionEntree {
+        if context.isPreview { return placeholder(in: context) }
+        let (img, sous) = await miniCarte(context.displaySize)
+        return MappionEntree(date: Date(), theme: configuration.theme, carte: img, sous: sous)
+    }
+    func timeline(for configuration: ReglerTheme, in context: Context) async -> Timeline<MappionEntree> {
+        let (img, sous) = await miniCarte(context.displaySize)
+        return Timeline(entries: [MappionEntree(date: Date(), theme: configuration.theme, carte: img, sous: sous)], policy: .after(Date().addingTimeInterval(1800)))
+    }
+}
+struct VueMappion: View {
+    let e: MappionEntree
+    var body: some View {
+        let p = peauTheme(e.theme)
+        VStack(alignment: .leading, spacing: 4) {
+            TeteT(p: p, titre: "mappion", etiquette: e.sous)
+            Spacer(minLength: 0)
+            if e.carte == nil {
+                Text("la veille de ploxi0n dessine tes zones ici").font(.system(size: 11)).foregroundColor(p.muet)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .widgetURL(URL(string: "ploxi0n://px/mappion"))
+    }
+}
+struct FondMappion: View {
+    let e: MappionEntree
+    var body: some View {
+        if let c = e.carte {
+            ZStack {
+                Image(uiImage: c).resizable().scaledToFill()
+                LinearGradient(colors: [Color.black.opacity(0.6), Color.clear, Color.black.opacity(0.4)], startPoint: .top, endPoint: .bottom)
+            }
+        } else {
+            FondTheme(t: e.theme)
+        }
+    }
+}
+struct WidgetMappion: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "ploxi0n.mappion", intent: ReglerTheme.self, provider: FournisseurMappion()) { e in
+            VueMappion(e: e).containerBackground(for: .widget) { FondMappion(e: e) }
+        }
+        .configurationDisplayName("Mappion")
+        .description("La carte de tes zones autour de toi (la veille de ploxi0n).")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    }
+}
+
+// ▦ le tableau : tout l'écran en un grand widget (l'heure, la météo, le soleil, l'agenda, tes tsoins, ce qui joue)
+struct TableauEntree: TimelineEntry {
+    let date: Date
+    let theme: PxTheme
+    let jour: SoleilJour?
+    let prochain: (Bool, Date)?
+    let m: MeteoLue?
+    let rdv: [Rdv]
+    let valeurs: [Valeur]
+    let ecoute: String
+}
+struct FournisseurTableau: AppIntentTimelineProvider {
+    func ecoute() -> String {
+        let o = lireJSON("ploxi0n.lecture") as? [String: Any] ?? [:]
+        let t = (o["titre"] as? String) ?? ""
+        let a = (o["artiste"] as? String) ?? ""
+        if t.isEmpty { return "" }
+        return a.isEmpty ? t : t + " — " + a
+    }
+    func entrees(_ t: PxTheme, _ n: Int) -> [TableauEntree] {
+        let l = soleilsLus()
+        let m = meteoLue()
+        let tous = FournisseurAgenda().tous()
+        let valeurs = Fournisseur().lire().valeurs.filter { $0.id == "tsoins-jour" || $0.id == "pas" || $0.id == "compte" }
+        let ec = ecoute()
+        let maintenant = Date()
+        let debut = Calendar.current.dateInterval(of: .minute, for: maintenant)?.start ?? maintenant
+        var out: [TableauEntree] = []
+        for i in 0..<n {
+            let d = debut.addingTimeInterval(Double(i) * 60)
+            out.append(TableauEntree(date: d, theme: t, jour: soleilDuJour(d, l), prochain: prochainSoleil(d, l), m: m, rdv: tous.filter { $0.debut > d.addingTimeInterval(-1800) }, valeurs: valeurs, ecoute: ec))
+        }
+        return out
+    }
+    func placeholder(in context: Context) -> TableauEntree { TableauEntree(date: Date(), theme: .vivant, jour: nil, prochain: nil, m: nil, rdv: [], valeurs: [], ecoute: "") }
+    func snapshot(for configuration: ReglerTheme, in context: Context) async -> TableauEntree { entrees(configuration.theme, 1).first ?? placeholder(in: context) }
+    func timeline(for configuration: ReglerTheme, in context: Context) async -> Timeline<TableauEntree> {
+        return Timeline(entries: entrees(configuration.theme, 60), policy: .atEnd)
+    }
+}
+struct VueTableau: View {
+    let e: TableauEntree
+    var body: some View {
+        let p = peauTheme(e.theme)
+        VStack(alignment: .leading, spacing: 8) {
+            TeteT(p: p, titre: "ploxi0n", etiquette: fr("EEEE d MMMM", e.date))
+            HStack(alignment: .center) {
+                Text(fr("HH:mm", e.date)).font(.system(size: 64, weight: .thin, design: .monospaced)).foregroundColor(p.trait).lineLimit(1).minimumScaleFactor(0.5).lueur(p.acc)
+                Spacer(minLength: 6)
+                if let m = e.m {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        HStack(spacing: 4) {
+                            Image(systemName: m.symbole).symbolRenderingMode(.multicolor).font(.system(size: 20))
+                            Text(degres(m.temp)).font(.system(size: 26, weight: .light, design: .monospaced)).foregroundColor(p.trait)
+                        }
+                        Text(m.ciel).font(.system(size: 10)).foregroundColor(p.muet).lineLimit(1)
+                    }
+                }
+            }
+            HStack(spacing: 8) {
+                ArcSoleil(p: p, fraction: fractionSoleil(e.date, e.jour)).frame(width: 90, height: 26)
+                VStack(alignment: .leading, spacing: 1) {
+                    if let pr = e.prochain {
+                        Text((pr.0 ? "↑ lever " : "↓ coucher ") + fr("HH:mm", pr.1)).font(.system(size: 11, weight: .semibold, design: .monospaced)).foregroundColor(p.bio)
+                    }
+                    Text(longueurJour(e.jour)).font(.system(size: 9, design: .monospaced)).foregroundColor(p.muet)
+                }
+                Spacer(minLength: 0)
+            }
+            Rectangle().fill(p.trait.opacity(0.14)).frame(height: 0.5)
+            if e.rdv.isEmpty {
+                Text("rien à l'agenda").font(.system(size: 11)).foregroundColor(p.muet)
+            }
+            ForEach(Array(e.rdv.prefix(3))) { r in
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 1.5).fill(r.couleur).frame(width: 3, height: 26)
+                    Text(fr("HH:mm", r.debut)).font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundColor(p.acc)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(r.titre).font(.system(size: 12, weight: .semibold)).foregroundColor(p.trait).lineLimit(1)
+                        if !r.lieu.isEmpty { Text(r.lieu).font(.system(size: 9)).foregroundColor(p.muet).lineLimit(1) }
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+            Spacer(minLength: 0)
+            Rectangle().fill(p.trait.opacity(0.14)).frame(height: 0.5)
+            HStack(spacing: 10) {
+                ForEach(Array(e.valeurs.prefix(3))) { v in
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(v.valeur).font(.system(size: 15, weight: .light, design: .monospaced)).foregroundColor(p.trait).lineLimit(1).minimumScaleFactor(0.5)
+                        Text(v.titre.uppercased()).font(.system(size: 7, weight: .semibold, design: .monospaced)).foregroundColor(p.muet).lineLimit(1)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            if !e.ecoute.isEmpty {
+                HStack(spacing: 4) {
+                    Image(systemName: "music.note").font(.system(size: 9))
+                    Text(e.ecoute).font(.system(size: 10)).lineLimit(1)
+                }.foregroundColor(p.acc)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .widgetURL(URL(string: "ploxi0n://"))
+    }
+}
+struct WidgetTableau: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "ploxi0n.tableau", intent: ReglerTheme.self, provider: FournisseurTableau()) { e in
+            VueTableau(e: e).containerBackground(for: .widget) { FondTheme(t: e.theme) }
+        }
+        .configurationDisplayName("Tableau")
+        .description("Tout l'écran en un : l'heure, la météo, le soleil, l'agenda, tes tsoins, ce qui joue.")
+        .supportedFamilies([.systemLarge])
+    }
+}
+/** les widgets de l'écran d'accueil, dans leur propre paquet (un WidgetBundle en tient dix au plus) */
+struct PloxionWidgetsAccueil: WidgetBundle {
+    var body: some Widget {
+        WidgetHorloge()
+        WidgetSoleil()
+        WidgetMeteo()
+        WidgetTempion()
+        WidgetMappion()
+        WidgetTableau()
+    }
+}
+
 @main
 struct PloxionWidgets: WidgetBundle {
     var body: some Widget {
@@ -1146,6 +1881,7 @@ struct PloxionWidgets: WidgetBundle {
         WidgetAgenda()       // ▦ (0.99.78) l'agenda
         WidgetUnPloxion()
         ActivitePloxi0n()
+        PloxionWidgetsAccueil().body   // ✦ (0.99.97) horloge, soleil, météo, tempion, mappion, tableau
         if #available(iOS 18.0, *) {
             ControleTsoin()
             ControleVocal()

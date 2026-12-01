@@ -2342,3 +2342,7 @@ html:not(.px-telecommande) .px-hote[data-ploxion="navigateur"]>.px-nv{padding-to
 .px-ap-vite{min-width:48px;min-height:44px;font-size:20px;border-color:#6dffb6!important;color:#6dffb6!important}
 .px-ap-pote{min-width:40px;min-height:44px;opacity:.35}.px-ap-pote.on{opacity:1;color:#ffd36d!important}
 .px-ap-ch{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 6px}.px-ap-ch button{flex:1 1 40%;min-height:42px}
+/* ▦ (0.99.97, RS-7 : « Tes ploxions en apps : ça marche pas », la feuille vide) les tuiles d'un tiroir étaient bien là, mais jamais peintes : le
+   content-visibility:auto des tuiles de l'accueil (l'économie de rendu, plus haut) ne se réveille pas dans un tiroir qui défile, sur iOS. Dans les
+   tiroirs et les feuilles : toujours peintes. */
+.px-tiroir .px-tuile,.px-tiroir .px-ligne,.px-feuille .px-tuile,.px-feuille .px-ligne,.px-voile .px-tuile,.px-voile .px-ligne{content-visibility:visible;contain-intrinsic-size:none}

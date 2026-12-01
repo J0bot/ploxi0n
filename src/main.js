@@ -57,6 +57,8 @@ import { creerFondu, brancherLecteurLabo } from './lot/fondu.js';   // ∿ (0.99
 import { creerGestes } from './lot/gestes.js';   // ⧗● (0.99.96) l'enregistreur de tsoins de gestes
 import { creerReveil } from './lot/reveil.js';   // ☀ (0.99.96) le réveil
 import { creerAppels } from './lot/appel.js';   // ☏ ◉ (0.99.96) appel, appel vidéo
+import { creerWidgetsAccueil } from './natif/accueil-widgets.js';   // ✦ (0.99.97) l'écran d'accueil en widgets : soleil, météo, tempion
+import { creerVersDevin } from './natif/vers-devin.js';   // ◎ (0.99.97) tes tsoins, direct à l'akinator
 import { creerMots, slugMot } from './lot/mots.js';   // ◇ (0.99.95) chaque mot est un ploxion   // ⇩ (0.99.95) la musique sur le téléphone, pour le labo sans réseau   // 🔔 (0.99.64) le ploxion Notifs
 import { creerTsoinNatif } from './natif/tsoin-natif.js';
 import { creerBarreHaut } from './app/barre-haut.js';
@@ -154,7 +156,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.96';
+const VERSION = '0.99.97';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -557,7 +559,11 @@ async function demarrer() {
   window.jOSNatif.vocal = vocal.api;
   // ⧗ les tsoins natifs : le composeur (dock, geste, Siri, jOSNatif.tsoin) et le journal ; connecté, ils partent aussi au boxion
   // 🏝 ☾ (0.91) dodo lance le chrono de la nuit sur l'écran verrouillé, réveil l'arrête ; ▦ le widget du journal : les tsoins du jour
+  // ◎ (0.99.97, RS-7 : « surtout envoyer direct les tsoins à l'akinator ») le devin du labo (jOSDevin, servi seul pour ploxi0n), chargé au lancement :
+  // chaque tsoin lui part tout de suite, chaque ploxion ouvert est un geste qu'il apprend en direct (src/natif/vers-devin.js)
+  const versDevin = creerVersDevin({ W: window, source: SOURCE }); window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.versDevin = versDevin;
   const surTsoin = async (e) => {
+    versDevin.tsoin(e);
     if (e.genre === 'dodo') activites.debut('dodo', { genre: 'tsoin', ploxion: 'journal-tsoins', titre: 'dodo', sous: 'bonne nuit · réveil pour l\'arrêter', glyphe: 'dodo', debut: Date.now() });
     if (e.genre === 'reveil') activites.fin('dodo');
     const jour = new Date().toDateString(), l = await tsoinNatif.liste(500).catch(() => []), n = l.filter(t => new Date(t.le || t.t).toDateString() === jour).length;
@@ -569,7 +575,7 @@ async function demarrer() {
   // ⧗● (0.99.96) l'enregistreur de tsoins de gestes : le format de xb.enregistrer du labo, rejouable ici et là-bas ; gardé comme les tsoins natifs
   const gestes = creerGestes({ W: window, boxion, vibrer: (x) => vibrer(x), courant: () => (routeur ? routeur.courant() : null), ouvrir: (id) => routeurProxy.ouvrir(id),
     distant: () => (compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null),
-    journal: (texte) => tsoinNatif.enregistrer({ texte, genre: 'fait', ploxion: routeur ? routeur.courant() : null }),
+    journal: (texte) => tsoinNatif.enregistrer({ texte, genre: 'fait' }), apprendre: (ts) => versDevin.tsoin(ts),
     copier: (t) => window.jOSNatif.copier(t), partager: window.jOSNatif.natif ? (t) => window.jOSNatif.partager({ texte: t, titre: 'un tsoin de gestes' }) : null });
   internes.push(gestes.ploxion); window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.gestes = gestes;
   // ▤ ≈ (0.88) le lot de ploxions de RS-7 : le système (btop) et les ambiances (Blanket), dans l'app, hors ligne
@@ -610,6 +616,12 @@ async function demarrer() {
   // ▦ (0.99.78, RS-7 coord #2258 ; le plan de RS-1) l'agenda du widget : les prochains évènements du calendrier du labo → « ploxi0n.agenda »
   const agendaWidget = creerAgenda({ fetch: (u, o) => window.fetch(u, o), ecrire: (t) => widgetsPx.ecrireBrut('ploxi0n.agenda', t), connecte: () => modeConnecte && compte.etat().connecte && navigator.onLine !== false });
   setTimeout(() => agendaWidget.maj().catch(() => {}), 12000); setInterval(() => agendaWidget.maj().catch(() => {}), 30 * 60e3);
+  // ✦ (0.99.97, RS-7 : « remplacer tout mon écran par des widgets ploxi0n […] horloge, tempion, lever et coucher de soleil, météo, mappion ») ce que
+  // les widgets de l'écran d'accueil lisent : le soleil (calculé ici, 14 jours), la météo (WeatherKit), le tempion (src/natif/accueil-widgets.js)
+  const widgetsAccueil = creerWidgetsAccueil({ boxion, ecrire: async (k, v) => widgetsPx.ecrireBrut(k, v), position: () => window.jOSNatif.position(),
+    meteo: natifLot ? (pos) => window.jOSNatif.meteo(pos) : null });
+  setTimeout(() => widgetsAccueil.maj().catch(() => {}), 9000); setInterval(() => widgetsAccueil.maj().catch(() => {}), 30 * 60e3);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') widgetsAccueil.maj().catch(() => {}); });
   window.addEventListener('online', () => agendaWidget.maj().catch(() => {}));
   // ◌ (0.99.73) le septax : l'activité du moment (CoreMotion, la dernière des 15 minutes), relue toutes les 5 minutes
   const septaxActivite = () => { const V = window.jOSVeille; if (!V || !V.activites) return; V.activites({ depuis: Date.now() - 15 * 60e3 }).then(l => { const a = l && l.length ? l[l.length - 1] : null; septaxAct(a ? a.m : null); }).catch(() => {}); };
@@ -988,7 +1000,7 @@ async function demarrer() {
     toucherRapide,   // ◈ (0.78) le cœur d'un clicker n'est jamais un clic droit
     boutonsBarre: (id) => clickerNatif.boutonsBarre(id),   // 🏆 (0.79)
     surInconnu: (t) => routeurProxy.ouvrir(t),   // ◇ (0.99.95) la recherche du xerion : un mot sans ploxion en devient un
-    tsoin: () => tsoinNatif.ouvrir(), surSession: (x) => { boxion.put('reglages', 'session', x).catch(() => {}); barreHaut.peindre(); usage.track(x.courant); } });
+    tsoin: () => tsoinNatif.ouvrir(), surSession: (x) => { boxion.put('reglages', 'session', x).catch(() => {}); barreHaut.peindre(); usage.track(x.courant); versDevin.voir(x.courant); } });
   window.ploxi0nRouteur = routeur;
   // ▶ (0.63) les démos (un doigt fantôme fait le geste pour de vrai) et le HUD de tuto (haut gauche) : « le jeu, c'est le tuto »
   const demo = creerDemo({ routeur: () => routeur, signaler: (t) => routeur.signaler(t) });
@@ -1193,7 +1205,9 @@ async function demarrer() {
   });
   brancherLiens({ routeur, compte, surLien: (r) => { const c = invitationDuLien(r); if (c) boxion.put('social', 'invitation', { code: c, le: Date.now() }).catch(() => {}); }, installer: (id) => routeurProxy.ouvrir(id), lecture: (c) => maintenant.commander(c), lire: (o) => lecteurNatif.ouvrir(o.url, o).catch(() => {}),
     // ☾ (0.64) ploxi0n://dodo et ploxi0n://reveil : un raccourci, le Toucher au dos, ou l'automatisation « quand Sommeil s'active » d'iOS le notent seuls
-    actions: { partage: () => partageRecu.relever({ nouveau: true }).catch(() => {}), dodo: () => tsoinNatif.dodo().then(() => routeur.signaler('☾ dodo noté')).catch(() => {}), reveil: () => tsoinNatif.reveil().catch(() => {}),
+    actions: { partage: () => partageRecu.relever({ nouveau: true }).catch(() => {}),
+      // ◷ (0.99.97) les boutons du widget Tempion : ploxi0n://tempion/<ralentit|accelere|arrete|boucle> → un tsoin (et l'akinator l'apprend)
+      tempion: (u) => { widgetsAccueil.ressenti(u.pathname.replace(/^\/+/, '').split('/')[0]).then((x) => { if (!x) { routeurProxy.ouvrir('tempion'); return; } tsoinNatif.enregistrer({ texte: x.texte, genre: 'fait', ploxion: 'tempion' }).catch(() => {}); routeur.signaler(x.texte + ' : noté'); }).catch(() => {}); }, dodo: () => tsoinNatif.dodo().then(() => routeur.signaler('☾ dodo noté')).catch(() => {}), reveil: () => tsoinNatif.reveil().catch(() => {}),
       // ⇄ (0.99.67) ploxi0n://cff?lien=… : « partager » un trajet de l'app CFF vers ploxi0n (une action de Raccourcis) → le calendrier, le rappel
       cff: (u) => { cff.ajouter(u.searchParams.get('lien') || u.searchParams.get('url') || u.searchParams.get('texte') || '').catch(() => routeur.signaler('⇄ pas pu lire ce trajet')); },
       tsoin: () => tsoinNatif.ouvrir({}), vocal: () => vocal.basculer().catch(() => {}), lampe: () => window.jOSNatif.lampe().catch(() => {}),

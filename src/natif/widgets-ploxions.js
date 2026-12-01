@@ -15,7 +15,7 @@ const propre = (s, n) => String(s == null ? '' : s).slice(0, n);
 export const XERS_WIDGET = [['xerion', 'xerion', 'le xer simple : tes ploxions comme sur un téléphone, une recherche, rien qui bouge'], ['organique', 'organique', 'l\'accueil vivant : tes ploxions en membranes et en neurones, la map'], ['chill-tekk', 'chill-tekk', 'tes ploxions, calme ; les koins au pouce'],
   ['xerboxion', 'xerboxion', 'le xer chill-tekk du labo, avec tout le natif de l\'iPhone'], ['xerbot', 'xerbot', 'le monde physique : la blouse, le Bluetooth, la maison, la lampe, le NFC'], ['xeroction', 'xeroction', 'le xer du palier xeroction : tout le xer des koins, le perso']];
 export function creerWidgetsPloxions({ boxion, ecrire = async () => {}, glyphePng = async () => null, catalogue = () => [], courant = () => null, maintenant = () => Date.now() }) {
-  let px = {};
+  let px = {}, glyphes = {}, remplissage = null;
   const pret = boxion.get('reglages', 'px-widgets').then(v => { if (v && typeof v === 'object') px = v; }).catch(() => {});
   let attente = null;
   /** la liste que le widget propose : les ploxions qui publient d'abord, puis les installés */
@@ -30,7 +30,9 @@ export function creerWidgetsPloxions({ boxion, ecrire = async () => {}, glyphePn
       if (f.d || f.c || f.b.length) fiche[id] = f;
     }
     for (const [m, n, d] of XERS_WIDGET) fiche['xer:' + m] = { d, c: 'xer', b: [] };
-    return { liste: [...ids.map(id => ({ id, nom: nom(id) })), ...XERS_WIDGET.map(([m, n]) => ({ id: 'xer:' + m, nom: 'xer · ' + n }))], px, fiche };
+    // ✦ (0.99.97, RS-7 : « les widgets calendrier et autres ploxions marchent pas ») : le glyphe de chaque ploxion, même s'il ne publie rien
+    const g = {}; for (const id of ids) if (glyphes[id] && !(px[id] && px[id].g64)) g[id] = glyphes[id];
+    return { liste: [...ids.map(id => ({ id, nom: nom(id) })), ...XERS_WIDGET.map(([m, n]) => ({ id: 'xer:' + m, nom: 'xer · ' + n }))], px, fiche, g };
   }
   function planifier() { if (attente) clearTimeout(attente); attente = setTimeout(() => { attente = null; ecrire('ploxi0n.px-widgets', JSON.stringify(doc())).catch(() => {}); }, 400); }
   async function publier(d = {}, id = null) {
@@ -48,6 +50,16 @@ export function creerWidgetsPloxions({ boxion, ecrire = async () => {}, glyphePn
     planifier();
     return { ...px[ident] };
   }
+  /** les glyphes des ploxions qui ne publient pas (60 au plus, un à la fois), puis la liste repart aux widgets */
+  function remplirGlyphes() {
+    if (remplissage) return remplissage;
+    remplissage = (async () => {
+      await pret;
+      for (const p of catalogue().filter(q => q && q.id && !(px[q.id] && px[q.id].g64) && !glyphes[q.id]).slice(0, 60)) { try { const g = await glyphePng(p); if (g) glyphes[p.id] = g; } catch (e) { /* le symbole par défaut */ } }
+      planifier();
+    })().finally(() => { remplissage = null; });
+    return remplissage;
+  }
   async function retirer(id) { await pret; delete px[id]; await boxion.put('reglages', 'px-widgets', px).catch(() => {}); planifier(); }
-  return { pret, publier, retirer, doc, ecrireBrut: (k, v) => { ecrire(k, v).catch(() => {}); }, rafraichir: () => { pret.then(planifier); }, tous: () => ({ ...px }) };
+  return { pret, publier, retirer, doc, ecrireBrut: (k, v) => { ecrire(k, v).catch(() => {}); }, rafraichir: () => { pret.then(planifier); remplirGlyphes().catch(() => {}); }, remplirGlyphes, tous: () => ({ ...px }) };
 }
