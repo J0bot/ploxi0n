@@ -172,6 +172,33 @@ def ajouter_coffre
   UI.success("cible PloxionCoffre ajoutée (#{COF_ID}, #{version} (#{build}))")
 end
 
+# (02.12, RS-7 « le build TestFlight marche pas » : Apple refusait l'envoi, « The extension bundle 'App.app' is missing entitlement
+# 'com.apple.developer.authentication-services.autofill-credential-provider' (90729) ») : l'APP qui embarque un fournisseur de mots de passe doit
+# avoir ce droit elle aussi. Ajouté à App.entitlements seulement dans un build coffre (un build sans coffre n'en a pas besoin), idempotent.
+DROIT_AUTOFILL = "com.apple.developer.authentication-services.autofill-credential-provider"
+def droit_coffre_app
+  f = File.expand_path("../ios/App/App/App.entitlements", __dir__)
+  x = File.read(f)
+  return UI.message("App.entitlements a déjà #{DROIT_AUTOFILL}") if x.include?(DROIT_AUTOFILL)
+  x = x.sub(%r{</dict>\s*</plist>\s*\z}m, "\t<!-- le coffre dans le remplissage automatique : l'app qui embarque PloxionCoffre a le droit elle aussi -->\n\t<key>#{DROIT_AUTOFILL}</key>\n\t<true/>\n</dict>\n</plist>\n")
+  UI.user_error!("App.entitlements : </dict></plist> introuvable") unless x.include?(DROIT_AUTOFILL)
+  File.write(f, x)
+  UI.success("App.entitlements : + #{DROIT_AUTOFILL}")
+end
+
+# l'identifiant de l'app reçoit la capacité du remplissage automatique ; true si elle vient d'être ajoutée (son profil doit alors être régénéré)
+def capacite_coffre_app
+  bid = asc(:get, "bundleIds?filter[identifier]=#{APP_ID}")["data"].first
+  return false unless bid
+  asc(:post, "bundleIdCapabilities", { data: { type: "bundleIdCapabilities", attributes: { capabilityType: "AUTOFILL_CREDENTIAL_PROVIDER" },
+                                              relationships: { bundleId: { data: { type: "bundleIds", id: bid["id"] } } } } })
+  UI.success("AUTOFILL_CREDENTIAL_PROVIDER ajoutée sur #{APP_ID} : le profil de l'app sera régénéré")
+  true
+rescue => e
+  UI.message("AUTOFILL_CREDENTIAL_PROVIDER sur #{APP_ID} : #{e.message} (déjà là ?)")
+  false
+end
+
 # l'identifiant de l'extension, avec ses deux capacités : le groupe partagé (le blob chiffré) et le remplissage automatique
 def identifiant_coffre
   bid = asc(:get, "bundleIds?filter[identifier]=#{COF_ID}")["data"].first
@@ -398,9 +425,12 @@ platform :ios do
       ajouter_partage
       identifiant_partage
     end
+    regenerer = ENV["MATCH_FORCE"] == "true"
     if COFFRE
       ajouter_coffre
       identifiant_coffre
+      droit_coffre_app
+      regenerer = true if capacite_coffre_app
     end
     ids = [APP_ID] + (WIDGETS ? [WID_ID] : []) + (NOTIFS ? [NOT_ID] : []) + (PARTAGE ? [PAR_ID] : []) + (COFFRE ? [COF_ID] : [])
     cibles = ["App"] + (WIDGETS ? ["PloxionWidgets"] : []) + (NOTIFS ? ["PloxionNotifs"] : []) + (PARTAGE ? ["PloxionPartage"] : []) + (COFFRE ? ["PloxionCoffre"] : [])
@@ -417,9 +447,22 @@ platform :ios do
     else
       # match : le certificat de distribution et le profil App Store sont créés UNE fois (avec la clé API), chiffrés dans le dépôt privé
       # ploxi0n-certificats, puis réutilisés ; un profil App Store n'exige aucun appareil enregistré
-      match(type: "appstore", readonly: false, api_key: cle, app_identifier: ids, git_url: ENV["MATCH_GIT_URL"],
-            team_id: ENV["APPLE_TEAM_ID"], keychain_name: ENV["MATCH_KEYCHAIN_NAME"],
-            force: ENV["MATCH_FORCE"] == "true")   # MATCH_FORCE : régénérer le profil quand les capabilities de l'identifiant changent
+      signer = lambda do |forcer|
+        match(type: "appstore", readonly: false, api_key: cle, app_identifier: ids, git_url: ENV["MATCH_GIT_URL"],
+              team_id: ENV["APPLE_TEAM_ID"], keychain_name: ENV["MATCH_KEYCHAIN_NAME"],
+              force: forcer)   # MATCH_FORCE, ou une capacité qui vient d'être ajoutée (le coffre) : le profil doit la contenir
+      end
+      signer.call(regenerer)
+      # un build coffre : le profil de l'app DOIT porter le remplissage automatique (sinon la signature, ou l'envoi à Apple, échoue) ;
+      # la capacité a pu être ajoutée lors d'un build précédent sans que le profil suive : on lit le profil, et on le régénère s'il ne l'a pas
+      if COFFRE && !regenerer
+        chemin = ENV["sigh_#{APP_ID}_appstore_profile-path"].to_s
+        contenu = chemin.empty? ? "" : `security cms -D -i "#{chemin}" 2>/dev/null`
+        unless contenu.include?(DROIT_AUTOFILL)
+          UI.important("le profil de #{APP_ID} n'a pas encore le remplissage automatique : je le régénère")
+          signer.call(true)
+        end
+      end
       profil = ENV["sigh_#{APP_ID}_appstore_profile-name"]
       update_code_signing_settings(path: PROJET, use_automatic_signing: false, team_id: ENV["APPLE_TEAM_ID"], targets: ["App"],
                                    code_sign_identity: "Apple Distribution", profile_name: profil, build_configurations: ["Release"])
