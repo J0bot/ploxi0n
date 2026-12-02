@@ -30,6 +30,9 @@ struct EntreeCoffre {
     let utilisateur: String
     let motDePasse: String
     let hotes: [String]
+    var totp: String = ""        // (0.99.101) le secret TOTP : base32 ou otpauth://
+    var chiffres: Int = 6
+    var periode: Double = 30
 }
 
 struct EntreePasskey {
@@ -44,6 +47,54 @@ struct EntreePasskey {
 struct ContenuCoffre {
     var logins: [EntreeCoffre] = []
     var passkeys: [EntreePasskey] = []
+    var codes: [EntreeCoffre] = []   // (0.99.101) tout ce qui a un secret TOTP : un login, ou une entrée TOTP seule
+}
+
+/// ◷ (0.99.101, 02.12, RS-7 : « que ça donne direct le code TOTP ») : les codes à usage unique (RFC 6238 : HMAC sur le compteur de périodes)
+enum Totp {
+    static func base32(_ s: String) -> Data? {
+        let a = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567")
+        var bits: UInt64 = 0, n = 0, out = Data()
+        for ch in s.uppercased() where ch != "=" && ch != " " && ch != "-" {
+            guard let v = a.firstIndex(of: ch) else { return nil }
+            bits = (bits << 5) | UInt64(v); n += 5
+            if n >= 8 { n -= 8; out.append(UInt8((bits >> UInt64(n)) & 0xFF)) }
+        }
+        return out.isEmpty ? nil : out
+    }
+
+    /// le code de maintenant ; brut = un secret base32, ou une adresse otpauth:// (secret, digits, period, algorithm)
+    static func code(_ brut: String, chiffres c0: Int = 6, periode p0: Double = 30, a: Date = Date()) -> String? {
+        var secret = brut.trimmingCharacters(in: .whitespacesAndNewlines), chiffres = c0, periode = p0, algo = "SHA1"
+        if secret.lowercased().hasPrefix("otpauth:"), let u = URLComponents(string: secret) {
+            secret = ""
+            for q in u.queryItems ?? [] {
+                switch q.name.lowercased() {
+                case "secret": secret = q.value ?? ""
+                case "digits": chiffres = Int(q.value ?? "") ?? chiffres
+                case "period": periode = Double(q.value ?? "") ?? periode
+                case "algorithm": algo = (q.value ?? "SHA1").uppercased()
+                default: break
+                }
+            }
+        }
+        guard let k = base32(secret), (6...10).contains(chiffres), periode > 0 else { return nil }
+        var compteur = UInt64(a.timeIntervalSince1970 / periode).bigEndian
+        let msg = withUnsafeBytes(of: &compteur) { Data($0) }
+        let cle = SymmetricKey(data: k)
+        let mac: Data
+        switch algo {
+        case "SHA256": mac = Data(HMAC<SHA256>.authenticationCode(for: msg, using: cle))
+        case "SHA512": mac = Data(HMAC<SHA512>.authenticationCode(for: msg, using: cle))
+        default: mac = Data(HMAC<Insecure.SHA1>.authenticationCode(for: msg, using: cle))
+        }
+        let o = Int(mac[mac.count - 1] & 0x0F)
+        let v = (UInt64(mac[o] & 0x7F) << 24) | (UInt64(mac[o + 1]) << 16) | (UInt64(mac[o + 2]) << 8) | UInt64(mac[o + 3])
+        var m: UInt64 = 1
+        for _ in 0..<chiffres { m *= 10 }
+        let s = String(v % m)
+        return String(repeating: "0", count: max(0, chiffres - s.count)) + s
+    }
 }
 
 enum CoffreErreur: Error {
@@ -129,6 +180,7 @@ enum Coffre {
             if let id = e["id"] as? String { ids.insert(id) }
             if let l = login(e) { c.logins.append(l) }
             if let p = passkey(e) { c.passkeys.append(p) }
+            if let x = code(e) { c.codes.append(x) }
         }
         // les passkeys créées ici que le ploxion n'a pas encore fusionnées ; celles qu'il a déjà fusionnées quittent la file
         if var a = ajouts(), (a["sel"] as? String) == (b["salt"] as? String), let items = a["items"] as? [[String: Any]] {
@@ -139,8 +191,10 @@ enum Coffre {
                 restants.append(it)
                 guard let ivB = it["iv"] as? String, let ivD = Data(base64Encoded: ivB), let ctB = it["ct"] as? String, let ctD = Data(base64Encoded: ctB),
                       let d = try? dechiffrer(iv: ivD, ct: ctD, cle: k),
-                      let e = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], let p = passkey(e) else { continue }
-                c.passkeys.append(p)
+                      let e = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { continue }
+                if let p = passkey(e) { c.passkeys.append(p) }
+                if let l = login(e) { c.logins.append(l) }   // (0.99.101) un identifiant créé ici, pas encore rangé par le ploxion
+                if let x = code(e) { c.codes.append(x) }
             }
             if restants.count != items.count {
                 a["items"] = restants
@@ -154,8 +208,26 @@ enum Coffre {
         guard (e["type"] as? String) == "login", let d = e["data"] as? [String: Any],
               let mdp = d["password"] as? String, !mdp.isEmpty else { return nil }
         let uris = ((d["uris"] as? String) ?? "").split(whereSeparator: { $0 == "\n" || $0 == "," || $0 == " " }).map(String.init)
-        return EntreeCoffre(id: (e["id"] as? String) ?? UUID().uuidString, nom: (e["name"] as? String) ?? "",
-                            utilisateur: (d["username"] as? String) ?? "", motDePasse: mdp, hotes: uris.compactMap(hote))
+        var l = EntreeCoffre(id: (e["id"] as? String) ?? UUID().uuidString, nom: (e["name"] as? String) ?? "",
+                             utilisateur: (d["username"] as? String) ?? "", motDePasse: mdp, hotes: uris.compactMap(hote))
+        l.totp = (d["totp"] as? String) ?? ""
+        return l
+    }
+
+    /// (0.99.101) une entrée qui a un secret TOTP : un login (data.totp) ou une entrée TOTP seule (data.secretBase32, issuer, digits, period)
+    static func code(_ e: [String: Any]) -> EntreeCoffre? {
+        guard let d = e["data"] as? [String: Any] else { return nil }
+        let s = ((d["totp"] as? String) ?? (d["secretBase32"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !s.isEmpty else { return nil }
+        let nom = (e["name"] as? String) ?? "", emetteur = (d["issuer"] as? String) ?? ""
+        let uris = ((d["uris"] as? String) ?? "").split(whereSeparator: { $0 == "\n" || $0 == "," || $0 == " " }).map(String.init)
+        var c = EntreeCoffre(id: (e["id"] as? String) ?? UUID().uuidString, nom: nom.isEmpty ? emetteur : nom,
+                             utilisateur: (d["username"] as? String) ?? "", motDePasse: (d["password"] as? String) ?? "",
+                             hotes: (uris + [emetteur, nom]).compactMap { $0.contains(".") ? hote($0) : nil })
+        c.totp = s
+        if let x = d["digits"] as? Int { c.chiffres = x } else if let x = (d["digits"] as? String).flatMap({ Int($0) }) { c.chiffres = x }
+        if let x = d["period"] as? Int { c.periode = Double(x) } else if let x = (d["period"] as? String).flatMap({ Double($0) }) { c.periode = x }
+        return c
     }
 
     static func passkey(_ e: [String: Any]) -> EntreePasskey? {
@@ -317,12 +389,14 @@ enum Trousseau {
 
 class CredentialProviderViewController: ASCredentialProviderViewController, UITableViewDataSource, UITableViewDelegate, UITextFieldDelegate {
     private enum Mode {
-        case motDePasse, passkey, inscription
+        case motDePasse, passkey, inscription, code
     }
 
     private enum Choix {
         case motDePasse(EntreeCoffre)
         case passkey(EntreePasskey)
+        case code(EntreeCoffre)
+        case ajouter
     }
 
     private var mode = Mode.motDePasse
@@ -357,6 +431,10 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
     private let recherche = UITextField()
     private let table = UITableView(frame: .zero, style: .plain)
     private let fermer = UIButton(type: .system)
+    // ⊕ (0.99.101, RS-7 : « il faut que le ui soit mieux sinon on reste bloqué ») : un identifiant neuf, créé ici : il remplit la page et entre dans le coffre
+    private let champUtilisateur = UITextField()
+    private let champMdp = UITextField()
+    private let garderBouton = UIButton(type: .system)
 
     // ---- ce qu'iOS demande ----
     override func prepareCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {
@@ -373,6 +451,13 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
         acceptees = requestParameters.allowedCredentials
         voulu = nil
         if #available(iOS 18.0, *), let p = requestParameters.extensionInput?.prf { prfAssertion(p) }
+    }
+
+    @available(iOS 18.0, *)
+    override func prepareOneTimeCodeCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {
+        mode = .code
+        domaines = serviceIdentifiers.compactMap { Coffre.hote($0.identifier) }
+        voulu = nil
     }
 
     override func provideCredentialWithoutUserInteraction(for credentialIdentity: ASPasswordCredentialIdentity) {
@@ -398,6 +483,10 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
             clientDataHash = r.clientDataHash
             acceptees = [id.credentialID]
             if #available(iOS 18.0, *), case .assertion(let e)? = r.extensionInput, let p = e.prf { prfAssertion(p) }
+        } else if #available(iOS 18.0, *), let id = credentialRequest.credentialIdentity as? ASOneTimeCodeCredentialIdentity {
+            mode = .code
+            voulu = id.recordIdentifier
+            if let h = Coffre.hote(id.serviceIdentifier.identifier) { domaines = [h] }
         } else if let id = credentialRequest.credentialIdentity as? ASPasswordCredentialIdentity {
             mode = .motDePasse
             voulu = id.recordIdentifier
@@ -450,7 +539,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
         sousTitre.textColor = pale
         sousTitre.font = .systemFont(ofSize: 14)
         sousTitre.numberOfLines = 0
-        for c in [phrase, recherche] {
+        for c in [phrase, recherche, champUtilisateur, champMdp] {
             c.textColor = clair
             c.backgroundColor = UIColor(white: 1, alpha: 0.06)
             c.layer.borderColor = UIColor(red: 0.79, green: 0.72, blue: 1, alpha: 0.45).cgColor
@@ -468,6 +557,14 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
         recherche.attributedPlaceholder = NSAttributedString(string: "chercher", attributes: [.foregroundColor: pale])
         recherche.addTarget(self, action: #selector(filtrer), for: .editingChanged)
         recherche.isHidden = true
+        champUtilisateur.attributedPlaceholder = NSAttributedString(string: "utilisateur (e-mail ou pseudo)", attributes: [.foregroundColor: pale])
+        champUtilisateur.textContentType = .username
+        champMdp.attributedPlaceholder = NSAttributedString(string: "mot de passe", attributes: [.foregroundColor: pale])
+        champMdp.font = .monospacedSystemFont(ofSize: 15, weight: .regular)
+        garderBouton.setTitle("◇ remplir et garder", for: .normal)
+        garderBouton.titleLabel?.font = .systemFont(ofSize: 17, weight: .medium)
+        garderBouton.addTarget(self, action: #selector(garderNouveau), for: .touchUpInside)
+        for v in [champUtilisateur, champMdp, garderBouton] as [UIView] { v.isHidden = true }
         ouvrirBouton.setTitle("◇ ouvrir", for: .normal)
         ouvrirBouton.titleLabel?.font = .systemFont(ofSize: 17, weight: .medium)
         ouvrirBouton.addTarget(self, action: #selector(ouvrir), for: .touchUpInside)
@@ -483,7 +580,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
         table.isHidden = true
         table.register(UITableViewCell.self, forCellReuseIdentifier: "e")
 
-        let pile = UIStackView(arrangedSubviews: [titre, sousTitre, faceIdBouton, phrase, ouvrirBouton, recherche, table, fermer])
+        let pile = UIStackView(arrangedSubviews: [titre, sousTitre, faceIdBouton, phrase, ouvrirBouton, recherche, champUtilisateur, champMdp, garderBouton, table, fermer])
         pile.axis = .vertical
         pile.spacing = 12
         pile.translatesAutoresizingMaskIntoConstraints = false
@@ -519,6 +616,8 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
             sousTitre.text = "Une passkey pour " + rp + " : ouvre le coffre."
         case .motDePasse:
             sousTitre.text = domaines.isEmpty ? "Ta phrase ouvre le coffre ici, sur cet iPhone." : "Pour " + domaines.joined(separator: ", ") + " : ouvre le coffre, ici sur cet iPhone."
+        case .code:
+            sousTitre.text = "◷ Le code pour " + (domaines.first ?? "ce site") + " : ouvre le coffre, il se remplit tout seul."
         }
         // ◉ une clé gardée pour CE coffre : Face ID tout de suite ; gardée pour un ancien coffre : on l'oublie
         let garde = Trousseau.sel()
@@ -611,6 +710,14 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
                 table.isHidden = false
                 if let v = voulu, let e = contenu.logins.first(where: { $0.id == v }) { choisir(e); return }
                 filtrer()
+            case .code:
+                // « que ça donne direct le code » : un seul code pour ce site (ou celui choisi dans les suggestions) → rempli tout de suite
+                if let v = voulu, let e = contenu.codes.first(where: { $0.id == v }) { donnerCode(e); return }
+                let pour = contenu.codes.filter { Coffre.correspond($0, domaines) }
+                if pour.count == 1 { donnerCode(pour[0]); return }
+                recherche.isHidden = false
+                table.isHidden = false
+                filtrer()
             }
         }
     }
@@ -674,13 +781,70 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
 
     @objc private func filtrer() {
         let q = (recherche.text ?? "").lowercased()
-        var l = contenu.logins
+        let site = domaines.first ?? "ce site"
+        var l = mode == .code ? contenu.codes : contenu.logins
         if !q.isEmpty { l = l.filter { ($0.nom + " " + $0.utilisateur + " " + $0.hotes.joined(separator: " ")).lowercased().contains(q) } }
         let pour = l.filter { Coffre.correspond($0, domaines) }
         let autres = l.filter { !Coffre.correspond($0, domaines) }
-        montrees = (pour + autres).map { Choix.motDePasse($0) }
-        sousTitre.text = pour.isEmpty ? "\(l.count) identifiant(s)" : "\(pour.count) pour ce site, puis les autres"
+        if mode == .code {
+            montrees = (pour + autres).map { Choix.code($0) }
+            sousTitre.text = contenu.codes.isEmpty ? "Aucun code TOTP dans le coffre. Ajoute le secret (base32 ou otpauth://) à l'identifiant de " + site + ", dans le coffre."
+                : pour.isEmpty ? "Aucun code pour " + site + " : tous tes codes" : "\(pour.count) code(s) pour " + site
+        } else {
+            // ⊕ toujours en haut : jamais bloqué, même quand le coffre n'a rien pour ce site
+            montrees = [Choix.ajouter] + (pour + autres).map { Choix.motDePasse($0) }
+            sousTitre.text = contenu.logins.isEmpty ? "Le coffre n'a encore aucun identifiant : ⊕ en crée un pour " + site + "."
+                : pour.isEmpty ? "Rien pour " + site + " : ⊕ en crée un, ou choisis-en un autre" : "\(pour.count) pour " + site + ", puis les autres"
+        }
         table.reloadData()
+    }
+
+    /// ◷ le code TOTP de maintenant, rempli par iOS
+    private func donnerCode(_ e: EntreeCoffre) {
+        guard let code = Totp.code(e.totp, chiffres: e.chiffres, periode: e.periode) else { echec("ce secret TOTP est illisible"); return }
+        if #available(iOS 18.0, *) {
+            extensionContext.completeOneTimeCodeRequest(using: ASOneTimeCodeCredential(code: code), completionHandler: nil)
+        } else {
+            UIPasteboard.general.string = code
+            annuler()
+        }
+    }
+
+    /// ⊕ le formulaire d'un identifiant neuf : le site, l'utilisateur, un mot de passe fort déjà proposé
+    private func montrerAjout() {
+        table.isHidden = true
+        recherche.isHidden = true
+        champUtilisateur.isHidden = false
+        champMdp.isHidden = false
+        garderBouton.isHidden = false
+        champMdp.text = Self.motDePasseFort()
+        sousTitre.text = "Un identifiant pour " + (domaines.first ?? "ce site") + " : il remplit la page et entre dans ton coffre (chiffré)."
+        champUtilisateur.becomeFirstResponder()
+    }
+
+    static func motDePasseFort() -> String {
+        let a = Array("abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789-_.")
+        var o = Data(count: 20)
+        _ = o.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, 20, $0.baseAddress!) }
+        return String(o.map { a[Int($0) % a.count] })
+    }
+
+    @objc private func garderNouveau() {
+        guard let k = cleOuverte else { return }
+        let u = champUtilisateur.text ?? "", m = champMdp.text ?? ""
+        guard !m.isEmpty else { sousTitre.text = "✕ il faut un mot de passe"; return }
+        let site = domaines.first ?? ""
+        let id = "lg-" + UUID().uuidString.lowercased()
+        let ms = Int(Date().timeIntervalSince1970 * 1000)
+        let entree: [String: Any] = ["id": id, "type": "login", "name": site, "folder": "", "fav": false, "createdAt": ms, "updatedAt": ms,
+                                     "data": ["username": u, "password": m, "uris": site, "totp": "", "notes": ""]]
+        do {
+            try Coffre.ajouter(entree: entree, id: id, cle: k)
+        } catch {
+            sousTitre.text = "✕ l'identifiant n'a pas pu entrer dans le coffre"
+            return
+        }
+        choisir(EntreeCoffre(id: id, nom: site, utilisateur: u, motDePasse: m, hotes: site.isEmpty ? [] : [site]))
     }
 
     /// les suggestions d'iOS : le site et l'utilisateur de chaque identifiant et de chaque passkey (jamais un secret)
@@ -698,6 +862,14 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
             for p in c.passkeys {
                 ids.append(ASPasskeyCredentialIdentity(relyingPartyIdentifier: p.rp, userName: p.utilisateur, credentialID: p.credentialID,
                                                        userHandle: p.userHandle, recordIdentifier: p.id))
+            }
+            if #available(iOS 18.0, *) {
+                for e in c.codes {
+                    for h in e.hotes {
+                        ids.append(ASOneTimeCodeCredentialIdentity(serviceIdentifier: ASCredentialServiceIdentifier(identifier: h, type: .domain),
+                                                                   label: e.nom.isEmpty ? h : e.nom, recordIdentifier: e.id))
+                    }
+                }
             }
             ASCredentialIdentityStore.shared.replaceCredentialIdentities(ids) { _, _ in }
         }
@@ -724,6 +896,13 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
         case .passkey(let p):
             conf.text = "◈ " + p.rp
             conf.secondaryText = p.utilisateur
+        case .code(let e):
+            conf.text = (Coffre.correspond(e, domaines) ? "◆ " : "◷ ") + (e.nom.isEmpty ? (e.hotes.first ?? "?") : e.nom)
+            let c = Totp.code(e.totp, chiffres: e.chiffres, periode: e.periode) ?? "secret illisible"
+            conf.secondaryText = e.utilisateur.isEmpty ? c : e.utilisateur + " · " + c
+        case .ajouter:
+            conf.text = "⊕ nouvel identifiant"
+            conf.secondaryText = "pour " + (domaines.first ?? "ce site") + ", avec un mot de passe fort"
         }
         conf.textProperties.color = UIColor(red: 0.91, green: 0.93, blue: 0.97, alpha: 1)
         conf.secondaryTextProperties.color = UIColor(red: 0.6, green: 0.65, blue: 0.78, alpha: 1)
@@ -738,6 +917,10 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
             choisir(e)
         case .passkey(let p):
             signer(p)
+        case .code(let e):
+            donnerCode(e)
+        case .ajouter:
+            montrerAjout()
         }
     }
 }
