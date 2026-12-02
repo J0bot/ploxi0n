@@ -21,6 +21,7 @@ on:
       ble: { description: "construire avec le maillage en Bluetooth basse consommation (Proche comme bitchat, aussi en arrière-plan)", type: boolean, default: false }
       notifs: { description: "construire avec les notifications riches (l'avatar d'une personne, le glyphe d'un ploxion : extension PloxionNotifs, ch.j0bot.ploxi0n.notifs)", type: boolean, default: false }
       partage: { description: "construire avec « partager avec ploxi0n » (extension PloxionPartage ; ch.j0bot.ploxi0n.partage doit avoir le groupe group.ch.j0bot.ploxi0n)", type: boolean, default: false }
+      coffre: { description: "construire avec le coffre dans le remplissage automatique d'iOS : mots de passe, Face ID, passkeys (extension PloxionCoffre, ch.j0bot.ploxi0n.coffre)", type: boolean, default: false }
       widgets: { description: "construire avec les widgets (extension PloxionWidgets ; ch.j0bot.ploxi0n.widgets doit avoir le groupe group.ch.j0bot.ploxi0n)", type: boolean, default: false }
 concurrency:
   # seul un VRAI build annule le précédent : un push sans « [build] » (jobs sautés) a son propre groupe et ne coupe rien (13.10 : un tel
@@ -83,6 +84,8 @@ jobs:
           PLOXI0N_NOTIFS: ${{ (inputs.notifs || contains(github.event.head_commit.message, '[notifs]')) && '1' || vars.PLOXI0N_NOTIFS }}
           # (0.99.83) « partager avec ploxi0n » : l'entrée du lancement manuel, « [partage] » dans le message, ou la variable du dépôt PLOXI0N_PARTAGE=1
           PLOXI0N_PARTAGE: ${{ (inputs.partage || contains(github.event.head_commit.message, '[partage]')) && '1' || vars.PLOXI0N_PARTAGE }}
+          # (02.12) le coffre dans le remplissage automatique : l'entrée du lancement manuel, « [coffre] » dans le message, ou la variable PLOXI0N_COFFRE=1
+          PLOXI0N_COFFRE: ${{ (inputs.coffre || contains(github.event.head_commit.message, '[coffre]')) && '1' || vars.PLOXI0N_COFFRE }}
           # le lecteur VLC : l'entrée du lancement manuel, ou la variable du dépôt PLOXI0N_VLC=1
           PLOXI0N_VLC: ${{ inputs.vlc && '1' || vars.PLOXI0N_VLC }}
           # (0.99.24) le maillage BLE : l'entrée du lancement manuel, ou la variable du dépôt PLOXI0N_BLE=1

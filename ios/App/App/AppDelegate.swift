@@ -143,6 +143,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         if !sur {
             DispatchQueue.main.async { [weak self] in
                 NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.planifierCopie() }
+                // ◈ (02.12) les passkeys créées par l'extension du coffre (App Group, chiffrées) reviennent vers les Préférences : le ploxion coffre les fusionne
+                NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.ajoutsDuCoffre() }
+                self?.ajoutsDuCoffre()
                 self?.versLesWidgets()
             }
         }
@@ -174,6 +177,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         copiePrevue = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.copiePrevue = false; self?.versLesWidgets() }
     }
+    // ◈ (02.12) l'App Group « ploxi0n.coffre.ajouts » (écrit par l'extension PloxionCoffre) → les Préférences « ploxi0n.coffre.ajouts » (lues par
+    // jOSCoffre.ajouts()) ; dans ce sens seulement (versLesWidgets ne recopie jamais cette clé vers le groupe : pas de boucle)
+    private func ajoutsDuCoffre() {
+        guard let g = UserDefaults(suiteName: "group.ch.j0bot.ploxi0n") else { return }
+        let a = g.string(forKey: "ploxi0n.coffre.ajouts") ?? ""
+        if UserDefaults.standard.string(forKey: "CapacitorStorage.ploxi0n.coffre.ajouts") != a {
+            UserDefaults.standard.set(a, forKey: "CapacitorStorage.ploxi0n.coffre.ajouts")
+        }
+    }
     private func versLesWidgets() {
         if enCopie { return }
         enCopie = true
@@ -193,6 +205,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             if v != nil && g.string(forKey: k) != v { g.set(v, forKey: k); change = true; if k == "ploxi0n.controles" { controles = true } }
         }
         if change { WidgetCenter.shared.reloadAllTimelines() }
+        // ⚿ (02.12) le coffre CHIFFRÉ pour l'extension de remplissage automatique (PloxionCoffre) : jamais la clé, jamais le clair ;
+        // copié à part (pas de rechargement des widgets) ; une chaîne vide = coffre oublié
+        if let coffre = UserDefaults.standard.string(forKey: "CapacitorStorage.ploxi0n.coffre"), g.string(forKey: "ploxi0n.coffre") != coffre {
+            g.set(coffre, forKey: "ploxi0n.coffre")
+        }
         // 🗣 (0.99.44) un ploxion installé, retiré ou renommé : Siri et Apple Intelligence relisent la liste (pas seulement au lancement)
         let px = UserDefaults.standard.string(forKey: "CapacitorStorage.ploxi0n.ploxions")
         if px != ploxionsVus { ploxionsVus = px; if #available(iOS 16.0, *) { RaccourcisPloxi0n.updateAppShortcutParameters() } }

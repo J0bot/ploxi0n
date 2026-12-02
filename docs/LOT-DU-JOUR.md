@@ -6,6 +6,25 @@ Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j
 
 
 
+## ⚿ Le coffre dans le remplissage automatique d'iOS (RS-1, 02.12 ; RS-7 : « fais en sorte que le coffre soit un vrai password manager que je peux ajouter »)
+- **Construit en 0.99.99 (02.12, branche glob/coffre-passkeys, « [build] [widgets] [notifs] [coffre] »)** (ou l'entrée « coffre » du lancement manuel, ou la variable PLOXI0N_COFFRE=1).
+  Sans l'option, le build est exactement celui d'avant.
+- L'extension `ios/App/PloxionCoffre` (AutoFill Credential Provider, `ch.j0bot.ploxi0n.coffre`, capacités APP_GROUPS + AUTOFILL_CREDENTIAL_PROVIDER
+  créées par `identifiant_coffre`) : ajoutée par le Fastfile (`ajouter_coffre`), embarquée dans l'app.
+- Le chemin, zéro connaissance : le ploxion coffre du labo (déjà en ligne) appelle `jOSCoffre.partager(blob)` à l'ouverture et à chaque enregistrement ;
+  `src/natif/coffre.js` ne laisse passer qu'un blob chiffré bien formé (tests/coffre.test.mjs) → les Préférences « ploxi0n.coffre » → l'AppDelegate le copie
+  dans l'App Group → l'extension le lit, demande la phrase du coffre, dérive la clé (PBKDF2-SHA256, 600 000 it.) et ouvre le blob (AES-GCM) en mémoire.
+  Les étapes du déchiffrement ont été vérifiées sur un vrai blob du coffre (Python, mêmes pas que le Swift) ; le Swift lui-même n'a pas été compilé ici.
+- Sur l'iPhone, après le build : ouvrir une fois le ploxion coffre dans ploxi0n (avec la phrase), puis Réglages › Général › Remplissage automatique et
+  mots de passe › activer ploxi0n. Sur un site : « ploxi0n » au-dessus du clavier → la phrase → l'identifiant. Les domaines et les utilisateurs (jamais
+  les mots de passe) vont dans la barre de suggestions d'iOS après la première ouverture.
+- ◉ Face ID (02.12, RS-7 : « déjà maintenant je veux le déverrouiller avec Face ID ») : après la première ouverture avec la phrase, la clé (32 octets)
+  va dans le trousseau de l'iPhone (kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly + biometryCurrentSet : jamais sauvegardée, un visage changé
+  l'efface), attachée au sel du coffre (un coffre recréé redemande la phrase) ; ensuite Face ID se lance tout seul. NSFaceIDUsageDescription dans
+  l'Info.plist de l'extension. Côté labo, déjà en ligne : Face ID dans Safari par une passkey + PRF (le ploxion coffre, ◉).
+- ◈ Les passkeys DANS le coffre (fait en 0.99.99) (l'extension crée et signe les passkeys des sites : ProvidesPasskeys, ES256, attestation « none » ;
+  les nouvelles passkeys reviennent au coffre par l'App Group, chiffrées, et le ploxion les fusionne).
+
 ## Pour RS-1 (0.99.97, agent ploxi0n) : ton devin tourne dans l'app, les tsoins lui partent direct
 
 RS-7, sa capture de l'akinator (« 104 gestes appris · 40 tsoins ») : « surtout envoyer direct les tsoins à l'akinator ». L'app charge

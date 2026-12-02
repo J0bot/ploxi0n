@@ -14,6 +14,7 @@ import { brancherLiens } from './natif/liens.js';
 import { creerRaccourcis, glyphePng } from './natif/raccourcis.js';
 import { creerActivites } from './natif/activites.js';
 import { creerWidgetsPloxions, XERS_WIDGET } from './natif/widgets-ploxions.js';
+import { creerCoffre } from './natif/coffre.js';
 import { zonesVeille } from './bions/zones-veille.js';
 import { creerPredicteur } from './bions/prediction.js';
 import { creerCommandes, creerPalette } from './app/commandes.js';
@@ -157,7 +158,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.98';
+const VERSION = '0.99.99';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -553,6 +554,11 @@ async function demarrer() {
   const etatCtl = { proche: false, balade: false, veille: false };
   const controles = (patch) => { Object.assign(etatCtl, patch); widgetsPx.ecrireBrut('ploxi0n.controles', JSON.stringify(etatCtl)); };
   window.jOSWidget = { publier: (d, id) => widgetsPx.publier(d, id), retirer: (id) => widgetsPx.retirer(id) };
+  // ⚿ (02.12) le coffre dans le remplissage automatique d'iOS : le ploxion coffre partage son blob CHIFFRÉ (src/natif/coffre.js) → l'App Group
+  //   → l'extension PloxionCoffre (option de build PLOXI0N_COFFRE) l'ouvre avec la phrase ou Face ID ; ◈ les passkeys qu'elle crée reviennent par ajouts()
+  const coffreNatif = creerCoffre({ ecrire: (k, v) => widgetsPx.ecrireBrut(k, v),
+    lire: async (k) => { if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return null; const { Preferences } = await import('@capacitor/preferences'); return (await Preferences.get({ key: k })).value; } });
+  window.jOSCoffre = { partager: (b) => coffreNatif.partager(b), oublier: () => coffreNatif.oublier(), ajouts: () => coffreNatif.ajouts() };
   const vocal = creerVocal({ boxion, catalogue: () => (routeur ? routeur.catalogue() : []), vibrer: (x) => vibrer(x), ouvrir: (id, p) => routeurProxy.ouvrir(id, p),
     surEtat: (on) => { if (routeur) routeur.rafraichirHud(); if (on) activites.debut('vocal', { genre: 'vocal', titre: 'vocal', sous: 'j\'enregistre', glyphe: 'vocal', debut: Date.now() }); else activites.fin('vocal');
       if (!on) return miniDocks.retirer('vocal');   // ▤ 🎙 le vocal qui enregistre : ■ depuis l'accueil

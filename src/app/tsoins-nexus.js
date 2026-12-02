@@ -1,5 +1,7 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1796108850000,"0.99.98 : le xer de xerbot (tous les xerbots, les appareils et les cubions, depuis le xeroction)"],
+export const COMMITS = [[1796170979000,"0.99.99 : le coffre dans le remplissage automatique d'iOS (mots de passe, Face ID, passkeys)"],
+  [1796168248000,"0.99.98 : le build du xer de xerbot [widgets] [notifs]"],
+  [1796108850000,"0.99.98 : le xer de xerbot (tous les xerbots, les appareils et les cubions, depuis le xeroction)"],
   [1796098970000,"0.99.97 : l'écran d'accueil en widgets ploxi0n, les tsoins direct à l'akinator [widgets] [notifs]"],
   [1796097758000,"0.99.96 : le build (l'iPhone de RS-7 est en iOS 26 : le réveil par AlarmKit) [widgets] [notifs]"],
   [1796097688000,"0.99.96 : réveil, appel, appel vidéo, tsoins de gestes, le fondu de 12 s, les réglages de Musique"],

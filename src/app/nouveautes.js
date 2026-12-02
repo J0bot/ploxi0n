@@ -7,6 +7,12 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.99', titre: 'Le coffre, ton gestionnaire de mots de passe', points: [
+    '⚿ Le coffre remplit tes mots de passe partout : Réglages › Général › Remplissage automatique et mots de passe › active ploxi0n (ouvre d\'abord une fois le ploxion coffre ici, avec ta phrase). Sur un site ou une app, « ploxi0n » au-dessus du clavier.',
+    '◉ Face ID : la première fois ta phrase du coffre, ensuite ton visage. La clé reste dans le trousseau de cet iPhone, jamais sauvegardée ; un visage changé l\'efface.',
+    '◈ Les passkeys : quand un site te propose une passkey, choisis ploxi0n ; elle naît dans ton coffre (chiffrée) et te connecte ensuite d\'un regard. Le ploxion coffre la range au prochain passage.',
+    '⇅ Au labo, sans build : le coffre importe ton ancien gestionnaire (Proton Pass, Apple, Chrome, Firefox, 1Password, LastPass, Dashlane, KeePass, Bitwarden).',
+  ] },
   { v: '0.99.98', titre: 'Le xer de xerbot', points: [
     '◈ Le xer de xerbot : dans l\'accueil du xeroction, l\'onglet ◈ Xerbots (et le ploxion « Xer de xerbot »). Tous tes xerbots, tes appareils et tes cubions d\'un seul écran.',
     '◎ Tes xerbots du labo (xerbot-1 et les autres appareils xb) : en ligne ou pas, leurs capteurs en direct, leurs commandes d\'un toucher (et leur sortie), une ligne de commande avec arguments.',
