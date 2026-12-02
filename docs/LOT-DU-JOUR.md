@@ -7,6 +7,7 @@ Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j
 
 
 ## ⚿ Le coffre dans le remplissage automatique d'iOS (RS-1, 02.12 ; RS-7 : « fais en sorte que le coffre soit un vrai password manager que je peux ajouter »)
+- **0.99.100 (02.12, branche glob/coffre-droit-app)** : (1) l'app reçoit le droit du remplissage automatique (Apple refusait l'envoi : erreur 90729), la capacité sur l'identifiant EXACT de l'app (le filtre d'Apple est un préfixe), le profil relu avant le build ; (2) l'extension PRF dans PloxionCoffre (iOS 18+) : une passkey gardée dans ploxi0n rend au site une sortie stable par sel (HMAC-SHA256 d'un secret dérivé de sa clé privée) ; RS-7 : le Face ID du coffre web refusait sur l'iPhone parce que la passkey allait dans ploxi0n, sans PRF.
 - **Construit en 0.99.99 (02.12, branche glob/coffre-passkeys, « [build] [widgets] [notifs] [coffre] »)** (ou l'entrée « coffre » du lancement manuel, ou la variable PLOXI0N_COFFRE=1).
   Sans l'option, le build est exactement celui d'avant.
 - L'extension `ios/App/PloxionCoffre` (AutoFill Credential Provider, `ch.j0bot.ploxi0n.coffre`, capacités APP_GROUPS + AUTOFILL_CREDENTIAL_PROVIDER

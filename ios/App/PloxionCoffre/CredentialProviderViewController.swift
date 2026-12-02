@@ -340,6 +340,13 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
     private var nouvelUtilisateur = ""
     private var nouveauHandle = Data()
     private var es256 = true
+    // ◈ (0.99.100, 02.12, RS-7 : Face ID du coffre web refusé sur l'iPhone, « cet appareil ne donne pas le secret Face ID (PRF) ») : l'extension PRF
+    //   de WebAuthn. Le site donne un ou deux sels ; la passkey rend, pour chacun, une sortie STABLE (la même à chaque fois pour la même passkey et
+    //   le même sel) : HMAC-SHA256(secret de la passkey, SHA-256("WebAuthn PRF" || 0x00 || sel)), le secret dérivé (HKDF) de sa clé privée, qui
+    //   ne sort jamais du coffre. Le coffre web en fait sa clé Face ID. iOS 18 ou plus.
+    private var prfDemande = false
+    private var prfSels: (Data, Data?)? = nil
+    private var prfParPasskey: [Data: (Data, Data?)] = [:]
 
     private let titre = UILabel()
     private let sousTitre = UILabel()
@@ -365,6 +372,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
         clientDataHash = requestParameters.clientDataHash
         acceptees = requestParameters.allowedCredentials
         voulu = nil
+        if #available(iOS 18.0, *), let p = requestParameters.extensionInput?.prf { prfAssertion(p) }
     }
 
     override func provideCredentialWithoutUserInteraction(for credentialIdentity: ASPasswordCredentialIdentity) {
@@ -389,6 +397,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
             rp = id.relyingPartyIdentifier
             clientDataHash = r.clientDataHash
             acceptees = [id.credentialID]
+            if #available(iOS 18.0, *), case .assertion(let e)? = r.extensionInput, let p = e.prf { prfAssertion(p) }
         } else if let id = credentialRequest.credentialIdentity as? ASPasswordCredentialIdentity {
             mode = .motDePasse
             voulu = id.recordIdentifier
@@ -404,6 +413,26 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
         nouveauHandle = id.userHandle
         clientDataHash = r.clientDataHash
         es256 = r.supportedAlgorithms.isEmpty || r.supportedAlgorithms.contains(.ES256)
+        if #available(iOS 18.0, *), case .registration(let e)? = r.extensionInput, let p = e.prf {
+            prfDemande = true
+            if let v = p.inputValues { prfSels = (v.saltInput1, v.saltInput2) }
+        }
+    }
+
+    @available(iOS 18.0, *)
+    private func prfAssertion(_ p: ASAuthorizationPublicKeyCredentialPRFAssertionInput) {
+        prfDemande = true
+        if let v = p.inputValues { prfSels = (v.saltInput1, v.saltInput2) }
+        for (cid, v) in p.perCredentialInputValues ?? [:] { prfParPasskey[cid] = (v.saltInput1, v.saltInput2) }
+    }
+
+    /// la sortie PRF d'une passkey pour un sel (stable ; le secret ne quitte jamais l'extension)
+    static func prf(_ cle: P256.Signing.PrivateKey, _ sel: Data) -> SymmetricKey {
+        let secret = HKDF<SHA256>.deriveKey(inputKeyMaterial: SymmetricKey(data: cle.rawRepresentation), salt: Data("ploxi0n-coffre-prf".utf8),
+                                            info: Data("webauthn-prf".utf8), outputByteCount: 32)
+        var m = Data("WebAuthn PRF".utf8); m.append(0); m.append(sel)
+        let h = Data(SHA256.hash(data: m))
+        return SymmetricKey(data: Data(HMAC<SHA256>.authenticationCode(for: h, using: secret)))
     }
 
     override func prepareInterfaceForExtensionConfiguration() {
@@ -612,6 +641,14 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
         }
         let att = Passkey.attestation(rp: rp, credentialID: credentialID, cle: cle.publicKey)
         let cred = ASPasskeyRegistrationCredential(relyingParty: rp, clientDataHash: clientDataHash, credentialID: credentialID, attestationObject: att)
+        if #available(iOS 18.0, *), prfDemande {
+            if case let (s1, s2)? = prfSels {
+                cred.extensionOutput = ASPasskeyRegistrationCredentialExtensionOutput(largeBlob: nil,
+                    prf: ASAuthorizationPublicKeyCredentialPRFRegistrationOutput(first: Self.prf(cle, s1), second: s2.map { Self.prf(cle, $0) }))
+            } else {
+                cred.extensionOutput = ASPasskeyRegistrationCredentialExtensionOutput(largeBlob: nil, prf: .supported)
+            }
+        }
         extensionContext.completeRegistrationRequest(using: cred, completionHandler: nil)
     }
 
@@ -620,6 +657,10 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
             let (auth, sig) = try Passkey.assertion(rp: p.rp, clientDataHash: clientDataHash, cle: p.cle)
             let cred = ASPasskeyAssertionCredential(userHandle: p.userHandle, relyingParty: p.rp, signature: sig, clientDataHash: clientDataHash,
                                                     authenticatorData: auth, credentialID: p.credentialID)
+            if #available(iOS 18.0, *), prfDemande, case let (s1, s2)? = prfParPasskey[p.credentialID] ?? prfSels {
+                cred.extensionOutput = ASPasskeyAssertionCredentialExtensionOutput(largeBlob: nil,
+                    prf: ASAuthorizationPublicKeyCredentialPRFAssertionOutput(first: Self.prf(p.cle, s1), second: s2.map { Self.prf(p.cle, $0) }))
+            }
             extensionContext.completeAssertionRequest(using: cred, completionHandler: nil)
         } catch {
             echec("la passkey n'a pas pu signer")
