@@ -482,7 +482,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
             rp = id.relyingPartyIdentifier
             clientDataHash = r.clientDataHash
             acceptees = [id.credentialID]
-            if #available(iOS 18.0, *), case .assertion(let e)? = r.extensionInput, let p = e.prf { prfAssertion(p) }
+            if #available(iOS 18.0, *), case .assertion(let e) = r.extensionInput, let p = e.prf { prfAssertion(p) }
         } else if #available(iOS 18.0, *), let id = credentialRequest.credentialIdentity as? ASOneTimeCodeCredentialIdentity {
             mode = .code
             voulu = id.recordIdentifier
@@ -502,7 +502,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController, UITa
         nouveauHandle = id.userHandle
         clientDataHash = r.clientDataHash
         es256 = r.supportedAlgorithms.isEmpty || r.supportedAlgorithms.contains(.ES256)
-        if #available(iOS 18.0, *), case .registration(let e)? = r.extensionInput, let p = e.prf {
+        if #available(iOS 18.0, *), case .registration(let e) = r.extensionInput, let p = e.prf {
             prfDemande = true
             if let v = p.inputValues { prfSels = (v.saltInput1, v.saltInput2) }
         }
