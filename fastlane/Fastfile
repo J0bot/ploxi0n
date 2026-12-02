@@ -19,6 +19,12 @@ def asc(methode, chemin, corps = nil)
   d
 end
 
+# (02.12, run 46868801860) filter[identifier] d'Apple est un PRÉFIXE : « ch.j0bot.ploxi0n » renvoie aussi .widgets, .notifs, .coffre… ; .first
+# pouvait être une extension (la capacité du coffre est allée ailleurs que sur l'app). L'identifiant EXACT, toujours.
+def bundle_exact(ident)
+  asc(:get, "bundleIds?filter[identifier]=#{ident}&limit=200")["data"].find { |b| b.dig("attributes", "identifier") == ident }
+end
+
 WID_ID = "#{APP_ID}.widgets"
 WIDGETS = ENV["PLOXI0N_WIDGETS"] == "1"
 NOT_ID = "#{APP_ID}.notifs"
@@ -129,7 +135,7 @@ end
 
 # l'identifiant de l'extension de partage, avec App Groups (le GROUPE lui-même s'assigne dans le portail : l'API ne le permet pas)
 def identifiant_partage
-  bid = asc(:get, "bundleIds?filter[identifier]=#{PAR_ID}")["data"].first
+  bid = bundle_exact(PAR_ID)
   bid ||= asc(:post, "bundleIds", { data: { type: "bundleIds", attributes: { identifier: PAR_ID, name: "ploxi0n partage", platform: "IOS" } } })["data"]
   begin
     asc(:post, "bundleIdCapabilities", { data: { type: "bundleIdCapabilities", attributes: { capabilityType: "APP_GROUPS" },
@@ -188,11 +194,11 @@ end
 
 # l'identifiant de l'app reçoit la capacité du remplissage automatique ; true si elle vient d'être ajoutée (son profil doit alors être régénéré)
 def capacite_coffre_app
-  bid = asc(:get, "bundleIds?filter[identifier]=#{APP_ID}")["data"].first
+  bid = bundle_exact(APP_ID)
   return false unless bid
   asc(:post, "bundleIdCapabilities", { data: { type: "bundleIdCapabilities", attributes: { capabilityType: "AUTOFILL_CREDENTIAL_PROVIDER" },
                                               relationships: { bundleId: { data: { type: "bundleIds", id: bid["id"] } } } } })
-  UI.success("AUTOFILL_CREDENTIAL_PROVIDER ajoutée sur #{APP_ID} : le profil de l'app sera régénéré")
+  UI.success("AUTOFILL_CREDENTIAL_PROVIDER ajoutée sur #{APP_ID} (#{bid['id']}) : le profil de l'app sera régénéré")
   # (run 46868085330) un profil régénéré 5 s après n'avait pas encore la capacité : Apple la propage, on lui laisse le temps
   sleep(45)
   true
@@ -203,7 +209,7 @@ end
 
 # l'identifiant de l'extension, avec ses deux capacités : le groupe partagé (le blob chiffré) et le remplissage automatique
 def identifiant_coffre
-  bid = asc(:get, "bundleIds?filter[identifier]=#{COF_ID}")["data"].first
+  bid = bundle_exact(COF_ID)
   bid ||= asc(:post, "bundleIds", { data: { type: "bundleIds", attributes: { identifier: COF_ID, name: "ploxi0n coffre", platform: "IOS" } } })["data"]
   %w[APP_GROUPS AUTOFILL_CREDENTIAL_PROVIDER].each do |cap|
     begin
@@ -216,7 +222,7 @@ def identifiant_coffre
 end
 
 def identifiant_notifs
-  bid = asc(:get, "bundleIds?filter[identifier]=#{NOT_ID}")["data"].first
+  bid = bundle_exact(NOT_ID)
   asc(:post, "bundleIds", { data: { type: "bundleIds", attributes: { identifier: NOT_ID, name: "ploxi0n notifs", platform: "IOS" } } }) unless bid
 end
 
@@ -378,7 +384,7 @@ end
 
 # l'identifiant des widgets sur le compte développeur, avec App Groups (le GROUPE lui-même s'assigne dans le portail : l'API ne le permet pas)
 def identifiant_widgets
-  bid = asc(:get, "bundleIds?filter[identifier]=#{WID_ID}")["data"].first
+  bid = bundle_exact(WID_ID)
   bid ||= asc(:post, "bundleIds", { data: { type: "bundleIds", attributes: { identifier: WID_ID, name: "ploxi0n widgets", platform: "IOS" } } })["data"]
   begin
     asc(:post, "bundleIdCapabilities", { data: { type: "bundleIdCapabilities", attributes: { capabilityType: "APP_GROUPS" },
@@ -516,7 +522,7 @@ platform :ios do
 
   lane :capabilities do
     app_store_connect_api_key(key_id: ENV["ASC_KEY_ID"], issuer_id: ENV["ASC_ISSUER_ID"], key_content: ENV["ASC_KEY_P8"], in_house: false)
-    bid = asc(:get, "bundleIds?filter[identifier]=#{APP_ID}")["data"].first || UI.user_error!("identifiant #{APP_ID} introuvable")
+    bid = bundle_exact(APP_ID) || UI.user_error!("identifiant #{APP_ID} introuvable")
     caps, chemin = [], "bundleIds/#{bid['id']}/bundleIdCapabilities"
     while chemin
       page = asc(:get, chemin)
