@@ -193,6 +193,8 @@ def capacite_coffre_app
   asc(:post, "bundleIdCapabilities", { data: { type: "bundleIdCapabilities", attributes: { capabilityType: "AUTOFILL_CREDENTIAL_PROVIDER" },
                                               relationships: { bundleId: { data: { type: "bundleIds", id: bid["id"] } } } } })
   UI.success("AUTOFILL_CREDENTIAL_PROVIDER ajoutée sur #{APP_ID} : le profil de l'app sera régénéré")
+  # (run 46868085330) un profil régénéré 5 s après n'avait pas encore la capacité : Apple la propage, on lui laisse le temps
+  sleep(45)
   true
 rescue => e
   UI.message("AUTOFILL_CREDENTIAL_PROVIDER sur #{APP_ID} : #{e.message} (déjà là ?)")
@@ -462,6 +464,12 @@ platform :ios do
           UI.important("le profil de #{APP_ID} n'a pas encore le remplissage automatique : je le régénère")
           signer.call(true)
         end
+      end
+      if COFFRE
+        chemin = ENV["sigh_#{APP_ID}_appstore_profile-path"].to_s
+        contenu = chemin.empty? ? "" : `security cms -D -i "#{chemin}" 2>/dev/null`
+        UI.user_error!("le profil de #{APP_ID} n'a toujours pas #{DROIT_AUTOFILL} : la capacité AutoFill Credential Provider n'est pas active sur l'identifiant chez Apple") if !contenu.empty? && !contenu.include?(DROIT_AUTOFILL)
+        UI.success("le profil de #{APP_ID} porte le remplissage automatique") if contenu.include?(DROIT_AUTOFILL)
       end
       profil = ENV["sigh_#{APP_ID}_appstore_profile-name"]
       update_code_signing_settings(path: PROJET, use_automatic_signing: false, team_id: ENV["APPLE_TEAM_ID"], targets: ["App"],
