@@ -64,7 +64,14 @@ export function creerHorsLigne({ W = globalThis.window, boxion = null, fs = null
   async function garderFile() {
     await pret;
     const M = lecteur(), f = M && M.file ? M.file() : null;
-    const items = (f && f.items) || [];
+    /* (0.99.102, RS-7 : « je les veux en local pour pouvoir les écouter en offline, je veux plus jamais utiliser internet ») : un titre Spotify ou
+       YouTube Music de la playlist n'était pas gardé (seuls « tes fichiers » l'étaient) : il est d'abord téléchargé en fichier par le lecteur du
+       labo (jOSMusique.versFichier : le téléchargeur du serveur, rangé dans ton boxion), puis gardé sur le téléphone comme les autres */
+    const items = [];
+    for (const it of ((f && f.items) || [])) {
+      if (cheminDe(it)) { items.push(it); continue; }
+      if (M && M.versFichier) { try { const fid = await M.versFichier(it); if (fid) items.push({ ...it, source: 'fichier', id: fid }); } catch (e) {} }
+    }
     const ok = items.map(it => ({ it, chemin: cheminDe(it) })).filter(x => x.chemin);
     if (!ok.length) return { liste: null, aGarder: 0, ignores: items.length };
     const nom = nomListe(f), cles = ok.map(x => x.chemin);

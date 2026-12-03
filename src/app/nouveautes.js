@@ -7,6 +7,10 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.102', titre: 'Ta musique, sans Internet', points: [
+    '⇩ Hors ligne garde maintenant toute la playlist : un titre Spotify ou YouTube Music est d’abord téléchargé en fichier, puis rangé sur le téléphone avec les autres',
+    '♪ Jamais YouTube : le lecteur joue toujours le son téléchargé, plus jamais la vidéo « non disponible »'
+  ] },
   { v: '0.99.101', titre: 'Le coffre remplit aussi les codes', points: [
     '◷ Les codes de double authentification (TOTP) : quand un site demande le code, choisis ploxi0n ; s’il n’y en a qu’un pour ce site, il se remplit tout seul',
     '⊕ Jamais bloqué : quand le coffre n’a rien pour un site, ⊕ crée l’identifiant sur place (un mot de passe fort déjà proposé), remplit la page et le garde dans ton coffre',

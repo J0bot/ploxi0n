@@ -6,6 +6,9 @@ Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j
 
 
 
+## ⇩ La musique hors ligne, toute la playlist (RS-1, 03.12 ; RS-7 : « je les veux en local pour pouvoir les écouter en offline, je veux plus jamais utiliser internet »)
+- **0.99.102 (03.12, branche glob/musique-hors-ligne)** : `src/lot/hors-ligne.js` garderFile : un titre qui n'est pas encore un fichier (Spotify, YouTube Music) passe d'abord par `jOSMusique.versFichier` (le téléchargeur du labo, rangé dans le boxion), puis il est gardé sur le téléphone comme les autres. Côté labo (sans build) : `public/js/musique.js` ne joue plus jamais YouTube (toujoursFichier forcé, le vieux réglage « off » effacé).
+
 ## ⚿ Le coffre dans le remplissage automatique d'iOS (RS-1, 02.12 ; RS-7 : « fais en sorte que le coffre soit un vrai password manager que je peux ajouter »)
 - **0.99.101 (02.12)** : RS-7 : « il faut que le ui soit mieux sinon on reste bloqué, et que ça donne direct le code TOTP ». (1) ProvidesOneTimeCodes (iOS 18) : prepareOneTimeCodeCredentialList, completeOneTimeCodeRequest ; un seul code pour le site → rempli sans liste ; les codes dans les suggestions d'iOS (ASOneTimeCodeCredentialIdentity) ; TOTP RFC 6238 (SHA1/256/512, otpauth://, digits, period) ; (2) ⊕ nouvel identifiant toujours en haut de la liste : utilisateur + mot de passe fort proposé → remplit la page, entre dans le coffre (les ajouts, fusionnés par le ploxion).
 - **0.99.100 (02.12, branche glob/coffre-droit-app)** : (1) l'app reçoit le droit du remplissage automatique (Apple refusait l'envoi : erreur 90729), la capacité sur l'identifiant EXACT de l'app (le filtre d'Apple est un préfixe), le profil relu avant le build ; (2) l'extension PRF dans PloxionCoffre (iOS 18+) : une passkey gardée dans ploxi0n rend au site une sortie stable par sel (HMAC-SHA256 d'un secret dérivé de sa clé privée) ; RS-7 : le Face ID du coffre web refusait sur l'iPhone parce que la passkey allait dans ploxi0n, sans PRF.
