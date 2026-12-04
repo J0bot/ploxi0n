@@ -6,6 +6,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
+        #if PLOXI0N_CARPLAY
+        // 🚗 (0.99.103) la page démarre, peut-être après une voiture qui avait lancé l'app seule (« voiture ») : la boîte noire guette de nouveau
+        UserDefaults.standard.set("en-cours", forKey: "CapacitorStorage.ploxi0n.lancement")
+        #endif
 
         window = UIWindow(windowScene: windowScene)
         // (12.10, RS-7 : « "PloxiApple" plugin is not implemented on ios ») le contrôleur DE L'APP, PloxionVC (AppDelegate.swift) : c'est lui

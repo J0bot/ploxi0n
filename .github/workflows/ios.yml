@@ -17,7 +17,7 @@ on:
     inputs:
       regenerer_profil: { description: 'régénérer le profil de signature (après un changement de capabilities)', type: boolean, default: false }
       vlc: { description: "construire avec le lecteur VLC (MKV, DTS, sous-titres ; le lecteur intégré, en repli d'Apple)", type: boolean, default: false }
-      carplay: { description: "construire avec CarPlay (les potes et les ambiances sur l'écran de la voiture) : il faut d'abord l'autorisation CarPlay d'Apple (docs/CARPLAY.md)", type: boolean, default: false }
+      carplay: { description: "construire avec CarPlay (la musique hors ligne, les potes et les ambiances sur l'écran de la voiture ; l'autorisation CarPlay Audio est accordée, docs/CARPLAY.md)", type: boolean, default: false }
       ble: { description: "construire avec le maillage en Bluetooth basse consommation (Proche comme bitchat, aussi en arrière-plan)", type: boolean, default: false }
       notifs: { description: "construire avec les notifications riches (l'avatar d'une personne, le glyphe d'un ploxion : extension PloxionNotifs, ch.j0bot.ploxi0n.notifs)", type: boolean, default: false }
       partage: { description: "construire avec « partager avec ploxi0n » (extension PloxionPartage ; ch.j0bot.ploxi0n.partage doit avoir le groupe group.ch.j0bot.ploxi0n)", type: boolean, default: false }
@@ -90,8 +90,9 @@ jobs:
           PLOXI0N_VLC: ${{ inputs.vlc && '1' || vars.PLOXI0N_VLC }}
           # (0.99.24) le maillage BLE : l'entrée du lancement manuel, ou la variable du dépôt PLOXI0N_BLE=1
           PLOXI0N_BLE: ${{ inputs.ble && '1' || vars.PLOXI0N_BLE }}
-          # (0.99.31) CarPlay : l'entrée du lancement manuel, ou la variable du dépôt PLOXI0N_CARPLAY=1 ; PLOXI0N_CARPLAY_TYPE = audio (défaut) ou driving-task
-          PLOXI0N_CARPLAY: ${{ inputs.carplay && '1' || vars.PLOXI0N_CARPLAY }}
+          # (0.99.31) CarPlay : l'entrée du lancement manuel, (0.99.103) « [carplay] » dans le message, ou la variable du dépôt PLOXI0N_CARPLAY=1 ;
+          # PLOXI0N_CARPLAY_TYPE = audio (défaut, accordé par Apple le 02.12) ou driving-task
+          PLOXI0N_CARPLAY: ${{ (inputs.carplay || contains(github.event.head_commit.message, '[carplay]')) && '1' || vars.PLOXI0N_CARPLAY }}
           PLOXI0N_CARPLAY_TYPE: ${{ vars.PLOXI0N_CARPLAY_TYPE }}
           # l'AR native (0.73) est toujours là ; la variable du dépôt PLOXI0N_AR=0 la retire (secours, fastlane retirer_ar)
           PLOXI0N_AR: ${{ vars.PLOXI0N_AR }}

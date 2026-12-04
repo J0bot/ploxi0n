@@ -129,6 +129,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                 try? fm.setAttributes(protection, ofItemAtPath: dossierBase.appendingPathComponent(f).path)
             }
         }
+        AppDelegate.musiqueLisibleVerrouille()
         let sur = plantages >= 2
         d.set(sur ? "1" : "0", forKey: "CapacitorStorage.ploxi0n.mode-sur")
         if !sur && d.string(forKey: "CapacitorStorage.ploxi0n.clavier-libre") != "off" { AppDelegate.clavierSansGeste() }
@@ -150,6 +151,21 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             }
         }
         return true
+    }
+
+    /** ⇩ (0.99.103) la musique gardée (Documents/musique : src/lot/hors-ligne.js) reste lisible iPhone VERROUILLÉ (la voiture, le titre suivant
+        dans la poche) : la protection « Complete » de l'app la fermait 10 s après le verrouillage ; comme la base, « jusqu'au premier
+        déverrouillage ». Au lancement, et à chaque liste reçue par CarPlay (les titres téléchargés depuis). */
+    static func musiqueLisibleVerrouille() {
+        let fm = FileManager.default
+        guard let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let dossier = docs.appendingPathComponent("musique", isDirectory: true)
+        guard fm.fileExists(atPath: dossier.path) else { return }
+        let protection: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
+        try? fm.setAttributes(protection, ofItemAtPath: dossier.path)
+        for f in (try? fm.contentsOfDirectory(atPath: dossier.path)) ?? [] {
+            try? fm.setAttributes(protection, ofItemAtPath: dossier.appendingPathComponent(f).path)
+        }
     }
 
     /** WKContentView._elementDidFocus:userIsInteracting:… (iOS 13+) : on force userIsInteracting = vrai */
@@ -238,6 +254,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        #if PLOXI0N_CARPLAY
+        // 🚗 (0.99.103) la scène de la VOITURE : sa propre configuration (Info.plist « CarPlay », posée par fastlane ajouter_carplay). Avant,
+        // toutes les scènes recevaient SceneDelegate (celle de l'iPhone), et la voiture ne serait jamais arrivée à PloxiCarPlayScene.
+        if connectingSceneSession.role == UISceneSession.Role.carTemplateApplication {
+            let car = UISceneConfiguration(name: "CarPlay", sessionRole: connectingSceneSession.role)
+            car.sceneClass = CPTemplateApplicationScene.self
+            car.delegateClass = PloxiCarPlayScene.self
+            return car
+        }
+        #endif
         let config = UISceneConfiguration(name: "Default Configuration",
                                           sessionRole: connectingSceneSession.role)
         config.delegateClass = SceneDelegate.self
@@ -317,6 +343,44 @@ final class BoiteReseau {
     var fini = false
     var lignes: [String] = []
     var statut = 0
+}
+
+// ♫ (0.99.103, CarPlay) LA TÉLÉCOMMANDE D'iOS (écran verrouillé, Centre de contrôle, écouteurs, volant, CarPlay) : UNE seule inscription dans
+// MPRemoteCommandCenter (deux cibles par commande = deux sauts par toucher). Chaque commande va au lecteur NATIF tant qu'il tient la musique
+// (la musique hors ligne lancée depuis la voiture, option PLOXI0N_CARPLAY), sinon à la page (PloxiApple → l'événement « lecture » → maintenant.js).
+// Tant que le lecteur natif JOUE, la page ne touche ni « À l'écoute » ni la session ; un son de la page qui se met à jouer quand lui est en pause
+// reprend la main (rendre : le lecteur natif s'arrête). Toujours sur la file principale.
+final class PloxiTelecommande {
+    static var natif: ((String, Double?) -> Void)?
+    static var natifJoue: () -> Bool = { false }
+    static var rendre: (() -> Void)?
+    static var page: ((String, Double?) -> Void)?
+    private static var branchee = false
+    static func brancher() {
+        if branchee { return }
+        branchee = true
+        UIApplication.shared.beginReceivingRemoteControlEvents()
+        let c = MPRemoteCommandCenter.shared()
+        let relayer: (String, Double?) -> MPRemoteCommandHandlerStatus = { commande, position in
+            if let n = PloxiTelecommande.natif { n(commande, position); return .success }
+            if let p = PloxiTelecommande.page { p(commande, position); return .success }
+            return .noActionableNowPlayingItem
+        }
+        c.playCommand.addTarget { _ in relayer("play", nil) }
+        c.pauseCommand.addTarget { _ in relayer("pause", nil) }
+        c.togglePlayPauseCommand.addTarget { _ in relayer("toggle", nil) }
+        c.nextTrackCommand.addTarget { _ in relayer("suivant", nil) }
+        c.previousTrackCommand.addTarget { _ in relayer("precedent", nil) }
+        c.changePlaybackPositionCommand.addTarget { e in
+            guard let e = e as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
+            return relayer("seekto", e.positionTime)
+        }
+        // ⏮ ⏭ plutôt que ±10 s
+        c.skipForwardCommand.isEnabled = false
+        c.skipBackwardCommand.isEnabled = false
+        let actives: [MPRemoteCommand] = [c.playCommand, c.pauseCommand, c.togglePlayPauseCommand, c.nextTrackCommand, c.previousTrackCommand, c.changePlaybackPositionCommand]
+        for x in actives { x.isEnabled = true }
+    }
 }
 
 // 🍎 LES SERVICES D'APPLE (RS-7 12.10 : « ajoute MusicKit, ShazamKit, WeatherKit comme utilisables ») : un plugin de l'app, jOSNatif côté page.
@@ -692,6 +756,11 @@ public class PloxiApple: CAPPlugin, CAPBridgedPlugin, HMHomeManagerDelegate, QLP
         if duree > 0 { info[MPMediaItemPropertyPlaybackDuration] = duree }
         let joue = call.getBool("enLecture") ?? true
         DispatchQueue.main.async {
+            // (0.99.103) le lecteur natif (la voiture) tient la musique : la page ne la reprend que si elle joue VRAIMENT et lui pas
+            if PloxiTelecommande.natif != nil {
+                if !joue || PloxiTelecommande.natifJoue() { call.resolve(); return }
+                PloxiTelecommande.rendre?()
+            }
             if joue { self.sessionSeule(true) }
             self.brancherCommandes()
             let c = MPRemoteCommandCenter.shared()
@@ -717,6 +786,7 @@ public class PloxiApple: CAPPlugin, CAPBridgedPlugin, HMHomeManagerDelegate, QLP
     }
     @objc func lectureFin(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
+            if PloxiTelecommande.natif != nil { call.resolve(); return }   // (0.99.103) « À l'écoute » est au lecteur natif
             self.sessionSeule(false)
             self.infoLecture = [:]
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
@@ -746,31 +816,16 @@ public class PloxiApple: CAPPlugin, CAPBridgedPlugin, HMHomeManagerDelegate, QLP
             }
         }.resume()
     }
+    // (0.99.103) les cibles sont inscrites une seule fois par PloxiTelecommande (partagée avec le lecteur natif de la voiture)
     private func brancherCommandes() {
         if commandesBranchees { return }
         commandesBranchees = true
-        UIApplication.shared.beginReceivingRemoteControlEvents()
-        let c = MPRemoteCommandCenter.shared()
-        let relayer: (String, Double?) -> MPRemoteCommandHandlerStatus = { [weak self] commande, position in
+        PloxiTelecommande.page = { [weak self] commande, position in
             var d: [String: Any] = ["commande": commande]
             if let p = position { d["position"] = p }
             self?.notifyListeners("lecture", data: d)
-            return .success
         }
-        c.playCommand.addTarget { _ in relayer("play", nil) }
-        c.pauseCommand.addTarget { _ in relayer("pause", nil) }
-        c.togglePlayPauseCommand.addTarget { _ in relayer("toggle", nil) }
-        c.nextTrackCommand.addTarget { _ in relayer("suivant", nil) }
-        c.previousTrackCommand.addTarget { _ in relayer("precedent", nil) }
-        c.changePlaybackPositionCommand.addTarget { e in
-            guard let e = e as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
-            return relayer("seekto", e.positionTime)
-        }
-        // ⏮ ⏭ plutôt que ±10 s
-        c.skipForwardCommand.isEnabled = false
-        c.skipBackwardCommand.isEnabled = false
-        let actives: [MPRemoteCommand] = [c.playCommand, c.pauseCommand, c.togglePlayPauseCommand, c.nextTrackCommand, c.previousTrackCommand, c.changePlaybackPositionCommand]
-        for x in actives { x.isEnabled = true }
+        PloxiTelecommande.brancher()
     }
 
     // ☀ L'ÉCRAN RESTE ALLUMÉ (0.47, navigator.wakeLock des ploxions → web-natif.js) : tant qu'un ploxion le tient, iOS ne met pas l'écran en veille
@@ -3513,8 +3568,13 @@ public class PloxiContacts: CAPPlugin, CAPBridgedPlugin {
 // Le JS fabrique un MODÈLE (src/bions/carplay.js : des onglets de listes) ; PloxiCarPlay le reçoit (poser), le GARDE (UserDefaults, en JSON :
 // une voiture branchée avant que la page démarre a déjà quelque chose) ; la scène CarPlay le dessine : un CPTabBarTemplate de CPListTemplate.
 // Un élément avec « url » (un pote, un rendez-vous) ouvre Plans lui-même, sur l'écran de la voiture ; les autres renvoient « choix » { id } au
-// JS. Seulement des listes, des onglets et une alerte : ce que permettent à la fois les autorisations audio et « tâche de conduite ».
-// Il faut : l'autorisation CarPlay d'Apple sur l'identifiant de l'app, et fastlane ajouter_carplay (l'entitlement, la scène dans Info.plist).
+// JS. Il faut : l'autorisation CarPlay d'Apple sur l'identifiant de l'app, et fastlane ajouter_carplay (l'entitlement, la scène dans Info.plist).
+// ♫ (0.99.103, Apple a accordé « CarPlay Audio App » le 02.12) LA MUSIQUE HORS LIGNE DANS LA VOITURE : le premier onglet, Musique (les listes
+// gardées sur le téléphone → leurs titres → « À l'écoute » de CarPlay, CPNowPlayingTemplate). La page envoie la bibliothèque (musique :
+// { listes: [{ id, nom, titres: [{ titre, artistes, album, duree, fichier }] }] }, src/bions/carplay.js musiqueCarPlay) ; le Swift la GARDE et
+// joue LUI-MÊME les fichiers du téléphone (AVPlayer, PloxiMusiqueVoiture) : la voiture peut lancer l'app sans l'iPhone (pas de page, pas de JS),
+// et une page en arrière-plan est suspendue par WebKit. La page est prévenue (« musique » { etat: joue | pause | arret, liste, i, titre }) et
+// coupe son propre lecteur ; quand elle rejoue elle-même (Hors ligne sur l'iPhone), elle appelle musiqueArreter.
 final class PloxiCarPlayEtat {
     static var modele: [String: Any] = {
         if let d = UserDefaults.standard.data(forKey: "ploxi.carplay.modele"), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] { return o }
@@ -3531,6 +3591,8 @@ public class PloxiCarPlay: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "poser", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "etat", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "musique", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "musiqueArreter", returnType: CAPPluginReturnPromise),
     ]
     override public func load() { PloxiCarPlayEtat.plugin = self }
     @objc func poser(_ call: CAPPluginCall) {
@@ -3543,10 +3605,246 @@ public class PloxiCarPlay: CAPPlugin, CAPBridgedPlugin {
         }
     }
     @objc func etat(_ call: CAPPluginCall) {
-        DispatchQueue.main.async { call.resolve(["connecte": PloxiCarPlayEtat.scene != nil]) }
+        DispatchQueue.main.async { call.resolve(["connecte": PloxiCarPlayEtat.scene != nil, "musique": PloxiMusiqueVoiture.partage.etat()]) }
+    }
+    /** ♫ la bibliothèque hors ligne : gardée (la voiture la montre et la joue même sans la page) */
+    @objc func musique(_ call: CAPPluginCall) {
+        let m = (call.options as? [String: Any]) ?? [:]
+        DispatchQueue.main.async {
+            PloxiMusiqueVoiture.partage.poser(m)
+            call.resolve(["connecte": PloxiCarPlayEtat.scene != nil])
+        }
+    }
+    /** ♫ la page joue elle-même (le lecteur Hors ligne de l'iPhone) : le lecteur natif s'arrête */
+    @objc func musiqueArreter(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            PloxiMusiqueVoiture.partage.arreter()
+            call.resolve()
+        }
     }
     func choisi(_ id: String) { notifyListeners("choix", data: ["id": id]) }
     func connexion(_ oui: Bool) { notifyListeners("connexion", data: ["connecte": oui]) }
+    func musiqueEtat(_ d: [String: Any]) { notifyListeners("musique", data: d) }
+}
+
+/** ♫ (0.99.103) le lecteur natif de la musique hors ligne : un AVPlayer sur les fichiers du téléphone (Documents/musique), « À l'écoute »
+    (MPNowPlayingInfoCenter) et la télécommande (PloxiTelecommande) tant qu'il tient la musique. Toujours sur la file principale. */
+final class PloxiMusiqueVoiture: NSObject {
+    static let partage = PloxiMusiqueVoiture()
+    private static let cle = "ploxi.carplay.musique"
+    private(set) var listes: [[String: Any]] = []
+    private(set) var listeId = ""
+    private(set) var index = -1
+    private var file: [[String: Any]] = []
+    private var joueur: AVPlayer?
+    private var finTitre: NSObjectProtocol?
+    private var suiviEtat: NSKeyValueObservation?
+    private var suiviPret: NSKeyValueObservation?
+    private var voulu = false   // l'auditeur veut que ça joue (reprendre après un appel, Siri)
+    private var echecs = 0
+
+    override init() {
+        super.init()
+        if let d = UserDefaults.standard.data(forKey: PloxiMusiqueVoiture.cle), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] {
+            listes = (o["listes"] as? [[String: Any]]) ?? []
+        }
+        _ = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+            self?.interruption(n)
+        }
+    }
+
+    var joue: Bool { return (joueur?.rate ?? 0) > 0 }
+    var titreCourant: [String: Any]? { return index >= 0 && index < file.count ? file[index] : nil }
+
+    func etat() -> [String: Any] {
+        guard let t = titreCourant else { return ["etat": "arret"] }
+        return ["etat": joue ? "joue" : "pause", "liste": listeId, "i": index, "titre": (t["titre"] as? String) ?? ""]
+    }
+
+    func poser(_ m: [String: Any]) {
+        listes = (m["listes"] as? [[String: Any]]) ?? []
+        let garde: [String: Any] = ["v": 1, "listes": listes]
+        if let d = try? JSONSerialization.data(withJSONObject: garde) { UserDefaults.standard.set(d, forKey: PloxiMusiqueVoiture.cle) }
+        AppDelegate.musiqueLisibleVerrouille()   // les titres téléchargés depuis le lancement
+        // la liste qui joue a changé (un titre de plus, un retiré) : la file suit, le titre en cours continue
+        if let t = titreCourant, let l = listes.first(where: { ($0["id"] as? String) == listeId }) {
+            let ts = (l["titres"] as? [[String: Any]]) ?? []
+            let f = (t["fichier"] as? String) ?? ""
+            if let k = ts.firstIndex(where: { ($0["fichier"] as? String) == f }) { file = ts; index = k }
+        }
+        PloxiCarPlayEtat.scene?.majMusique()
+    }
+
+    /** jouer la liste à partir du titre i (un fichier absent : le suivant) ; faux si rien n'y est jouable */
+    func jouer(liste: String, i: Int) -> Bool {
+        guard let l = listes.first(where: { ($0["id"] as? String) == liste }) else { return false }
+        let ts = (l["titres"] as? [[String: Any]]) ?? []
+        if ts.isEmpty { return false }
+        let avantListe = listeId, avantFile = file
+        listeId = liste; file = ts; echecs = 0
+        if charger(depuis: ((i % ts.count) + ts.count) % ts.count) { return true }
+        listeId = avantListe; file = avantFile
+        return false
+    }
+
+    private func charger(depuis i: Int) -> Bool {
+        if file.isEmpty { return false }
+        for pas in 0..<file.count {
+            let k = (i + pas) % file.count
+            if let u = PloxiMusiqueVoiture.adresse((file[k]["fichier"] as? String) ?? "") {
+                index = k
+                lancer(u)
+                return true
+            }
+        }
+        return false
+    }
+
+    private func lancer(_ u: URL) {
+        let s = AVAudioSession.sharedInstance()
+        // seule (sans .mixWithOthers) : sinon iOS ne la montre ni dans CarPlay ni à l'écran verrouillé
+        try? s.setCategory(.playback, mode: .default, options: [])
+        try? s.setActive(true)
+        PloxiTelecommande.natif = { [weak self] c, p in self?.commande(c, p) }
+        PloxiTelecommande.natifJoue = { [weak self] in self?.joue ?? false }
+        PloxiTelecommande.rendre = { [weak self] in self?.arreter() }
+        PloxiTelecommande.brancher()
+        let item = AVPlayerItem(url: u)
+        if let o = finTitre { NotificationCenter.default.removeObserver(o) }
+        finTitre = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
+            self?.sauter(1)
+        }
+        suiviPret = item.observe(\.status, options: [.new]) { [weak self] it, _ in
+            DispatchQueue.main.async {
+                guard let self = self, it === self.joueur?.currentItem else { return }   // un titre déjà remplacé (⏭ rapide) : rien
+                if it.status == .readyToPlay { self.echecs = 0; self.publier() }
+                else if it.status == .failed {
+                    self.echecs += 1
+                    if self.echecs >= self.file.count { self.arreter() } else { self.sauter(1) }
+                }
+            }
+        }
+        if let j = joueur {
+            j.replaceCurrentItem(with: item)
+        } else {
+            let j = AVPlayer(playerItem: item)
+            suiviEtat = j.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
+                DispatchQueue.main.async { self?.aChange() }
+            }
+            joueur = j
+        }
+        voulu = true
+        joueur?.play()
+        aChange()
+    }
+
+    func sauter(_ d: Int) {
+        let n = file.count
+        if n == 0 { return }
+        if !charger(depuis: (((index + d) % n) + n) % n) { arreter() }
+    }
+    func pause() {
+        voulu = false
+        joueur?.pause()
+        aChange()
+    }
+    func reprendre() {
+        guard joueur?.currentItem != nil else { return }
+        try? AVAudioSession.sharedInstance().setActive(true)
+        voulu = true
+        joueur?.play()
+        aChange()
+    }
+    func arreter() {
+        guard PloxiTelecommande.natif != nil || joueur?.currentItem != nil else { return }
+        voulu = false
+        joueur?.pause()
+        joueur?.replaceCurrentItem(with: nil)
+        if let o = finTitre { NotificationCenter.default.removeObserver(o); finTitre = nil }
+        suiviPret = nil
+        file = []; index = -1; listeId = ""
+        PloxiTelecommande.natif = nil
+        PloxiTelecommande.natifJoue = { false }
+        PloxiTelecommande.rendre = nil
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        // la session se remélange (les sons des ploxions ne coupent plus la musique des autres apps), comme PloxiApple.sessionSeule(false)
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers, .allowAirPlay])
+        aChange()
+    }
+
+    private func commande(_ c: String, _ p: Double?) {
+        switch c {
+        case "play": reprendre()
+        case "pause": pause()
+        case "toggle": if joue { pause() } else { reprendre() }
+        case "suivant": sauter(1)
+        case "precedent":
+            // après 4 s, « précédent » revient au début du titre (comme Musique d'Apple)
+            if let j = joueur, j.currentTime().seconds > 4 { j.seek(to: CMTime.zero); publier() } else { sauter(-1) }
+        case "seekto":
+            if let s = p, let j = joueur {
+                j.seek(to: CMTime(seconds: s, preferredTimescale: 1000)) { [weak self] _ in DispatchQueue.main.async { self?.publier() } }
+            }
+        default: break
+        }
+    }
+
+    private func interruption(_ n: Notification) {
+        guard joueur?.currentItem != nil, let v = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: v) else { return }
+        if type == .began { aChange(); return }
+        let o = (n.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt) ?? 0
+        if voulu && AVAudioSession.InterruptionOptions(rawValue: o).contains(.shouldResume) { reprendre() }
+    }
+
+    /** ce qui joue a changé : « À l'écoute », la liste de la voiture (le titre en cours), la page */
+    private func aChange() {
+        publier()
+        PloxiCarPlayEtat.scene?.majMusique()
+        PloxiCarPlayEtat.plugin?.musiqueEtat(etat())
+    }
+
+    private func publier() {
+        guard let t = titreCourant, let j = joueur else { return }
+        let pos = j.currentTime().seconds
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: (t["titre"] as? String) ?? "",
+            MPMediaItemPropertyArtist: (t["artistes"] as? String) ?? "",
+            MPMediaItemPropertyAlbumTitle: (t["album"] as? String) ?? "",
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: pos.isFinite ? max(0, pos) : 0,
+            MPNowPlayingInfoPropertyPlaybackRate: joue ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
+            MPNowPlayingInfoPropertyPlaybackQueueIndex: index,
+            MPNowPlayingInfoPropertyPlaybackQueueCount: file.count,
+        ]
+        let lue = j.currentItem?.duration.seconds ?? 0
+        let duree = lue.isFinite && lue > 0 ? lue : ((t["duree"] as? Double) ?? 0)
+        if duree > 0 { info[MPMediaItemPropertyPlaybackDuration] = duree }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        let c = MPRemoteCommandCenter.shared()
+        c.nextTrackCommand.isEnabled = file.count > 1
+        c.previousTrackCommand.isEnabled = true
+    }
+
+    /** le fichier d'un titre. Le dossier de l'app change à chaque mise à jour (…/Application/<UUID>/Documents) : un chemin gardé avant est
+        recalé sur le Documents d'aujourd'hui */
+    static func adresse(_ fichier: String) -> URL? {
+        if fichier.isEmpty { return nil }
+        let fm = FileManager.default
+        let u: URL = fichier.hasPrefix("file:") ? (URL(string: fichier) ?? URL(fileURLWithPath: fichier)) : URL(fileURLWithPath: fichier)
+        if fm.fileExists(atPath: u.path) { return u }
+        guard let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first,
+              let r = u.path.range(of: "/Documents/", options: .backwards) else { return nil }
+        let v = docs.appendingPathComponent(String(u.path[r.upperBound...]))
+        return fm.fileExists(atPath: v.path) ? v : nil
+    }
+
+    /** 245 → « 4:05 » ; rien si la durée est inconnue */
+    static func duree(_ s: Double) -> String {
+        if !s.isFinite || s <= 0 { return "" }
+        let t = Int(s.rounded())
+        return String(format: "%ld:%02ld", t / 60, t % 60)
+    }
 }
 
 class PloxiCarPlayScene: UIResponder, CPTemplateApplicationSceneDelegate {
@@ -3554,30 +3852,49 @@ class PloxiCarPlayScene: UIResponder, CPTemplateApplicationSceneDelegate {
     private var scene: CPTemplateApplicationScene?
     private var listes: [String: CPListTemplate] = [:]
     private var ordre: [String] = []
+    private var musique: CPListTemplate?
+    private var titres: CPListTemplate?
+    private var titresDe = ""
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController) {
         ic = interfaceController; scene = templateApplicationScene
         PloxiCarPlayEtat.scene = self
+        // la boîte noire (AppDelegate) : l'app lancée par la voiture seule ne démarre pas la page de l'iPhone ; ce n'est pas un plantage
+        if !UIApplication.shared.connectedScenes.contains(where: { $0 is UIWindowScene }) {
+            UserDefaults.standard.set("voiture", forKey: "CapacitorStorage.ploxi0n.lancement")
+        }
+        let np = CPNowPlayingTemplate.shared
+        np.isUpNextButtonEnabled = false
+        np.isAlbumArtistButtonEnabled = false
         construire()
         PloxiCarPlayEtat.plugin?.connexion(true)
     }
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didDisconnectInterfaceController interfaceController: CPInterfaceController) {
         ic = nil; scene = nil; listes = [:]; ordre = []
+        musique = nil; titres = nil; titresDe = ""
         if PloxiCarPlayEtat.scene === self { PloxiCarPlayEtat.scene = nil }
         PloxiCarPlayEtat.plugin?.connexion(false)
     }
 
-    /** dessiner le modèle : les mêmes onglets → seulement leurs listes changent (pas de clignotement, l'onglet choisi reste) */
+    /** dessiner : Musique (native), puis les onglets du modèle ; les mêmes onglets → seulement leurs listes changent (pas de clignotement,
+        l'onglet choisi et les listes ouvertes restent) */
     func construire() {
         guard let ic = ic else { return }
-        let onglets = Array(((PloxiCarPlayEtat.modele["onglets"] as? [[String: Any]]) ?? []).prefix(4))
+        let onglets = Array(((PloxiCarPlayEtat.modele["onglets"] as? [[String: Any]]) ?? []).prefix(max(1, CPTabBarTemplate.maximumTabCount - 1)))
         let ids = onglets.map { ($0["id"] as? String) ?? "" }
-        if !onglets.isEmpty && ids == ordre {
+        if musique != nil && ids == ordre {
             for o in onglets { if let id = o["id"] as? String, let t = listes[id] { t.updateSections(sections(o)) } }
             return
         }
         listes = [:]; ordre = ids
-        var tpl: [CPTemplate] = []
+        // ♫ la musique d'abord : ploxi0n est dans CarPlay au titre d'une app AUDIO
+        let m = CPListTemplate(title: "Musique", sections: sectionsMusique())
+        m.tabTitle = "Musique"
+        m.tabImage = UIImage(systemName: "music.note.list")
+        m.emptyViewTitleVariants = ["Pas encore de musique sur le téléphone"]
+        m.emptyViewSubtitleVariants = ["Sur l'iPhone : Hors ligne, garder ce qui joue"]
+        musique = m
+        var tpl: [CPTemplate] = [m]
         for o in onglets {
             let t = CPListTemplate(title: o["titre"] as? String, sections: sections(o))
             t.tabTitle = o["titre"] as? String
@@ -3586,12 +3903,68 @@ class PloxiCarPlayScene: UIResponder, CPTemplateApplicationSceneDelegate {
             if let id = o["id"] as? String { listes[id] = t }
             tpl.append(t)
         }
-        if tpl.isEmpty {
-            let t = CPListTemplate(title: "ploxi0n", sections: [])
-            t.emptyViewTitleVariants = ["Ouvre ploxi0n sur l'iPhone"]
-            tpl.append(t)
-        }
         ic.setRootTemplate(CPTabBarTemplate(templates: tpl), animated: false, completion: nil)
+    }
+
+    /** la bibliothèque a changé, ou ce qui joue : les listes et les titres ouverts suivent (l'indicateur « joue ») */
+    func majMusique() {
+        musique?.updateSections(sectionsMusique())
+        if let t = titres, !titresDe.isEmpty { t.updateSections(sectionsTitres(titresDe)) }
+    }
+
+    private func sectionsMusique() -> [CPListSection] {
+        let mv = PloxiMusiqueVoiture.partage
+        var items: [CPListItem] = []
+        for l in mv.listes.prefix(CPListTemplate.maximumItemCount) {
+            let id = (l["id"] as? String) ?? ""
+            let n = ((l["titres"] as? [[String: Any]]) ?? []).count
+            let it = CPListItem(text: (l["nom"] as? String) ?? "liste", detailText: n == 1 ? "1 titre" : "\(n) titres")
+            it.accessoryType = .disclosureIndicator
+            it.isPlaying = mv.listeId == id && mv.joue
+            it.handler = { [weak self] _, fini in
+                self?.ouvrirListe(id)
+                fini()
+            }
+            items.append(it)
+        }
+        return items.isEmpty ? [] : [CPListSection(items: items)]
+    }
+
+    private func sectionsTitres(_ id: String) -> [CPListSection] {
+        let mv = PloxiMusiqueVoiture.partage
+        guard let l = mv.listes.first(where: { ($0["id"] as? String) == id }) else { return [] }
+        let ts = (l["titres"] as? [[String: Any]]) ?? []
+        var items: [CPListItem] = []
+        for (i, t) in ts.prefix(CPListTemplate.maximumItemCount).enumerated() {
+            let detail = [(t["artistes"] as? String) ?? "", PloxiMusiqueVoiture.duree((t["duree"] as? Double) ?? 0)].filter { !$0.isEmpty }.joined(separator: " · ")
+            let it = CPListItem(text: (t["titre"] as? String) ?? "titre", detailText: detail.isEmpty ? nil : detail)
+            it.isPlaying = mv.listeId == id && mv.index == i
+            it.handler = { [weak self] _, fini in
+                if PloxiMusiqueVoiture.partage.jouer(liste: id, i: i) { self?.versLecteur() }
+                else { self?.alerte("Ce titre n'est pas encore sur le téléphone") }
+                fini()
+            }
+            items.append(it)
+        }
+        return items.isEmpty ? [] : [CPListSection(items: items)]
+    }
+
+    private func ouvrirListe(_ id: String) {
+        guard let ic = ic else { return }
+        let l = PloxiMusiqueVoiture.partage.listes.first(where: { ($0["id"] as? String) == id })
+        let t = CPListTemplate(title: (l?["nom"] as? String) ?? "Musique", sections: sectionsTitres(id))
+        t.emptyViewTitleVariants = ["Aucun titre gardé dans cette liste"]
+        titres = t; titresDe = id
+        ic.pushTemplate(t, animated: true, completion: nil)
+    }
+
+    /** « À l'écoute » de CarPlay (le gabarit d'Apple : il lit MPNowPlayingInfoCenter, ses boutons passent par la télécommande) */
+    private func versLecteur() {
+        guard let ic = ic else { return }
+        let np = CPNowPlayingTemplate.shared
+        if ic.topTemplate === np { return }
+        if ic.templates.contains(where: { $0 === np }) { ic.pop(to: np, animated: true, completion: nil); return }
+        ic.pushTemplate(np, animated: true, completion: nil)
     }
 
     private func sections(_ o: [String: Any]) -> [CPListSection] {

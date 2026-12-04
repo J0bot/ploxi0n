@@ -375,6 +375,9 @@ def ajouter_carplay
   plist = File.expand_path("../ios/App/App/Info.plist", __dir__)
   info = Xcodeproj::Plist.read_from_path(plist)
   man = info["UIApplicationSceneManifest"] ||= {}
+  # (0.99.103) Apple (« Building your app's initial CarPlay interface ») : vrai dès que l'app déclare une scène iOS ET une scène CarPlay.
+  # Sur iPhone rien ne change (une seule fenêtre) ; sur iPad, une deuxième fenêtre de ploxi0n devient possible (docs/CARPLAY.md, les risques)
+  man["UIApplicationSupportsMultipleScenes"] = true
   conf = man["UISceneConfigurations"] ||= {}
   conf["CPTemplateApplicationSceneSessionRoleApplication"] = [{ "UISceneClassName" => "CPTemplateApplicationScene", "UISceneConfigurationName" => "CarPlay",
                                                                 "UISceneDelegateClassName" => "$(PRODUCT_MODULE_NAME).PloxiCarPlayScene" }]
@@ -477,6 +480,20 @@ platform :ios do
         UI.user_error!("le profil de #{APP_ID} n'a toujours pas #{DROIT_AUTOFILL} : la capacité AutoFill Credential Provider n'est pas active sur l'identifiant chez Apple") if !contenu.empty? && !contenu.include?(DROIT_AUTOFILL)
         UI.success("le profil de #{APP_ID} porte le remplissage automatique") if contenu.include?(DROIT_AUTOFILL)
       end
+      # 🚗 (0.99.103) un build CarPlay : le profil de l'app DOIT porter com.apple.developer.carplay-<type> (sinon la signature échoue). La
+      # capacité « CarPlay Audio App » cochée sur l'identifiant chez Apple (Additional Capabilities), le profil est régénéré une fois s'il ne l'a pas
+      if CARPLAY
+        droit_carplay = "com.apple.developer.carplay-#{CARPLAY_TYPE}"
+        lire_profil = lambda { c = ENV["sigh_#{APP_ID}_appstore_profile-path"].to_s; c.empty? ? "" : `security cms -D -i "#{c}" 2>/dev/null` }
+        contenu = lire_profil.call
+        if !contenu.empty? && !contenu.include?(droit_carplay) && !regenerer
+          UI.important("le profil de #{APP_ID} n'a pas encore #{droit_carplay} : je le régénère")
+          signer.call(true)
+          contenu = lire_profil.call
+        end
+        UI.user_error!("le profil de #{APP_ID} n'a toujours pas #{droit_carplay} : coche « CarPlay Audio App » sur l'identifiant chez Apple (docs/CARPLAY.md)") if !contenu.empty? && !contenu.include?(droit_carplay)
+        UI.success("le profil de #{APP_ID} porte #{droit_carplay}") if contenu.include?(droit_carplay)
+      end
       profil = ENV["sigh_#{APP_ID}_appstore_profile-name"]
       update_code_signing_settings(path: PROJET, use_automatic_signing: false, team_id: ENV["APPLE_TEAM_ID"], targets: ["App"],
                                    code_sign_identity: "Apple Distribution", profile_name: profil, build_configurations: ["Release"])
@@ -550,6 +567,13 @@ platform :ios do
         UI.important("journal : #{e.message}")
       end
     end
+  end
+
+  # 🚗 (0.99.103) sur un Mac, pour le simulateur CarPlay de Xcode : le projet préparé comme un build CarPlay (la condition PLOXI0N_CARPLAY,
+  # l'autorisation dans App.entitlements, la scène dans Info.plist), sans rien construire ni signer. Ne pas commiter ce qu'il change.
+  desc "Prépare le projet pour CarPlay (le simulateur de Xcode) : bundle exec fastlane carplay_local"
+  lane :carplay_local do
+    ajouter_carplay
   end
 
   desc "Crée le groupe de testeurs internes et invite TESTFLIGHT_EMAIL (sans build : tourne sur Linux)"
