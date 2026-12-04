@@ -7,6 +7,14 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.101', titre: 'Le coffre remplit aussi les codes', points: [
+    '◷ Les codes de double authentification (TOTP) : quand un site demande le code, choisis ploxi0n ; s’il n’y en a qu’un pour ce site, il se remplit tout seul',
+    '⊕ Jamais bloqué : quand le coffre n’a rien pour un site, ⊕ crée l’identifiant sur place (un mot de passe fort déjà proposé), remplit la page et le garde dans ton coffre',
+  ] },
+  { v: '0.99.100', titre: 'Face ID du coffre, aussi dans Safari', points: [
+    'Les passkeys gardées dans ploxi0n donnent maintenant le secret Face ID (PRF) aux sites : le coffre de labo.j0bot.ch s’ouvre avec ton visage dans Safari aussi',
+    'Le build passe chez Apple : l’app a le droit du remplissage automatique',
+  ] },
   { v: '0.99.99', titre: 'Le coffre, ton gestionnaire de mots de passe', points: [
     '⚿ Le coffre remplit tes mots de passe partout : Réglages › Général › Remplissage automatique et mots de passe › active ploxi0n (ouvre d\'abord une fois le ploxion coffre ici, avec ta phrase). Sur un site ou une app, « ploxi0n » au-dessus du clavier.',
     '◉ Face ID : la première fois ta phrase du coffre, ensuite ton visage. La clé reste dans le trousseau de cet iPhone, jamais sauvegardée ; un visage changé l\'efface.',
