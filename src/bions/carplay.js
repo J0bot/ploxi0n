@@ -1,4 +1,4 @@
-// @bion carplay — ce que ploxi0n montre sur l'écran de la voiture (CarPlay) : des onglets de listes, fabriqués depuis l'état de l'app | api: modeleCarPlay, cardinal, URL_PLANS
+// @bion carplay — ce que ploxi0n montre sur l'écran de la voiture (CarPlay) : des onglets de listes, fabriqués depuis l'état de l'app ; la musique hors ligne | api: modeleCarPlay, musiqueCarPlay, cardinal, URL_PLANS
 // (0.99.31, RS-7 07.11 : « ploxion sur CarPlay », une photo de CarPlay dans sa voiture). CarPlay n'affiche JAMAIS de page web : une app
 // n'y a droit qu'aux gabarits d'Apple (listes, onglets, alertes ; selon l'autorisation qu'Apple donne). Ce bion fabrique le MODÈLE (pur,
 // sans DOM) ; PloxiCarPlay (Swift, option PLOXI0N_CARPLAY) le dessine et renvoie les touchers. Deux onglets :
@@ -13,6 +13,23 @@ export const cardinal = (cap) => DIRS[Math.round((((+cap % 360) + 360) % 360) / 
 /** l'itinéraire en voiture dans Plans (sur CarPlay, Plans s'ouvre sur l'écran de la voiture) */
 export const URL_PLANS = (lat, lng) => 'maps://?daddr=' + (+lat).toFixed(5) + ',' + (+lng).toFixed(5) + '&dirflg=d';
 const km = (d) => (d < 950 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(d < 9950 ? 1 : 0).replace('.', ',') + ' km');
+
+/**
+ * ♫ (0.99.103, Apple a accordé « CarPlay Audio App » le 02.12) la musique hors ligne pour la voiture : les listes gardées (src/lot/hors-ligne.js) et
+ * leurs titres DÉJÀ sur le téléphone, dans l'ordre de la liste → { v, listes: [{ id, nom, titres: [{ titre, artistes, album, duree, fichier }] }] }.
+ * Le Swift (PloxiCarPlay.musique) la garde et joue lui-même les fichiers (AVPlayer) : la voiture peut lancer l'app sans la page.
+ * listes : [{ id, nom, cles }] ; titres : { cle: { titre, artistes, album, duree, fichier } } ; max : des titres par liste (la mémoire de l'app)
+ */
+export function musiqueCarPlay(listes = [], titres = {}, { max = 500 } = {}) {
+  const court = (s, n) => String(s == null ? '' : s).slice(0, n);
+  const out = [];
+  for (const l of Array.isArray(listes) ? listes : []) {
+    const ts = (l && Array.isArray(l.cles) ? l.cles : []).map(c => (titres || {})[c]).filter(t => t && t.fichier).slice(0, max)
+      .map(t => ({ titre: court(t.titre, 120) || 'titre', artistes: court(t.artistes, 120), album: court(t.album, 120), duree: +t.duree > 0 ? Math.round(+t.duree) : 0, fichier: String(t.fichier) }));
+    if (ts.length) out.push({ id: String(l.id), nom: court(l.nom, 80) || 'liste', titres: ts });
+  }
+  return { v: 1, listes: out };
+}
 
 /** potes : { moi, positions: [{ fp, nom, lat, lng, t, rdv? }], rdv? (le mien) } ; sons : [[k, nom, glyphe]] ; volumes : { k: 0..1 } */
 export function modeleCarPlay({ potes = {}, sons = [], volumes = {}, maintenant = Date.now() } = {}) {

@@ -106,7 +106,7 @@ import { creerCommandesXb } from './natif/xb-commandes.js';
 import { creerAppareilXb } from './lot/appareil-xb.js';
 import { XERS_PLOXIONS } from './app/xer-spotify.js';
 import { creerCarPlay, ambiancesSansEcran } from './natif/carplay-natif.js';   // 🚗 (0.99.31) CarPlay
-import { modeleCarPlay } from './bions/carplay.js';
+import { modeleCarPlay, musiqueCarPlay } from './bions/carplay.js';
 import { creerVeille } from './natif/veille-natif.js';
 import { creerOndes } from './natif/ondes-natif.js';
 import { creerTuyauProche } from './natif/proche-natif.js';   // ◉ (0.99.1) l'ultimate Bluetooth
@@ -676,7 +676,11 @@ async function demarrer() {
     const ambCar = ambiancesSansEcran({ W: window });
     window.ploxi0n_carplay = creerCarPlay({ W: window, plugin: PloxiCarPlay,
       modele: () => modeleCarPlay({ potes: proche.potes(), sons: SONS_AMB, volumes: ambiancesApi.etat().volumes }),
-      agir: (id) => { if (id === 'sons:couper') ambCar.couper(); else if (id.startsWith('son:')) ambCar.basculer(id.slice(4), ambiancesApi.etat().volumes); } });
+      agir: (id) => { if (id === 'sons:couper') ambCar.couper(); else if (id.startsWith('son:')) ambCar.basculer(id.slice(4), ambiancesApi.etat().volumes); },
+      // ♫ (0.99.103, « CarPlay Audio App » accordé le 02.12) la musique hors ligne dans la voiture : la bibliothèque part au Swift, qui la joue
+      // lui-même ; quand la voiture joue, les lecteurs de la page se taisent (une musique à la fois)
+      musique: () => (horsLigneRef && horsLigneRef.lu() ? musiqueCarPlay(horsLigneRef.listes(), horsLigneRef.titres()) : null),
+      surMusique: (e) => { if (!e || e.etat !== 'joue') return; if (horsLigneRef) horsLigneRef.pausePage(); try { const M = window.jOSMusique; if (M && M.pause) M.pause(); } catch (er) { /* */ } } });
   }
   // ◈ (0.98) un ploxion vu de près : son code, ses bions ; son flux (entrées, sorties) ; (0.99.17) le flux gardé par version (memoFlux)
   const inspecteur = async (id) => { const p = await boxion.get('ploxions', id).catch(() => null), c = routeur ? routeur.catalogue().find(x => x.id === id) : null, code = (p && p.js) || '';
@@ -802,8 +806,15 @@ async function demarrer() {
   let fonduS = 12; boxion.get('reglages', 'fondu').then((v) => { if (typeof v === 'number') fonduS = v; }).catch(() => {});
   const fondu = creerFondu({ W: window }); window.jOSFondu = fondu;
   window.setInterval(() => brancherLecteurLabo({ W: window, fondu, duree: () => fonduS }), 4000);
+  // (0.99.103) le dossier « musique » d'aujourd'hui (il change avec les mises à jour d'iOS : les fichiers gardés avant y sont recalés)
+  let racineMusique = null;
+  if (natifLot) import('@capacitor/filesystem').then(({ Filesystem, Directory }) => Filesystem.getUri({ directory: Directory.Data, path: 'musique' })).then((r) => { racineMusique = (r && r.uri) || null; }).catch(() => {});
   const horsLigne = creerHorsLigne({ W: window, boxion, vibrer: (x) => vibrer(x), lecteur: () => window.jOSMusique || null,
     fondu, duree: () => fonduS, reglerFondu: (sec) => { fonduS = sec; boxion.put('reglages', 'fondu', sec).catch(() => {}); },
+    // 🚗 (0.99.103) la voiture : la bibliothèque la suit ; l'iPhone qui rejoue arrête le lecteur natif de la voiture
+    racine: () => racineMusique,
+    change: () => { if (window.ploxi0n_carplay) window.ploxi0n_carplay.pousser(); },
+    quandJoue: () => { if (window.ploxi0n_carplay) window.ploxi0n_carplay.arreterMusique(); },
     convertir: (u) => (window.Capacitor && window.Capacitor.convertFileSrc ? window.Capacitor.convertFileSrc(u) : u),
     adresse: async (chemin) => { const u = await mediaSigne(chemin); return u ? { url: u } : { url: SOURCE + chemin, headers: await enTetes() }; },
     type: async (url, headers) => { const { CapacitorHttp } = await import('@capacitor/core'); const r = await CapacitorHttp.request({ method: 'HEAD', url, headers: headers || {} }); return (r && r.headers && (r.headers['Content-Type'] || r.headers['content-type'])) || null; },

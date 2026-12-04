@@ -25,24 +25,42 @@ export function nomListe(file, maintenant = Date.now()) {
   try { return 'la file du ' + new Date(maintenant).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long' }); } catch (e) { return 'la file'; }
 }
 const artistes = (it) => (it.artistes || []).map(a => (a && a.nom) || a).filter(Boolean).join(', ');
+/**
+ * (0.99.103) le dossier de l'app change avec les mises à jour d'iOS (…/Application/<UUID>/Documents/musique) : un fichier gardé avant est recalé
+ * sur le dossier « musique » d'aujourd'hui (racine : Filesystem.getUri({ directory: Data, path: 'musique' }), lu au démarrage). Sans racine : tel quel.
+ */
+export function relocaliser(fichier, racine) {
+  const f = String(fichier || ''), r = String(racine || '').replace(/\/+$/, '');
+  if (!f || !r || !/\/musique$/.test(r)) return f;
+  const i = f.lastIndexOf('/musique/'); if (i < 0) return f;
+  return r + f.slice(i + '/musique'.length);
+}
 
 /**
  * fs : { telecharger({ url, headers, path }) → { chemin (l'uri) }, supprimer(uri) } ; adresse(chemin) → Promise<{ url, headers }> (signée ou avec le jeton) ;
  * type(url, headers) → Promise<string|null> (le type du son, HEAD) ; convertir(uri) → l'adresse jouable (Capacitor.convertFileSrc) ; boxion ; lecteur() → jOSMusique
+ * (0.99.103, CarPlay) racine() → le dossier « musique » d'aujourd'hui (relocaliser) ; change() : les listes ou les titres gardés ont changé (la voiture
+ * les reçoit) ; quandJoue() : ce lecteur se met à jouer (le lecteur natif de la voiture s'arrête)
  */
-export function creerHorsLigne({ W = globalThis.window, boxion = null, fs = null, adresse = null, type = async () => null, convertir = (u) => u, lecteur = () => null, vibrer = () => {}, fondu = null, duree = () => 12, reglerFondu = null } = {}) {
+export function creerHorsLigne({ W = globalThis.window, boxion = null, fs = null, adresse = null, type = async () => null, convertir = (u) => u, lecteur = () => null, vibrer = () => {}, fondu = null, duree = () => 12, reglerFondu = null,
+  racine = () => null, change = () => {}, quandJoue = () => {} } = {}) {
   const D = W && W.document;
   let titres = {}, listes = [], file = [], enCours = null, erreurs = 0, hote = null, ouverte = null;
-  let audio = null, jeu = { liste: null, i: 0 }, fonduVu = null;
+  let audio = null, jeu = { liste: null, i: 0 }, fonduVu = null, lu = false;
   const pret = (async () => {
     if (!boxion) return;
-    try { titres = (await boxion.get('hors-ligne', 'titres')) || {}; } catch (e) { titres = {}; }
-    try { listes = (await boxion.get('hors-ligne', 'listes')) || []; } catch (e) { listes = []; }
+    let ok = true;
+    try { titres = (await boxion.get('hors-ligne', 'titres')) || {}; } catch (e) { titres = {}; ok = false; }
+    try { listes = (await boxion.get('hors-ligne', 'listes')) || []; } catch (e) { listes = []; ok = false; }
+    lu = ok;   /* (0.99.103) relu pour de vrai : seulement alors la voiture reçoit la bibliothèque (jamais une liste vide par erreur) */
   })();
-  const garderIndex = () => { if (boxion) { boxion.put('hors-ligne', 'titres', titres).catch(() => {}); boxion.put('hors-ligne', 'listes', listes).catch(() => {}); } };
+  const signaler = () => { try { change(); } catch (e) { /* */ } };
+  pret.then(signaler);
+  const garderIndex = () => { if (boxion) { boxion.put('hors-ligne', 'titres', titres).catch(() => {}); boxion.put('hors-ligne', 'listes', listes).catch(() => {}); } signaler(); };
+  const fichierDe = (t) => relocaliser(t.fichier, racine());
 
   /** l'adresse jouable d'un titre gardé (synchrone : media(chemin) la demande avant le réseau) */
-  function local(chemin) { const t = titres[chemin]; return t && t.fichier ? convertir(t.fichier) : null; }
+  function local(chemin) { const t = titres[chemin]; return t && t.fichier ? convertir(fichierDe(t)) : null; }
 
   async function suivant() {
     if (enCours || !file.length || !fs || !adresse) return;
@@ -86,7 +104,7 @@ export function creerHorsLigne({ W = globalThis.window, boxion = null, fs = null
     const l = listes.find(x => x.id === id); if (!l) return;
     listes = listes.filter(x => x.id !== id);
     const encore = new Set(listes.flatMap(x => x.cles));
-    for (const c of l.cles) if (!encore.has(c) && titres[c]) { const f = titres[c].fichier; delete titres[c]; if (fs && fs.supprimer) fs.supprimer(f).catch(() => {}); }
+    for (const c of l.cles) if (!encore.has(c) && titres[c]) { const f = fichierDe(titres[c]); delete titres[c]; if (fs && fs.supprimer) fs.supprimer(f).catch(() => {}); }
     garderIndex(); if (ouverte === id) ouverte = null; peindre();
   }
 
@@ -96,14 +114,25 @@ export function creerHorsLigne({ W = globalThis.window, boxion = null, fs = null
     const ms = W.navigator && W.navigator.mediaSession; if (!ms || !t) return;
     try { if (W.MediaMetadata) ms.metadata = new W.MediaMetadata({ title: t.titre || 'titre', artist: t.artistes || '', album: t.album || '' }); } catch (e) { /* */ }
     try { ms.setActionHandler('play', () => audio && audio.play()); ms.setActionHandler('pause', () => audio && audio.pause()); ms.setActionHandler('nexttrack', () => sauter(1)); ms.setActionHandler('previoustrack', () => sauter(-1)); } catch (e) { /* */ }
+    try { ms.setActionHandler('seekto', (d) => { if (audio && d && isFinite(d.seekTime)) { audio.currentTime = d.seekTime; majEtat(); } }); } catch (e) { /* */ }
   }
+  /* (0.99.103) l'état et la position aussi (avant : toujours « joue », sans durée) : l'écran verrouillé, le Centre de contrôle et la voiture
+     montrent la pause et la barre de temps (maintenant.js relaie playbackState et setPositionState à PloxiApple.lecture) */
+  function majEtat() {
+    const ms = W.navigator && W.navigator.mediaSession; if (!ms || !audio) return;
+    try { if (ms.setPositionState && isFinite(audio.duration) && audio.duration > 0) ms.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime || 0, audio.duration), playbackRate: 1 }); } catch (e) { /* */ }
+    try { ms.playbackState = audio.paused ? 'paused' : 'playing'; } catch (e) { /* */ }
+  }
+  /** (0.99.103) la voiture joue (le lecteur natif) : ce lecteur-ci se tait */
+  function pausePage() { if (audio && !audio.paused) audio.pause(); }
   function jouer(id, i = 0) {
     const l = listes.find(x => x.id === id), ts = titresDe(l); if (!ts.length) return;
-    // la musique du labo s'arrête : une seule à la fois
+    // la musique du labo s'arrête : une seule à la fois ; (0.99.103) celle de la voiture aussi (le lecteur natif)
     try { const M = lecteur(); if (M && M.pause) M.pause(); } catch (e) { /* */ }
+    try { quandJoue(); } catch (e) { /* */ }
     jeu = { liste: id, i: Math.max(0, Math.min(ts.length - 1, i)) };
-    if (!audio) { audio = new W.Audio(); audio.preload = 'auto'; audio.addEventListener('ended', () => sauter(1)); for (const ev of ['play', 'pause']) audio.addEventListener(ev, peindreLecteur); audio.addEventListener('timeupdate', fondre); }
-    const t = ts[jeu.i]; audio.src = convertir(t.fichier); const pr = audio.play(); if (pr && pr.catch) pr.catch(() => {});
+    if (!audio) { audio = new W.Audio(); audio.preload = 'auto'; audio.addEventListener('ended', () => sauter(1)); for (const ev of ['play', 'pause']) { audio.addEventListener(ev, peindreLecteur); audio.addEventListener(ev, majEtat); } audio.addEventListener('loadedmetadata', majEtat); audio.addEventListener('timeupdate', fondre); }
+    const t = ts[jeu.i]; audio.src = convertir(fichierDe(t)); const pr = audio.play(); if (pr && pr.catch) pr.catch(() => {});
     majSession(t); peindreLecteur();
   }
   // ∿ (0.99.96) le fondu de 12 s (src/lot/fondu.js) : à la fin d'un titre, le suivant monte pendant que lui s'efface (la liste boucle : toujours un suivant)
@@ -157,6 +186,6 @@ export function creerHorsLigne({ W = globalThis.window, boxion = null, fs = null
     return { unmount() { hote = null; h.innerHTML = ''; } };   // le lecteur continue (l'<audio> est à l'app)
   }
   if (W) { W.jOSApps = W.jOSApps || {}; W.jOSApps['hors-ligne'] = { manifest: { id: 'hors-ligne', name: 'Hors ligne', icon: '⇩' }, mount }; }
-  return { mount, pret, local, garderFile, oublierListe, jouer, listes: () => listes.map(l => ({ ...l })), titres: () => ({ ...titres }), attente: () => file.length + (enCours ? 1 : 0),
+  return { mount, pret, lu: () => lu, local, garderFile, oublierListe, jouer, pausePage, enLecture: () => !!(audio && !audio.paused), listes: () => listes.map(l => ({ ...l })), titres: () => ({ ...titres }), attente: () => file.length + (enCours ? 1 : 0),
     ploxion: { id: 'hors-ligne', nom: 'Hors ligne', icone: '⇩', interne: true, cat: 'son', description: 'Ta musique sur le téléphone : garde une playlist ou un album de Musique, écoute-les sans réseau' } };
 }

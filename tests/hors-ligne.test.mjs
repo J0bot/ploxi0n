@@ -90,3 +90,43 @@ test('◇ chaque mot est un ploxion : créé (son nom gardé, son identifiant no
   assert.ok(W2.jOSApps.fleur); assert.equal(M2.ploxions()[0].nom, 'Fleur');
   W.close(); W2.close();
 });
+
+// 🚗 (0.99.103, CarPlay) : la voiture reçoit la bibliothèque, l'iPhone qui rejoue arrête le lecteur de la voiture, la pause se voit ; les chemins
+// d'avant une mise à jour d'iOS (un autre UUID de conteneur) sont recalés
+import { relocaliser } from '../src/lot/hors-ligne.js';
+
+test('⇩ relocaliser : un fichier gardé avant une mise à jour d\'iOS est recalé sur le dossier « musique » d\'aujourd\'hui ; sans racine, tel quel', () => {
+  const avant = 'file:///var/mobile/Containers/Data/Application/AAAA/Documents/musique/3k2j.mp3';
+  assert.equal(relocaliser(avant, 'file:///var/mobile/Containers/Data/Application/BBBB/Documents/musique/'), 'file:///var/mobile/Containers/Data/Application/BBBB/Documents/musique/3k2j.mp3');
+  assert.equal(relocaliser(avant, 'file:///var/mobile/Containers/Data/Application/BBBB/Documents/musique'), 'file:///var/mobile/Containers/Data/Application/BBBB/Documents/musique/3k2j.mp3');
+  assert.equal(relocaliser(avant, null), avant); assert.equal(relocaliser(avant, 'file:///ailleurs/Documents'), avant, 'une racine qui n\'est pas « musique » : rien');
+  assert.equal(relocaliser('', 'file:///x/musique'), ''); assert.equal(relocaliser('file:///x/autre/a.mp3', 'file:///y/musique'), 'file:///x/autre/a.mp3');
+});
+
+test('🚗 Hors ligne et la voiture : lu() après le boxion, change() à chaque liste gardée, quandJoue() au ▶, pausePage(), l\'état et la position pour Media Session', async () => {
+  const W = new JSDOM('<!doctype html><body><div id="h"></div></body>').window;
+  const ms = { playbackState: 'none', positions: [], mains: {}, setActionHandler(k, f) { this.mains[k] = f; }, setPositionState(p) { this.positions.push(p); } };
+  Object.defineProperty(W.navigator, 'mediaSession', { configurable: true, value: ms });
+  let changes = 0, joues = 0;
+  const fs = { telecharger: async ({ path }) => ({ chemin: 'file:///var/mobile/Containers/Data/Application/AAAA/Documents/' + path }), supprimer: async () => {} };
+  const file = { items: [{ source: 'fichier', id: '0123456789abcdef', titre: 'Pranava', liste: 'Le labo', secondes: 245 }, { source: 'fichier', id: 'fedcba9876543210', titre: 'Deux' }], index: 0 };
+  const hl = creerHorsLigne({ W, boxion: memoire(), fs, lecteur: () => ({ file: () => file }), adresse: async (c) => ({ url: 'https://signe' + c }), convertir: (u) => 'capacitor://localhost/_capacitor_file_' + u.slice(7),
+    racine: () => 'file:///var/mobile/Containers/Data/Application/BBBB/Documents/musique', change: () => { changes++; }, quandJoue: () => { joues++; } });
+  assert.equal(hl.lu(), false, 'pas encore relu : la voiture ne reçoit rien');
+  await hl.pret; await attendre(5);
+  assert.equal(hl.lu(), true); assert.equal(changes, 1, 'relu : la voiture reçoit la bibliothèque');
+  const r = await hl.garderFile(); await attendre(30);
+  assert.ok(changes >= 3, 'chaque titre gardé : la bibliothèque suit');
+  assert.match(hl.local('/px/boxion/file/0123456789abcdef'), /\/BBBB\/Documents\/musique\//, 'le dossier d\'aujourd\'hui, pas celui du téléchargement');
+  // ▶ sur l'iPhone : le lecteur de la voiture s'arrête ; puis la voiture joue : l'iPhone se tait
+  let enPause = true;
+  W.HTMLMediaElement.prototype.play = function () { enPause = false; this.dispatchEvent(new W.Event('play')); return Promise.resolve(); };
+  W.HTMLMediaElement.prototype.pause = function () { enPause = true; this.dispatchEvent(new W.Event('pause')); };
+  Object.defineProperty(W.HTMLMediaElement.prototype, 'paused', { configurable: true, get: () => enPause });
+  hl.jouer(r.liste.id, 0);
+  assert.equal(joues, 1); assert.equal(hl.enLecture(), true); assert.equal(ms.playbackState, 'playing');
+  assert.equal(typeof ms.mains.seekto, 'function', 'la barre de temps de l\'écran verrouillé et de la voiture');
+  hl.pausePage();
+  assert.equal(hl.enLecture(), false); assert.equal(ms.playbackState, 'paused', 'la pause se voit (avant : toujours « joue »)');
+  W.close();
+});

@@ -267,9 +267,13 @@ natif.PloxiOndes = {
   arreterScan: () => ({}), annoncer: () => ({}), arreterAnnonce: () => ({}),
 };
 // 🚗 (0.99.31) CarPlay, simulé : le dernier modèle reçu est gardé (globalThis.carplayModele) ; le parcours branche la voiture et touche
-natif.PloxiCarPlay = { poser: (o) => { globalThis.carplayModele = o; globalThis.carplayPoses = (globalThis.carplayPoses || 0) + 1; return { connecte: !!globalThis.carplayBranche }; }, etat: () => ({ connecte: !!globalThis.carplayBranche }) };
+natif.PloxiCarPlay = { poser: (o) => { globalThis.carplayModele = o; globalThis.carplayPoses = (globalThis.carplayPoses || 0) + 1; return { connecte: !!globalThis.carplayBranche }; }, etat: () => ({ connecte: !!globalThis.carplayBranche, musique: { etat: 'arret' } }),
+  // ♫ (0.99.103) la musique hors ligne : la bibliothèque reçue (globalThis.carplayMusique), les arrêts demandés par la page
+  musique: (o) => { globalThis.carplayMusique = o; globalThis.carplayMusiques = (globalThis.carplayMusiques || 0) + 1; return { connecte: !!globalThis.carplayBranche }; },
+  musiqueArreter: () => { globalThis.carplayArrets = (globalThis.carplayArrets || 0) + 1; return {}; } };
 globalThis.carplayBrancher = (oui = true) => { globalThis.carplayBranche = oui; emettre('PloxiCarPlay', 'connexion', { connecte: oui }); };
 globalThis.carplayToucher = (id) => emettre('PloxiCarPlay', 'choix', { id });
+globalThis.carplayJoue = (e) => emettre('PloxiCarPlay', 'musique', e);   /* ♫ le lecteur natif de la voiture dit ce qu'il joue */
 // ⌂ (0.99.32) le faux Android : trois applis (dont une sans icône), l'écran d'accueil qu'on choisit, ce qu'on lance
 const PNG1 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const accueilFaux = { accueil: false, lances: [], reglages: [] };

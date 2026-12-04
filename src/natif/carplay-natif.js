@@ -3,19 +3,35 @@
 // chose à montrer). Un toucher revient ici (« choix » { id }) : un son des Ambiances se lance ou se coupe ; un pote ou un rendez-vous, le Swift
 // ouvre lui-même Plans (pas besoin de la page). Toutes les 8 s quand CarPlay est branché (les distances bougent), sinon toutes les minutes ;
 // rien ne part si rien n'a changé.
+// ♫ (0.99.103, « CarPlay Audio App » accordé par Apple le 02.12) LA MUSIQUE HORS LIGNE : musique() rend la bibliothèque (musiqueCarPlay) ; elle part
+// au Swift (P.musique) dès qu'elle change, branché ou pas (la voiture peut lancer l'app sans la page : le Swift la garde et la joue lui-même).
+// Le Swift dit ce qu'il joue (« musique » { etat: joue | pause | arret, liste, i, titre }) → surMusique ; arreterMusique() quand la page rejoue.
 import { surPromesse } from './plugin-sur.js';
 
-export function creerCarPlay({ W = globalThis.window, plugin = null, modele = () => ({ onglets: [] }), agir = () => {}, periode = 8000, repos = 60000 } = {}) {
+export function creerCarPlay({ W = globalThis.window, plugin = null, modele = () => ({ onglets: [] }), agir = () => {}, musique = null, surMusique = () => {}, periode = 8000, repos = 60000 } = {}) {
   if (!plugin) return null;
   const P = surPromesse(plugin);
-  let connecte = false, minuteur = 0, dernier = '';
-  const pousser = (force = false) => { let m; try { m = modele(); } catch (e) { return; } const s = JSON.stringify(m); if (!force && s === dernier) return; dernier = s; P.poser(m).catch(() => {}); };
+  let connecte = false, minuteur = 0, dernier = '', derniereMusique = '', etatMusique = { etat: 'arret' };
+  const pousserModele = (force) => { let m; try { m = modele(); } catch (e) { return; } const s = JSON.stringify(m); if (!force && s === dernier) return; dernier = s; P.poser(m).catch(() => {}); };
+  const pousserMusique = (force) => {
+    if (typeof musique !== 'function') return;
+    let m; try { m = musique(); } catch (e) { return; } if (!m) return;
+    const s = JSON.stringify(m); if (!force && s === derniereMusique) return; derniereMusique = s;
+    P.musique(m).catch(() => { derniereMusique = ''; });   /* un échec : on réessaiera au prochain tour */
+  };
+  const pousser = (force = false) => { pousserModele(force); pousserMusique(force); };
   const rythme = () => { W.clearInterval(minuteur); minuteur = W.setInterval(() => pousser(false), connecte ? periode : repos); };
   P.addListener('connexion', (e) => { connecte = !!(e && e.connecte); if (connecte) pousser(true); rythme(); });
-  P.addListener('choix', (e) => { if (!e || !e.id) return; Promise.resolve().then(() => agir(String(e.id))).catch(() => {}).then(() => W.setTimeout(() => pousser(true), 300)); });
-  P.etat().then((r) => { connecte = !!(r && r.connecte); rythme(); }).catch(() => rythme());
+  P.addListener('choix', (e) => { if (!e || !e.id) return; Promise.resolve().then(() => agir(String(e.id))).catch(() => {}).then(() => W.setTimeout(() => pousserModele(true), 300)); });
+  P.addListener('musique', (e) => { etatMusique = { etat: 'arret', ...(e || {}) }; try { surMusique({ ...etatMusique }); } catch (er) { /* */ } });
+  P.etat().then((r) => { connecte = !!(r && r.connecte); if (r && r.musique) etatMusique = { etat: 'arret', ...r.musique }; rythme(); }).catch(() => rythme());
   pousser(true);
-  return { pousser, connecte: () => connecte, arreter: () => W.clearInterval(minuteur) };
+  return { pousser, connecte: () => connecte, arreter: () => W.clearInterval(minuteur),
+    /** ce que joue le lecteur natif (la voiture) */
+    musique: () => ({ ...etatMusique }),
+    /** la page rejoue elle-même : le lecteur natif s'arrête (le Swift ne touche à rien s'il ne tient pas la musique ; toujours appelé : un
+        événement perdu pendant que la page dormait ne doit pas laisser deux musiques) */
+    arreterMusique: () => { etatMusique = { etat: 'arret' }; return P.musiqueArreter().catch(() => {}); } };
 }
 
 /** les ambiances sans leur écran : montées une fois dans un hôte caché, puis pilotées (un son, tout couper) */
