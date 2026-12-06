@@ -18,6 +18,7 @@ import { creerCoffre } from './natif/coffre.js';
 import { zonesVeille } from './bions/zones-veille.js';
 import { creerPredicteur } from './bions/prediction.js';
 import { creerCommandes, creerPalette } from './app/commandes.js';
+import { creerXerminal } from './app/xerminal.js';
 import { creerCorps, creerThemeVivant } from './app/septax-corps.js';   // ◌ ✦ (0.99.73) le corps, le thème vivant
 import { fusionnerParId, COLLECTIONS } from './bions/boxion-maille.js';   // ⬡ (0.99.75) le boxion sans serveur   // ◌ ✦ (0.99.73) le corps, le thème vivant   // / (0.99.73) la ligne de commande du xerboxion   // ◌ (0.99.73) le septax : prédire, ne remonter que la surprise
 let mediaSigne = async () => null;   // (0.99.73) posé au démarrage (le relais HTTP)
@@ -158,7 +159,7 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 
-const VERSION = '0.99.102';
+const VERSION = '0.99.103';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -935,6 +936,7 @@ async function demarrer() {
     return ok ? '◉ dans coord : les agents le voient' : '◉ gardé sur l\'iPhone (pas connecté) : il partira avec /signale quand le labo répond';
   };
   const commandes = creerCommandes({
+    xerminal: () => window.ploxi0n && window.ploxi0n.xerminal && window.ploxi0n.xerminal(),
     ploxions: () => (routeur ? routeur.catalogue() : []), ouvrir: (id) => routeurProxy.ouvrir(id),
     modes: () => MODES.map(([id]) => id), mode: (id) => prefs.regler({ mode: id }).then(() => routeur && routeur.accueil()).catch(() => {}),
     tsoin: (t) => tsoinNatif.enregistrer({ texte: t, genre: 'fait', ploxion: routeur && routeur.courant() }),
@@ -975,6 +977,11 @@ async function demarrer() {
     },
   });
   const palette = creerPalette({ W: window, commandes, vibrer: (x) => vibrer(x) });
+  // △ (0.99.103, RS-7 « de base ploxi0n c'est juste xb ») le xerminal : le départ ; /xb le rouvre depuis l'accueil
+  const xerminal = creerXerminal({ W: window, ctx: { ploxions: () => (routeur ? routeur.catalogue() : []), modes: () => MODES.map(([id]) => id), commandes,
+    ouvrir: (id) => routeurProxy.ouvrir(id), ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u), accueil: () => routeur && routeur.accueil(),
+    mode: (id) => prefs.regler({ mode: id }).then(() => routeur && routeur.accueil()), vibrer: (x) => vibrer(x) } });
+  window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.xerminal = () => xerminal.ouvrir();
   // ⬡ (0.99.75, extrapolation 4 « le boxion sans serveur ») les collections données par un téléphone d'à côté (Proche) : proposées, jamais
   // fusionnées sans « /recois » ; une notif les annonce
   const offresBoxion = [];
@@ -1337,6 +1344,7 @@ async function demarrer() {
       await routeur.restaurer(sess, { devant: plantesAvant === 0 }).catch(() => routeur.accueil());
       if (plantesAvant > 0) { const b = document.createElement('div'); b.className = 'px-bulle'; b.textContent = '💤 tes ' + sess.vivants.length + ' ploxion(s) d\'avant dorment dans ⧉ (glisse un bord pour y revenir)'; racine.appendChild(b); setTimeout(() => b.remove(), 6000); }
     } else routeur.accueil();
+    if (prefs.lire().depart !== 'accueil') xerminal.ouvrir();   /* △ (0.99.103) le départ, c'est xb (réglage : Navigation › Le départ) */
   }
   lancementOk();
   // le boxion local a été lent : le dire ; et, plus tard, ranger le cache des routes (il grossissait sans fin : une clé par sondage)

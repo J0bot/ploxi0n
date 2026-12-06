@@ -7,6 +7,11 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.103', titre: 'Le départ, c\'est xb', points: [
+    '△ Le xerminal : au lancement, un terminal en glyphes (le trion, le trait fin, le noir) ; tape xb pour la liste, xb xer pour ton xer, xb labo, xb mode, xb <ploxion>',
+    '◈ Revenir au xerminal depuis l\'accueil : la commande /xb ; ⚙ › Navigation › « Le départ, c\'est xb » pour ouvrir l\'accueil directement',
+    '◇ Deux builds : xerion (le xer simple, le départ par xb) et xeroction (ton xer de xeroction, les glyphes, l\'accueil direct)',
+  ] },
   { v: '0.99.102', titre: 'Ta musique, sans Internet', points: [
     '⇩ Hors ligne garde maintenant toute la playlist : un titre Spotify ou YouTube Music est d’abord téléchargé en fichier, puis rangé sur le téléphone avec les autres',
     '♪ Jamais YouTube : le lecteur joue toujours le son téléchargé, plus jamais la vidéo « non disponible »'

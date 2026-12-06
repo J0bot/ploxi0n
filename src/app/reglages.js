@@ -199,6 +199,7 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
         + (P ? section('navigation', 'Navigation', '<div class="bloc">'
           + bascule('data-pb="barreClavier"', P.barreClavier === true, 'La barre ∧ ∨ ✓ du clavier', 'coupée de base : elle passait sur les koins du bas ; les suggestions et la dictée restent')
           + bascule('data-pb="telecommande"', P.telecommande !== false, 'Télécommande', 'les barres en bas de l\'écran : tout au pouce (chill-tekk : on est tous des flemmards)')
+          + bascule('data-depart="xb"', P.depart !== 'accueil', 'Le départ, c\'est xb', 'au lancement, le xerminal en glyphes (xb, xb xer pour ton accueil) ; coupé : l\'accueil directement')
           + bascule('data-pb="reprendre"', P.reprendre !== false, 'Reprendre là où j\'en étais', 'après une fermeture ou un plantage : le ploxion de devant rouvert, les autres endormis dans ⧉')
           + bascule('data-pb="bords"', P.bords, 'Les bords', 'glisser depuis le bord gauche ou droit pour passer d\'une app à l\'autre')
           + bascule('data-pb="bande"', !!P.bande, 'La bande (façon niri)', 'tes ploxions en colonnes : la suivante dépasse à droite (la toucher l\'amène devant), le nouveau s\'ouvre à droite ; ▥ la vue d\'ensemble (appui long sur le bord de la suivante, ou un geste des bords)')
@@ -295,6 +296,7 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
       if (t.matches('[data-t="coord"]')) { try { await notifs.coord(t.checked); const n = t.checked ? await notifs.verifierCoord() : []; msg(t.checked ? '✓ coord surveillé' + (n.length ? ' : ' + n.length + ' nouveau(x)' : '') : 'coord : plus de notifications'); } catch (er) { t.checked = false; await notifs.coord(false); msg('⚠ ' + (er.message || er)); } return; }
       if (t.matches('[data-t="push"]') && notifs && notifs.push) { try { if (t.checked) { await notifs.push.activer(); msg('✓ ploxi0n demande son jeton à iOS, puis l\'envoie au labo'); } else { await notifs.push.couper(); msg('push coupé : le labo oublie ce téléphone'); } } catch (er) { t.checked = false; msg('⚠ ' + (er.message || er)); } W.setTimeout(() => peindre(), 1500); return; }
       if (t.matches('[data-el]')) return majHud(c => { c.elements[+t.getAttribute('data-el')].on = t.checked; });
+      if (t.matches('[data-depart]') && prefs) { await prefs.regler({ depart: t.checked ? 'xb' : 'accueil' }); return; }
       if (t.matches('[data-pb]') && prefs) { const k = t.getAttribute('data-pb'); await prefs.regler({ [k]: k === 'contraste' ? (t.checked ? 'fort' : 'normal') : t.checked }); return; }
       if (t.matches('[data-geste]') && prefs) { const g = { ...(prefs.lire().gestes || {}), [t.getAttribute('data-geste')]: t.value }; await prefs.regler({ gestes: g }); return; }
       if (t.matches('[data-hpx]') && haptique) { const id = t.getAttribute('data-hpx'); await haptique.choisirPloxion(id, t.value); haptique.jouerPloxion(id, 'ouvrir', null, { force: true }); return; }

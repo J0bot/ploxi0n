@@ -2380,3 +2380,24 @@ html:not(.px-telecommande) .px-hote[data-ploxion="navigateur"]>.px-nv{padding-to
 .px-xxb-membres{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.px-xxb-membres button{min-height:32px;padding:2px 8px;font:11px var(--mono,ui-monospace,monospace)}
 .px-xxb-bus{max-height:220px;overflow:auto;font:11px/1.45 var(--mono,ui-monospace,monospace)}.px-xxb-bus small{opacity:.55}.px-xxb-bus b{color:var(--acc)}
 .px-xxb-compact .px-grave{display:none}
+
+/* △ (0.99.103) LE XERMINAL, le départ de ploxi0n (src/app/xerminal.js) : le noir, le trait fin pâle, des contours emboîtés, le trion */
+.px-xerminal{position:fixed;inset:0;z-index:2147483000;background:#000;color:rgba(244,239,255,.88);font-family:ui-monospace,Menlo,monospace;font-size:14px;padding:calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 10px) 10px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 10px)}
+.px-xt-cadre{position:relative;height:100%;display:flex;flex-direction:column;box-shadow:inset 0 0 0 1px rgba(255,240,255,.24),inset 0 0 0 6px #000,inset 0 0 0 7px rgba(255,240,255,.12);padding:14px}
+.px-xt-out{flex:1;min-height:0;overflow-y:auto;white-space:pre-wrap;word-break:break-word;line-height:1.5}
+.px-xt-trion{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0 14px;color:rgba(255,240,255,.78)}
+.px-xt-trion svg{width:min(52vw,200px);height:auto}
+.px-xt-trion b{font-weight:400;letter-spacing:.35em;color:rgba(255,250,255,.94)}
+.px-xt-l{color:rgba(244,239,255,.86)}
+/* (06.12, RS-7 #4386 « c'est illisible ») la liste : une grille, jamais des colonnes à espaces fixes ; sur un écran étroit, la commande puis son sens dessous */
+.px-xt-liste{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:4px 0 8px}
+.px-xt-liste b{font-weight:400;color:rgba(255,250,255,.96);white-space:nowrap}
+.px-xt-liste span{color:rgba(200,190,225,.6)}
+@media (max-width:520px){.px-xt-liste{grid-template-columns:1fr;gap:0}.px-xt-liste span{margin:0 0 7px}}
+.px-xt-dim{color:rgba(200,190,225,.56)}
+.px-xt-cmd{color:rgba(255,250,255,.98)}
+.px-xt-in{display:flex;align-items:center;gap:8px;border-top:1px solid rgba(255,240,255,.24);padding-top:10px;margin-top:6px}
+.px-xt-p{color:rgba(255,240,255,.92)}
+.px-xt-in input{flex:1;min-width:0;border:0;outline:none;background:none;color:rgba(255,250,255,.96);font:inherit;font-size:16px}
+.px-xt-touches{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.px-xt-touches button{flex:1 1 22%;min-height:44px;border:1px solid rgba(255,240,255,.34);background:transparent;color:rgba(255,250,255,.92);font:inherit;font-size:13px}

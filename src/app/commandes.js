@@ -42,6 +42,7 @@ export const COMMANDES = [
   [['corps'], 'le xer suit ton corps (route : tout plus grand ; marche ; nuit : plus calme) : /corps on, /corps off', (a, c) => c.corps(!/^(off|non|0)$/i.test(String(a).trim()))],
   [['theme', 'thème'], 'le thème vivant, le même partout (l\'app, le labo, les widgets) : /theme acc #00e5ff, /theme off', (a, c) => c.theme(a)],
   [['koins'], 'les koins : /koins on ou /koins off', (a, c) => { const on = !/^(off|non|0)$/.test(norm(a)); c.koins(on); return '◺ koins ' + (on ? 'allumés' : 'coupés'); }],
+  [['xb', 'xerminal', 'terminal'], 'le départ : le xerminal (xb)', (a, c) => { if (c.xerminal) c.xerminal(); return '→ △ le xerminal'; }],
   [['aide', '?', 'help'], 'la liste des commandes', () => COMMANDES.map(([n, d]) => '/' + n[0] + ' · ' + d).join('\n')],
 ];
 
