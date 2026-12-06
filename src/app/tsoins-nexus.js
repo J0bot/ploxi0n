@@ -1,5 +1,7 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1796415808000,"carplay : docs/CARPLAY.md, la musique, la voie des scènes, tester sur Xcode, ce que RS-7 fait dans le portail, les risques"],
+export const COMMITS = [[1796522057000,"rs-1 0.99.103 : le build xeroction, son xer de xeroction avec les glyphes [widgets] [notifs] [coffre] [xeroction]"],
+  [1796521643000,"rs-1 0.99.103 : le depart c'est xb, le xerminal en glyphes, le build xerion [widgets] [notifs] [coffre] [xerion]"],
+  [1796415808000,"carplay : docs/CARPLAY.md, la musique, la voie des scènes, tester sur Xcode, ce que RS-7 fait dans le portail, les risques"],
   [1796415808000,"carplay : le pont JS de la musique (la bibliothèque au Swift, une musique à la fois, l'état Media Session de Hors ligne, les chemins recalés après une mise à jo"],
   [1796415808000,"carplay : la musique hors ligne dans la voiture, le natif (onglet Musique, listes, titres, À l'écoute, lecteur AVPlayer, télécommande partagée, scène CarPlay ro"],
   [1796257274000,"0.99.102 : hors ligne, le compte des titres ignores sur toute la file [widgets] [notifs] [coffre]"],

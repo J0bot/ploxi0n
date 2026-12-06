@@ -9,14 +9,8 @@ import { trouverPloxion } from './commandes.js';
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 
 /** les lignes du départ (xb sans rien) */
-export const LISTE_XB = [
-  ['xb xer', 'ton xer : l\'accueil, la couche suivante'],
-  ['xb labo', 'le labo (avec ton xer à toi)'],
-  ['xb devenir xeroction', 'ton compte (zion d\'abord, par un QR de zone)'],
-  ['xb mode', 'les modes du xer'],
-  ['xb <ploxion>', 'ouvrir un ploxion (xb mappion, xb musique…)'],
-  ['/aide', 'les commandes de l\'app'],
-];
+/* (0.99.104, RS-7 #4395 « enlève le texte, juste liste les commandes, comme ça on teste parce qu'on est intrigué ») : rien que les commandes */
+export const LISTE_XB = ['xb xer', 'xb labo', 'xb devenir xeroction', 'xb mode', 'xb <ploxion>', '/aide'];
 
 /** une ligne tapée → { texte, fermer?, action? } ; ctx : { ploxions(), modes(), commandes } ; pur (les actions sont rendues, pas faites) */
 export async function repondreXb(ligne, ctx) {
@@ -26,7 +20,7 @@ export async function repondreXb(ligne, ctx) {
   const mots = t.split(/\s+/), tete = norm(mots[0]);
   if (tete !== 'xb') return { texte: 'commande inconnue : ' + mots[0] + ' (tape xb)' };
   const sc = norm(mots[1] || ''), reste = mots.slice(2).join(' ');
-  if (!sc || sc === 'aide' || sc === '?') return { texte: LISTE_XB.map(([c, d]) => c + ' : ' + d).join('\n'), liste: LISTE_XB };
+  if (!sc || sc === 'aide' || sc === '?') return { texte: LISTE_XB.join('\n'), liste: LISTE_XB };
   if (sc === 'xer') return { texte: '→ ton xer', fermer: true, action: { quoi: 'accueil' } };
   if (sc === 'labo') return { texte: '→ le labo', action: { quoi: 'lien', url: 'https://labo.j0bot.ch/px/xerminal' } };
   if (sc === 'devenir') {
@@ -74,18 +68,17 @@ export function creerXerminal({ W = globalThis.window, ctx }) {
       + '<div class="px-xt-touches">' + ['xb', 'xb xer', 'xb labo', 'xb mode'].map(c => '<button type="button" data-xt="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div></div>';
     D.body.appendChild(el);
     const out = el.querySelector('.px-xt-out'), f = el.querySelector('form'), i = el.querySelector('input');
-    ecrire(out, 'le départ du xerboxion : tout commence ici, par xb.', 'px-xt-dim');
-    const lancer = async (ligne) => {
-      ecrire(out, '△ ' + ligne, 'px-xt-cmd');
+    const lancer = async (ligne, muet) => {
+      if (!muet) ecrire(out, '△ ' + ligne, 'px-xt-cmd');
       const r = await repondreXb(ligne, ctx);
-      if (r.liste) { const g = D.createElement('div'); g.className = 'px-xt-liste'; g.innerHTML = r.liste.map(([c, d]) => '<b>' + esc(c) + '</b><span>' + esc(d) + '</span>').join(''); out.appendChild(g); out.scrollTop = out.scrollHeight; }
+      if (r.liste) { const g = D.createElement('div'); g.className = 'px-xt-liste'; g.innerHTML = r.liste.map((c) => '<b>' + esc(c) + '</b>').join(''); out.appendChild(g); out.scrollTop = out.scrollHeight; }
       else if (r.texte) ecrire(out, r.texte);
       try { if (ctx.vibrer) ctx.vibrer('selection'); } catch (e) { /* */ }
       if (r.fermer) { setTimeout(() => { fermer(); agir(r.action); }, 220); } else agir(r.action);
     };
     f.addEventListener('submit', (e) => { e.preventDefault(); const v = i.value; i.value = ''; lancer(v); });
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-xt]'); if (b) lancer(b.getAttribute('data-xt')); });
-    lancer('xb');
+    lancer('xb', true);   /* le départ : le trion, xb, la liste ; aucune phrase */
     return el;
   }
   return { ouvrir, fermer, ouvert: () => !!el };

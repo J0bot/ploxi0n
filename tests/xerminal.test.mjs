@@ -29,7 +29,7 @@ test('l\'écran : le trion, xb tapé au départ, xb xer le ferme et appelle l\'a
   const dom = new JSDOM('<!doctype html><body></body>'); const W = dom.window; const fait = [];
   const x = creerXerminal({ W, ctx: ctx({ accueil: async () => fait.push('accueil'), ouvrir: async (id) => fait.push(id), ouvrirLien: async (u) => fait.push(u), mode: async () => {} }) });
   x.ouvrir(); assert.ok(x.ouvert()); assert.ok(W.document.querySelector('.px-xt-trion svg'));
-  await new Promise(r => setTimeout(r, 10)); assert.match(W.document.querySelector('.px-xt-out').textContent, /xb xer/);
+  await new Promise(r => setTimeout(r, 10)); const tx = W.document.querySelector('.px-xt-out').textContent; assert.match(tx, /xb xer/); assert.ok(!/départ du xerboxion|ton xer :/.test(tx), 'aucune phrase au départ');
   W.document.querySelector('[data-xt="xb xer"]').click();
   await new Promise(r => setTimeout(r, 300)); assert.equal(x.ouvert(), false); assert.deepEqual(fait, ['accueil']);
 });
@@ -48,5 +48,5 @@ test('la liste du départ : une grille (jamais des colonnes à espaces fixes)', 
   creerXerminal({ W, ctx: ctx({ accueil: async () => {}, ouvrir: async () => {}, ouvrirLien: async () => {}, mode: async () => {} }) }).ouvrir();
   await new Promise(r => setTimeout(r, 10));
   const g = W.document.querySelector('.px-xt-liste'); assert.ok(g); assert.equal(g.querySelectorAll('b').length, LISTE_XB.length);
-  assert.ok(!/ {4,}/.test(g.textContent));
+  assert.ok(!/ {4,}/.test(g.textContent)); assert.equal(g.querySelectorAll('span').length, 0, 'rien que les commandes');
 });

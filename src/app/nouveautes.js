@@ -7,6 +7,9 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.104', titre: 'Rien que les commandes', points: [
+    '△ Le xerminal au départ : le trion, xb, et la liste des commandes, sans aucune phrase ; tape-les pour voir',
+  ] },
   { v: '0.99.103', titre: 'Le départ, c\'est xb', points: [
     '△ Le xerminal : au lancement, un terminal en glyphes (le trion, le trait fin, le noir) ; tape xb pour la liste, xb xer pour ton xer, xb labo, xb mode, xb <ploxion>',
     '◈ Revenir au xerminal depuis l\'accueil : la commande /xb ; ⚙ › Navigation › « Le départ, c\'est xb » pour ouvrir l\'accueil directement',

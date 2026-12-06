@@ -2390,10 +2390,8 @@ html:not(.px-telecommande) .px-hote[data-ploxion="navigateur"]>.px-nv{padding-to
 .px-xt-trion b{font-weight:400;letter-spacing:.35em;color:rgba(255,250,255,.94)}
 .px-xt-l{color:rgba(244,239,255,.86)}
 /* (06.12, RS-7 #4386 « c'est illisible ») la liste : une grille, jamais des colonnes à espaces fixes ; sur un écran étroit, la commande puis son sens dessous */
-.px-xt-liste{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:4px 0 8px}
-.px-xt-liste b{font-weight:400;color:rgba(255,250,255,.96);white-space:nowrap}
-.px-xt-liste span{color:rgba(200,190,225,.6)}
-@media (max-width:520px){.px-xt-liste{grid-template-columns:1fr;gap:0}.px-xt-liste span{margin:0 0 7px}}
+.px-xt-liste{display:flex;flex-direction:column;align-items:center;gap:9px;margin:6px 0 12px}
+.px-xt-liste b{font-weight:400;color:rgba(255,250,255,.96)}
 .px-xt-dim{color:rgba(200,190,225,.56)}
 .px-xt-cmd{color:rgba(255,250,255,.98)}
 .px-xt-in{display:flex;align-items:center;gap:8px;border-top:1px solid rgba(255,240,255,.24);padding-top:10px;margin-top:6px}
