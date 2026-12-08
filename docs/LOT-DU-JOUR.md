@@ -27,6 +27,20 @@ L'iPhone n'aura plus d'autre app que ploxi0n : le tunnel doit vivre DANS ploxi0n
   (c'est arrivé au W11 le 08.12). Vérifier que le hub répond avant de basculer en « tout », et revenir au xion seul s'il ne répond plus.
 - **L'interface** : un koin « ⌁ xion » (allumer, éteindre, le mode, l'adresse, le trafic reçu et envoyé), et l'état dans Mes appareils.
 - En attendant : WireGuard (déjà sur l'iPhone de RS-7) marche avec le QR de `xb xion vpn iphone`.
+- **Ce que le VPN ouvre à ploxi0n** (RS-7, 08.12 : « tout le réseau xion, les imprimantes, xb, les xerbots : pouvoir utiliser ça sur
+  ploxi0n ») : dans le tunnel, chaque appareil du compte a son adresse fixe (10.77.x.y, tirée de sa `vpn_cle` dans la liste des appareils),
+  où qu'il soit (5G, l'école, la maison). ploxi0n les joint directement, sans passer par le labo :
+  - **les imprimantes du MakeLab** : le xion-makelab (le Pi 4) tient les Prusa ; son état (le même JSON que `xb imprimante etat` :
+    en ligne, l'état, buse et plateau, la pièce, l'avancement), envoyer une pièce, la noter (réussie, ratée, ses réglages). La doc :
+    `docs/makelab/xb-imprimantes.md` du labo, la quête `mk-01` ;
+  - **les xerbots et les xions** (le Pi Zero 2 W, l'ESP8266, le baby-foot, les cubions) : leurs commandes (`/cmd` des xerbots), leur état,
+    l'infrarouge du xion (les télécommandes partagées) ;
+  - **les consoles** (`xb tmux xion`) : voir l'écran d'une console partagée, lui envoyer une ligne ; jamais une console qui n'est pas
+    partagée (la règle de `xb tmux`) ;
+  - **la musique et les fichiers** des boxions (le lecteur, le chaoxion répliqué), sans internet entre deux appareils du xion ;
+  - **le hub** lui-même (10.77.0.1) : le boxion, coord, le nexus, par le tunnel.
+  Le même contrat partout : une page ploxi0n parle au xb de l'appareil d'en face (ses commandes permises), comme xb labo le fait.
+  Les ESP et les Arduino entrent dans le tunnel plus tard (WireGuard sur ESP32) ; d'ici là, on les joint par un Pi du xion.
 
 ## ⇩ La musique hors ligne, toute la playlist (RS-1, 03.12 ; RS-7 : « je les veux en local pour pouvoir les écouter en offline, je veux plus jamais utiliser internet »)
 - **0.99.102 (03.12, branche glob/musique-hors-ligne)** : `src/lot/hors-ligne.js` garderFile : un titre qui n'est pas encore un fichier (Spotify, YouTube Music) passe d'abord par `jOSMusique.versFichier` (le téléchargeur du labo, rangé dans le boxion), puis il est gardé sur le téléphone comme les autres. Côté labo (sans build) : `public/js/musique.js` ne joue plus jamais YouTube (toujoursFichier forcé, le vieux réglage « off » effacé).
