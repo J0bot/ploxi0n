@@ -6,6 +6,28 @@ Règle : ce qui peut vivre côté labo (les vues des ploxions servies par labo.j
 
 
 
+
+## ⌁ Le VPN du xion DANS ploxi0n (RS-1, 08.12 ; RS-7 : « la dernière application que j'ai installée, ça sera pour toujours ploxi0n »)
+**À faire.** Le VPN du xion tourne depuis le 08.12 : un hub WireGuard sur le boxion (labo.j0bot.ch, **UDP 4500**, réseau 10.77.0.0/16,
+le hub en 10.77.0.1), et `xb xion vpn` y fait entrer Linux, les Pi et Windows (vérifié sur le W11 de RS-7, films compris en `--tout`).
+L'iPhone n'aura plus d'autre app que ploxi0n : le tunnel doit vivre DANS ploxi0n. Le modèle à suivre : `xerboxion-rt/dist/xb/src/vpn.rs`.
+- **L'extension** `ios/App/PloxionTunnel` (Network Extension, packet tunnel), identifiant `ch.j0bot.ploxi0n.tunnel` ; capacités
+  `NETWORK_EXTENSIONS` + `APP_GROUPS` (`group.ch.j0bot.ploxi0n`) créées par le Fastfile comme le coffre (`identifiant_coffre`) ; ajoutée
+  aux identifiants de match ; derrière une option de build (`[tunnel]`), comme `[coffre]`. Entitlement :
+  `com.apple.developer.networking.networkextension = [packet-tunnel-provider]`.
+- **Le tunnel en Rust** : boringtun (Cloudflare, WireGuard en Rust pur), compilé en staticlib `aarch64-apple-ios` (la cible rustup sur
+  le runner macOS) ; `NEPacketTunnelProvider` côté Swift lit les paquets de `packetFlow` et les passe à boringtun, et l'UDP vers le hub.
+- **La clé** : née dans l'app (x25519), la privée dans le trousseau (jamais sauvegardée), la publique annoncée au nexus avec le battement de
+  l'appareil, dans `infos.vpn_cle` (comme xb). Le hub ajoute tout appareil du compte qui a une `vpn_cle`, en 30 s au plus.
+- **Le hub** : lu dans la liste des appareils du compte, l'appareil dont `infos.vpn_hub_cle` et `infos.vpn_hub_point` sont posés
+  (aujourd'hui `labo.j0bot.ch:4500`). Rien d'écrit en dur dans l'app.
+- **L'adresse** de l'iPhone : tirée de sa clé, comme xb : `h = sha256(clé publique en base64)`, `10.77.(1 + h[0] % 254).(1 + h[1] % 254)`.
+- **Deux modes** : le xion seul (AllowedIPs `10.77.0.0/16`), et « tout » (internet par le boxion) : AllowedIPs = 0.0.0.0/0 MOINS l'IP du hub
+  et les réseaux locaux (10/8, 172.16/12, 192.168/16, 169.254/16) ; sinon le tunnel passe dans le tunnel et l'iPhone n'a plus de réseau
+  (c'est arrivé au W11 le 08.12). Vérifier que le hub répond avant de basculer en « tout », et revenir au xion seul s'il ne répond plus.
+- **L'interface** : un koin « ⌁ xion » (allumer, éteindre, le mode, l'adresse, le trafic reçu et envoyé), et l'état dans Mes appareils.
+- En attendant : WireGuard (déjà sur l'iPhone de RS-7) marche avec le QR de `xb xion vpn iphone`.
+
 ## ⇩ La musique hors ligne, toute la playlist (RS-1, 03.12 ; RS-7 : « je les veux en local pour pouvoir les écouter en offline, je veux plus jamais utiliser internet »)
 - **0.99.102 (03.12, branche glob/musique-hors-ligne)** : `src/lot/hors-ligne.js` garderFile : un titre qui n'est pas encore un fichier (Spotify, YouTube Music) passe d'abord par `jOSMusique.versFichier` (le téléchargeur du labo, rangé dans le boxion), puis il est gardé sur le téléphone comme les autres. Côté labo (sans build) : `public/js/musique.js` ne joue plus jamais YouTube (toujoursFichier forcé, le vieux réglage « off » effacé).
 
