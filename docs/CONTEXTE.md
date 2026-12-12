@@ -4,6 +4,34 @@
 
 *(13.10) Lire aussi `docs/VISION-ORIGINELLE.md` : la vision d'origine de RS-7 (la map des apps, le cube, les modes, le mesh).*
 
+## 0. La session du 12.12 (0.99.105, branche `glob/iphone-bion`, sur la forge seulement) — à relire
+
+RS-7 : « tout ce qu'on a fait sur le labo, tous les ploxions en Rust pur, il faut les faire sur l'application » ; « il faut que ça
+apparaisse sur Xerbot » ; « l'autre agent va rechecker ». Ce qui est fait, à vérifier :
+- **◈ L'iPhone devient un bion** (`src/bions/iphone-bion.js`) : CoreMotion (PloxiApple « mouvement ») → POST /bion vers le PC
+  (`xb ordion lien`, QR de `xb ordion iphone` : « ploxi-bion:http://<ip>:8755#<clé du xion> »), 20 fois par seconde, la requête native.
+  Onglet « ◈ cet iPhone » de Xerbot ; action `bion`.
+- **⧉ Les ploxions en Rust** (`public/natifs/`, `src/bions/natifs-rust.js`) : les ploxions natifs de xb labo (xerboxion-rt
+  `dist/ploxions-natifs`) compilés en wasm par `dist/ploxions-web` (`cargo build --release --target wasm32-unknown-unknown` puis
+  `wasm-bindgen --target web --no-typescript`, CLI 0.2.100) ; un iframe plein écran (z-index 2147483100 : au-dessus de xb). Aujourd'hui :
+  la machine à tsoins, le tsoin engine, le pinout, fractal-fractal, l'exemple. Action `natifs`.
+- **⧗ La machine à tsoins** : ses fichiers vivent dans la mémoire du wasm (le bion `disque` : le disque sur le PC, la mémoire ici) ;
+  `chargerTsoins` les tire du PC (GET /tsoins?tout=1, GET /tsoins/<chemin>?max=) et les dépose. Action `tsoins`.
+- **⇄ Le pont** (le bion `pont` ; `pomper`, `porterDemande`) : un ploxion wasm pose une demande, la page la porte au PC, rend la réponse.
+  Le premier : **⧗ le tsoin engine** (« qwen? » GET /qwen, « qwen » POST /qwen relayé à llama-server 127.0.0.1:8088). Action `engine`.
+- Côté PC il faut le xb du build 407 (ou plus) ; TestFlight attend le « go build ploxi0n » de RS-7 (le dépôt GitHub est public).
+
+Pièges du jour :
+- **Le faux iPhone sur ce serveur** : pas de paquet `playwright`, seulement `playwright-core` (celui de la balade) ; un shim suffit :
+  `mkdir -p <tmp>/node_modules/playwright && echo "module.exports = require('/home/debian/outils/balade/node_modules/playwright-core');"
+  > <tmp>/node_modules/playwright/index.js`, puis `NODE_PATH=<tmp>/node_modules node tools/faux-iphone/faux-iphone.mjs …`. Le navigateur :
+  `/usr/bin/chromium` (repli ajouté dans faux-iphone.mjs).
+- **Les captures du faux iPhone ne sont pas à ×2** (784 px d'image pour 342 px CSS d'iframe) : ne jamais viser en pixels d'image ; chercher
+  (`parcours-engine.mjs` descend jusqu'au champ).
+- **egui flou dans Chromium émulé** : `devicePixelContentBoxSize` y rend des pixels CSS ; Safari ne l'a pas. Le faux iPhone le retire
+  (comme l'iPhone) : eframe prend alors la taille CSS × la densité.
+- **egui ne redessine que sur un geste** : un fichier déposé ou une réponse du pont appelle `request_repaint` (ploxions-web).
+
 ## 0. La dernière session (24–26.10 : 0.99.19 → 0.99.23) — à lire d'abord
 
 Le détail est dans la feuille de route (une entrée par version). L'essentiel pour reprendre :
