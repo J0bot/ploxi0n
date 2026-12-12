@@ -1,5 +1,7 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1797101641000,"rs-0 0.99.105 : la machine a tsoins dans l'app, les tsoins du PC par l'ordion"],
+export const COMMITS = [[1797102313000,"rs-0 0.99.105 : la passation du 12.12 pour l'agent de ploxi0n"],
+  [1797102286000,"rs-0 0.99.105 : le tsoin engine dans l'app, le pont vers le PC"],
+  [1797101641000,"rs-0 0.99.105 : la machine a tsoins dans l'app, les tsoins du PC par l'ordion"],
   [1797097158000,"rs-1 0.99.105 : les ploxions en Rust de xb labo dans l'app (wasm)"],
   [1797096671000,"rs-1 0.99.105 : le bion dans Xerbot, onglet cet iPhone, requete native"],
   [1797096473000,"rs-1 0.99.105 : l'iPhone devient un bion de l'ordion [widgets] [notifs] [coffre] [xeroction]"],
