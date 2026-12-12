@@ -214,6 +214,35 @@ export function deposer(chemin, contenu) {
 }
 
 /**
+ * (12.12) le pont : les demandes des ploxions pour la machine (« qwen », « qwen? »), en JSON [{id, quoi, corps}] ; la page les envoie au PC
+ * @returns {string}
+ */
+export function a_envoyer() {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const ret = wasm.a_envoyer();
+        deferred1_0 = ret[0];
+        deferred1_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
+ * la réponse du PC à une demande du pont
+ * @param {number} id
+ * @param {boolean} ok
+ * @param {string} texte
+ */
+export function recevoir(id, ok, texte) {
+    const ptr0 = passStringToWasm0(texte, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    wasm.recevoir(id, ok, ptr0, len0);
+}
+
+/**
  * tout oublier (un autre PC, ou recharger)
  */
 export function vider() {
@@ -1363,19 +1392,19 @@ function __wbg_get_imports() {
         const ret = false;
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper493 = function(arg0, arg1, arg2) {
+    imports.wbg.__wbindgen_closure_wrapper498 = function(arg0, arg1, arg2) {
         const ret = makeMutClosure(arg0, arg1, 139, __wbg_adapter_30);
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper499 = function(arg0, arg1, arg2) {
+    imports.wbg.__wbindgen_closure_wrapper504 = function(arg0, arg1, arg2) {
         const ret = makeMutClosure(arg0, arg1, 139, __wbg_adapter_33);
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper501 = function(arg0, arg1, arg2) {
+    imports.wbg.__wbindgen_closure_wrapper506 = function(arg0, arg1, arg2) {
         const ret = makeMutClosure(arg0, arg1, 139, __wbg_adapter_33);
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper676 = function(arg0, arg1, arg2) {
+    imports.wbg.__wbindgen_closure_wrapper682 = function(arg0, arg1, arg2) {
         const ret = makeMutClosure(arg0, arg1, 155, __wbg_adapter_38);
         return ret;
     };

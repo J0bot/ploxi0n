@@ -10,7 +10,7 @@ test('le wasm des ploxions natifs est dans l\'app, et sa page expose deposer', (
   assert.ok(statSync(new URL('../public/natifs/ploxions_web_bg.wasm', import.meta.url)).size > 500_000);
   const page = readFileSync(new URL('../public/natifs/index.html', import.meta.url), 'utf8');
   assert.match(page, /<canvas id="natifs">/);
-  assert.match(page, /window\.natifs = \{ deposer, vider \}/);
+  assert.match(page, /window\.natifs = \{ deposer, vider, a_envoyer, recevoir \}/);
   assert.match(readFileSync(new URL('../public/natifs/ploxions_web.js', import.meta.url), 'utf8'), /export function deposer/);
 });
 
@@ -29,6 +29,7 @@ test('les chemins du PC vont à leur place, jamais en dehors', () => {
   assert.equal(ouRanger('tsoins/mains-1.jsonl', 'SILENTBEAST'), 'chaoxion/xion/tsoins/SILENTBEAST/mains-1.jsonl');
   assert.equal(ouRanger('xion/RINCAX04/voix-2.jsonl', 'SILENTBEAST'), 'chaoxion/xion/tsoins/RINCAX04/voix-2.jsonl');
   assert.equal(ouRanger('etat/horloge-ordion.json', 'x'), 'etat/horloge-ordion.json');
+  assert.equal(ouRanger('rosa/porter-etat.json', 'x'), 'rosa/porter-etat.json');
   for (const m of ['../x.jsonl', 'tsoins/../../x', 'xion/a b/x.jsonl', 'autre/x.jsonl', '', 'tsoins/a/b.jsonl']) assert.equal(ouRanger(m, 'pc'), null, m);
   assert.equal(ouRanger('tsoins/x.jsonl', 'DESKTOP 1'), 'chaoxion/xion/tsoins/DESKTOP_1/x.jsonl');
 });
@@ -83,4 +84,32 @@ test('la machine à tsoins s\'ouvre et tire les tsoins du PC dans le wasm', asyn
 test('attendreNatifs abandonne si le wasm ne vient pas', async () => {
   const { window: W } = new JSDOM('<!doctype html><body><iframe></iframe></body>', { url: 'http://localhost/' });
   await assert.rejects(attendreNatifs(W.document.querySelector('iframe'), { W, delai: 150 }), /wasm ne s'est pas chargé/);
+});
+
+test('le pont porte les demandes du wasm au PC et rend les réponses', async () => {
+  const { porterDemande, pomper } = await import('../src/bions/natifs-rust.js');
+  const vus = [];
+  const requete = async (o) => {
+    vus.push(o);
+    if (o.entetes['X-Xion-Cle'] !== 'k-123456789') return { status: 403, texte: '' };
+    if (o.url.endsWith('/qwen') && o.methode === 'GET') return { status: 200, texte: 'pret' };
+    if (o.url.endsWith('/qwen') && o.methode === 'POST') return { status: 200, texte: '{"choices":[{"message":{"content":"bonjour"}}]}' };
+    return { status: 404, texte: '' };
+  };
+  const lien = { url: 'http://192.168.1.20:8755', cle: 'k-123456789' };
+  assert.deepEqual(await porterDemande({ quoi: 'qwen?' }, { requete, lien }), { ok: true, texte: 'pret' });
+  const q = await porterDemande({ quoi: 'qwen', corps: '{"messages":[]}' }, { requete, lien });
+  assert.equal(q.ok, true);
+  assert.equal(vus[1].entetes['Content-Type'], 'application/json', 'sans Content-Type, CapacitorHttp n\'écrit pas le corps');
+  assert.equal(vus[1].corps, '{"messages":[]}');
+  assert.match((await porterDemande({ quoi: 'qwen' }, { requete, lien: { ...lien, cle: 'non' } })).texte, /clé du xion/);
+  assert.match((await porterDemande({ quoi: 'qwen' }, { requete, lien: null })).texte, /QR du PC/);
+  assert.equal((await porterDemande({ quoi: 'rm -rf' }, { requete, lien })).ok, false);
+  const { window: W } = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/' });
+  const boite = [{ id: 7, quoi: 'qwen?', corps: '' }], recus = [];
+  const natifs = { a_envoyer: () => JSON.stringify(boite.splice(0)), recevoir: (id, ok, texte) => recus.push([id, ok, texte]) };
+  const arreter = pomper({ W, natifs, requete, lien: () => lien, periode: 20 });
+  await new Promise((ok) => setTimeout(ok, 120));
+  arreter();
+  assert.deepEqual(recus, [[7, true, 'pret']]);
 });

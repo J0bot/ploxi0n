@@ -217,11 +217,17 @@ const natif = {
     if (u.hostname === '192.168.1.20' && u.port === '8755') {
       if (((o.headers || {})['X-Xion-Cle'] || '') !== 'cle-fausse-0123') return { status: 403, data: 'la cle du xion', headers: {}, url: o.url };
       if (u.pathname === '/bion' && o.method === 'POST') return { status: 204, data: '', headers: {}, url: o.url };
+      // le Qwen du PC (xb qwen lancer) : il répond en écho, avec sa réflexion que le tsoin engine retire
+      if (u.pathname === '/qwen' && o.method === 'GET') return { status: 200, data: 'pret', headers: {}, url: o.url };
+      if (u.pathname === '/qwen' && o.method === 'POST') { const m = (JSON.parse(o.data || '{}').messages || []); const dernier = (m[m.length - 1] || {}).content || '';
+        return j(200, { choices: [{ message: { content: '<think>je réfléchis</think> reçu : ' + dernier + ' (' + m.length + ' messages)' } }] }); }
       const t0 = Math.floor(Date.now() / 3_600_000) * 3_600_000 - 3_600_000, l = (n, f) => Array.from({ length: n }, (_, i) => JSON.stringify(f(i))).join('\n') + '\n';
       const pc = { 'tsoins/ordion-SILENTBEAST-20261212-1700.jsonl': l(120, (i) => ({ t: t0 + i * 30_000, appli: i % 3 ? 'xb-labo.exe' : 'Code.exe', fenetre: 'xb labo', cpu: 12 })),
         ['tsoins/voix-' + Math.floor(t0 / 1000) + '.jsonl']: l(8, (i) => ({ t: 400_000 * i + 1000, texte: 'ouvre le portail ' + i })),
         'xion/RINCAX04/cube-RINCAX04.jsonl': l(200, (i) => ({ t: t0 + 1_000_000 + i * 2000, nom: 'bion-1', imu: [i % 40, 5, 10] })),
-        'etat/horloge-ordion.json': JSON.stringify({ RINCAX04: { ecart_ms: 120 } }) };
+        'etat/horloge-ordion.json': JSON.stringify({ RINCAX04: { ecart_ms: 120 } }),
+        'rosa/porter-etat.json': JSON.stringify({ meteo: { ok: true, le: '2026-12-12T18:00:00Z' }, horloge: { ok: true, le: '2026-12-12T18:10:00Z' }, spotify: { ok: false, le: '2026-12-12T18:20:00Z' } }),
+        'rosa/porter-direct.json': JSON.stringify({ ploxion: 'mappion', essai: 2, essais: 3, absent: true, pid: 4242 }) };
       if (u.pathname === '/tsoins' && u.search === '?tout=1') return j(200, { machine: 'SILENTBEAST', tsoins: Object.entries(pc).map(([chemin, x], i) => ({ chemin, taille: x.length, age_s: i * 10 })) });
       const c = u.pathname.replace(/^\/tsoins\//, '');
       return pc[c] != null ? { status: 200, data: pc[c], headers: { 'Content-Type': 'text/plain' }, url: o.url } : { status: 404, data: '', headers: {}, url: o.url };

@@ -5,7 +5,8 @@
 <body><canvas id="natifs"></canvas>
 <script type="module">
 // la page dépose ici les fichiers que l'app reçoit (les tsoins du PC) : la machine à tsoins les lit comme sur le PC
-import init, { deposer, vider } from './ploxions_web.js';
+// et le pont : les demandes des ploxions pour la machine (a_envoyer), les réponses du PC (recevoir)
+import init, { deposer, vider, a_envoyer, recevoir } from './ploxions_web.js';
 await init();
-window.natifs = { deposer, vider };
+window.natifs = { deposer, vider, a_envoyer, recevoir };
 </script></body></html>

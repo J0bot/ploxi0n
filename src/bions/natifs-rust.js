@@ -24,6 +24,7 @@ export function ouRanger(chemin, machine) {
   if (p[0] === 'tsoins' && p.length === 2) return `chaoxion/xion/tsoins/${propre(machine)}/${p[1]}`;
   if (p[0] === 'xion' && p.length === 3) return `chaoxion/xion/tsoins/${p[1]}/${p[2]}`;
   if (p[0] === 'etat' && p.length === 2) return chemin;
+  if (p[0] === 'rosa' && p.length === 2) return chemin;   // l'état de Rosa (porter-direct.json, porter-etat.json) : le tsoin engine
   return null;
 }
 
@@ -49,6 +50,37 @@ export async function chargerTsoins({ requete, lien, deposer, budget = 24e6, par
     surProgres({ fichiers, octets, de: liste.length });
   }
   return { machine, fichiers, octets, laisses };
+}
+
+/** ⇄ LE PONT (12.12) : les ploxions en wasm n'ont ni socket ni processus ; ils posent leurs demandes (le bion pont de ploxions-natifs), la
+ * page les porte au PC par l'ordion et rend les réponses. « qwen? » : GET /qwen (est-il là) ; « qwen » : POST /qwen (la conversation du
+ * tsoin engine pour le Qwen du PC). Une demande inconnue ou sans PC relié revient en erreur, jamais en silence. */
+export async function porterDemande(d, { requete, lien }) {
+  if (!lien) return { ok: false, texte: 'scanne d\'abord le QR du PC (Xerbot › ◈ cet iPhone)' };
+  const h = { 'X-Xion-Cle': lien.cle };
+  try {
+    let r;
+    if (d.quoi === 'qwen?') r = await requete({ methode: 'GET', url: lien.url + '/qwen', entetes: h, delai: 4000, essais: 1 });
+    else if (d.quoi === 'qwen') r = await requete({ methode: 'POST', url: lien.url + '/qwen', entetes: { ...h, 'Content-Type': 'application/json' }, corps: d.corps, delai: 600000, essais: 1 });
+    else return { ok: false, texte: 'demande inconnue : ' + d.quoi };
+    const texte = typeof r.texte === 'string' ? r.texte : '';
+    if (r.status === 403) return { ok: false, texte: 'la clé du xion est refusée : rescanne le QR' };
+    return { ok: r.status >= 200 && r.status < 300, texte: r.status >= 200 && r.status < 300 ? texte : (texte || 'le PC répond ' + r.status) };
+  } catch (e) { return { ok: false, texte: 'le PC ne répond pas (même réseau ? xb gardien sur le PC)' }; }
+}
+
+/** la pompe : toutes les 300 ms, les demandes du wasm partent, les réponses reviennent ; rend arreter() */
+export function pomper({ W = globalThis.window, natifs, requete, lien, periode = 300 }) {
+  let fini = false;
+  const tour = async () => {
+    if (fini) return;
+    let l = [];
+    try { l = JSON.parse(natifs.a_envoyer() || '[]'); } catch (e) { l = []; }
+    for (const d of l) porterDemande(d, { requete, lien: lien() }).then((x) => { if (!fini) natifs.recevoir(d.id, x.ok, x.texte); });
+    if (!fini) W.setTimeout(tour, periode);
+  };
+  tour();
+  return () => { fini = true; };
 }
 
 /** la requête : la native sur l'iPhone (URLSession : ni CORS, ni contenu mixte vers http://<ip>), fetch ailleurs */
@@ -105,8 +137,16 @@ export function ouvrirNatifs({ W = globalThis.window, id = '', tsoins = false, r
   };
   const bt = p.querySelector('[data-tsoins]');
   if (bt) bt.onclick = () => { charger(); };
-  const fermer = () => p.remove();
+  // ⇄ le pont, dès que le wasm est là (les vieilles pages sans a_envoyer : rien)
+  let arreterPompe = () => {};
+  const pont = attendreNatifs(f, { W }).then(async (n) => {
+    if (typeof n.a_envoyer !== 'function') return null;
+    const req = requete || await requeteParDefaut(W);
+    arreterPompe = pomper({ W, natifs: n, requete: req, lien: () => lienEnregistre(W) });
+    return n;
+  }).catch(() => null);
+  const fermer = () => { arreterPompe(); p.remove(); };
   p.querySelector('[data-fermer]').onclick = fermer;
   const pret = tsoins && lien ? charger() : Promise.resolve(null);
-  return { fermer, charger, pret, iframe: f };
+  return { fermer, charger, pret, pont, iframe: f };
 }
