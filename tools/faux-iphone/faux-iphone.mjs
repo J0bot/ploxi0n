@@ -212,6 +212,20 @@ const natif = {
     // (0.83) le labo : la règle d'encadrement (HEAD : il accepte l'app depuis le 19.10) et le passe à usage unique (seulement avec un jeton)
     if (u.hostname === 'labo.j0bot.ch' && o.method === 'HEAD') return { status: 200, data: '', headers: { 'content-security-policy': "frame-ancestors 'self' https://*.j0bot.ch capacitor://localhost" }, url: o.url };
     if (u.hostname === 'labo.j0bot.ch' && u.pathname === '/api/app/passe' && o.method === 'POST') return /^Bearer .+/.test((o.headers || {}).Authorization || '') ? j(200, { passe: 'faux-passe-0123456789abcdef', expire: new Date(Date.now() + 60e3).toISOString() }) : j(401, { message: 'Unauthenticated.' });
+    // ⧗ (0.99.105) un PC de l'ordion (xb ordion lien, 192.168.1.20:8755, clé « cle-fausse-0123 ») : ses tsoins pour la machine à tsoins de l'app,
+    // et POST /bion (l'iPhone devient un bion)
+    if (u.hostname === '192.168.1.20' && u.port === '8755') {
+      if (((o.headers || {})['X-Xion-Cle'] || '') !== 'cle-fausse-0123') return { status: 403, data: 'la cle du xion', headers: {}, url: o.url };
+      if (u.pathname === '/bion' && o.method === 'POST') return { status: 204, data: '', headers: {}, url: o.url };
+      const t0 = Math.floor(Date.now() / 3_600_000) * 3_600_000 - 3_600_000, l = (n, f) => Array.from({ length: n }, (_, i) => JSON.stringify(f(i))).join('\n') + '\n';
+      const pc = { 'tsoins/ordion-SILENTBEAST-20261212-1700.jsonl': l(120, (i) => ({ t: t0 + i * 30_000, appli: i % 3 ? 'xb-labo.exe' : 'Code.exe', fenetre: 'xb labo', cpu: 12 })),
+        ['tsoins/voix-' + Math.floor(t0 / 1000) + '.jsonl']: l(8, (i) => ({ t: 400_000 * i + 1000, texte: 'ouvre le portail ' + i })),
+        'xion/RINCAX04/cube-RINCAX04.jsonl': l(200, (i) => ({ t: t0 + 1_000_000 + i * 2000, nom: 'bion-1', imu: [i % 40, 5, 10] })),
+        'etat/horloge-ordion.json': JSON.stringify({ RINCAX04: { ecart_ms: 120 } }) };
+      if (u.pathname === '/tsoins' && u.search === '?tout=1') return j(200, { machine: 'SILENTBEAST', tsoins: Object.entries(pc).map(([chemin, x], i) => ({ chemin, taille: x.length, age_s: i * 10 })) });
+      const c = u.pathname.replace(/^\/tsoins\//, '');
+      return pc[c] != null ? { status: 200, data: pc[c], headers: { 'Content-Type': 'text/plain' }, url: o.url } : { status: 404, data: '', headers: {}, url: o.url };
+    }
     if (u.hostname === '10.0.0.7') { const st = wledFaux.state;
       if (u.pathname === '/json/info') return j(200, wledFaux.info);
       if (u.pathname === '/json') return j(200, wledFaux);
@@ -374,13 +388,18 @@ function repondre0({ pluginId, methodName, options, callbackId }) {
   try { return { success: true, data: f(options || {}) || {} }; } catch (e) { return { success: false, error: { message: e.message } }; }
 }
 
-const navigateur = await chromium.launch().catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' }));
+const navigateur = await chromium.launch().catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' }))
+  // (0.99.105) le Chromium du serveur (celui de la balade), WebGL par logiciel : les ploxions en Rust (egui) dessinent en WebGL
+  .catch(() => chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] }));
 const ctx = await navigateur.newContext({
   viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-CH',
   userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
 });
 const journal = [];
 page = await ctx.newPage();
+// (0.99.105) comme Safari sur l'iPhone : pas de devicePixelContentBoxSize (Chromium émule la densité 2 en y rendant des pixels CSS : le canvas
+// des ploxions en Rust, egui, sortait flou et deux fois trop gros) ; eframe prend alors la taille CSS × devicePixelRatio, comme sur l'iPhone
+await page.addInitScript(() => { try { delete ResizeObserverEntry.prototype.devicePixelContentBoxSize; } catch (e) { /* */ } });
 page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) journal.push(m.type() + ' · ' + m.text().slice(0, 400)); });
 page.on('framenavigated', (fr) => { if (fr === page.mainFrame()) journal.push('NAVIGATION · ' + fr.url()); });
 page.on('pageerror', (e) => journal.push('EXCEPTION · ' + (e.stack || e.message).slice(0, 600)));

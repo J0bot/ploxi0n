@@ -3,4 +3,9 @@
 <title>les ploxions natifs</title>
 <style>html,body{margin:0;height:100%;background:#07050c;overflow:hidden}canvas{width:100%;height:100%;display:block}</style></head>
 <body><canvas id="natifs"></canvas>
-<script type="module">import init from './ploxions_web.js'; init();</script></body></html>
+<script type="module">
+// la page dépose ici les fichiers que l'app reçoit (les tsoins du PC) : la machine à tsoins les lit comme sur le PC
+import init, { deposer, vider } from './ploxions_web.js';
+await init();
+window.natifs = { deposer, vider };
+</script></body></html>

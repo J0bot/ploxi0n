@@ -11,6 +11,7 @@ export const NOUVEAUTES = [
     '◈ Ton iPhone parle comme bion-1 : son orientation part 20 fois par seconde vers ton PC, par ton réseau local seulement ; xb labo, xbxr et Rosa le voient comme un cube',
     '▣ Sur le PC : xb ordion iphone affiche un QR ; dans ploxi0n : Xerbot › ◈ cet iPhone, scanne-le, puis envoyer',
     '⧉ Les ploxions en Rust de xb labo, dans l\'app : le pinout de chaque carte et fractal-fractal (le lapin de Douady), la même source compilée en wasm',
+    '⧗ La machine à tsoins dans l\'app : tes tsoins et ceux de tout l\'ordion, tirés de ton PC par le réseau local (Xerbot › ◈ cet iPhone › ⧗), la frise et ce qu\'il y avait autour',
   ] },
   { v: '0.99.104', titre: 'Rien que les commandes', points: [
     '△ Le xerminal au départ : le trion, xb, et la liste des commandes, sans aucune phrase ; tape-les pour voir',

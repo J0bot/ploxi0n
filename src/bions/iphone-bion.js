@@ -104,7 +104,7 @@ export function monterBion(hote, { W = globalThis.window, plugin = null, requete
   hote.innerHTML = `<p style="opacity:.7;font-size:13px;margin:0 0 8px">Ton iPhone devient un bion : son orientation part 20 fois par seconde vers ton PC, par ton réseau local seulement ; xb labo, xbxr et Rosa le voient comme un cube. Sur le PC : <code>xb ordion iphone</code>, puis scanne son QR.</p>
     <div data-b="etat" style="margin:10px 0;font-family:ui-monospace,monospace;white-space:pre-line"></div>
     <video data-b="video" style="display:none;width:100%;border-radius:8px" playsinline muted></video>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${bouton('scanner', '▣ scanner le QR du PC', '#140f22')}${bouton('envoyer', '◈ envoyer', '#24163d')}${bouton('arreter', '■ arrêter', '#140f22')}</div>`;
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${bouton('scanner', '▣ scanner le QR du PC', '#140f22')}${bouton('envoyer', '◈ envoyer', '#24163d')}${bouton('arreter', '■ arrêter', '#140f22')}${bouton('tsoins', '⧗ la machine à tsoins', '#140f22')}</div>`;
   const q = (k) => hote.querySelector(`[data-b="${k}"]`);
   let scan = null;
   const peindre = () => {
@@ -114,6 +114,8 @@ export function monterBion(hote, { W = globalThis.window, plugin = null, requete
   const tic = W.setInterval(peindre, 250); peindre();
   q('envoyer').onclick = () => { bion.demarrer().then(peindre); };
   q('arreter').onclick = () => { bion.arreter().then(peindre); };
+  // (12.12) ⧗ la machine à tsoins de l'app, avec les tsoins de ce PC (le même lien) : xb labo dans la poche
+  q('tsoins').onclick = () => { import('./natifs-rust.js').then((m) => m.ouvrirNatifs({ W, id: 'machine-a-tsoins', tsoins: true, requete })); };
   q('scanner').onclick = async () => {
     const video = q('video'); video.style.display = 'block';
     try {
@@ -131,7 +133,7 @@ export async function ouvrirBion({ W = globalThis.window } = {}) {
   try { const m = await import('../natif/plugins-app.js'); if (m.ploxiIci && m.ploxiIci('PloxiApple')) plugin = m.PloxiApple; } catch (e) { /* le web */ }
   const p = D.createElement('div');
   p.className = 'px-bion';
-  p.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#07050c;color:#e8e0f0;font:15px/1.5 system-ui;padding:calc(env(safe-area-inset-top) + 18px) 18px 18px;overflow:auto';
+  p.style.cssText = 'position:fixed;inset:0;z-index:2147483100;background:#07050c;color:#e8e0f0;font:15px/1.5 system-ui;padding:calc(env(safe-area-inset-top) + 18px) 18px 18px;overflow:auto';
   p.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>◈ l\'iPhone devient un bion</b><button type="button" data-fermer style="background:none;border:0;color:inherit;font-size:22px">✕</button></div><div data-corps></div>';
   D.body.appendChild(p);
   const m = monterBion(p.querySelector('[data-corps]'), { W, plugin });

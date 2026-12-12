@@ -25,7 +25,7 @@ const LOGO = '<svg class="px-logo" viewBox="0 0 1024 1024" aria-hidden="true"><p
 
 /** (0.63) ce qu'un geste des bords peut faire (⚙ › Gestes des bords, le HUD de tuto) */
 export const ACTIONS_BORDS = [['precedente', '← app précédente'], ['suivante', 'app suivante →'], ['accueil', '⌂ accueil'], ['minimiser', '▁ minimiser'], ['basculer', '⧉ basculer'],
-  ['chercher', 'chercher'], ['reglages', 'réglages'], ['portion', '◈ portion'], ['tsoin', '⧗ noter un tsoin'], ['freefall', '◇ freefall (gyroscope)'], ['bion', '◈ l\'iPhone devient un bion'], ['natifs', '⧉ les ploxions en Rust'],
+  ['chercher', 'chercher'], ['reglages', 'réglages'], ['portion', '◈ portion'], ['tsoin', '⧗ noter un tsoin'], ['freefall', '◇ freefall (gyroscope)'], ['bion', '◈ l\'iPhone devient un bion'], ['natifs', '⧉ les ploxions en Rust'], ['tsoins', '⧗ la machine à tsoins'],
   ['etat', '▣ l\'état : plein écran, pip, cadre'], ['tuto', '◎ le tuto ici'], ['carte', '⊞ tout le xerboxion'], ['holo', '◈ le xerploxion (l\'hologramme)'], ['cube', '▣ ses pages, dans le cube'], ['bande', '▥ la bande : vue d\'ensemble'], ['map', '▦ la map (les hubs)'], ['xers', '⊡ les xers à côté (aperçus, 4 directions)'], ['inviter', '✉ inviter quelqu\'un · partager'], ['mes-xers', '§ changer de xer'], ['rien', '— rien']];
 export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false, surChercher = null, surXers = null, racine, catalogue = [], base = '/ploxions/', delai = 10000, boxion = null, verrou = null, bundleLocal = null, hud = null, surUsage = null, ecranAccueil = null, usage = null, retirer = null, prefs = () => ({}), apresChargement = null, vibrer = () => {}, doubleBord = null, ouvrirExterne = null, surVocal = null, surSession = null, tsoin = null, panneau = null, miniDocks = null, surMontrer = null, surTuto = null, partager = null, silence = PLOXIONS_QUI_FUIENT, toucherRapide = null, boutonsBarre = null, habiller = null, surInconnu = null } = {}) {
   // ▤ (0.51) les mini docks : miniDocks = { surVivants(), surFermeture(id), page() } — ⧉ ouvre leur page, ils remplacent « en arrière-plan »
@@ -87,7 +87,8 @@ export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false,
     if (action === 'tuto') return surTuto ? surTuto(courant ? courant.id : null) : null;
     if (action === 'basculer') return vivants.size + endormis.length ? basculer() : null;
     if (action === 'bion') return import('../bions/iphone-bion.js').then((m) => m.ouvrirBion({ W: fenetre }));
-    if (action === 'natifs') return import('../bions/natifs-rust.js').then((m) => m.ouvrirNatifs({ W: fenetre }));   // ⧉ (0.99.105) les ploxions natifs de xb labo, en wasm   // ◈ (0.99.105) l'iPhone devient un bion de l'ordion
+    if (action === 'natifs') return import('../bions/natifs-rust.js').then((m) => m.ouvrirNatifs({ W: fenetre }));
+    if (action === 'tsoins') return import('../bions/natifs-rust.js').then((m) => m.ouvrirNatifs({ W: fenetre, id: 'machine-a-tsoins', tsoins: true }));   // ⧗ (0.99.105) la machine à tsoins, avec les tsoins du PC   // ⧉ (0.99.105) les ploxions natifs de xb labo, en wasm   // ◈ (0.99.105) l'iPhone devient un bion de l'ordion
     if (action === 'freefall') return fractale.freefall();   // (0.60) l'appli au gyroscope (il a sa montée, pas de 'bord' en plus)
     if (action === 'carte') return ouvrirCarte();   // (0.63) tout le xerboxion
     if (action === 'xers') return surXers ? surXers() : ouvrirCarte();   // (0.70) le xer en image, ses voisins autour

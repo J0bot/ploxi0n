@@ -1,5 +1,8 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1796703080000,"rs-1 ploxi0n mission ce que le vpn ouvre (imprimantes, xerbots, consoles)"],
+export const COMMITS = [[1797097158000,"rs-1 0.99.105 : les ploxions en Rust de xb labo dans l'app (wasm)"],
+  [1797096671000,"rs-1 0.99.105 : le bion dans Xerbot, onglet cet iPhone, requete native"],
+  [1797096473000,"rs-1 0.99.105 : l'iPhone devient un bion de l'ordion [widgets] [notifs] [coffre] [xeroction]"],
+  [1796703080000,"rs-1 ploxi0n mission ce que le vpn ouvre (imprimantes, xerbots, consoles)"],
   [1796703003000,"rs-1 ploxi0n mission le vpn du xion dans l'app"],
   [1796702719000,"rs-1 ploxi0n fix CLAUDE.md hors du dépôt (public)"],
   [1796523662000,"rs-1 0.99.104 : le xerminal sans texte, rien que les commandes [widgets] [notifs] [coffre] [xeroction]"],
