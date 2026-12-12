@@ -219,10 +219,11 @@ export function creerControleur({ W = globalThis.window, boxion = null, reseau, 
   // ================= l'interface : le ploxion « controleur » =================
   function mount(hote) {
     let vivant = true, page = 'appareils', ouvert = null, minuteur = 0, sur = null;
-    const PAGES = [['appareils', '🤖 appareils'], ['ajouter', '＋ ajouter'], ['bus', '⇄ le bus']];
+    // (0.99.105, RS-7 « on a le truc Xerbot, il faut que ça apparaisse sur Xerbot ») : ◈ cet iPhone, un bion de l'ordion
+    const PAGES = [['appareils', '🤖 appareils'], ['ajouter', '＋ ajouter'], ['bus', '⇄ le bus'], ['bion', '◈ cet iPhone']];
     hote.innerHTML = '<div class="xb">'
       + '<nav class="tx-onglets">' + PAGES.map(([k, n], i) => '<button type="button" data-page-cube="' + k + '" class="' + (i ? '' : 'on') + '">' + n + '</button>').join('') + '</nav>'
-      + '<section data-page-cube-panneau="appareils" class="xb-p"></section><section data-page-cube-panneau="ajouter" class="xb-p" hidden></section><section data-page-cube-panneau="bus" class="xb-p" hidden></section></div>';
+      + '<section data-page-cube-panneau="appareils" class="xb-p"></section><section data-page-cube-panneau="ajouter" class="xb-p" hidden></section><section data-page-cube-panneau="bus" class="xb-p" hidden></section><section data-page-cube-panneau="bion" class="xb-p" hidden></section></div>';
     const $ = (s) => hote.querySelector(s);
     const point = (r) => '<i class="xb-point ' + (!r ? '' : r.erreur ? 'ko' : r.en_ligne ? 'ok' : '') + '"></i>';
 
@@ -309,7 +310,15 @@ export function creerControleur({ W = globalThis.window, boxion = null, reseau, 
       if (!PAGES.some(x => x[0] === k)) return; page = k;
       hote.querySelectorAll('[data-page-cube]').forEach(b => b.classList.toggle('on', b.getAttribute('data-page-cube') === k));
       hote.querySelectorAll('[data-page-cube-panneau]').forEach(s => { s.hidden = s.getAttribute('data-page-cube-panneau') !== k; });
-      if (k === 'ajouter') peindreAjouter(); else peindre();
+      if (k === 'ajouter') peindreAjouter(); else if (k === 'bion') monterLeBion(); else peindre();
+    }
+    let bionUi = null;
+    async function monterLeBion() {
+      if (bionUi) return;
+      const { monterBion } = await import('../bions/iphone-bion.js');
+      let plugin = null;
+      try { const m = await import('../natif/plugins-app.js'); if (m.ploxiIci && m.ploxiIci('PloxiApple')) plugin = m.PloxiApple; } catch (e) { /* le web */ }
+      bionUi = monterBion($('[data-page-cube-panneau="bion"]'), { W, plugin, requete: reseau.natif() ? (o) => reseau.requete(o) : null });
     }
     const msg = (t) => { const m = hote.querySelector('[data-xb-msg]'); if (m) m.textContent = t; };
     async function geste(b) {
@@ -356,7 +365,7 @@ export function creerControleur({ W = globalThis.window, boxion = null, reseau, 
     hote.addEventListener('change', (e) => { const x = e.target; if (x && x.matches && x.matches('input[data-xb-act],select[data-xb-act]')) geste(x); });
     liste().then(() => { if (vivant) { allerPage('appareils'); surveiller(); } });
     return {
-      unmount() { vivant = false; ecouteurs.delete(ecouteur); if (minuteur) W.clearTimeout(minuteur); hote.innerHTML = ''; },
+      unmount() { vivant = false; ecouteurs.delete(ecouteur); if (minuteur) W.clearTimeout(minuteur); if (bionUi) { bionUi.fermer(); bionUi = null; } hote.innerHTML = ''; },
       page: () => page, allerPage,
     };
   }

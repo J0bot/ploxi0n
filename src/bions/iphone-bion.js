@@ -33,15 +33,18 @@ export function lienEnregistre(W = globalThis.window) {
 }
 
 /** le bion : relier, envoyer, arrêter ; `etat()` pour l'écran */
-export function creerBion({ W = globalThis.window, plugin = null, nom = 'xion-1' } = {}) {
+export function creerBion({ W = globalThis.window, plugin = null, requete = null, nom = 'xion-1' } = {}) {
   let lien = lienEnregistre(W), dernier = null, enVol = false, minuteur = 0, ecoute = null, web = null, envoyes = 0, erreur = '', actif = false;
 
   async function poster() {
     if (!actif || !lien || !dernier || enVol) return;
     enVol = true;
     try {
-      const r = await W.fetch(lien.url + '/bion', { method: 'POST', headers: { 'X-Xion-Cle': lien.cle, 'Content-Type': 'application/json' }, body: JSON.stringify(dernier) });
-      if (r.status === 204 || r.ok) { envoyes++; erreur = ''; } else erreur = r.status === 403 ? 'la clé du xion est refusée : rescanne le QR' : 'le PC répond ' + r.status;
+      // sur l'iPhone : la requête native de Xerbot (URLSession : ni CORS, ni contenu mixte) ; ailleurs : fetch
+      const r = requete ? await requete({ methode: 'POST', url: lien.url + '/bion', entetes: { 'X-Xion-Cle': lien.cle }, corps: dernier, delai: 1500, essais: 1 })
+        : await W.fetch(lien.url + '/bion', { method: 'POST', headers: { 'X-Xion-Cle': lien.cle, 'Content-Type': 'application/json' }, body: JSON.stringify(dernier) });
+      const st = r.status;
+      if (st === 204 || (st >= 200 && st < 300)) { envoyes++; erreur = ''; } else erreur = st === 403 ? 'la clé du xion est refusée : rescanne le QR' : 'le PC répond ' + st;
     } catch (e) { erreur = 'le PC ne répond pas (même réseau ? xb gardien sur le PC)'; }
     enVol = false;
   }
@@ -91,43 +94,48 @@ export function creerBion({ W = globalThis.window, plugin = null, nom = 'xion-1'
   return { demarrer, arreter, relier, etat: () => ({ actif, relie: !!lien, pc: lien ? lien.url : null, envoyes, erreur, dernier }) };
 }
 
-/** la page : relier (le QR), envoyer, voir son orientation ; posée par-dessus l'app, fermée par ✕ */
-export async function ouvrirBion({ W = globalThis.window } = {}) {
-  const D = W.document;
-  let plugin = null;
-  try { const m = await import('../natif/plugins-app.js'); if (m.ploxiIci && m.ploxiIci('PloxiApple')) plugin = m.PloxiApple; } catch (e) { /* le web */ }
-  const bion = creerBion({ W, plugin });
-  const p = D.createElement('div');
-  p.className = 'px-bion';
-  p.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#07050c;color:#e8e0f0;font:15px/1.5 system-ui;padding:calc(env(safe-area-inset-top) + 18px) 18px 18px;overflow:auto';
-  p.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>◈ l'iPhone devient un bion</b><button data-b="fermer" style="background:none;border:0;color:inherit;font-size:22px">✕</button></div>
-    <p style="opacity:.7;font-size:13px">Ton orientation part 20 fois par seconde vers ton PC, par ton réseau local seulement. Sur le PC : <code>xb ordion iphone</code>, puis scanne son QR.</p>
-    <div data-b="etat" style="margin:12px 0;font-family:ui-monospace,monospace"></div>
+let instance = null;   // un seul bion par app : l'onglet de Xerbot et la page partagent le même envoi
+
+/** l'interface du bion dans un conteneur (l'onglet ◈ cet iPhone de Xerbot, ou la page) ; rend { fermer } (le bion continue d'envoyer) */
+export function monterBion(hote, { W = globalThis.window, plugin = null, requete = null } = {}) {
+  if (!instance) instance = creerBion({ W, plugin, requete });
+  const bion = instance;
+  const bouton = (k, t, fond) => `<button type="button" data-b="${k}" style="padding:10px 14px;border-radius:10px;border:1px solid #6a4fa0;background:${fond};color:inherit">${t}</button>`;
+  hote.innerHTML = `<p style="opacity:.7;font-size:13px;margin:0 0 8px">Ton iPhone devient un bion : son orientation part 20 fois par seconde vers ton PC, par ton réseau local seulement ; xb labo, xbxr et Rosa le voient comme un cube. Sur le PC : <code>xb ordion iphone</code>, puis scanne son QR.</p>
+    <div data-b="etat" style="margin:10px 0;font-family:ui-monospace,monospace;white-space:pre-line"></div>
     <video data-b="video" style="display:none;width:100%;border-radius:8px" playsinline muted></video>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
-      <button data-b="scanner" style="padding:10px 14px;border-radius:10px;border:1px solid #6a4fa0;background:#140f22;color:inherit">▣ scanner le QR du PC</button>
-      <button data-b="envoyer" style="padding:10px 14px;border-radius:10px;border:1px solid #6a4fa0;background:#24163d;color:inherit">◈ envoyer</button>
-      <button data-b="arreter" style="padding:10px 14px;border-radius:10px;border:1px solid #6a4fa0;background:#140f22;color:inherit">■ arrêter</button>
-    </div>`;
-  D.body.appendChild(p);
-  const q = (k) => p.querySelector(`[data-b="${k}"]`);
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${bouton('scanner', '▣ scanner le QR du PC', '#140f22')}${bouton('envoyer', '◈ envoyer', '#24163d')}${bouton('arreter', '■ arrêter', '#140f22')}</div>`;
+  const q = (k) => hote.querySelector(`[data-b="${k}"]`);
   let scan = null;
   const peindre = () => {
-    const e = bion.etat();
-    const v = e.dernier ? `roulis ${e.dernier.imu[0]}° · tangage ${e.dernier.imu[1]}° · lacet ${e.dernier.imu[2]}°` : '';
-    q('etat').textContent = `${e.relie ? '● relié à ' + e.pc : '○ pas encore relié'}\n${e.actif ? '◈ envoie (' + e.envoyes + ')' : '◌ à l\'arrêt'}${e.erreur ? '\n✗ ' + e.erreur : ''}${v ? '\n' + v : ''}`;
-    q('etat').style.whiteSpace = 'pre-line';
+    const e = bion.etat(), d = e.dernier;
+    q('etat').textContent = `${e.relie ? '● relié à ' + e.pc : '○ pas encore relié'}\n${e.actif ? '◈ envoie (' + e.envoyes + ')' : '◌ à l\'arrêt'}${e.erreur ? '\n✗ ' + e.erreur : ''}${d ? `\nroulis ${d.imu[0]}° · tangage ${d.imu[1]}° · lacet ${d.imu[2]}°` : ''}`;
   };
   const tic = W.setInterval(peindre, 250); peindre();
-  q('fermer').onclick = async () => { W.clearInterval(tic); if (scan) scan.arreter(); await bion.arreter(); p.remove(); };
   q('envoyer').onclick = () => { bion.demarrer().then(peindre); };
   q('arreter').onclick = () => { bion.arreter().then(peindre); };
   q('scanner').onclick = async () => {
     const video = q('video'); video.style.display = 'block';
     try {
       const { scannerQr } = await import('../natif/scanner-qr.js');
-      scan = scannerQr({ W, video, accepter: (v) => !!lireLien(v), surCode: (v) => { bion.relier(v); video.style.display = 'none'; peindre(); }, surErreur: (e) => { video.style.display = 'none'; q('etat').textContent = '✗ ' + String(e && e.message || e); } });
+      scan = scannerQr({ W, video, accepter: (v) => !!lireLien(v), surCode: (v) => { bion.relier(v); video.style.display = 'none'; peindre(); }, surErreur: (e) => { video.style.display = 'none'; q('etat').textContent = '✗ ' + String((e && e.message) || e); } });
     } catch (e) { video.style.display = 'none'; }
   };
-  return { fermer: () => q('fermer').onclick() };
+  return { fermer: () => { W.clearInterval(tic); if (scan) scan.arreter(); } };
+}
+
+/** la page plein écran (l'action « bion » du routeur) : la même interface, fermée par ✕ */
+export async function ouvrirBion({ W = globalThis.window } = {}) {
+  const D = W.document;
+  let plugin = null;
+  try { const m = await import('../natif/plugins-app.js'); if (m.ploxiIci && m.ploxiIci('PloxiApple')) plugin = m.PloxiApple; } catch (e) { /* le web */ }
+  const p = D.createElement('div');
+  p.className = 'px-bion';
+  p.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#07050c;color:#e8e0f0;font:15px/1.5 system-ui;padding:calc(env(safe-area-inset-top) + 18px) 18px 18px;overflow:auto';
+  p.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>◈ l\'iPhone devient un bion</b><button type="button" data-fermer style="background:none;border:0;color:inherit;font-size:22px">✕</button></div><div data-corps></div>';
+  D.body.appendChild(p);
+  const m = monterBion(p.querySelector('[data-corps]'), { W, plugin });
+  const fermer = () => { m.fermer(); p.remove(); };
+  p.querySelector('[data-fermer]').onclick = fermer;
+  return { fermer };
 }

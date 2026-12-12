@@ -39,3 +39,19 @@ test('relié, il envoie son orientation vers POST /bion avec la clé du xion', a
   assert.deepEqual(envois[0].corps.imu, [0, 0, 90]);
   assert.equal(ecouteur, null, 'son écoute est retirée à l\'arrêt');
 });
+
+test('Xerbot a l\'onglet ◈ cet iPhone, et le bion passe par la requête native', async () => {
+  const { window: W } = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/' });
+  const appels = [];
+  const requete = async (o) => { appels.push(o); return { status: 204 }; };
+  let f = null;
+  const plugin = { addListener: async (n, cb) => { f = cb; return { remove: async () => {} }; }, mouvementDebut: async () => {} };
+  const b = creerBion({ W, plugin, requete });
+  b.relier('ploxi-bion:http://10.0.0.9:8755#k');
+  await b.demarrer(); f({ roll: 0, pitch: 0, yaw: 0, rx: 0, ry: 0, rz: 0 });
+  await new Promise(r => setTimeout(r, 120)); await b.arreter();
+  assert.ok(appels.length >= 1);
+  assert.equal(appels[0].methode, 'POST'); assert.equal(appels[0].url, 'http://10.0.0.9:8755/bion'); assert.equal(appels[0].entetes['X-Xion-Cle'], 'k');
+  const src = (await import('node:fs')).readFileSync(new URL('../src/xerbot/controleur.js', import.meta.url), 'utf8');
+  assert.match(src, /\['bion', '◈ cet iPhone'\]/);
+});
