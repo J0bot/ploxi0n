@@ -10,7 +10,7 @@ test('le wasm des ploxions natifs est dans l\'app, et sa page expose deposer', (
   assert.ok(statSync(new URL('../public/natifs/ploxions_web_bg.wasm', import.meta.url)).size > 500_000);
   const page = readFileSync(new URL('../public/natifs/index.html', import.meta.url), 'utf8');
   assert.match(page, /<canvas id="natifs">/);
-  assert.match(page, /window\.natifs = \{ deposer, vider, a_envoyer, recevoir \}/);
+  assert.match(page, /window\.natifs = \{ deposer, vider, a_envoyer, recevoir, a_garder \}/);
   assert.match(readFileSync(new URL('../public/natifs/ploxions_web.js', import.meta.url), 'utf8'), /export function deposer/);
 });
 
@@ -112,4 +112,19 @@ test('le pont porte les demandes du wasm au PC et rend les réponses', async () 
   await new Promise((ok) => setTimeout(ok, 120));
   arreter();
   assert.deepEqual(recus, [[7, true, 'pret']]);
+});
+
+test('ce que les ploxions gardent va dans le boxion de l\'appareil, et revient à l\'ouverture', async () => {
+  const { restaurer, garder, NS_NATIFS } = await import('../src/bions/natifs-rust.js');
+  const { creerMemoire } = await import('../src/boxion-local/memoire.js');
+  const boxion = creerMemoire();
+  const sortants = [{ chemin: 'sante/profil.json', contenu: '{"allergies":"latex"}' }, { chemin: '../evasion.json', contenu: 'x' }];
+  const n1 = await garder({ boxion, natifs: { a_garder: () => JSON.stringify(sortants.splice(0)) } });
+  assert.equal(n1, 1, 'le chemin qui sort du dossier est refusé');
+  assert.equal(await boxion.get(NS_NATIFS, 'sante/profil.json'), '{"allergies":"latex"}');
+  const deposes = [];
+  assert.equal(await restaurer({ boxion, natifs: { deposer: (c, t) => { deposes.push([c, t]); return true; } } }), 1);
+  assert.deepEqual(deposes, [['sante/profil.json', '{"allergies":"latex"}']]);
+  await garder({ boxion, natifs: { a_garder: () => JSON.stringify([{ chemin: 'sante/profil.json', contenu: null }]) } });
+  assert.equal(await boxion.get(NS_NATIFS, 'sante/profil.json'), null, '✕ effacer de cet appareil : effacé du boxion aussi');
 });

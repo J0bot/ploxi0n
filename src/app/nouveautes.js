@@ -13,7 +13,7 @@ export const NOUVEAUTES = [
     '⧉ Les ploxions en Rust de xb labo, dans l\'app : le pinout de chaque carte et fractal-fractal (le lapin de Douady), la même source compilée en wasm',
     '⧗ La machine à tsoins dans l\'app : tes tsoins et ceux de tout l\'ordion, tirés de ton PC par le réseau local (Xerbot › ◈ cet iPhone › ⧗), la frise et ce qu\'il y avait autour',
     '⧗ Le tsoin engine dans l\'app : tu parles au Qwen de ton PC depuis le téléphone, et tu vois où en est Rosa (Xerbot › ◈ cet iPhone › ⧗ le tsoin engine)',
-    '✚ L\'akinator médical : avant ta consultation, il te pose les bonnes questions et prépare une fiche pour ton médecin (ce n\'est pas un diagnostic ; rien ne quitte l\'iPhone)',
+    '✚ L\'akinator médical : aux urgences, en salle d\'attente, il remplit ta fiche d\'accueil ; ton profil médical reste dans ton boxion, tu le montres au médecin (▣), l\'hôpital ne reçoit pas de fichier',
   ] },
   { v: '0.99.104', titre: 'Rien que les commandes', points: [
     '△ Le xerminal au départ : le trion, xb, et la liste des commandes, sans aucune phrase ; tape-les pour voir',

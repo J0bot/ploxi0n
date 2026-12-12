@@ -6,7 +6,8 @@
 <script type="module">
 // la page dépose ici les fichiers que l'app reçoit (les tsoins du PC) : la machine à tsoins les lit comme sur le PC
 // et le pont : les demandes des ploxions pour la machine (a_envoyer), les réponses du PC (recevoir)
-import init, { deposer, vider, a_envoyer, recevoir } from './ploxions_web.js';
+// et ce que les ploxions gardent (a_garder : le profil médical…), que l'app pose dans le boxion de l'appareil
+import init, { deposer, vider, a_envoyer, recevoir, a_garder } from './ploxions_web.js';
 await init();
-window.natifs = { deposer, vider, a_envoyer, recevoir };
+window.natifs = { deposer, vider, a_envoyer, recevoir, a_garder };
 </script></body></html>

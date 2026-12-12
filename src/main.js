@@ -227,6 +227,7 @@ async function demarrer() {
   // la garde : un appel au boxion local ne fige plus jamais l'app (5 s au plus, puis la valeur par défaut, noté)
   const boxion = garderBoxion(await ouvrirBoxionLocal({ surEssai: (k, e) => { boot(14, 'boxion local : essai ' + (k + 1)); bootLog('⚠ boxion local, essai ' + k + ' refusé : ' + String(e && e.message).slice(0, 120)); } }), { delai: 5000, surLent: (i) => bootLog('⚠ boxion lent : ' + i.appel + ' > 5 s') });
   boot(12, 'boxion local ouvert');
+  window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.boxion = boxion;   // ◈ (0.99.105) les ploxions en Rust y gardent leurs fichiers (le profil médical) : src/bions/natifs-rust.js
   // l'espace libre du téléphone (AppDelegate) : au journal ; un disque presque plein fige tout
   try { const { Preferences } = await import('@capacitor/preferences'); const l = +((await sous3sPre(Preferences.get({ key: 'ploxi0n.espace-libre' }))).value || 0), v = (await sous3sPre(Preferences.get({ key: 'ploxi0n.caches-vides' }))).value;
     if (l) bootLog('espace libre : ' + (l / 1e9).toFixed(1) + ' Go' + (l < 1.5e9 ? ' ⚠ presque plein' : '') + (v ? ' · caches vidés (' + v + ')' : '')); } catch (e) { /* */ }

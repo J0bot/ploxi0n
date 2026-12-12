@@ -243,6 +243,24 @@ export function recevoir(id, ok, texte) {
 }
 
 /**
+ * (12.12) ce que les ploxions ont écrit eux-mêmes (le profil médical…) depuis la dernière fois : la page le pose dans le boxion de
+ * l'appareil, et le redépose à l'ouverture (deposer). JSON [{chemin, contenu|null}].
+ * @returns {string}
+ */
+export function a_garder() {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const ret = wasm.a_garder();
+        deferred1_0 = ret[0];
+        deferred1_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
  * tout oublier (un autre PC, ou recharger)
  */
 export function vider() {
@@ -1392,19 +1410,19 @@ function __wbg_get_imports() {
         const ret = false;
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper498 = function(arg0, arg1, arg2) {
+    imports.wbg.__wbindgen_closure_wrapper499 = function(arg0, arg1, arg2) {
         const ret = makeMutClosure(arg0, arg1, 139, __wbg_adapter_30);
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper504 = function(arg0, arg1, arg2) {
+    imports.wbg.__wbindgen_closure_wrapper505 = function(arg0, arg1, arg2) {
         const ret = makeMutClosure(arg0, arg1, 139, __wbg_adapter_33);
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper506 = function(arg0, arg1, arg2) {
+    imports.wbg.__wbindgen_closure_wrapper507 = function(arg0, arg1, arg2) {
         const ret = makeMutClosure(arg0, arg1, 139, __wbg_adapter_33);
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper682 = function(arg0, arg1, arg2) {
+    imports.wbg.__wbindgen_closure_wrapper683 = function(arg0, arg1, arg2) {
         const ret = makeMutClosure(arg0, arg1, 155, __wbg_adapter_38);
         return ret;
     };

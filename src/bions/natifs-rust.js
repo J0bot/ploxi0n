@@ -52,6 +52,32 @@ export async function chargerTsoins({ requete, lien, deposer, budget = 24e6, par
   return { machine, fichiers, octets, laisses };
 }
 
+/** ◈ CE QUE LES PLOXIONS EN RUST GARDENT (12.12 : le profil médical de l'akinator, « ses infos restent sur son boxion ») : dans le boxion de
+ * l'appareil (le boxion local : SQLite chiffré par iOS sur l'iPhone), espace « natifs », clé = le chemin dans le dossier xerboxion. Rien ne
+ * part ailleurs. restaurer : à l'ouverture, tout est redéposé dans le wasm ; garder : ce que les ploxions ont écrit ou effacé depuis. */
+export const NS_NATIFS = 'natifs';
+const cheminSur = (c) => typeof c === 'string' && c.length > 0 && c.length < 300 && c.split('/').every((x) => !!x && x !== '.' && x !== '..' && propre(x) === x);
+export async function restaurer({ boxion, natifs }) {
+  if (!boxion || !natifs || typeof natifs.deposer !== 'function') return 0;
+  let n = 0;
+  for (const { key } of await boxion.list(NS_NATIFS)) {
+    const v = await boxion.get(NS_NATIFS, key);
+    if (cheminSur(key) && typeof v === 'string' && natifs.deposer(key, v)) n++;
+  }
+  return n;
+}
+export async function garder({ boxion, natifs }) {
+  if (!boxion || !natifs || typeof natifs.a_garder !== 'function') return 0;
+  let l = []; try { l = JSON.parse(natifs.a_garder() || '[]'); } catch (e) { l = []; }
+  let n = 0;
+  for (const f of l) {
+    if (!cheminSur(f.chemin)) continue;
+    if (f.contenu == null) await boxion.del(NS_NATIFS, f.chemin); else await boxion.put(NS_NATIFS, f.chemin, String(f.contenu));
+    n++;
+  }
+  return n;
+}
+
 /** ⇄ LE PONT (12.12) : les ploxions en wasm n'ont ni socket ni processus ; ils posent leurs demandes (le bion pont de ploxions-natifs), la
  * page les porte au PC par l'ordion et rend les réponses. « qwen? » : GET /qwen (est-il là) ; « qwen » : POST /qwen (la conversation du
  * tsoin engine pour le Qwen du PC). Une demande inconnue ou sans PC relié revient en erreur, jamais en silence. */
@@ -70,10 +96,11 @@ export async function porterDemande(d, { requete, lien }) {
 }
 
 /** la pompe : toutes les 300 ms, les demandes du wasm partent, les réponses reviennent ; rend arreter() */
-export function pomper({ W = globalThis.window, natifs, requete, lien, periode = 300 }) {
+export function pomper({ W = globalThis.window, natifs, requete, lien, periode = 300, boxion = null }) {
   let fini = false;
   const tour = async () => {
     if (fini) return;
+    try { await garder({ boxion, natifs }); } catch (e) { /* le boxion reprendra au tour suivant */ }
     let l = [];
     try { l = JSON.parse(natifs.a_envoyer() || '[]'); } catch (e) { l = []; }
     for (const d of l) porterDemande(d, { requete, lien: lien() }).then((x) => { if (!fini) natifs.recevoir(d.id, x.ok, x.texte); });
@@ -104,7 +131,7 @@ export function attendreNatifs(iframe, { W = globalThis.window, delai = 20000 } 
   });
 }
 
-export function ouvrirNatifs({ W = globalThis.window, id = '', tsoins = false, requete = null } = {}) {
+export function ouvrirNatifs({ W = globalThis.window, id = '', tsoins = false, requete = null, boxion = (W.ploxi0n && W.ploxi0n.boxion) || null } = {}) {
   const D = W.document;
   const p = D.createElement('div');
   p.className = 'px-natifs';
@@ -140,12 +167,20 @@ export function ouvrirNatifs({ W = globalThis.window, id = '', tsoins = false, r
   // ⇄ le pont, dès que le wasm est là (les vieilles pages sans a_envoyer : rien)
   let arreterPompe = () => {};
   const pont = attendreNatifs(f, { W }).then(async (n) => {
+    try { await restaurer({ boxion, natifs: n }); } catch (e) { /* rien de gardé encore */ }
     if (typeof n.a_envoyer !== 'function') return null;
     const req = requete || await requeteParDefaut(W);
-    arreterPompe = pomper({ W, natifs: n, requete: req, lien: () => lienEnregistre(W) });
+    arreterPompe = pomper({ W, natifs: n, requete: req, lien: () => lienEnregistre(W), boxion });
     return n;
   }).catch(() => null);
-  const fermer = () => { arreterPompe(); p.remove(); };
+  // à la fermeture : ce qui vient d'être écrit est gardé avant que l'iframe parte
+  const fermer = () => {
+    arreterPompe();
+    let sortants = '[]';
+    try { const n = f.contentWindow && f.contentWindow.natifs; if (n && typeof n.a_garder === 'function') sortants = n.a_garder(); } catch (e) { /* */ }
+    p.remove();
+    garder({ boxion, natifs: { a_garder: () => sortants } }).catch(() => {});
+  };
   p.querySelector('[data-fermer]').onclick = fermer;
   const pret = tsoins && lien ? charger() : Promise.resolve(null);
   return { fermer, charger, pret, pont, iframe: f };
