@@ -18,3 +18,6 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           TESTFLIGHT_EMAIL: ${{ secrets.TESTFLIGHT_EMAIL }}
+          # ⬡ (0.99.106) le compte de démo du vérificateur d'Apple : seulement dans les secrets, jamais dans ce dépôt public
+          APP_REVIEW_DEMO_USER: ${{ secrets.APP_REVIEW_DEMO_USER }}
+          APP_REVIEW_DEMO_PASSWORD: ${{ secrets.APP_REVIEW_DEMO_PASSWORD }}

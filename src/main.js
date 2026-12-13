@@ -158,6 +158,7 @@ import { creerXerXerboxion } from './app/xer-xerboxion.js';   // ⬡ (0.99.63) l
 import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
+import { filtrerPack, nouveautesDuBuild } from './app/magasin.js';
 
 const VERSION = '0.99.105';
 
@@ -451,7 +452,8 @@ async function demarrer() {
   // les fichiers de l'app : le fetch d'origine (jamais le relais) et jamais plus de 3 s (le démarrage n'attend jamais le réseau)
   const sous3s = (pr) => Promise.race([pr, new Promise((_, ko) => setTimeout(() => ko(new Error('délai')), 3000))]);
   const lireJson = async (u, defaut) => { try { return await sous3s(fetchOrigine(u).then(r => r.json())); } catch (e) { bootLog('⚠ ' + u + ' : ' + e.message); return defaut; } };
-  const indexPack = await lireJson('/ploxions/index.json', { ploxions: [] }), pack = indexPack.ploxions || [];
+  // ⬡ (0.99.106) le build de l'App Store : sans coord ni bother (src/app/magasin.js)
+  const indexPack = filtrerPack(await lireJson('/ploxions/index.json', { ploxions: [] })), pack = indexPack.ploxions || [];
   const compat = await lireJson('/marketplace/compat.json', {});
   // ⬡ (0.53) les cadres du labo : un <iframe src="/wiki"> d'un ploxion vise le labo ; refusé par sa CSP → une carte « ouvrir »
   // 📖 (0.81) le wiki se lit dans l'app (src/app/wiki-natif.js) : l'article seul, gardé pour le hors ligne, les liens entre termes restent ici
@@ -1305,7 +1307,7 @@ async function demarrer() {
   const tuto = creerGuide({ boxion, routeur: () => routeur, vibrer: (x) => vibrer(x), demo, connecter: () => compte.connecter() });
   window.ploxi0nTuto = tuto;
   // ✦ après une mise à jour : ce qui a changé (pas au tout premier lancement : le tuto)
-  const nouveautes = creerNouveautes({ boxion, version: VERSION, vibrer: (x) => vibrer(x), essayer: (nom) => demo.jouer(nom) });
+  const nouveautes = creerNouveautes({ liste: nouveautesDuBuild(NOUVEAUTES), boxion, version: VERSION, vibrer: (x) => vibrer(x), essayer: (nom) => demo.jouer(nom) });
   window.ploxi0nNouveautes = nouveautes;
   tuto.auDemarrage().then((premier) => nouveautes.auDemarrage({ premierLancement: premier })).catch(() => {});
   // « ok » pour la boîte noire seulement APRÈS la reprise de la session : un ploxion qui plante en se rouvrant compte comme un plantage

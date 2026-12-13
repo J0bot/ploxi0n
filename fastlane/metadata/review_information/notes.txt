@@ -1,11 +1,15 @@
-ploxi0n fonctionne sans compte : tout l'essentiel (les ploxions de base, Santé, les tsoins, les réglages) est utilisable hors connexion.
-Le compte de démo (un compte « bion » de xerboxion.org) permet d'essayer le mode connecté. HealthKit : lecture seule, sur demande (❤ Santé iPhone) ; l'envoi d'un résumé à son propre boxion est un interrupteur explicite, éteint par défaut.
+ploxi0n is a personal workspace made of small tools ("ploxions"). Each tool does one thing, and all of them keep their data on the iPhone (the local "boxion"). No account is needed: the built-in tools, the time machine ("tsoins"), the Health summary and the settings work offline.
 
-Modes d'arrière-plan :
-- bluetooth-central / bluetooth-peripheral : « Proche » est une messagerie de proximité sans internet (un maillage Bluetooth entre téléphones, comme bitchat) ; les messages continuent d'être relayés et reçus quand l'app est en arrière-plan. Rien n'est annoncé avant que la personne touche « démarrer ».
-- location : la « veille » (facultative, éteinte par défaut) garde les lieux visités pour les zones de la personne, sur le téléphone seulement ; et le partage de position avec ses potes, chiffré, limité dans le temps (1 h, 4 h), qui s'arrête en un geste.
-- audio : les ambiances sonores et le lecteur continuent écran verrouillé.
+The demo account (in the fields of this form) shows the connected mode: the same tools synced with the user's own server.
 
-Notifications : toutes sont choisies par la personne (⚙ › Notifications) ; aucune notification marketing. Les messages de Proche notifient seulement les messages privés et les mentions.
+Some features are optional and need the user's own equipment (a computer running the free companion tool, a small home robot). They are clearly marked and can be skipped; the rest of the app works without them.
 
-Pour essayer Proche, il faut deux appareils : sur chacun, Proche › autour › un nom › « démarrer » ; ils se voient et peuvent s'écrire (messages › salon « tout le monde », ou « écrire » à quelqu'un pour un message privé chiffré). ▣ carte : chacun peut scanner le QR de l'autre.
+HealthKit: read only, and only when the user asks for it. The summary stays on the device unless the user sends it to their own server.
+
+Background modes:
+- audio: ambient sounds and the music player keep playing when the screen is locked.
+- location: the optional "veille" (off by default) keeps visited places on the device only; sharing a position with friends is opt-in and end-to-end encrypted.
+
+Notifications: all of them are chosen by the user (Settings > Notifications). There are no marketing notifications.
+
+The app's interface is in French.

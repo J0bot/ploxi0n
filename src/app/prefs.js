@@ -20,7 +20,7 @@
 //   barreClavier (20.11) la barre ∧ ∨ ✓ du clavier : coupée de base (RS-7 #2128 : sur iOS 26 elle flottait sur les koins du bas) ;
 //               barreClavierVue : la bascule unique vers « coupée » est faite (plus bas) ; l'ordre à l'iPhone : src/natif/clavier-ios.js
 //   styleIcones (0.99.67) apple (de base : le carré d'Apple, RS-7 #2227) | xerboxion | glyphe ; iconesAppleVu : la bascule unique est faite
-export const PREFS_DEFAUT = { depart: 'xb', barreClavier: false, barreClavierVue: true, telecommande: true, pleinEcran: false, clicDroit: true, gestes: {}, haptique: true, grain: true, calme: false, icones: 'normales', contraste: 'normal', bords: true, appuiLong: true, maxVivants: 12, sommeil: 5, dock: true, plaque: true, barreHaut: true, reprendre: true, themeVivant: true, webNatif: true, mode: 'xerion', miniDocks: 2, pxChill: true, glyphes: true, styleIcones: 'kion', iconesAppleVu: true, fractale: true, pagesCote: true, bande: false, koins: true, activites: true, cibles: 'auto', regard: 'non', animations: {}, regardInverse: false, organiqueVu: true, variante: 'nerfs', ecriture: 'xerboxion', police: 'mixte', langue: 'auto', taille: 1.15, peau: 'legere', policePartout: false };
+export const PREFS_DEFAUT = { depart: MAGASIN ? 'accueil' : 'xb', barreClavier: false, barreClavierVue: true, telecommande: true, pleinEcran: false, clicDroit: true, gestes: {}, haptique: true, grain: true, calme: false, icones: 'normales', contraste: 'normal', bords: true, appuiLong: true, maxVivants: 12, sommeil: 5, dock: true, plaque: true, barreHaut: true, reprendre: true, themeVivant: true, webNatif: true, mode: 'xerion', miniDocks: 2, pxChill: true, glyphes: true, styleIcones: 'kion', iconesAppleVu: true, fractale: true, pagesCote: true, bande: false, koins: true, activites: true, cibles: 'auto', regard: 'non', animations: {}, regardInverse: false, organiqueVu: true, variante: 'nerfs', ecriture: 'xerboxion', police: 'mixte', langue: 'auto', taille: 1.15, peau: 'legere', policePartout: false };
 
 /** (0.99.82) le xer de xerion : ce qu'il pose par-dessus tes réglages (à la lecture, jamais écrit) : un téléphone ordinaire, rien de plus */
 export const XERION = { koins: false, styleIcones: '3d', ecriture: 'xerboxion', glyphes: true, plaque: false, grain: false, themeVivant: false, fractale: false, pagesCote: false, miniDocks: 0, bande: false, dock: true, bords: false, compagnon: 'off', peau: 'legere', telecommande: true };
@@ -29,6 +29,7 @@ export const effectifs = (p) => (p && p.mode === 'xerion' ? { ...p, ...XERION } 
 
 /** (0.96) RS-7 23.10 : « un mode texte + glyphes, un mode pur glyphes, pur texte, emoji, minimal, xerboxion : tous les modes » */
 import { POLICES, poserPolice } from '../bions/polices.js';
+import { MAGASIN } from './magasin.js';
 export { POLICES };
 export const ECRITURES = [['xerboxion', 'xerboxion'], ['texte-glyphes', 'texte + glyphes'], ['glyphes', 'glyphes'], ['texte', 'texte'], ['emoji', 'emoji'], ['minimal', 'minimal'], ['humain', 'humain']];
 

@@ -1,3 +1,4 @@
+import { MAGASIN } from '../app/magasin.js';
 // ⇩ LA MUSIQUE HORS LIGNE (0.99.95, RS-7 : « avoir le téléchargement de musique sur le téléphone directement ; pas de co dans le labo, pas de 5G ni de
 // wifi, donc je dois avoir tout téléchargé ; je dois pouvoir télécharger des playlists ou des albums »).
 //   - GARDER : ce que le lecteur commun du labo a dans sa file (une playlist, un album lancé dans Musique : jOSMusique.file()) part sur le téléphone,
@@ -88,7 +89,8 @@ export function creerHorsLigne({ W = globalThis.window, boxion = null, fs = null
     const items = [], tous = (f && f.items) || [];
     for (const it of tous) {
       if (cheminDe(it)) { items.push(it); continue; }
-      if (M && M.versFichier) { try { const fid = await M.versFichier(it); if (fid) items.push({ ...it, source: 'fichier', id: fid }); } catch (e) {} }
+      /* (0.99.106) le build de l'App Store ne change jamais un titre Spotify ou YouTube Music en fichier (règle 5.2.3) : seuls tes fichiers */
+      if (!MAGASIN && M && M.versFichier) { try { const fid = await M.versFichier(it); if (fid) items.push({ ...it, source: 'fichier', id: fid }); } catch (e) {} }
     }
     const ok = items.map(it => ({ it, chemin: cheminDe(it) })).filter(x => x.chemin);
     if (!ok.length) return { liste: null, aGarder: 0, ignores: tous.length };

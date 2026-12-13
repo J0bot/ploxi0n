@@ -55,6 +55,8 @@ jobs:
       - run: npm run build
         env:
           # △ (0.99.103) le préréglage de départ : « [xerion] » ou « [xeroction] » dans le message (src/app/prefs.js, PRESETS)
+          # ⬡ (0.99.106) le build de l'App Store : « [magasin] » dans le message (src/app/magasin.js)
+          PLOXI0N_MAGASIN: ${{ contains(github.event.head_commit.message, '[magasin]') && '1' || '' }}
           PLOXI0N_PRESET: ${{ contains(github.event.head_commit.message, '[xeroction]') && 'xeroction' || (contains(github.event.head_commit.message, '[xerion]') && 'xerion' || '') }}
       - run: npx cap sync ios
       - uses: ruby/setup-ruby@v1
