@@ -19,6 +19,22 @@ RS-7, 13.12 : « faut se parer pour l'app review, pour pouvoir la sortir sur l'A
 Les bundle ID : `ch.j0bot.ploxi0n` (+ `.widgets`, `.notifs`, `.partage`, `.coffre`). La CI sait déjà faire un build App Store (match
 `appstore`, `upload_to_testflight` le met dans App Store Connect) ; rien ne le soumet encore, et `metadonnees` n'envoie que le texte.
 
+### Deux versions, pour toujours (RS-7, 13.12)
+> « La version TestFlight, où il y a tout, et la version officielle de l'App Store, que les gens payent à 2 balles. La version dev et la
+> version publique. La version TestFlight, c'est celle que chaque personne pourrait avoir techniquement s'il achète le compte Apple
+> Developer, ou qu'il a un Mac et sa propre pipeline de tests. L'application publiée, faudra vraiment que ça soit bien plus secure. »
+
+| | TestFlight | App Store |
+| --- | --- | --- |
+| le nom | la version xeroction (dev) | la version xerboxion, l'app ploxion |
+| ce qu'il y a | tout : le VPN, coord, bother, le marketplace, le code téléchargé | seulement des ploxions, ceux de base, embarqués |
+| le prix | gratuit (chacun peut la construire : un compte Apple Developer ou un Mac et sa pipeline) | 2 CHF |
+| la sécurité | la nôtre | celle d'Apple, et plus : rien de téléchargé ne s'exécute |
+| le build | les commits `[build]` | les commits `[build] [magasin]` (PLOXI0N_MAGASIN=1, `src/app/magasin.js`) |
+
+Faire vérifier chaque ploxion par Apple : non (« flemme : trop de ploxions, et tout va être porté en Rust »). Donc la version App Store
+n'embarque que les ploxions de base, et le blocage 4 se règle par le build magasin (pas d'installation depuis le marketplace).
+
 ### Le calendrier (Apple ralentit autour du 20 au 26.12 ; viser un dépôt le 18.12 pour garder un aller-retour)
 | quand | quoi |
 | --- | --- |
@@ -52,9 +68,9 @@ Les bundle ID : `ch.j0bot.ploxi0n` (+ `.widgets`, `.notifs`, `.partage`, `.coffr
 - Minecraft (perso-alien.js), Stremio, VLC : les mots et les droits.
 
 ### Hors App Store (même date)
-- **Steam (le jeu, xbxr)** : les frais sont payés depuis le 05.12 (30 jours : au plus tôt le 04.01). La page « Coming Soon » doit être
-  publique 2 semaines, vérifiée en 7 jours ouvrés : envoyée le lundi 14.12, en ligne vers le 23.12, sortie au plus tôt le 06.01.2027. Le
-  1er janvier : itch.io. Jamais « Minecraft » sur la page.
+- **Steam (le jeu, xbxr)** : les frais sont payés depuis août (RS-7, 13.12 ; le « 05.12 » d'avant était une supposition d'agent) : les
+  30 jours sont passés. Reste la page « Coming Soon », publique 2 semaines après la revue de Valve : pour le 1er janvier, en ligne au plus
+  tard le 18.12, donc envoyée lundi 14.12. Jamais « Minecraft » sur la page.
 - **Google Play** : un compte personnel récent doit faire 14 jours de test fermé avec au moins 12 testeurs avant la production : commencer au
   plus tard le 18.12.
 
