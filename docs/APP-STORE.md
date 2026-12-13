@@ -1,4 +1,4 @@
-# Publier ploxi0n sur l'App Store (pour plus tard)
+# Publier ploxi0n sur l'App Store (la sortie du 1er janvier 2027)
 
 RS-7 (12.10.2026), capture d'App Store Connect « Unable to Add for Review » — ce qu'Apple exige avant la revue :
 
@@ -12,6 +12,51 @@ RS-7 (12.10.2026), capture d'App Store Connect « Unable to Add for Review » �
 | Mots-clés (français) | la version | ploxion, xerboxion, tsoin, apps, widgets, raccourcis, carnet, santé, vocal |
 | URL d'assistance (français) | la version | https://xerboxion.org/px/bother (bother me) |
 | Nom d'utilisateur (contact / connexion de démo) | Informations de revue | un compte de démo **bion** créé pour Apple (jamais celui de RS-7) |
+
+## ◈ La sortie du 1er janvier 2027 (audit du 13.12.2026, 0.99.105)
+
+RS-7, 13.12 : « faut se parer pour l'app review, pour pouvoir la sortir sur l'App Store le 1er janvier, le jeu Steam et ça ».
+Les bundle ID : `ch.j0bot.ploxi0n` (+ `.widgets`, `.notifs`, `.partage`, `.coffre`). La CI sait déjà faire un build App Store (match
+`appstore`, `upload_to_testflight` le met dans App Store Connect) ; rien ne le soumet encore, et `metadonnees` n'envoie que le texte.
+
+### Le calendrier (Apple ralentit autour du 20 au 26.12 ; viser un dépôt le 18.12 pour garder un aller-retour)
+| quand | quoi |
+| --- | --- |
+| 13 au 15.12 | les blocages rapides (ci-dessous, 1 et 2) et les risques en minutes (API privée, textes) |
+| 15 au 17.12 | le build « magasin » (blocage 4), testé hors ligne ; captures 6.9" et iPad 13" ; Confidentialité de l'app, âge |
+| 18.12 | soumettre, sortie programmée « pas avant le 1er janvier » |
+| 19 au 23.12 | corriger un refus éventuel, resoumettre |
+
+### Les blocages (du plus rapide au plus long)
+1. **Spotify / YouTube Music hors ligne (5.2.3)** : `versFichier` (hors-ligne.js:84-90) et la ligne des nouveautés, coupés sur iOS. Une heure.
+2. **L'accès du vérificateur (2.1)** : un compte de démo (`fastlane/metadata/review_information/demo_user.txt`, `demo_password.txt`), des notes en
+   anglais, l'ouverture sur l'accueil (pas le terminal, prefs.js:23), coord et bother retirés du pack embarqué (`ploxions.embarques.json`).
+3. **Les pièces du magasin** : captures iPhone 6.9" et iPad 13" (l'app est universelle), Confidentialité de l'app (compléter
+   PrivacyInfo.xcprivacy : nom Sign in with Apple, données d'usage, localisation approximative), l'âge, la suppression du compte labo depuis l'app.
+4. **Le code téléchargé (2.5.2, 4.7.2)** : le marketplace télécharge `/px/<id>/app.js` et l'exécute avec tous les pouvoirs natifs (Santé
+   compris) ; jOSDevin.js et jOSXerkoin.js se chargent du serveur au démarrage. Un interrupteur « build magasin » : pas d'installation depuis le
+   marketplace, pas de mise à jour directe, pas de `<script>` distant ; seulement les ploxions embarqués. (Autre voie, plus risquée : les
+   ploxions téléchargés dans un bac à sable sans aucun pont natif, avec un index.) Plusieurs jours.
+
+### Les risques à régler dans la même passe
+- API privée : le correctif du clavier (`WKContentView._elementDidFocus…`, AppDelegate.swift:135,172-182) à retirer.
+- Les mots « TestFlight » (push.js:8, nouveautes.js:233) et « Android » (nouveautes.js, marketplace.js) dans l'app.
+- Les modes d'arrière-plan Bluetooth déclarés sans le code BLE (Info.plist:121-124) : seulement quand PLOXI0N_BLE.
+- Les permissions en anglais (AlarmKit, Contacts) et des textes concrets (pas « ploxion »).
+- Proche : signaler et filtrer (1.2), pas seulement bloquer ; une adresse de contact.
+- La politique de confidentialité accessible dans l'app (Réglages › Compte).
+- La météo : la marque Apple Weather et son lien.
+- Le chiffrement : la réponse « non » est fausse (chat de bout en bout, coffre) : chiffrement standard, exempté, à déclarer.
+- L'akinator médical (5.1.1(ix), 1.4.1) : un compte d'organisation peut être exigé ; avertissement à l'ouverture, pas de « pistes », les
+  numéros d'urgence du pays ; ou hors de la 1.0.
+- Minecraft (perso-alien.js), Stremio, VLC : les mots et les droits.
+
+### Hors App Store (même date)
+- **Steam (le jeu, xbxr)** : la page « Coming Soon » au moins 2 semaines avant la sortie, sa vérification demande 7 jours ouvrés ; un nouveau
+  développeur attend 21 à 30 jours après les 100 $ de Steam Direct. Sans compte Steamworks payé avant ~le 1er décembre : le 1er janvier sur
+  itch.io, la page Steam ouverte pour les listes de souhaits, Steam ensuite. Jamais « Minecraft » sur la page.
+- **Google Play** : un compte personnel récent doit faire 14 jours de test fermé avec au moins 12 testeurs avant la production : commencer au
+  plus tard le 18.12.
 
 ## Fait (0.47)
 
