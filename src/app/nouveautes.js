@@ -7,6 +7,12 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.105', titre: 'Le xion dans ploxi0n', points: [
+    '⌁ Le VPN du xion, dans ploxi0n : le koin ⌁ xion (à droite) ou le ploxion xion. Ton iPhone entre dans le réseau de tes appareils (10.77.x.y), où que tu sois : la 5G, l\'école, la maison.',
+    '◐ Deux modes : le xion seul (tes appareils), ou tout (internet passe par le boxion). « Tout » ne s\'allume que si le hub répond, et le tunnel revient de lui-même au xion seul si le hub se tait : jamais sans réseau.',
+    '⚿ Ta clé naît dans l\'iPhone et reste dans son trousseau (jamais sauvegardée) ; la publique part au labo avec l\'appareil xb (allume-le une fois), et le hub t\'ajoute.',
+    '▦ Ce que le xion ouvre : la liste de tes appareils dans le xion, avec leur adresse fixe.',
+  ] },
   { v: '0.99.104', titre: 'Rien que les commandes', points: [
     '△ Le xerminal au départ : le trion, xb, et la liste des commandes, sans aucune phrase ; tape-les pour voir',
   ] },

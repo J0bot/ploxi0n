@@ -15,6 +15,8 @@ import GameKit
 import WebKit
 import ObjectiveC
 import CoreMotion
+import CryptoKit   // ⌁ (0.99.105) la clé du xion (Curve25519, x25519)
+import Security
 #if canImport(AlarmKit)
 import AlarmKit   // ☀ (0.99.96) le réveil : de vraies alarmes (iOS 26)
 import SwiftUI
@@ -4102,6 +4104,118 @@ public class PloxiReveil: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+// ⌁ LE VPN DU XION (0.99.105, la mission de RS-1 du 08.12 ; RS-7 : « la dernière application que j'ai installée, ça sera pour toujours ploxi0n »).
+// cle() : la clé x25519 du xion, née ICI (CryptoKit) ; la privée dans le trousseau partagé avec l'extension PloxionTunnel (le groupe de l'app),
+// sur cet iPhone seulement (jamais sauvegardée) ; → { publique } (base64), que l'app annonce au labo (infos.vpn_cle, comme xb).
+// allumer({ hub, hubCle, adresse, mode }) : la configuration VPN « xion » (NETunnelProviderManager), puis le tunnel ; eteindre() ; etat() → { statut,
+// recu, envoye, poignee, mode, replie }. Le tunnel lui-même n'est que dans un build « [tunnel] » (fastlane ajouter_tunnel) : sinon allumer échoue.
+@objc(PloxiTunnel)
+public class PloxiTunnel: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "PloxiTunnel"
+    public let jsName = "PloxiTunnel"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "cle", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "allumer", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "eteindre", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "etat", returnType: CAPPluginReturnPromise),
+    ]
+    static let SERVICE = "ch.j0bot.ploxi0n.xion"
+    static let COMPTE = "vpn"
+    static let GROUPE = "group.ch.j0bot.ploxi0n"
+    static let EXTENSION = "ch.j0bot.ploxi0n.tunnel"
+    private func requete() -> [String: Any] {
+        return [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: PloxiTunnel.SERVICE, kSecAttrAccount as String: PloxiTunnel.COMPTE,
+                kSecAttrAccessGroup as String: PloxiTunnel.GROUPE]
+    }
+    private func lireCle() -> Data? {
+        var q = requete()
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var r: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess else { return nil }
+        return r as? Data
+    }
+    @objc func cle(_ call: CAPPluginCall) {
+        if let d = lireCle(), let k = try? Curve25519.KeyAgreement.PrivateKey(rawRepresentation: d) {
+            call.resolve(["publique": k.publicKey.rawRepresentation.base64EncodedString(), "neuve": false])
+            return
+        }
+        let k = Curve25519.KeyAgreement.PrivateKey()
+        SecItemDelete(requete() as CFDictionary)
+        var q = requete()
+        q[kSecValueData as String] = k.rawRepresentation
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly   // le tunnel démarre aussi iPhone verrouillé ; jamais sauvegardée
+        let st = SecItemAdd(q as CFDictionary, nil)
+        guard st == errSecSuccess else { call.reject("trousseau : \(st)"); return }
+        call.resolve(["publique": k.publicKey.rawRepresentation.base64EncodedString(), "neuve": true])
+    }
+    private func charger(_ fait: @escaping (NETunnelProviderManager?, Error?) -> Void) {
+        NETunnelProviderManager.loadAllFromPreferences { liste, e in
+            let m = liste?.first(where: { ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == PloxiTunnel.EXTENSION })
+            fait(m, e)
+        }
+    }
+    @objc func allumer(_ call: CAPPluginCall) {
+        guard let hub = call.getString("hub"), let hubCle = call.getString("hubCle"), let adresse = call.getString("adresse") else { call.reject("hub, hubCle, adresse"); return }
+        let mode = call.getString("mode") == "tout" ? "tout" : "xion"
+        guard lireCle() != nil else { call.reject("la clé du xion d'abord (cle)"); return }
+        charger { existant, e in
+            if let e = e { call.reject("VPN : " + e.localizedDescription); return }
+            let m = existant ?? NETunnelProviderManager()
+            let p = NETunnelProviderProtocol()
+            p.providerBundleIdentifier = PloxiTunnel.EXTENSION
+            p.serverAddress = hub
+            p.providerConfiguration = ["hub": hub, "hubCle": hubCle, "adresse": adresse, "mode": mode]
+            m.protocolConfiguration = p
+            m.localizedDescription = "xion"
+            m.isEnabled = true
+            m.saveToPreferences { e in
+                if let e = e { call.reject("VPN : " + e.localizedDescription); return }
+                m.loadFromPreferences { e in
+                    if let e = e { call.reject("VPN : " + e.localizedDescription); return }
+                    if m.connection.status == .connected || m.connection.status == .connecting { m.connection.stopVPNTunnel() }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        do { try m.connection.startVPNTunnel(); call.resolve(["ok": true]) } catch { call.reject("VPN : " + error.localizedDescription) }
+                    }
+                }
+            }
+        }
+    }
+    @objc func eteindre(_ call: CAPPluginCall) {
+        charger { m, _ in
+            m?.connection.stopVPNTunnel()
+            call.resolve(["ok": true])
+        }
+    }
+    static func nomStatut(_ s: NEVPNStatus) -> String {
+        switch s {
+        case .connected: return "connecte"
+        case .connecting: return "connexion"
+        case .reasserting: return "reprise"
+        case .disconnecting: return "deconnexion"
+        case .disconnected: return "eteint"
+        case .invalid: return "absent"
+        @unknown default: return "inconnu"
+        }
+    }
+    @objc func etat(_ call: CAPPluginCall) {
+        charger { m, e in
+            guard let m = m else { call.resolve(["statut": "absent", "erreur": e?.localizedDescription ?? ""]); return }
+            let statut = PloxiTunnel.nomStatut(m.connection.status)
+            guard m.connection.status == .connected, let session = m.connection as? NETunnelProviderSession else { call.resolve(["statut": statut]); return }
+            do {
+                try session.sendProviderMessage(Data("etat".utf8)) { reponse in
+                    var o: [String: Any] = ["statut": statut]
+                    if let r = reponse, let j = try? JSONSerialization.jsonObject(with: r) as? [String: Any] { for (k, v) in j { o[k] = v } }
+                    call.resolve(o)
+                }
+            } catch {
+                call.resolve(["statut": statut])
+            }
+        }
+    }
+}
+
 @objc(PloxiNavigateur)
 public class PloxiNavigateur: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, WKUIDelegate {
     public let identifier = "PloxiNavigateur"
@@ -4325,6 +4439,7 @@ class PloxionVC: CAPBridgeViewController {
         bridge?.registerPluginInstance(PloxiPartage())   // ⇪ (0.99.83) ce que « partager avec ploxi0n » a reçu (l'extension PloxionPartage)
         bridge?.registerPluginInstance(PloxiNavigateur())   // ◎ (0.99.93) le navigateur intégré (les boucliers de Brave iOS)
         bridge?.registerPluginInstance(PloxiReveil())   // ☀ (0.99.96) le réveil (AlarmKit, iOS 26)
+        bridge?.registerPluginInstance(PloxiTunnel())   // ⌁ (0.99.105) le VPN du xion (l'extension PloxionTunnel)
         #if PLOXI0N_CARPLAY
         bridge?.registerPluginInstance(PloxiCarPlay())   // (0.99.31) CarPlay
         #endif

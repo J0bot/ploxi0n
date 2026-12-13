@@ -9,3 +9,6 @@ build/
 rust/target/
 ref/c/test/maille-test
 CLAUDE.md
+
+# ⌁ (0.99.105) le tunnel du xion : la compilation Rust (la CI la refait sur le Mac)
+ios/App/PloxionTunnel/wg/target/

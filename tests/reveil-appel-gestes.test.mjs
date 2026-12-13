@@ -105,7 +105,7 @@ test('⧗● l\'enregistreur de tsoins : le format du labo (aller, clicDans, sai
 });
 
 test('⧗● le koin : la case « enregistrer un tsoin » dans le koin de droite, seulement si l\'app la branche', () => {
-  assert.deepEqual(CASES.droite.map(c => c[1]), ['xer', 'carte', 'gestes']);
+  assert.deepEqual(CASES.droite.map(c => c[1]), ['xer', 'carte', 'gestes', 'xion']);
   assert.match(readFileSync(ici('src/app/koins.js'), 'utf8'), /k !== 'gestes' \|\| actions\.gestes/);
   assert.match(readFileSync(ici('src/main.js'), 'utf8'), /gestes: \(\) => gestes\.basculer\(\)/);
 });

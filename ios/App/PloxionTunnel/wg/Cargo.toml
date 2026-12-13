@@ -1,0 +1,19 @@
+# ⌁ (0.99.105) le VPN du xion : WireGuard en Rust (boringtun, de Cloudflare), en bibliothèque statique pour l'extension PloxionTunnel.
+# Compilé par la CI sur le Mac (cargo build --release --target aarch64-apple-ios), seulement dans un build « [tunnel] ».
+[package]
+name = "ploxiwg"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+boringtun = { version = "0.7.1", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- ⌁ (0.99.105) le tunnel du xion : un fournisseur de tunnel de paquets (WireGuard) -->
+	<key>com.apple.developer.networking.networkextension</key>
+	<array>
+		<string>packet-tunnel-provider</string>
+	</array>
+	<!-- le groupe de l'app : la clé privée du xion (le trousseau partagé) -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.ch.j0bot.ploxi0n</string>
+	</array>
+</dict>
+</plist>

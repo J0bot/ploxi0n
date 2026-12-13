@@ -1,5 +1,9 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1796522057000,"rs-1 0.99.103 : le build xeroction, son xer de xeroction avec les glyphes [widgets] [notifs] [coffre] [xeroction]"],
+export const COMMITS = [[1796703080000,"rs-1 ploxi0n mission ce que le vpn ouvre (imprimantes, xerbots, consoles)"],
+  [1796703003000,"rs-1 ploxi0n mission le vpn du xion dans l'app"],
+  [1796702719000,"rs-1 ploxi0n fix CLAUDE.md hors du dépôt (public)"],
+  [1796523662000,"rs-1 0.99.104 : le xerminal sans texte, rien que les commandes [widgets] [notifs] [coffre] [xeroction]"],
+  [1796522057000,"rs-1 0.99.103 : le build xeroction, son xer de xeroction avec les glyphes [widgets] [notifs] [coffre] [xeroction]"],
   [1796521643000,"rs-1 0.99.103 : le depart c'est xb, le xerminal en glyphes, le build xerion [widgets] [notifs] [coffre] [xerion]"],
   [1796415808000,"carplay : docs/CARPLAY.md, la musique, la voie des scènes, tester sur Xcode, ce que RS-7 fait dans le portail, les risques"],
   [1796415808000,"carplay : le pont JS de la musique (la bibliothèque au Swift, une musique à la fois, l'état Media Session de Hors ligne, les chemins recalés après une mise à jo"],
