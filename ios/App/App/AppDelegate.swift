@@ -87,6 +87,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // les raccourcis automatiques (Raccourcis.swift) : la liste des ploxions proposés à Siri et à l'app Raccourcis suit les installations
         if #available(iOS 16.0, *) { RaccourcisPloxi0n.updateAppShortcutParameters() }
+        // (13.12, RS-7 : « un dossier coord dans l'iPhone, lisible de l'extérieur si on met le mot de passe ; là, l'ISO que je mets dans
+        // balenaEtcher ») : Documents/coord, visible dans Fichiers (Sur mon iPhone › ploxi0n) et sur le PC par le câble (Apple Devices ou
+        // iTunes › Partage de fichiers, une fois l'iPhone déverrouillé et « Faire confiance à cet ordinateur ») ; UIFileSharingEnabled est déjà là
+        if let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+            try? FileManager.default.createDirectory(at: docs.appendingPathComponent("coord", isDirectory: true), withIntermediateDirectories: true)
+        }
         // LE CLAVIER (RS-7 12.10 : « le clavier n'apparaît pas quand il faut ») : WebKit n'ouvre le clavier que si le focus vient
         // DIRECTEMENT d'un toucher ; les ploxions et leurs bions (le « clic rapide » de _toucher, les cartes du swipe…) annulent souvent le
         // toucher et donnent le focus un instant après → pas de clavier. Comme Cordova / Ionic (KeyboardDisplayRequiresUserAction=false) :
