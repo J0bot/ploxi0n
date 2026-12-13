@@ -4105,8 +4105,8 @@ public class PloxiReveil: CAPPlugin, CAPBridgedPlugin {
 }
 
 // ⌁ LE VPN DU XION (0.99.105, la mission de RS-1 du 08.12 ; RS-7 : « la dernière application que j'ai installée, ça sera pour toujours ploxi0n »).
-// cle() : la clé x25519 du xion, née ICI (CryptoKit) ; la privée dans le trousseau partagé avec l'extension PloxionTunnel (le groupe de l'app),
-// sur cet iPhone seulement (jamais sauvegardée) ; → { publique } (base64), que l'app annonce au labo (infos.vpn_cle, comme xb).
+// cle() : la clé x25519 du xion, née ICI (CryptoKit) ; la privée dans le trousseau de l'app (son groupe par défaut, son identifiant), que
+// l'extension PloxionTunnel a le droit de lire (keychain-access-groups, 0.99.106), sur cet iPhone seulement (jamais sauvegardée) ; → { publique } (base64), que l'app annonce au labo (infos.vpn_cle, comme xb).
 // allumer({ hub, hubCle, adresse, mode }) : la configuration VPN « xion » (NETunnelProviderManager), puis le tunnel ; eteindre() ; etat() → { statut,
 // recu, envoye, poignee, mode, replie }. Le tunnel lui-même n'est que dans un build « [tunnel] » (fastlane ajouter_tunnel) : sinon allumer échoue.
 @objc(PloxiTunnel)
@@ -4121,11 +4121,10 @@ public class PloxiTunnel: CAPPlugin, CAPBridgedPlugin {
     ]
     static let SERVICE = "ch.j0bot.ploxi0n.xion"
     static let COMPTE = "vpn"
-    static let GROUPE = "group.ch.j0bot.ploxi0n"
     static let EXTENSION = "ch.j0bot.ploxi0n.tunnel"
     private func requete() -> [String: Any] {
-        return [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: PloxiTunnel.SERVICE, kSecAttrAccount as String: PloxiTunnel.COMPTE,
-                kSecAttrAccessGroup as String: PloxiTunnel.GROUPE]
+        // aucun groupe précisé : le groupe par défaut de l'app (son identifiant), celui que l'extension lit
+        return [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: PloxiTunnel.SERVICE, kSecAttrAccount as String: PloxiTunnel.COMPTE]
     }
     private func lireCle() -> Data? {
         var q = requete()

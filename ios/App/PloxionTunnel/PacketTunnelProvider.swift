@@ -1,7 +1,8 @@
 // ⌁ LE TUNNEL DU XION (0.99.105, la mission de RS-1 du 08.12 ; RS-7 : « la dernière application que j'ai installée, ça sera pour toujours ploxi0n »).
 // L'extension Network Extension (packet tunnel) de ploxi0n : WireGuard en Rust (boringtun, wg/src/lib.rs, par ploxiwg.h), en UDP vers le hub du
 // xion (lu par l'app dans la liste des appareils du compte : vpn_hub_point, vpn_hub_cle). La configuration vient de l'app (PloxiTunnel :
-// hub, hubCle, adresse, mode) ; la clé privée, du trousseau partagé (le groupe de l'app), jamais de la configuration.
+// hub, hubCle, adresse, mode) ; la clé privée, du trousseau de l'app (son groupe de trousseau, que l'extension a le droit de lire :
+// PloxionTunnel.entitlements, keychain-access-groups), jamais de la configuration.
 //   mode « xion » : seulement 10.77.0.0/16 dans le tunnel ; mode « tout » : internet par le boxion, SAUF l'IP du hub et les réseaux locaux
 //   (sinon le tunnel passe dans le tunnel et l'iPhone n'a plus de réseau, ce qui est arrivé au W11 le 08.12) ; et si le hub ne répond plus
 //   (aucune poignée de main depuis 3 min), le tunnel revient de lui-même au xion seul.
@@ -212,10 +213,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         if let i = s.firstIndex(of: "%") { s = String(s[..<i]) }
         return s
     }
-    /// la clé privée du xion : le trousseau partagé avec l'app (le groupe), posée par PloxiTunnel.cle()
+    /// la clé privée du xion, posée par PloxiTunnel.cle() dans le trousseau de l'app : sans groupe précisé, la recherche couvre tous ceux de
+    /// l'extension, dont celui de l'app ($(AppIdentifierPrefix)ch.j0bot.ploxi0n, PloxionTunnel.entitlements)
     static func cle() -> Data? {
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "ch.j0bot.ploxi0n.xion", kSecAttrAccount as String: "vpn",
-                                kSecAttrAccessGroup as String: "group.ch.j0bot.ploxi0n", kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
+                                kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
         var r: CFTypeRef?
         guard SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess else { return nil }
         return r as? Data

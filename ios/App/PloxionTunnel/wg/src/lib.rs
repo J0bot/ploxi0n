@@ -1,5 +1,5 @@
-//! ⌁ ploxiwg : le tunnel WireGuard du xion pour l'iPhone (boringtun, Cloudflare). Une poignée de fonctions C, rien que des entiers et des
-//! pointeurs (le Swift de PloxionTunnel les appelle par ploxiwg.h) :
+//! ⌁ ploxiwg : le tunnel WireGuard du xion pour l'iPhone et Android (boringtun, Cloudflare). Une poignée de fonctions C, rien que des
+//! entiers et des pointeurs (le Swift de PloxionTunnel les appelle par ploxiwg.h ; Android, par JNI : jni.rs) :
 //!   pxwg_nouveau(secret[32], pair[32], keepalive, index) → un tunnel (null : clés invalides)
 //!   pxwg_ecrire(t, paquet du téléphone) → à envoyer au hub (le paquet chiffré)
 //!   pxwg_lire(t, datagramme du hub) → un paquet pour le téléphone, ou une réponse pour le hub (la poignée de main)
@@ -8,6 +8,10 @@
 use boringtun::noise::{Tunn, TunnResult};
 use boringtun::x25519::{PublicKey, StaticSecret};
 use std::slice;
+
+// ⌁ (0.99.106) Android : les mêmes fonctions par JNI (jni.rs) ; pas dans la bibliothèque de l'iPhone
+#[cfg(not(target_os = "ios"))]
+mod jni;
 
 pub const OP_RIEN: i32 = 0;
 pub const OP_RESEAU: i32 = 1; // vers le hub (UDP)
@@ -71,6 +75,17 @@ pub unsafe extern "C" fn pxwg_tic(t: *mut Tunnel, dst: *mut u8, cap: usize, op: 
     if t.is_null() || dst.is_null() || op.is_null() { return -1; }
     let d = slice::from_raw_parts_mut(dst, cap);
     rendre((*t).t.update_timers(d), &mut *op)
+}
+
+/// la clé publique d'une clé privée (32 octets chacune) ; 0 : fait, -1 : un pointeur nul (Android s'en sert : pas de X25519 sûr avant l'API 33)
+#[no_mangle]
+pub unsafe extern "C" fn pxwg_publique(secret: *const u8, publique: *mut u8) -> i32 {
+    if secret.is_null() || publique.is_null() { return -1; }
+    let mut s = [0u8; 32];
+    s.copy_from_slice(slice::from_raw_parts(secret, 32));
+    let p = PublicKey::from(&StaticSecret::from(s));
+    slice::from_raw_parts_mut(publique, 32).copy_from_slice(p.as_bytes());
+    0
 }
 
 /// les secondes depuis la dernière poignée de main réussie (-1 : jamais)
@@ -139,6 +154,11 @@ mod tests {
             // le tic : rien d'urgent juste après
             let _ = pxwg_tic(tel, a.as_mut_ptr(), a.len(), &mut op);
             assert!(op == OP_RIEN || op == OP_RESEAU);
+            // la clé publique, comme celle de x25519 (et celle que le hub connaît)
+            let mut pub_tel = [0u8; 32];
+            assert_eq!(pxwg_publique(s_tel.as_ptr(), pub_tel.as_mut_ptr()), 0);
+            assert_eq!(pub_tel, p_tel);
+            assert_eq!(pxwg_publique(std::ptr::null(), pub_tel.as_mut_ptr()), -1);
             // une clé nulle : pas de tunnel
             assert!(pxwg_nouveau(std::ptr::null(), p_hub.as_ptr(), 0, 3).is_null());
             pxwg_liberer(tel);

@@ -12,3 +12,5 @@ CLAUDE.md
 
 # ⌁ (0.99.105) le tunnel du xion : la compilation Rust (la CI la refait sur le Mac)
 ios/App/PloxionTunnel/wg/target/
+# ⌁ (0.99.106) le cœur du tunnel pour Android : compilé par la CI (android.yml), jamais dans git
+android/app/src/main/jniLibs/

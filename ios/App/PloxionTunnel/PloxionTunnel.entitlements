@@ -7,10 +7,12 @@
 	<array>
 		<string>packet-tunnel-provider</string>
 	</array>
-	<!-- le groupe de l'app : la clé privée du xion (le trousseau partagé) -->
-	<key>com.apple.security.application-groups</key>
+	<!-- (0.99.106) la clé privée du xion : le groupe de trousseau de l'APP (son identifiant), lu tel quel. Pas l'App Group : le build du
+	     13.12 a échoué (« match AppStore ch.j0bot.ploxi0n.tunnel doesn't support the group ») ; un groupe s'assigne à la main dans le portail
+	     d'Apple, l'API ne le permet pas, alors que tout profil de l'équipe accepte un groupe de trousseau préfixé ($(AppIdentifierPrefix)…). -->
+	<key>keychain-access-groups</key>
 	<array>
-		<string>group.ch.j0bot.ploxi0n</string>
+		<string>$(AppIdentifierPrefix)ch.j0bot.ploxi0n</string>
 	</array>
 </dict>
 </plist>

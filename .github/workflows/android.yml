@@ -10,7 +10,7 @@ on:
   push:
     tags: ['v*']
     branches: ['glob/**']
-    paths: ['src/**', 'public/**', 'android/**', 'index.html', 'package.json', 'package-lock.json', 'capacitor.config.json', 'vite.config.*', '.github/workflows/android.yml']
+    paths: ['src/**', 'public/**', 'android/**', 'ios/App/PloxionTunnel/wg/**', 'index.html', 'package.json', 'package-lock.json', 'capacitor.config.json', 'vite.config.*', '.github/workflows/android.yml']
   workflow_dispatch:
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -30,6 +30,35 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx cap sync android
+      # ⌁ (0.99.106) le VPN du xion : le cœur WireGuard en Rust (ios/App/PloxionTunnel/wg, le même que l'iPhone), en libploxiwg.so pour chaque ABI,
+      # par le NDK du runner ; d'abord essayé sur Linux par JNI avec la vraie classe Java de l'app (wg/essai-jni : la poignée de main, un paquet)
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ios/App/PloxionTunnel/wg/target
+          key: ploxiwg-android-${{ hashFiles('ios/App/PloxionTunnel/wg/Cargo.lock', 'ios/App/PloxionTunnel/wg/src/**') }}
+          restore-keys: ploxiwg-android-
+      - name: le tunnel du xion (le cœur Rust par JNI, essayé sur Linux)
+        run: ios/App/PloxionTunnel/wg/essai-jni/lancer.sh
+      - name: le tunnel du xion (le cœur Rust pour Android, par le NDK)
+        run: |
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          TC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          WG=ios/App/PloxionTunnel/wg
+          # cible Rust : ABI Android : préfixe du clang du NDK (API 26, le minSdk)
+          for t in aarch64-linux-android:arm64-v8a:aarch64-linux-android armv7-linux-androideabi:armeabi-v7a:armv7a-linux-androideabi x86_64-linux-android:x86_64:x86_64-linux-android; do
+            IFS=: read -r cible abi cc <<< "$t"
+            rustup target add "$cible"
+            v="$(echo "$cible" | tr 'a-z-' 'A-Z_')"
+            export "CARGO_TARGET_${v}_LINKER=$TC/${cc}26-clang"
+            export "CC_${cible//-/_}=$TC/${cc}26-clang"
+            export "AR_${cible//-/_}=$TC/llvm-ar"
+            cargo rustc --release --lib --crate-type cdylib --target "$cible" --manifest-path "$WG/Cargo.toml"
+            mkdir -p "android/app/src/main/jniLibs/$abi"
+            cp "$WG/target/$cible/release/libploxiwg.so" "android/app/src/main/jniLibs/$abi/"
+          done
+          ls -la android/app/src/main/jniLibs/*
       - name: le numéro de version (celui de package.json ; versionCode = le nombre de commits)
         run: |
           echo "PX_VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"

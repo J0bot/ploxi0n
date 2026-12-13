@@ -7,6 +7,11 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '0.99.106', titre: 'Le xion sur Android', points: [
+    '⌁ Le VPN du xion sur Android aussi : le même koin ⌁ xion, les mêmes deux modes, le même cœur WireGuard que l\'iPhone. La première fois, Android demande l\'accord pour un VPN.',
+    '⚿ Sur Android, ta clé est chiffrée par le trousseau du téléphone (elle n\'en sort jamais) ; il peut aussi devenir le VPN permanent (Réglages › Réseau › VPN).',
+    '◌ Sur l\'iPhone, le tunnel se signe enfin : il lit ta clé dans le trousseau de l\'app, sans rien à cocher chez Apple.',
+  ] },
   { v: '0.99.105', titre: 'Le xion dans ploxi0n', points: [
     '⌁ Le VPN du xion, dans ploxi0n : le koin ⌁ xion (à droite) ou le ploxion xion. Ton iPhone entre dans le réseau de tes appareils (10.77.x.y), où que tu sois : la 5G, l\'école, la maison.',
     '◐ Deux modes : le xion seul (tes appareils), ou tout (internet passe par le boxion). « Tout » ne s\'allume que si le hub répond, et le tunnel revient de lui-même au xion seul si le hub se tait : jamais sans réseau.',

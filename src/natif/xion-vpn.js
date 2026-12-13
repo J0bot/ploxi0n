@@ -1,7 +1,8 @@
 // @bion xion-vpn — le VPN du xion dans ploxi0n : la clé, l'adresse (tirée de la clé), le hub (lu dans tes appareils), les deux modes, l'état, ce que le xion ouvre | api: adresseDe, hubDe, appareilsDuXion, creerXion, octets
 // ⌁ (0.99.105, la mission de RS-1 du 08.12 ; RS-7 : « la dernière application que j'ai installée, ça sera pour toujours ploxi0n » ; « tout le réseau xion,
 // les imprimantes, xb, les xerbots : pouvoir utiliser ça sur ploxi0n »). Le tunnel est natif (PloxiTunnel, l'extension PloxionTunnel : WireGuard
-// en Rust) ; ce bion le pilote :
+// en Rust) ; (0.99.106, « et pour Android ? ») le même sur Android : le même cœur Rust par JNI, un VpnService (TunnelXion.java), le même plugin
+// PloxiTunnel (les mêmes méthodes, les mêmes réponses) ; ce bion le pilote, sans savoir lequel des deux est là :
 //   - la CLÉ : née dans l'app (x25519, le trousseau), la publique annoncée au labo avec le battement de l'appareil xb (infos.vpn_cle, comme xb) :
 //     le hub ajoute tout appareil du compte qui a une vpn_cle, en 30 s au plus ;
 //   - l'ADRESSE : tirée de la clé, comme xb : h = sha256(clé publique en base64), 10.77.(1 + h[0] % 254).(1 + h[1] % 254) ;
@@ -43,7 +44,7 @@ export function octets(n) { n = +n || 0; if (n < 1024) return n + ' o'; if (n < 
 const STATUTS = { connecte: ['● dans le xion', 'ok'], connexion: ['◌ connexion…', 'mi'], reprise: ['◌ reprise…', 'mi'], deconnexion: ['◌ déconnexion…', 'mi'], eteint: ['○ éteint', ''], absent: ['○ pas encore posé', ''], inconnu: ['?', ''] };
 
 /**
- * plugin : PloxiTunnel (cle, allumer, eteindre, etat) ou null (hors iPhone) ; requete(methode, chemin) → { status, data } (le labo, avec ton compte) ;
+ * plugin : PloxiTunnel (cle, allumer, eteindre, etat) ou null (hors de l'app : le web) ; requete(methode, chemin) → { status, data } (le labo, avec ton compte) ;
  * agent : l'agent xb (etat() → { actif, appaire }) — c'est lui qui annonce la clé ; ouvrir(id) ; boxion ; vibrer ; attendre(ms)
  */
 export function creerXion({ W = globalThis.window, plugin = null, requete = null, agent = null, ouvrir = () => {}, boxion = null, vibrer = () => {}, subtle = null, attendre = (ms) => new Promise(r => setTimeout(r, ms)) } = {}) {
@@ -55,7 +56,7 @@ export function creerXion({ W = globalThis.window, plugin = null, requete = null
   /** la clé (née une fois) et l'adresse qui en découle */
   async function preparer() {
     await pret;
-    if (!plugin) throw new Error('le tunnel du xion est sur l\'iPhone (ploxi0n natif)');
+    if (!plugin) throw new Error('le tunnel du xion est dans l\'app ploxi0n (iPhone, Android)');
     const r = await plugin.cle(); if (!r || !r.publique) throw new Error('la clé du xion n\'a pas pu naître');
     if (r.publique !== reg.publique) { reg.publique = r.publique; reg.adresse = await adresseDe(r.publique, S); garder(); }
     return { publique: reg.publique, adresse: reg.adresse };
@@ -104,7 +105,7 @@ export function creerXion({ W = globalThis.window, plugin = null, requete = null
     const z = h.querySelector('[data-xvpn]');
     function peindre() {
       if (!vivant) return;
-      const e = dernier, s = STATUTS[e.statut] || [e.statut === 'indisponible' ? '○ sur l\'iPhone seulement' : String(e.statut || '?'), ''], on = e.statut === 'connecte' || e.statut === 'connexion' || e.statut === 'reprise';
+      const e = dernier, s = STATUTS[e.statut] || [e.statut === 'indisponible' ? '○ dans l\'app ploxi0n seulement' : String(e.statut || '?'), ''], on = e.statut === 'connecte' || e.statut === 'connexion' || e.statut === 'reprise';
       const ag = agent && agent.etat ? agent.etat() : null, annonce = !!(ag && ag.actif && reg.publique);
       const mode = e.statut === 'connecte' && e.mode ? e.mode : reg.mode;
       z.innerHTML = '<div class="px-xvpn-etat px-xvpn-' + s[1] + '"><b>' + esc(s[0]) + '</b>' + (reg.adresse ? '<span>' + esc(reg.adresse) + '</span>' : '') + '</div>'

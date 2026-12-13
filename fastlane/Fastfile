@@ -289,11 +289,13 @@ rescue => e
   false
 end
 
-# l'identifiant de l'extension, avec ses deux capacités : le groupe partagé (la clé, le trousseau) et Network Extensions
+# l'identifiant de l'extension, avec Network Extensions. (0.99.106) Plus d'App Group : il s'assigne à la main dans le portail (l'API ne le
+# permet pas) et le build du 13.12 a échoué faute de lui ; la clé passe par le groupe de trousseau de l'app (keychain-access-groups), que tout
+# profil de l'équipe accepte.
 def identifiant_tunnel
   bid = bundle_exact(TUN_ID)
   bid ||= asc(:post, "bundleIds", { data: { type: "bundleIds", attributes: { identifier: TUN_ID, name: "ploxi0n tunnel", platform: "IOS" } } })["data"]
-  %w[APP_GROUPS NETWORK_EXTENSIONS].each do |cap|
+  %w[NETWORK_EXTENSIONS].each do |cap|
     begin
       asc(:post, "bundleIdCapabilities", { data: { type: "bundleIdCapabilities", attributes: { capabilityType: cap },
                                                   relationships: { bundleId: { data: { type: "bundleIds", id: bid["id"] } } } } })

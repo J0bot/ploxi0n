@@ -59,10 +59,10 @@ test('⌁ allumer : la clé, l\'adresse, le hub ; le xion seul ; « tout » seul
   const T2 = fauxTunnel({ repond: false }), X2 = creerXion({ W, plugin: T2.plugin, requete: fauxLabo(), boxion: memoire(), subtle: S, attendre: async () => {} });
   const r3 = await X2.allumer('tout');
   assert.equal(r3.mode, 'xion'); assert.match(r3.raison, /hub ne répond pas/); assert.ok(T2.appels.filter(a => a[0] === 'allumer').every(a => a[1].mode === 'xion'));
-  // pas de hub dans tes appareils : une erreur claire ; hors de l'iPhone : rien ne démarre
+  // pas de hub dans tes appareils : une erreur claire ; hors de l'app (le web) : rien ne démarre
   const X3 = creerXion({ W, plugin: fauxTunnel().plugin, requete: fauxLabo([]), boxion: memoire(), subtle: S, attendre: async () => {} });
   await assert.rejects(() => X3.allumer('xion'), /hub du xion est introuvable/);
-  await assert.rejects(() => creerXion({ W, plugin: null, boxion: memoire(), subtle: S }).allumer(), /sur l'iPhone/);
+  await assert.rejects(() => creerXion({ W, plugin: null, boxion: memoire(), subtle: S }).allumer(), /dans l'app ploxi0n/);
   W.close();
 });
 
@@ -96,7 +96,8 @@ test('⌁ les trois couches s\'accordent : chaque fonction de ploxiwg.h existe e
   assert.match(sw, /NEIPv4Route\(destinationAddress: "10\.77\.0\.0", subnetMask: "255\.255\.0\.0"\)/);
   for (const r of ['"10.0.0.0", subnetMask: "255.0.0.0"', '"172.16.0.0", subnetMask: "255.240.0.0"', '"192.168.0.0", subnetMask: "255.255.0.0"', '"169.254.0.0", subnetMask: "255.255.0.0"', 'destinationAddress: ipHub, subnetMask: "255.255.255.255"']) assert.ok(sw.includes(r), r);
   assert.match(sw, /p > 180 \{ self\.replier\(\) \}/);
-  assert.match(sw, /kSecAttrAccessGroup as String: "group\.ch\.j0bot\.ploxi0n"/);
+  // (0.99.106) la clé : le trousseau de l'app, sans App Group (le portail d'Apple seul peut l'assigner : le build du 13.12 a échoué faute de lui)
+  assert.doesNotMatch(sw, /kSecAttrAccessGroup|group\.ch\.j0bot\.ploxi0n/);
 });
 
 test('⌁ la plomberie : PloxiTunnel (la clé au trousseau, sur cet iPhone seulement), l\'extension, le Fastfile et le workflow derrière « [tunnel] »', () => {
@@ -106,11 +107,14 @@ test('⌁ la plomberie : PloxiTunnel (la clé au trousseau, sur cet iPhone seule
   assert.match(bloc, /static let EXTENSION = "ch\.j0bot\.ploxi0n\.tunnel"/); assert.match(ad, /registerPluginInstance\(PloxiTunnel\(\)\)/);
   assert.match(lire('src/natif/plugins-app.js'), /registerPlugin\('PloxiTunnel'\)/);
   assert.match(lire('ios/App/PloxionTunnel/Info.plist'), /com\.apple\.networkextension\.packet-tunnel[\s\S]*\$\(PRODUCT_MODULE_NAME\)\.PacketTunnelProvider/);
-  assert.match(lire('ios/App/PloxionTunnel/PloxionTunnel.entitlements'), /packet-tunnel-provider[\s\S]*group\.ch\.j0bot\.ploxi0n/);
+  const ent = lire('ios/App/PloxionTunnel/PloxionTunnel.entitlements');
+  assert.match(ent, /packet-tunnel-provider[\s\S]*<key>keychain-access-groups<\/key>\s*<array>\s*<string>\$\(AppIdentifierPrefix\)ch\.j0bot\.ploxi0n<\/string>/);
+  assert.doesNotMatch(ent, /application-groups/, 'pas d\'App Group pour le tunnel');
+  assert.doesNotMatch(bloc, /kSecAttrAccessGroup|GROUPE/, 'l\'app pose la clé dans son groupe par défaut, celui que l\'extension lit');
   assert.doesNotMatch(lire('ios/App/App/App.entitlements'), /networkextension/, 'l\'app n\'a le droit que dans un build tunnel (fastlane droit_tunnel_app)');
   const f = lire('fastlane/Fastfile');
   assert.match(f, /TUNNEL = ENV\["PLOXI0N_TUNNEL"\] == "1"/);
-  for (const x of ['def ajouter_tunnel', 'def identifiant_tunnel', 'def droit_tunnel_app', 'def capacite_tunnel_app', '"SWIFT_OBJC_BRIDGING_HEADER" => "PloxionTunnel/ploxiwg.h"', '"-lploxiwg"', '%w[APP_GROUPS NETWORK_EXTENSIONS]', '(TUNNEL ? [TUN_ID] : [])', '(TUNNEL ? ["PloxionTunnel"] : [])', 'targets: ["PloxionTunnel"]']) assert.ok(f.includes(x), x);
+  for (const x of ['def ajouter_tunnel', 'def identifiant_tunnel', 'def droit_tunnel_app', 'def capacite_tunnel_app', '"SWIFT_OBJC_BRIDGING_HEADER" => "PloxionTunnel/ploxiwg.h"', '"-lploxiwg"', '%w[NETWORK_EXTENSIONS]', '(TUNNEL ? [TUN_ID] : [])', '(TUNNEL ? ["PloxionTunnel"] : [])', 'targets: ["PloxionTunnel"]']) assert.ok(f.includes(x), x);
   const w = lire('.github/workflows/ios.yml');
   assert.match(w, /PLOXI0N_TUNNEL: \$\{\{ contains\(github\.event\.head_commit\.message, '\[tunnel\]'\)/);
   assert.match(w, /rustup target add aarch64-apple-ios\n\s+cargo build --release --target aarch64-apple-ios --manifest-path ios\/App\/PloxionTunnel\/wg\/Cargo\.toml/);
@@ -118,4 +122,56 @@ test('⌁ la plomberie : PloxiTunnel (la clé au trousseau, sur cet iPhone seule
   const main = lire('src/main.js');
   assert.match(main, /\.\.\.\(xionRef \? xionRef\.infos\(\) : \{\}\) \}; \};/, 'la clé publique part avec le battement de l\'appareil xb');
   assert.match(main, /xion: \(\) => routeurProxy\.ouvrir\('xion'\)/);
+});
+
+test('⌁ (0.99.106) Android : le même cœur Rust par JNI (les noms Java ↔ Rust s\'accordent), TunnelXion fait comme l\'iPhone, le plugin répond pareil', () => {
+  const jv = lire('android/app/src/main/java/ch/j0bot/ploxi0n/Ploxiwg.java'), jn = lire('ios/App/PloxionTunnel/wg/src/jni.rs');
+  // chaque « static native » de Ploxiwg.java a sa fonction Java_ch_j0bot_ploxi0n_Ploxiwg_<nom> en Rust, et rien de plus
+  const natifs = [...jv.matchAll(/public static native \S+ (\w+)\(/g)].map(m => m[1]).sort();
+  const rust = [...jn.matchAll(/extern "system" fn Java_ch_j0bot_ploxi0n_Ploxiwg_(\w+)\(/g)].map(m => m[1]).sort();
+  assert.deepEqual(natifs, ['depuisPoignee', 'ecrire', 'liberer', 'lire', 'nouveau', 'publique', 'tic']);
+  assert.deepEqual(rust, natifs);
+  for (const [c, v] of [['RIEN', 0], ['RESEAU', 1], ['TUNNEL4', 4], ['TUNNEL6', 6], ['ERREUR', -1]]) assert.match(jv, new RegExp('OP_' + c + ' = ' + v + ';'));
+  assert.match(jv, /System\.loadLibrary\("ploxiwg"\)/);
+  assert.doesNotMatch(jv, /import android\./, 'rien d\'Android : la CI l\'essaie sur Linux (wg/essai-jni)');
+  // le JNI n'entre pas dans la bibliothèque de l'iPhone ; jni-sys 0.3.0 seule (sans dépendances)
+  assert.match(lire('ios/App/PloxionTunnel/wg/src/lib.rs'), /#\[cfg\(not\(target_os = "ios"\)\)\]\nmod jni;/);
+  assert.match(lire('ios/App/PloxionTunnel/wg/Cargo.toml'), /\[target\.'cfg\(not\(target_os = "ios"\)\)'\.dependencies\]\njni-sys = "=0\.3\.0"/);
+  // le service : mêmes routes, mêmes DNS, même repli, même MTU ; la socket du hub protégée (iOS exclut son IP)
+  const tx = lire('android/app/src/main/java/ch/j0bot/ploxi0n/TunnelXion.java');
+  assert.match(tx, /public class TunnelXion extends VpnService/);
+  assert.match(tx, /addRoute\("10\.77\.0\.0", 16\)/);
+  assert.match(tx, /\{ "10\.0\.0\.0", "8" \}, \{ "172\.16\.0\.0", "12" \}, \{ "192\.168\.0\.0", "16" \}, \{ "169\.254\.0\.0", "16" \}/);
+  assert.match(tx, /DNS = \{ "1\.1\.1\.1", "9\.9\.9\.9" \}/); assert.match(tx, /MTU = 1280/);
+  assert.match(tx, /\(p < 0 && tics >= 120\) \|\| p > 180/); assert.match(tx, /tics % 40 == 0/);
+  assert.match(tx, /protect\(udp\)/); assert.match(tx, /Ploxiwg\.nouveau\(secret, pair, 25, index\)/);
+  for (const k of ['statut', 'recu', 'envoye', 'poignee', 'mode', 'replie', 'hub', 'adresse']) assert.ok(tx.includes('o.put("' + k + '"'), k + ', comme handleAppMessage de l\'iPhone');
+  for (const s of ['"connecte"', '"connexion"', '"deconnexion"', '"eteint"', '"absent"']) assert.ok(tx.includes(s), s);
+  // le plugin : les mêmes méthodes que l'iPhone ; la clé chiffrée par le trousseau d'Android ; l'accord du VPN demandé par Android
+  const pt = lire('android/app/src/main/java/ch/j0bot/ploxi0n/PloxiTunnel.java');
+  assert.match(pt, /@CapacitorPlugin\(name = "PloxiTunnel"\)/);
+  for (const m of ['cle', 'allumer', 'eteindre', 'etat']) assert.match(pt, new RegExp('@PluginMethod\\s+public void ' + m + '\\(PluginCall call\\)'), m);
+  assert.match(pt, /KeyStore\.getInstance\("AndroidKeyStore"\)/); assert.match(pt, /AES\/GCM\/NoPadding/);
+  assert.match(pt, /VpnService\.prepare\(getContext\(\)\)/); assert.match(pt, /@ActivityCallback\s+private void apresAccord/);
+  assert.match(pt, /o\.put\("publique", /); assert.match(pt, /o\.put\("neuve", neuve\)/);
+  assert.match(lire('android/app/src/main/java/ch/j0bot/ploxi0n/MainActivity.java'), /registerPlugin\(PloxiTunnel\.class\);[\s\S]*super\.onCreate/);
+  const mf = lire('android/app/src/main/AndroidManifest.xml');
+  assert.match(mf, /android:name="\.TunnelXion"\s+android:permission="android\.permission\.BIND_VPN_SERVICE"\s+android:exported="false">\s*<intent-filter>\s*<action android:name="android\.net\.VpnService" \/>/);
+  assert.match(mf, /android:allowBackup="false"/, 'la clé chiffrée ne part dans aucune sauvegarde');
+  // la CI Android : l'essai JNI sur Linux, puis le .so pour chaque ABI par le NDK ; jamais dans git
+  const a = lire('.github/workflows/android.yml');
+  assert.match(a, /run: ios\/App\/PloxionTunnel\/wg\/essai-jni\/lancer\.sh/);
+  for (const t of ['aarch64-linux-android:arm64-v8a', 'armv7-linux-androideabi:armeabi-v7a', 'x86_64-linux-android:x86_64']) assert.ok(a.includes(t), t);
+  assert.match(a, /cargo rustc --release --lib --crate-type cdylib --target "\$cible"/);
+  assert.match(a, /'ios\/App\/PloxionTunnel\/wg\/\*\*'/, 'un changement du cœur reconstruit l\'APK');
+  assert.ok(a.indexOf('essai-jni') < a.indexOf('./gradlew'), 'le .so avant gradle');
+  assert.match(lire('.gitignore'), /^android\/app\/src\/main\/jniLibs\/$/m);
+  assert.match(lire('ios/App/PloxionTunnel/wg/essai-jni/EssaiJni.java'), /import ch\.j0bot\.ploxi0n\.Ploxiwg;/);
+});
+
+test('⌁ (0.99.106) le bion ne sait pas lequel des deux est là : le même plugin sur Android, et sans plugin (le web) le message dit « l\'app »', async () => {
+  const dom = new JSDOM('<!doctype html><div id="h"></div>'), W = dom.window;
+  const x = creerXion({ W, plugin: null, subtle: S });
+  await assert.rejects(x.preparer(), /dans l'app ploxi0n \(iPhone, Android\)/);
+  assert.equal((await x.lireEtat()).statut, 'indisponible');
 });

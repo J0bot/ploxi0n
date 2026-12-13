@@ -20,5 +20,7 @@ ssize_t pxwg_ecrire(PxwgTunnel *t, const uint8_t *src, size_t n, uint8_t *dst, s
 ssize_t pxwg_lire(PxwgTunnel *t, const uint8_t *src, size_t n, uint8_t *dst, size_t cap, int32_t *op);
 ssize_t pxwg_tic(PxwgTunnel *t, uint8_t *dst, size_t cap, int32_t *op);
 int64_t pxwg_depuis_poignee(PxwgTunnel *t);
+// (0.99.106) la clé publique d'une clé privée (32 octets chacune) ; 0 : fait (Android s'en sert par JNI ; l'iPhone a CryptoKit)
+int32_t pxwg_publique(const uint8_t *secret, uint8_t *publique);
 
 #endif

@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(PloxiAccueil.class);
         registerPlugin(PloxiBLE.class);   // 〰 (0.99.41) Proche en Bluetooth, comme sur l'iPhone
+        registerPlugin(PloxiTunnel.class);   // ⌁ (0.99.106) le VPN du xion, comme sur l'iPhone (TunnelXion, le cœur Rust par JNI)
         super.onCreate(savedInstanceState);
         pret = true;
     }
