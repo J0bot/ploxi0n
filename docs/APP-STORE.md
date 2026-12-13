@@ -52,9 +52,9 @@ Les bundle ID : `ch.j0bot.ploxi0n` (+ `.widgets`, `.notifs`, `.partage`, `.coffr
 - Minecraft (perso-alien.js), Stremio, VLC : les mots et les droits.
 
 ### Hors App Store (même date)
-- **Steam (le jeu, xbxr)** : la page « Coming Soon » au moins 2 semaines avant la sortie, sa vérification demande 7 jours ouvrés ; un nouveau
-  développeur attend 21 à 30 jours après les 100 $ de Steam Direct. Sans compte Steamworks payé avant ~le 1er décembre : le 1er janvier sur
-  itch.io, la page Steam ouverte pour les listes de souhaits, Steam ensuite. Jamais « Minecraft » sur la page.
+- **Steam (le jeu, xbxr)** : les frais sont payés depuis le 05.12 (30 jours : au plus tôt le 04.01). La page « Coming Soon » doit être
+  publique 2 semaines, vérifiée en 7 jours ouvrés : envoyée le lundi 14.12, en ligne vers le 23.12, sortie au plus tôt le 06.01.2027. Le
+  1er janvier : itch.io. Jamais « Minecraft » sur la page.
 - **Google Play** : un compte personnel récent doit faire 14 jours de test fermé avec au moins 12 testeurs avant la production : commencer au
   plus tard le 18.12.
 
