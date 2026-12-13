@@ -50,7 +50,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             return
         }
         let (hote, port) = PacketTunnelProvider.decouper(point)
-        let conn = NWConnection(host: NWEndpoint.Host(hote), port: NWEndpoint.Port(rawValue: port) ?? 4500, using: .udp)
+        let conn = NWConnection(host: Network.NWEndpoint.Host(hote), port: Network.NWEndpoint.Port(rawValue: port) ?? 4500, using: .udp)
         udp = conn
         var repondu = false
         conn.stateUpdateHandler = { [weak self] etat in
@@ -202,7 +202,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         guard let i = point.lastIndex(of: ":"), let port = UInt16(point[point.index(after: i)...]) else { return (point, 4500) }
         return (String(point[..<i]), port)
     }
-    static func ipDe(_ e: NWEndpoint?) -> String? {
+    // Network.NWEndpoint : NetworkExtension a aussi un NWEndpoint (l'ancienne classe) ; le build 0.99.106 l'a trouvé ambigu
+    static func ipDe(_ e: Network.NWEndpoint?) -> String? {
         guard let e = e, case let .hostPort(host, _) = e else { return nil }
         var s: String
         switch host {
