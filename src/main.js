@@ -23,6 +23,7 @@ import { creerCorps, creerThemeVivant } from './app/septax-corps.js';   // ◌ �
 import { fusionnerParId, COLLECTIONS } from './bions/boxion-maille.js';   // ⬡ (0.99.75) le boxion sans serveur   // ◌ ✦ (0.99.73) le corps, le thème vivant   // / (0.99.73) la ligne de commande du xerboxion   // ◌ (0.99.73) le septax : prédire, ne remonter que la surprise
 let mediaSigne = async () => null;   // (0.99.73) posé au démarrage (le relais HTTP)
 let horsLigneRef = null;
+let xionRef = null;   // ⌁ (0.99.105) le VPN du xion : sa clé part avec le battement de l'appareil xb
 let motsRef = null;   // ◇ (0.99.95) les mots devenus ploxions   // ⇩ (0.99.95) la musique gardée sur le téléphone : media(chemin) la demande d'abord
 const septaxZone = (z) => { const S = window.ploxi0n && window.ploxi0n.septax; if (S) S.etat.zone = z; };
 const septaxAct = (a) => { const S = window.ploxi0n && window.ploxi0n.septax; if (S) S.etat.activite = a; };   // 🗺 (0.99.59) la mini-carte du widget mappion
@@ -62,6 +63,7 @@ import { creerAppels } from './lot/appel.js';   // ☏ ◉ (0.99.96) appel, appe
 import { creerWidgetsAccueil } from './natif/accueil-widgets.js';   // ✦ (0.99.97) l'écran d'accueil en widgets : soleil, météo, tempion
 import { creerVersDevin } from './natif/vers-devin.js';   // ◎ (0.99.97) tes tsoins, direct à l'akinator
 import { creerXerXerbot } from './lot/xer-xerbot.js';   // ◈ (0.99.98) le xer de xerbot
+import { creerXion } from './natif/xion-vpn.js';   // ⌁ (0.99.105) le VPN du xion
 import { creerMots, slugMot } from './lot/mots.js';   // ◇ (0.99.95) chaque mot est un ploxion   // ⇩ (0.99.95) la musique sur le téléphone, pour le labo sans réseau   // 🔔 (0.99.64) le ploxion Notifs
 import { creerTsoinNatif } from './natif/tsoin-natif.js';
 import { creerBarreHaut } from './app/barre-haut.js';
@@ -97,7 +99,7 @@ import { creerVueXers } from './app/vue-xers.js';
 import { creerApercus } from './natif/apercus.js';
 import { SOCIAUX, surveillerSocial, invitationDuLien, sessionSocial, supprimerCompteSocial } from './natif/social-apple.js';
 import { creerIconeApp } from './natif/icone-app.js';   // ◆ (0.99.68) l'icône de l'app : le logo du xeroction en violet
-import { PloxiReveil, PloxiNavigateur, PloxiPartage, PloxiGalerie, PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
+import { PloxiTunnel, PloxiReveil, PloxiNavigateur, PloxiPartage, PloxiGalerie, PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
 import { creerRegardNatif } from './natif/regard-natif.js';
 import { creerRegard } from './app/regard.js';
 import { creerAccueil, brancherRetourAndroid } from './natif/accueil-natif.js';
@@ -160,7 +162,7 @@ import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 import { filtrerPack, nouveautesDuBuild } from './app/magasin.js';
 
-const VERSION = '0.99.105';
+const VERSION = '2.0.0';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -663,7 +665,7 @@ async function demarrer() {
   if (natifLot) window.jOSNatif.appareil().then((i) => { nomXb = 'ploxi0n · ' + (i.modele || plateforme()); }).catch(() => {});
   const coffreXb = { lire: () => (window.jOSVerrou ? window.jOSVerrou.lire('xb.jeton', 'allumer l\'agent xb') : null), garder: (j) => window.jOSVerrou.garder('xb.jeton', j), oublier: () => window.jOSVerrou.oublier('xb.jeton') };
   const infosXb = async () => { const [a, b, r] = await Promise.all([natifLot ? window.jOSNatif.appareil().catch(() => ({})) : {}, natifLot ? window.jOSNatif.batterie().catch(() => ({})) : {}, window.jOSNatif.reseau ? window.jOSNatif.reseau().catch(() => ({})) : {}]);
-      return { systeme: [a.systeme, a.version].filter(Boolean).join(' '), modele: a.modele || '', batterie: b.niveau != null ? Math.round(b.niveau * 100) + ' %' + (b.enCharge ? ' (en charge)' : '') : '', wifi: r.type || '', mode: 'ploxi0n ' + VERSION, ploxion: (routeur && routeur.courant()) || 'accueil' }; };
+      return { systeme: [a.systeme, a.version].filter(Boolean).join(' '), modele: a.modele || '', batterie: b.niveau != null ? Math.round(b.niveau * 100) + ' %' + (b.enCharge ? ' (en charge)' : '') : '', wifi: r.type || '', mode: 'ploxi0n ' + VERSION, ploxion: (routeur && routeur.courant()) || 'accueil', ...(xionRef ? xionRef.infos() : {}) }; };   // ⌁ vpn_cle : le hub t'ajoute
   const agentXb = creerAgentXb({ requete: (q) => httpRelais.requete(q, fetchOrigine), coffre: coffreXb, source: SOURCE, nom: () => nomXb, version: VERSION, os: plateforme(),
     ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u),
     infos: infosXb,
@@ -766,6 +768,11 @@ async function demarrer() {
     // la console du cubion (le ploxion « cubion » du labo) lit window.jOSCubion : ses membres montés ensemble
     ouvrirCubion: (c) => { window.jOSCubion = { id: c.id, name: c.name || c.id, icon: '⬡', members: (c.members || []).slice(0, 12) }; routeurProxy.ouvrir('cubion', { c: c.id }); } });
   internes.push(xerXerbot.ploxion);
+  // ⌁ (0.99.105, la mission de RS-1 du 08.12) le VPN du xion : le tunnel natif (PloxiTunnel, l'extension PloxionTunnel : WireGuard en Rust), la
+  // clé annoncée par l'agent xb, le hub lu dans tes appareils, le xion seul ou tout ; ce que le xion ouvre (src/natif/xion-vpn.js)
+  const xion = creerXion({ W: window, plugin: natifLot && ploxiIci('PloxiTunnel') ? PloxiTunnel : null, requete: requeteLabo, agent: agentXb,
+    ouvrir: (id) => routeurProxy.ouvrir(id), boxion, vibrer: (x) => vibrer(x) });
+  xionRef = xion; internes.push(xion.ploxion);
   // ✉ (0.76) inviter · partager : l'invitation du social (lien universel + QR natif), un palier, un ploxion, un lien reçu
   const estNatif = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const partage = creerPartage({ W: window, routeur: () => routeur, qr: estNatif ? (o) => PloxiApple.qr(o) : null, requete: (o) => reseauLocal.requete(o), vibrer: (x) => vibrer(x), racine });
@@ -1183,6 +1190,8 @@ async function demarrer() {
     reglages: () => reglagesKoins.liste(), basculerReglage: (id) => reglagesKoins.basculer(id),
     // ⧗● (0.99.96, RS-7 dans coord : « je peux pas faire des tsoins depuis ploxi0n ») le koin de l'enregistreur de tsoins de gestes (src/lot/gestes.js)
     gestes: () => gestes.basculer(), sous_gestes: () => (gestes.enCours() ? '● ' + gestes.chrono() : ''),
+    // ⌁ (0.99.105) le koin du xion : l'état du VPN, le mode, le trafic (le ploxion xion)
+    xion: () => routeurProxy.ouvrir('xion'), sous_xion: () => (xionRef && xionRef.statut() === 'connecte' ? '⌁ dans le xion' : ''),
     // (22.11, RS-7 coord #2234) un message qui dit où on en est (« pas encore semé ici » était obscur), posé au-dessus de la bande (app.css)
     koins: () => (routeur.connait('xerkion-perso-koin-ion') ? routeur.ouvrir('xerkion-perso-koin-ion') : routeur.signaler('△ : pas encore de koin pour cette vue')),
     xerkoin: koinsDuCourant,   // △ (0.99.73) les koins déclarés par le ploxion ouvert (pas la bande du labo)

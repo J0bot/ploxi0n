@@ -7,13 +7,29 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
-  { v: '0.99.105', titre: 'L\'iPhone devient un bion', points: [
+  { v: '2.0.0', titre: 'ploxi0n 2.0 : les ploxions en Rust', points: [
+    '◈ 28 ploxions écrits en Rust vivent dans l\'app, les mêmes que dans xb labo et sur le labo : le même code, compilé une fois pour le navigateur. Un ploxion de plus en Rust arrive tout seul (le plugion)',
+    '◳ Le cublion : un bion de 64 avec un moteur dedans, qui se lève sur une arête ; règle l\'élan, le poids et le freinage, et regarde-le sauter. Le sphérion : la même idée dans une boule, qui roule',
+    '▣ Le bion 64, l\'atelier : ses faces, ses glyphes, l\'éclaté. Les jeux au cube, le serpent pour t\'entraîner, les robots',
+    'ε Epsylaeu en un seul ploxion : la genèse, la récursion, les lieux',
+    '◇ Le trikion du labo tourne avec le vrai cube sur ton PC (le pont local de xb) : la face tournée vers toi est le ploxion, un coup l\'ouvre',
     '◈ Ton iPhone parle comme bion-1 : son orientation part 20 fois par seconde vers ton PC, par ton réseau local seulement ; xb labo, xbxr et Rosa le voient comme un cube',
     '▣ Sur le PC : xb ordion iphone affiche un QR ; dans ploxi0n : Xerbot › ◈ cet iPhone, scanne-le, puis envoyer',
     '⧉ Les ploxions en Rust de xb labo, dans l\'app : le pinout de chaque carte et fractal-fractal (le lapin de Douady), la même source compilée en wasm',
     '⧗ La machine à tsoins dans l\'app : tes tsoins et ceux de tout l\'ordion, tirés de ton PC par le réseau local (Xerbot › ◈ cet iPhone › ⧗), la frise et ce qu\'il y avait autour',
     '⧗ Le tsoin engine dans l\'app : tu parles au Qwen de ton PC depuis le téléphone, et tu vois où en est Rosa (Xerbot › ◈ cet iPhone › ⧗ le tsoin engine)',
     '✚ L\'akinator médical : aux urgences, en salle d\'attente, il remplit ta fiche d\'accueil ; ton profil médical reste dans ton boxion, tu le montres au médecin (▣), l\'hôpital ne reçoit pas de fichier',
+  ] },
+  { v: '0.99.106', titre: 'Le xion sur Android', points: [
+    '⌁ Le VPN du xion sur Android aussi : le même koin ⌁ xion, les mêmes deux modes, le même cœur WireGuard que l\'iPhone. La première fois, Android demande l\'accord pour un VPN.',
+    '⚿ Sur Android, ta clé est chiffrée par le trousseau du téléphone (elle n\'en sort jamais) ; il peut aussi devenir le VPN permanent (Réglages › Réseau › VPN).',
+    '◌ Sur l\'iPhone, le tunnel se signe enfin : il lit ta clé dans le trousseau de l\'app, sans rien à cocher chez Apple.',
+  ] },
+  { v: '0.99.105', titre: 'Le xion dans ploxi0n', points: [
+    '⌁ Le VPN du xion, dans ploxi0n : le koin ⌁ xion (à droite) ou le ploxion xion. Ton iPhone entre dans le réseau de tes appareils (10.77.x.y), où que tu sois : la 5G, l\'école, la maison.',
+    '◐ Deux modes : le xion seul (tes appareils), ou tout (internet passe par le boxion). « Tout » ne s\'allume que si le hub répond, et le tunnel revient de lui-même au xion seul si le hub se tait : jamais sans réseau.',
+    '⚿ Ta clé naît dans l\'iPhone et reste dans son trousseau (jamais sauvegardée) ; la publique part au labo avec l\'appareil xb (allume-le une fois), et le hub t\'ajoute.',
+    '▦ Ce que le xion ouvre : la liste de tes appareils dans le xion, avec leur adresse fixe.',
   ] },
   { v: '0.99.104', titre: 'Rien que les commandes', points: [
     '△ Le xerminal au départ : le trion, xb, et la liste des commandes, sans aucune phrase ; tape-les pour voir',

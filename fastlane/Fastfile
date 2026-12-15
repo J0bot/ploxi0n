@@ -33,6 +33,8 @@ PAR_ID = "#{APP_ID}.partage"
 PARTAGE = ENV["PLOXI0N_PARTAGE"] == "1"   # (0.99.83) « partager avec ploxi0n » (la feuille de partage d'iOS) : sans lui, le build est celui d'avant
 COF_ID = "#{APP_ID}.coffre"
 COFFRE = ENV["PLOXI0N_COFFRE"] == "1"   # (02.12) le coffre dans le remplissage automatique d'iOS : sans lui, le build est celui d'avant
+TUN_ID = "#{APP_ID}.tunnel"
+TUNNEL = ENV["PLOXI0N_TUNNEL"] == "1"   # ⌁ (0.99.105) le VPN du xion (l'extension PloxionTunnel, WireGuard en Rust) : sans lui, le build est celui d'avant
 VLC = ENV["PLOXI0N_VLC"] == "1"   # le lecteur VLC (0.49) : sans lui, le lecteur intégré n'a que le moteur d'Apple   # l'interrupteur des widgets : sans lui, le build est exactement celui d'avant
 
 # Les WIDGETS (ios/App/PloxionWidgets) : la cible d'extension est ajoutée au projet ICI, sur le Mac de la CI (gem xcodeproj, livrée avec
@@ -217,6 +219,88 @@ def identifiant_coffre
                                                   relationships: { bundleId: { data: { type: "bundleIds", id: bid["id"] } } } } })
     rescue => e
       UI.message("#{cap} sur #{COF_ID} : #{e.message} (déjà là ?)")
+    end
+  end
+end
+
+# ⌁ LE VPN DU XION (0.99.105, ios/App/PloxionTunnel, option PLOXI0N_TUNNEL) : l'extension Network Extension (packet tunnel), ajoutée ICI comme
+# le coffre, idempotent, embarquée dans l'app. WireGuard est en Rust (boringtun) : la CI a compilé ios/App/PloxionTunnel/wg en libploxiwg.a pour
+# aarch64-apple-ios AVANT fastlane (le pas « Le tunnel » de ios.yml) ; le Swift l'appelle par l'en-tête de pont ploxiwg.h.
+TUN_LIB = "PloxionTunnel/wg/target/aarch64-apple-ios/release"
+def ajouter_tunnel
+  require "xcodeproj"
+  lib = File.expand_path("../ios/App/#{TUN_LIB}/libploxiwg.a", __dir__)
+  UI.user_error!("#{lib} absente : le pas « Le tunnel » (cargo build --target aarch64-apple-ios) n'a pas tourné") unless File.exist?(lib)
+  projet = Xcodeproj::Project.open(File.expand_path("../#{PROJET}", __dir__))
+  return UI.message("cible PloxionTunnel déjà là") if projet.targets.any? { |t| t.name == "PloxionTunnel" }
+  app = projet.targets.find { |t| t.name == "App" }
+  version = app.build_configurations.first.build_settings["MARKETING_VERSION"] || "1.0"
+  build = app.build_configurations.first.build_settings["CURRENT_PROJECT_VERSION"] || "1"
+  cible = projet.new_target(:app_extension, "PloxionTunnel", :ios, "17.0", nil, :swift)
+  groupe = projet.main_group.new_group("PloxionTunnel", "PloxionTunnel")
+  cible.add_file_references([groupe.new_reference("PacketTunnelProvider.swift")])
+  groupe.new_reference("Info.plist")
+  groupe.new_reference("PloxionTunnel.entitlements")
+  groupe.new_reference("ploxiwg.h")
+  cible.add_system_frameworks(%w[NetworkExtension Network Security])
+  cible.build_configurations.each do |c|
+    c.build_settings.merge!(
+      "PRODUCT_BUNDLE_IDENTIFIER" => TUN_ID, "PRODUCT_NAME" => "PloxionTunnel", "INFOPLIST_FILE" => "PloxionTunnel/Info.plist",
+      "CODE_SIGN_ENTITLEMENTS" => "PloxionTunnel/PloxionTunnel.entitlements", "SWIFT_VERSION" => "5.0", "TARGETED_DEVICE_FAMILY" => "1,2",
+      "IPHONEOS_DEPLOYMENT_TARGET" => "17.0", "MARKETING_VERSION" => version, "CURRENT_PROJECT_VERSION" => build,
+      "GENERATE_INFOPLIST_FILE" => "NO", "SKIP_INSTALL" => "YES", "DEVELOPMENT_TEAM" => ENV["APPLE_TEAM_ID"],
+      "SWIFT_OBJC_BRIDGING_HEADER" => "PloxionTunnel/ploxiwg.h",
+      "LIBRARY_SEARCH_PATHS" => ["$(inherited)", "$(PROJECT_DIR)/#{TUN_LIB}"], "OTHER_LDFLAGS" => ["$(inherited)", "-lploxiwg"],
+      "LD_RUNPATH_SEARCH_PATHS" => ["$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks"]
+    )
+  end
+  app.add_dependency(cible)
+  embarquer = app.copy_files_build_phases.find { |ph| ph.name == "Embed Foundation Extensions" } || begin
+    ph = app.new_copy_files_build_phase("Embed Foundation Extensions"); ph.symbol_dst_subfolder_spec = :plug_ins; ph
+  end
+  embarquer.add_file_reference(cible.product_reference).settings = { "ATTRIBUTES" => ["RemoveHeadersOnCopy"] }
+  projet.save
+  UI.success("cible PloxionTunnel ajoutée (#{TUN_ID}, #{version} (#{build}), avec libploxiwg.a)")
+end
+
+# l'APP pose la configuration VPN (NETunnelProviderManager) : elle a le droit du tunnel elle aussi. Seulement dans un build tunnel, idempotent.
+DROIT_TUNNEL = "com.apple.developer.networking.networkextension"
+def droit_tunnel_app
+  f = File.expand_path("../ios/App/App/App.entitlements", __dir__)
+  x = File.read(f)
+  return UI.message("App.entitlements a déjà #{DROIT_TUNNEL}") if x.include?(DROIT_TUNNEL)
+  x = x.sub(%r{</dict>\s*</plist>\s*\z}m, "\t<!-- le VPN du xion : l'app pose la configuration du tunnel (PloxionTunnel) -->\n\t<key>#{DROIT_TUNNEL}</key>\n\t<array>\n\t\t<string>packet-tunnel-provider</string>\n\t</array>\n</dict>\n</plist>\n")
+  UI.user_error!("App.entitlements : </dict></plist> introuvable") unless x.include?(DROIT_TUNNEL)
+  File.write(f, x)
+  UI.success("App.entitlements : + #{DROIT_TUNNEL} (packet-tunnel-provider)")
+end
+
+# l'identifiant de l'app reçoit Network Extensions ; true si elle vient d'être ajoutée (son profil doit alors être régénéré)
+def capacite_tunnel_app
+  bid = bundle_exact(APP_ID)
+  return false unless bid
+  asc(:post, "bundleIdCapabilities", { data: { type: "bundleIdCapabilities", attributes: { capabilityType: "NETWORK_EXTENSIONS" },
+                                              relationships: { bundleId: { data: { type: "bundleIds", id: bid["id"] } } } } })
+  UI.success("NETWORK_EXTENSIONS ajoutée sur #{APP_ID} (#{bid['id']}) : le profil de l'app sera régénéré")
+  sleep(45)   # comme le coffre : Apple propage la capacité avant que le profil la voie
+  true
+rescue => e
+  UI.message("NETWORK_EXTENSIONS sur #{APP_ID} : #{e.message} (déjà là ?)")
+  false
+end
+
+# l'identifiant de l'extension, avec Network Extensions. (0.99.106) Plus d'App Group : il s'assigne à la main dans le portail (l'API ne le
+# permet pas) et le build du 13.12 a échoué faute de lui ; la clé passe par le groupe de trousseau de l'app (keychain-access-groups), que tout
+# profil de l'équipe accepte.
+def identifiant_tunnel
+  bid = bundle_exact(TUN_ID)
+  bid ||= asc(:post, "bundleIds", { data: { type: "bundleIds", attributes: { identifier: TUN_ID, name: "ploxi0n tunnel", platform: "IOS" } } })["data"]
+  %w[NETWORK_EXTENSIONS].each do |cap|
+    begin
+      asc(:post, "bundleIdCapabilities", { data: { type: "bundleIdCapabilities", attributes: { capabilityType: cap },
+                                                  relationships: { bundleId: { data: { type: "bundleIds", id: bid["id"] } } } } })
+    rescue => e
+      UI.message("#{cap} sur #{TUN_ID} : #{e.message} (déjà là ?)")
     end
   end
 end
@@ -443,8 +527,14 @@ platform :ios do
       droit_coffre_app
       regenerer = true if capacite_coffre_app
     end
-    ids = [APP_ID] + (WIDGETS ? [WID_ID] : []) + (NOTIFS ? [NOT_ID] : []) + (PARTAGE ? [PAR_ID] : []) + (COFFRE ? [COF_ID] : [])
-    cibles = ["App"] + (WIDGETS ? ["PloxionWidgets"] : []) + (NOTIFS ? ["PloxionNotifs"] : []) + (PARTAGE ? ["PloxionPartage"] : []) + (COFFRE ? ["PloxionCoffre"] : [])
+    if TUNNEL
+      ajouter_tunnel
+      identifiant_tunnel
+      droit_tunnel_app
+      regenerer = true if capacite_tunnel_app
+    end
+    ids = [APP_ID] + (WIDGETS ? [WID_ID] : []) + (NOTIFS ? [NOT_ID] : []) + (PARTAGE ? [PAR_ID] : []) + (COFFRE ? [COF_ID] : []) + (TUNNEL ? [TUN_ID] : [])
+    cibles = ["App"] + (WIDGETS ? ["PloxionWidgets"] : []) + (NOTIFS ? ["PloxionNotifs"] : []) + (PARTAGE ? ["PloxionPartage"] : []) + (COFFRE ? ["PloxionCoffre"] : []) + (TUNNEL ? ["PloxionTunnel"] : [])
 
     if ENV["MATCH_GIT_URL"].to_s.empty?
       # signature gérée par Apple (cloud-managed) : xcodebuild s'authentifie avec la clé API, aucun dépôt de certificats
@@ -494,6 +584,18 @@ platform :ios do
         UI.user_error!("le profil de #{APP_ID} n'a toujours pas #{droit_carplay} : coche « CarPlay Audio App » sur l'identifiant chez Apple (docs/CARPLAY.md)") if !contenu.empty? && !contenu.include?(droit_carplay)
         UI.success("le profil de #{APP_ID} porte #{droit_carplay}") if contenu.include?(droit_carplay)
       end
+      # ⌁ (0.99.105) un build tunnel : le profil de l'app DOIT porter Network Extensions (sinon la signature échoue) ; régénéré une fois s'il ne l'a pas
+      if TUNNEL
+        lire_profil = lambda { c = ENV["sigh_#{APP_ID}_appstore_profile-path"].to_s; c.empty? ? "" : `security cms -D -i "#{c}" 2>/dev/null` }
+        contenu = lire_profil.call
+        if !contenu.empty? && !contenu.include?(DROIT_TUNNEL) && !regenerer
+          UI.important("le profil de #{APP_ID} n'a pas encore #{DROIT_TUNNEL} : je le régénère")
+          signer.call(true)
+          contenu = lire_profil.call
+        end
+        UI.user_error!("le profil de #{APP_ID} n'a toujours pas #{DROIT_TUNNEL} : la capacité Network Extensions n'est pas active sur l'identifiant chez Apple") if !contenu.empty? && !contenu.include?(DROIT_TUNNEL)
+        UI.success("le profil de #{APP_ID} porte Network Extensions") if contenu.include?(DROIT_TUNNEL)
+      end
       profil = ENV["sigh_#{APP_ID}_appstore_profile-name"]
       update_code_signing_settings(path: PROJET, use_automatic_signing: false, team_id: ENV["APPLE_TEAM_ID"], targets: ["App"],
                                    code_sign_identity: "Apple Distribution", profile_name: profil, build_configurations: ["Release"])
@@ -517,6 +619,11 @@ platform :ios do
         profils[COF_ID] = ENV["sigh_#{COF_ID}_appstore_profile-name"]
         update_code_signing_settings(path: PROJET, use_automatic_signing: false, team_id: ENV["APPLE_TEAM_ID"], targets: ["PloxionCoffre"],
                                      code_sign_identity: "Apple Distribution", profile_name: profils[COF_ID], build_configurations: ["Release"])
+      end
+      if TUNNEL
+        profils[TUN_ID] = ENV["sigh_#{TUN_ID}_appstore_profile-name"]
+        update_code_signing_settings(path: PROJET, use_automatic_signing: false, team_id: ENV["APPLE_TEAM_ID"], targets: ["PloxionTunnel"],
+                                     code_sign_identity: "Apple Distribution", profile_name: profils[TUN_ID], build_configurations: ["Release"])
       end
       build_app(project: PROJET, scheme: "App", configuration: "Release", output_directory: "build", export_method: "app-store",
                 export_options: { signingStyle: "manual", teamID: ENV["APPLE_TEAM_ID"], provisioningProfiles: profils })

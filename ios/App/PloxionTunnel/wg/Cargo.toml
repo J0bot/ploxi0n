@@ -1,0 +1,24 @@
+# ⌁ (0.99.105) le VPN du xion : WireGuard en Rust (boringtun, de Cloudflare), en bibliothèque statique pour l'extension PloxionTunnel.
+# Compilé par la CI sur le Mac (cargo build --release --target aarch64-apple-ios), seulement dans un build « [tunnel] ».
+# (0.99.106) le même cœur pour Android : la CI Linux le compile en .so (cargo rustc --crate-type cdylib, par le NDK) pour chaque ABI,
+# dans android/app/src/main/jniLibs ; la classe Java Ploxiwg l'appelle par JNI (src/jni.rs).
+[package]
+name = "ploxiwg"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+boringtun = { version = "0.7.1", default-features = false }
+
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+jni-sys = "=0.3.0"   # la 0.3.0 seule, sans dépendances (la 0.3.1 tire la 0.4 et ses macros)
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

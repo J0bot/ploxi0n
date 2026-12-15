@@ -2399,3 +2399,15 @@ html:not(.px-telecommande) .px-hote[data-ploxion="navigateur"]>.px-nv{padding-to
 .px-xt-in input{flex:1;min-width:0;border:0;outline:none;background:none;color:rgba(255,250,255,.96);font:inherit;font-size:16px}
 .px-xt-touches{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .px-xt-touches button{flex:1 1 22%;min-height:44px;border:1px solid rgba(255,240,255,.34);background:transparent;color:rgba(255,250,255,.92);font:inherit;font-size:13px}
+/* ⌁ (0.99.105) le VPN du xion : l'état, le trafic, le mode, ta clé, ce que le xion ouvre */
+.px-xvpn-etat{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 6px;padding:10px;border:1px solid rgba(160,230,255,.22);outline:1px solid rgba(160,230,255,.07);outline-offset:-5px;background:rgba(3,8,14,.72)}
+.px-xvpn-etat b{font:600 17px var(--police)}.px-xvpn-etat span{font:600 15px var(--mono,ui-monospace,monospace);color:var(--acc)}
+.px-xvpn-ok b{color:#79d9a2}.px-xvpn-mi b{color:#ffd36d}
+.px-xvpn-trafic{margin:0 0 10px;font:12px var(--mono,ui-monospace,monospace);opacity:.8}
+.px-xvpn-modes{margin:4px 0 10px}
+.px-xvpn-h{margin:16px 0 6px;font:600 12px var(--mono,ui-monospace,monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.px-xvpn-cle{margin:0 0 6px;font:12px var(--mono,ui-monospace,monospace);opacity:.8;word-break:break-all}
+.px-xvpn-apps{display:flex;flex-direction:column;gap:6px}
+.px-xvpn-app{display:flex;align-items:center;gap:8px;min-height:40px;text-align:left}
+.px-xvpn-app>i{flex:none;width:8px;height:8px;border-radius:50%;background:rgba(160,175,200,.35)}.px-xvpn-app.on>i{background:#79d9a2;box-shadow:0 0 8px rgba(121,217,162,.7)}
+.px-xvpn-app>b{flex:1;font:600 13px var(--police)}.px-xvpn-app>small{font:12px var(--mono,ui-monospace,monospace);color:var(--acc)}

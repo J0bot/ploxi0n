@@ -50,6 +50,18 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- ⌁ (0.99.106) le VPN du xion : WireGuard (le cœur Rust, libploxiwg.so) vers le hub ; Android seul s'y lie (BIND_VPN_SERVICE).
+             SUPPORTS_ALWAYS_ON : il peut être le VPN permanent (Réglages › Réseau › VPN) ; il relit alors sa configuration (TunnelXion.java). -->
+        <service
+            android:name=".TunnelXion"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="true" />
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

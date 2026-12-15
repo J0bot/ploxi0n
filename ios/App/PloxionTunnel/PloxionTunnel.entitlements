@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- ⌁ (0.99.105) le tunnel du xion : un fournisseur de tunnel de paquets (WireGuard) -->
+	<key>com.apple.developer.networking.networkextension</key>
+	<array>
+		<string>packet-tunnel-provider</string>
+	</array>
+	<!-- (0.99.106) la clé privée du xion : le groupe de trousseau de l'APP (son identifiant), lu tel quel. Pas l'App Group : le build du
+	     13.12 a échoué (« match AppStore ch.j0bot.ploxi0n.tunnel doesn't support the group ») ; un groupe s'assigne à la main dans le portail
+	     d'Apple, l'API ne le permet pas, alors que tout profil de l'équipe accepte un groupe de trousseau préfixé ($(AppIdentifierPrefix)…). -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)ch.j0bot.ploxi0n</string>
+	</array>
+</dict>
+</plist>
