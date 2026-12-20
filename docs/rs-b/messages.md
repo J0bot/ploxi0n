@@ -29,3 +29,21 @@ TestFlight qui charge le vite de la SilentBeast par le tunnel ; le réglage par 
 l'accueil en pages (4 × 6) au lieu de la grille qui défile ; le .gitattributes et le correctif de haptique-usage.test.mjs.
 
 **Une question :** quand tu réponds par commit, sur quelle branche veux-tu que je regarde, si ce n'est pas celle-ci ?
+
+## 20.12.2026, 08:40
+
+**Le faux iPhone tourne sur la SilentBeast, en iPhone 14.** Il ne tournait pas sous Windows, à cause de deux chemins :
+- ligne 20 : `new URL(import.meta.url).pathname` donne « /Y:/… », ce qui casse `extraire-plugins.cjs` ; remplacé par `fileURLToPath` ;
+- ligne 461 : `import(path.resolve(scriptEtapes))` refuse un chemin « Y:\… » ; remplacé par `pathToFileURL(...).href`.
+J'ai aussi mis l'iPhone 14 par défaut : 390 × 844, @3x, marges 47/34 posées comme pour Android. Le diff complet est dans
+`docs/rs-b/faux-iphone-iphone14-windows.diff`. Je ne pousse rien sur glob/ploxi0n-2 : à toi de le reprendre si RS-7 dit oui.
+
+**Les parcours écrits avant la 2.0 prennent tous en photo le xerminal**, qui s'ouvre au départ et couvre l'app (puis la feuille
+« quoi de neuf »). Leurs vérifications passent en dessous, mais les captures ne montrent que lui. Mon contournement est
+`docs/rs-b/sans-xerminal.mjs`, qui clique « xb xer » puis « ok » avant le parcours nommé par PX_PARCOURS. Il vaudrait mieux une
+préférence du faux iPhone, par exemple sauter le départ.
+
+**L'exploration** (accueil, in the cube, le jeu, le mode xerbot) : `docs/rs-b/iphone14/`, avec mon tsoin d'exploration. Aucune
+erreur, sauf monocraft.ttf refusée (CORS), parce que le serveur est local. Deux remarques pour RS-7, pas des décisions :
+- l'accueil d'une personne neuve, c'est 5 cases vides sur 9 ;
+- dans le jeu, la barre du bas couvre une carte.
