@@ -4414,6 +4414,249 @@ public class PloxiNavigateur: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate,
     }
 }
 
+// ⬡ PloxiReseau (2.0.5) : deux tuyaux, et rien qui décide ; les mêmes méthodes et les mêmes réponses que le Java (PloxiReseau.java).
+//   LE SERVEUR (RS-7 : « avec ploxi0n, on a déjà un labo local qu'on peut serve ») : il écoute, lit une requête HTTP/1.1, la donne au JS
+//   (événement « requete » { id, methode, chemin, entetes, corps, de }) et porte sa réponse. Qui a le droit de quoi : src/boxion-local/serveur.js.
+//     servir({ port, nom }) → { actif, port, adresses } (annoncé en Bonjour, _xion._tcp) · repondre({ id, statut, entetes, corps | corps64 }) · cesser() · etat()
+//   L'ÉCOUTE (bion-1) : en UDP, « suivre » à un bion, qui répond ses mesures en direct ; elles arrivent au JS par paquets de 50 ms.
+//     suivre({ hote, port, message }) → événement « mesures » { paquets } · lacher()
+//   iOS endort l'app en arrière-plan : le serveur ne répond que quand ploxi0n est à l'écran (le JS le rallume au retour, src/natif/servir.js).
+final class DemandeHTTP {
+    let c: NWConnection
+    var recu = Data()
+    var tete: (methode: String, chemin: String, entetes: [String: String], debut: Int, longueur: Int)?
+    var finie = false
+    init(_ c: NWConnection) { self.c = c }
+}
+
+@objc(PloxiReseau)
+public class PloxiReseau: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "PloxiReseau"
+    public let jsName = "PloxiReseau"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "servir", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "repondre", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "cesser", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "etat", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "suivre", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "lacher", returnType: CAPPluginReturnPromise),
+    ]
+    static let ENTETES_MAX = 32 * 1024
+    static let CORPS_MAX = 8_500_000
+    static let A_LA_FOIS = 24
+    // tout ce qui suit ne se touche que sur cette file
+    private let file = DispatchQueue(label: "ploxi0n.reseau.serveur")
+    private var ecouteur: NWListener?
+    private var portReel: Int = 0
+    private var ouvertes: [ObjectIdentifier: DemandeHTTP] = [:]
+    private var attente: [String: DemandeHTTP] = [:]
+    private var numero = 0
+    private var bion: NWConnection?
+    private var recus: [String] = []
+    private var battement: DispatchSourceTimer?
+
+    // ---- le serveur ----
+    @objc func servir(_ call: CAPPluginCall) {
+        let p = UInt16(clamping: call.getInt("port") ?? 8730)
+        let nom = String((call.getString("nom") ?? "ploxi0n").prefix(60))
+        file.async { [weak self] in
+            guard let self = self else { return }
+            if self.ecouteur != nil { call.resolve(self.lire()); return }
+            guard let port = Network.NWEndpoint.Port(rawValue: p) else { call.reject("port impossible"); return }
+            let boite = BoiteReseau()
+            do {
+                let params = NWParameters.tcp
+                params.allowLocalEndpointReuse = true
+                let l = try NWListener(using: params, on: port)
+                l.service = NWListener.Service(name: nom, type: "_xion._tcp")
+                l.newConnectionHandler = { [weak self] c in self?.accueillir(c) }
+                l.stateUpdateHandler = { [weak self] etat in
+                    guard let self = self else { return }
+                    switch etat {
+                    case .ready:
+                        self.portReel = Int(l.port?.rawValue ?? p)
+                        if !boite.fini { boite.fini = true; call.resolve(self.lire()) }
+                    case .failed(let e):
+                        self.fermer()
+                        if !boite.fini { boite.fini = true; call.reject("le port \(p) est pris : " + e.localizedDescription) }
+                    default: break
+                    }
+                }
+                self.ecouteur = l
+                l.start(queue: self.file)
+            } catch {
+                self.ecouteur = nil
+                call.reject("le serveur n'a pas pu s'ouvrir : " + error.localizedDescription)
+            }
+        }
+    }
+
+    private func accueillir(_ c: NWConnection) {
+        if ouvertes.count >= PloxiReseau.A_LA_FOIS { c.cancel(); return }
+        let d = DemandeHTTP(c)
+        let cle = ObjectIdentifier(d)
+        ouvertes[cle] = d
+        c.stateUpdateHandler = { [weak self] etat in
+            switch etat {
+            case .failed, .cancelled: self?.ouvertes[cle] = nil
+            default: break
+            }
+        }
+        c.start(queue: file)
+        file.asyncAfter(deadline: .now() + 45) { [weak d] in if let d = d, !d.finie { d.finie = true; d.c.cancel() } }   // ni une demande qui traîne, ni une réponse qui n'arrive pas
+        lireSuite(d)
+    }
+
+    private func lireSuite(_ d: DemandeHTTP) {
+        d.c.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] donnees, _, fin, erreur in
+            guard let self = self, !d.finie else { return }
+            if let x = donnees { d.recu.append(x) }
+            if self.avancer(d) { return }
+            if fin || erreur != nil { d.finie = true; d.c.cancel(); return }
+            self.lireSuite(d)
+        }
+    }
+
+    /** vrai : la demande est complète (ou refusée), plus rien à lire */
+    private func avancer(_ d: DemandeHTTP) -> Bool {
+        if d.tete == nil {
+            guard let r = d.recu.range(of: Data([13, 10, 13, 10])) else {
+                if d.recu.count > PloxiReseau.ENTETES_MAX { d.finie = true; d.c.cancel(); return true }
+                return false
+            }
+            guard let texte = String(data: d.recu.subdata(in: d.recu.startIndex..<r.lowerBound), encoding: .isoLatin1) else { refuser(d, 400); return true }
+            let lignes = texte.components(separatedBy: "\r\n")
+            let p = lignes[0].components(separatedBy: " ")
+            guard p.count >= 3, p[2].hasPrefix("HTTP/1.") else { refuser(d, 400); return true }
+            var h: [String: String] = [:]
+            for l in lignes.dropFirst() {
+                guard let k = l.firstIndex(of: ":") else { continue }
+                h[l[..<k].trimmingCharacters(in: .whitespaces).lowercased()] = l[l.index(after: k)...].trimmingCharacters(in: .whitespaces)
+            }
+            if h["transfer-encoding"] != nil { refuser(d, 411); return true }
+            var n = 0
+            if let s = h["content-length"] { guard let v = Int(s), v >= 0 else { refuser(d, 400); return true }; n = v }
+            if n > PloxiReseau.CORPS_MAX { refuser(d, 413); return true }
+            if h["expect"]?.lowercased() == "100-continue" { d.c.send(content: Data("HTTP/1.1 100 Continue\r\n\r\n".utf8), completion: .contentProcessed({ _ in })) }
+            d.tete = (p[0], p[1], h, r.upperBound - d.recu.startIndex, n)
+        }
+        guard let t = d.tete, d.recu.count >= t.debut + t.longueur else { return false }
+        let a = d.recu.startIndex + t.debut
+        let corps = String(decoding: d.recu.subdata(in: a..<(a + t.longueur)), as: UTF8.self)
+        d.recu = Data()
+        numero += 1
+        let id = String(numero)
+        attente[id] = d
+        var de = ""
+        if case let .hostPort(hote, _) = d.c.endpoint { de = "\(hote)"; if let i = de.firstIndex(of: "%") { de = String(de[..<i]) } }
+        notifyListeners("requete", data: ["id": id, "methode": t.methode, "chemin": t.chemin, "entetes": t.entetes, "corps": corps, "de": de])
+        file.asyncAfter(deadline: .now() + 30) { [weak self] in if let x = self?.attente.removeValue(forKey: id) { self?.refuser(x, 504) } }
+        return true
+    }
+
+    private func refuser(_ d: DemandeHTTP, _ statut: Int) { envoyer(d, statut, [:], Data()) }
+
+    private func envoyer(_ d: DemandeHTTP, _ statut: Int, _ entetes: [String: String], _ corps: Data) {
+        if d.finie { return }
+        d.finie = true
+        var s = "HTTP/1.1 \(statut) " + (statut < 400 ? "OK" : "Non") + "\r\n"
+        for (k, v) in entetes where k.range(of: "^[A-Za-z0-9-]+$", options: .regularExpression) != nil && !v.contains("\r") && !v.contains("\n") && !v.contains("\r\n") { s += k + ": " + v + "\r\n" }
+        s += "Content-Length: \(corps.count)\r\nConnection: close\r\n\r\n"
+        var tout = Data(s.utf8)
+        tout.append(corps)
+        d.c.send(content: tout, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed({ _ in d.c.cancel() }))
+    }
+
+    @objc func repondre(_ call: CAPPluginCall) {
+        let id = call.getString("id") ?? "", statut = call.getInt("statut") ?? 200
+        var h: [String: String] = [:]
+        for (k, v) in call.getObject("entetes") ?? [:] { if let t = v as? String { h[k] = t } }
+        let b64 = call.getString("corps64"), texte = call.getString("corps") ?? ""
+        file.async { [weak self] in
+            if let d = self?.attente.removeValue(forKey: id) {
+                if let b = b64 { if let o = Data(base64Encoded: b) { self?.envoyer(d, statut, h, o) } else { self?.refuser(d, 500) } } else { self?.envoyer(d, statut, h, Data(texte.utf8)) }
+            }
+            call.resolve()
+        }
+    }
+
+    private func fermer() {
+        ecouteur?.cancel()
+        ecouteur = nil
+        portReel = 0
+        for d in attente.values { refuser(d, 503) }
+        attente = [:]
+    }
+    @objc func cesser(_ call: CAPPluginCall) { file.async { [weak self] in self?.fermer(); call.resolve() } }
+    @objc func etat(_ call: CAPPluginCall) { file.async { [weak self] in call.resolve(self?.lire() ?? [:]) } }
+    private func lire() -> [String: Any] { return ["actif": ecouteur != nil && portReel > 0, "port": portReel, "adresses": PloxiReseau.adresses()] }
+
+    /** où ce téléphone se joint : le Wi-Fi, le partage de connexion, le xion (10.77.… ou fd77:…), une IPv6 */
+    static func adresses() -> [[String: String]] {
+        var l: [[String: String]] = []
+        var tete: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&tete) == 0 else { return l }
+        defer { freeifaddrs(tete) }
+        var i = tete
+        while let x = i {
+            defer { i = x.pointee.ifa_next }
+            guard let a = x.pointee.ifa_addr else { continue }
+            let f = Int32(x.pointee.ifa_flags), famille = a.pointee.sa_family
+            guard (f & IFF_UP) != 0, (f & IFF_LOOPBACK) == 0, famille == UInt8(AF_INET) || famille == UInt8(AF_INET6) else { continue }
+            var b = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            guard getnameinfo(a, socklen_t(a.pointee.sa_len), &b, socklen_t(b.count), nil, 0, NI_NUMERICHOST) == 0 else { continue }
+            var ip = String(cString: b)
+            if let z = ip.firstIndex(of: "%") { ip = String(ip[..<z]) }
+            let bas = ip.lowercased()
+            if bas.hasPrefix("fe80") || bas.hasPrefix("169.254.") { continue }
+            let n = String(cString: x.pointee.ifa_name), v4 = famille == UInt8(AF_INET)
+            var sorte = v4 ? "reseau" : "ipv6"
+            if bas.hasPrefix("10.77.") || bas.hasPrefix("fd77:") { sorte = "xion" }
+            else if n.hasPrefix("en") { sorte = v4 ? "wifi" : "ipv6" }
+            else if n.hasPrefix("bridge") { sorte = "partage" }
+            else if n.hasPrefix("pdp_ip") { sorte = "mobile" }
+            else if n.hasPrefix("utun") || n.hasPrefix("ipsec") { sorte = "vpn" }
+            l.append(["ip": ip, "interface": n, "sorte": sorte])
+        }
+        return l
+    }
+
+    // ---- l'écoute en UDP ----
+    @objc func suivre(_ call: CAPPluginCall) {
+        guard let hote = call.getString("hote"), !hote.isEmpty, let port = Network.NWEndpoint.Port(rawValue: UInt16(clamping: call.getInt("port") ?? 8733)) else { call.reject("suivre : l'adresse du bion"); return }
+        let message = Data((call.getString("message") ?? "suivre").utf8)
+        file.async { [weak self] in
+            guard let self = self else { return }
+            self.lacherUdp()
+            let c = NWConnection(host: Network.NWEndpoint.Host(hote), port: port, using: .udp)
+            self.bion = c
+            c.start(queue: self.file)
+            self.ecouter(c)
+            let compte = BoiteReseau()
+            let t = DispatchSource.makeTimerSource(queue: self.file)
+            t.schedule(deadline: .now(), repeating: .milliseconds(50))
+            t.setEventHandler { [weak self] in
+                guard let self = self, self.bion === c else { return }
+                if compte.statut % 40 == 0 { c.send(content: message, completion: .contentProcessed({ _ in })) }   // toutes les 2 s : il a pu redémarrer
+                compte.statut += 1
+                if !self.recus.isEmpty { let l = self.recus; self.recus = []; self.notifyListeners("mesures", data: ["paquets": l]) }
+            }
+            self.battement = t
+            t.resume()
+            call.resolve()
+        }
+    }
+    private func ecouter(_ c: NWConnection) {
+        c.receiveMessage { [weak self] donnees, _, _, erreur in
+            guard let self = self, self.bion === c else { return }
+            if let x = donnees, x.count <= 2048 { self.recus.append(String(decoding: x, as: UTF8.self)); if self.recus.count > 20 { self.recus.removeFirst(self.recus.count - 20) } }
+            if erreur == nil { self.ecouter(c) } else { self.file.asyncAfter(deadline: .now() + 0.5) { [weak self] in if self?.bion === c { self?.ecouter(c) } } }
+        }
+    }
+    private func lacherUdp() { battement?.cancel(); battement = nil; bion?.cancel(); bion = nil; recus = [] }
+    @objc func lacher(_ call: CAPPluginCall) { file.async { [weak self] in self?.lacherUdp(); call.resolve() } }
+}
+
 class PloxionVC: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(PloxiVocal())
@@ -4431,6 +4674,7 @@ class PloxionVC: CAPBridgeViewController {
         bridge?.registerPluginInstance(PloxiNavigateur())   // ◎ (0.99.93) le navigateur intégré (les boucliers de Brave iOS)
         bridge?.registerPluginInstance(PloxiReveil())   // ☀ (0.99.96) le réveil (AlarmKit, iOS 26)
         bridge?.registerPluginInstance(PloxiTunnel())   // ⌁ (0.99.105) le VPN du xion (l'extension PloxionTunnel)
+        bridge?.registerPluginInstance(PloxiReseau())   // ⬡ (2.0.5) servir ce téléphone, et écouter un bion
         #if PLOXI0N_CARPLAY
         bridge?.registerPluginInstance(PloxiCarPlay())   // (0.99.31) CarPlay
         #endif

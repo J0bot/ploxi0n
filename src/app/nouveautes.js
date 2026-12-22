@@ -7,6 +7,12 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '2.0.5', titre: 'Ton téléphone est un boxion', points: [
+    '⬡ ⚙ › Boxions › Le servir à tes appareils : ton téléphone répond aux tiens, par ton Wi-Fi, ton partage de connexion, ou le xion où que tu sois',
+    '▣ Inviter un autre ploxi0n : il scanne un QR, et chacun garde ce que l\'autre écrit. Chaque appareil a sa clé, que tu retires quand tu veux',
+    '◎ Ouvrir ploxi0n dans le navigateur d\'un PC : il tape l\'adresse, puis un code à six chiffres, et tes données sont là, servies par ton téléphone',
+    '◌ Éteint de base ; sur iPhone, il répond tant que ploxi0n est à l\'écran',
+  ] },
   { v: '2.0.4', titre: 'Tes données restent ici', points: [
     '⬡ Rien de ce que tu écris ne part plus au labo : un seul mur, posé avant tout le reste, fermé de base (aussi pour toi qui avais déjà l\'app)',
     '◌ Passent encore, sans ton compte : le code et les images des ploxions, les mêmes pour tout le monde. Même les cartes ne lui disent plus où tu regardes',

@@ -34,7 +34,7 @@ export const GROUPES = [   // [page, glyphe (src/app/glyphes.js), nom]
 ];
 export const SOUS = { gestes: 'navigation', 'haptique-motifs': 'haptique', 'haptique-evenements': 'haptique', 'haptique-fractale': 'haptique', 'haptique-ploxions': 'haptique' };
 
-export function enregistrerReglages({ W = globalThis.window, compte, social = null, remontee = null, hud, routeur, depot, boxion, modeConnecte, notifs = null, prefs = null, vibrer = () => {}, haptique = null, lecteur = null, lecteurNatif = null, sante = null, cube = null, valeurs = () => ({}), version = '?', maj = null, iconeApp = null, mesBoxions = null, mur = null }) {
+export function enregistrerReglages({ W = globalThis.window, compte, social = null, remontee = null, hud, routeur, depot, boxion, modeConnecte, notifs = null, prefs = null, vibrer = () => {}, haptique = null, lecteur = null, lecteurNatif = null, sante = null, cube = null, valeurs = () => ({}), version = '?', maj = null, iconeApp = null, mesBoxions = null, servir = null, mur = null }) {
   const ELS = { tsoin: '⧗ noter un tsoin', vocal: 'vocal', compte: 'compte', reseau: 'réseau et mode connecté', heure: 'heure', chercher: 'chercher un ploxion', epingles: 'ploxions épinglés' };
   function mount(hote) {
     let vivant = true, q = '', composition = [], page = null;   // page : null = l'accueil des réglages
@@ -228,7 +228,7 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
         + section('ploxions', 'Ploxions · ' + installes.length, (maj && !MAGASIN ? '<p class="msg">↻ mises à jour</p>' + maj.html() + '<p class="msg">installés</p>' : '') + '<div class="bloc">' + (maj || MAGASIN ? '' : '<div class="l"><span>Mises à jour<small>les ploxions installés depuis le réseau</small></span><button data-a="ajour">vérifier</button></div>')
           + installes.map(p => '<div class="l"><span class="ic ic-x">' + icone(p) + '</span><span>' + esc(p.nom || p.id) + '<small>' + ko(tailles[p.id] || 0) + ' · ' + heures((usage[p.id] || {}).seconds) + ' · ' + (p.origine === 'pack' ? 'pack' : 'réseau') + (verrous.includes(p.id) ? ' · ' : '') + '</small></span>'
             + '<span class="act"><button class="danger" data-retirer="' + esc(p.id) + '" aria-label="retirer"></button></span></div>').join('') + '</div>')
-        + (mesBoxions ? section('boxions', 'Boxions', '<p class="msg">là où vivent tes données, en plus de ce téléphone</p>' + mesBoxions.html()) : '')
+        + (mesBoxions ? section('boxions', 'Boxions', '<p class="msg">là où vivent tes données, en plus de ce téléphone</p>' + mesBoxions.html() + (servir ? servir.html() : '')) : '')
         + section('bions', 'Bions · ' + bions.length, '<div class="bloc">' + (MAGASIN ? '' : '<div class="l"><span>Compléter<small>ce que chaque ploxion touche, servi par le labo</small></span><button data-a="bions">compléter</button></div>'
           + '<div class="l"><span>Tout mettre à jour<small>retélécharge chaque bion, garde ceux qui n\'ont pas changé</small></span><button data-a="bions-maj">mettre à jour</button></div>')
           + bions.map(b => '<div class="l' + (b.coupe ? ' eteint' : '') + '"><span class="ic"></span><span>' + esc(b.nom) + '<small>' + ko(b.octets) + ' · ' + (b.utilisePar.length ? 'sert à ' + esc(b.utilisePar.slice(0, 4).join(', ')) + (b.utilisePar.length > 4 ? ' +' + (b.utilisePar.length - 4) : '') : 'ne sert plus') + (b.coupe ? ' · coupé' : '') + '</small></span>'
@@ -255,6 +255,7 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
         + '<p class="msg" data-msg></p>';
       filtrer();
       if (lecteurNatif) lecteurNatif.moteurs().then(m => { const el = zone.querySelector('[data-moteurs]'); if (el && m) el.textContent = 'ce build : Apple ' + (m.apple ? '✓' : '—') + ' · VLC ' + (m.vlc ? '✓ (MKV, DTS, sous-titres)' : '— (build avec l\'option « vlc » pour l\'avoir)'); }).catch(() => {});
+      if (servir) servir.brancher(zone);
       if (mesBoxions) mesBoxions.brancher(zone);   // ⬡ (2.0.3)
       if (maj) { const m = zone.querySelector('.px-maj'); if (m) maj.brancher(m); }   // ↻ (0.80) les mises à jour des ploxions
       if (remontee) { const m = zone.querySelector('.px-remontee'); if (m) remontee.brancher(m, () => peindre()); }   // ⧗ (0.86) les tsoins au boxion

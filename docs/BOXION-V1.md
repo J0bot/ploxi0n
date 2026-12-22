@@ -45,6 +45,16 @@ Un QR, ou un texte à coller : `ploxi-boxion:http://10.77.3.4:8756#<clé>` (la c
 - **Se copier entre eux.** Le téléphone ne garde que les documents qu'il a ouverts : une copie complète d'un boxion à l'autre se fait de serveur à serveur.
 - **Des traces de suppression** (`{ns, key, effaceLe}` dans `list?effaces=1`), pour que cette copie sache distinguer « effacé » de « pas encore reçu ».
 
+## Le téléphone en est un (2.0.5)
+
+⚙ › Boxions › « Le servir à tes appareils » : ploxi0n répond à ce contrat, port 8730 (celui du cœur local d'un boxion), annoncé en Bonjour (`_xion._tcp`).
+En plus du contrat : `GET /xion` (qui il est, sans clé), `POST /apparier {code, nom}` → `{cle}` (six chiffres montrés sur le téléphone, deux minutes, une seule
+fois), et les pages de l'app si tu l'as permis. Il refuse une page web d'ailleurs (`Origin`) et un nom de domaine que tu ne lui as pas dit (`Host`).
+
+**L'adresse par le VPN.** Dans le xion, un téléphone a toujours la même : `10.77.x.y`, tirée de sa clé. Un nom de domaine à toi peut pointer dessus
+(un simple enregistrement `A`), et tu le dis à ploxi0n (« ton nom »). En IPv6, à poser par le hub, proposition : `fd77:10:77::/48`, l'adresse =
+les 8 premiers octets de `sha256(clé publique en base64)`. Plus de collisions possibles, contrairement aux 64 000 adresses en `10.77`.
+
 ## Les tests
 
 - `node --test tests/redondance.test.mjs` : les pannes une par une, puis 300 parties au hasard (`PARTIES=301-6000` pour d'autres).

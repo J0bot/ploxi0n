@@ -41,12 +41,14 @@ export function empreinte(v) {
 }
 
 /** « ploxi-boxion:http://10.77.3.4:8756#clé » (le QR d'un boxion) → { url, cle }. http seulement chez toi (réseau local, xion) ; ailleurs https. */
-export function adresseBoxion(texte) {
+/** ici : l'origine de la page, quand elle vient elle-même de ce boxion (src/natif/servir.js) : on lui parle déjà */
+export function adresseBoxion(texte, { ici = '' } = {}) {
   const m = /^(?:ploxi-boxion:)?(https?:\/\/[^#\s]+)#(\S{8,512})$/.exec(String(texte || '').trim()); if (!m) return null;
   let u; try { u = new URL(m[1]); } catch (e) { return null; }
   if (u.username || u.password || u.search) return null;
-  const h = u.hostname.toLowerCase(), prive = h === 'localhost' || /\.local$/.test(h) || /^(127|10)\.\d+\.\d+\.\d+$/.test(h) || /^192\.168\.\d+\.\d+$/.test(h) || /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(h) || /^169\.254\.\d+\.\d+$/.test(h);
-  if (u.protocol === 'http:' && !prive) return null;
+  const h = u.hostname.toLowerCase(), prive = h === 'localhost' || /\.local$/.test(h) || /^(127|10)\.\d+\.\d+\.\d+$/.test(h) || /^192\.168\.\d+\.\d+$/.test(h) || /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(h) || /^169\.254\.\d+\.\d+$/.test(h)
+    || /^\[(f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):[0-9a-f:.]*\]$/.test(h) || /^[a-z0-9-]+\.(xion|internal|home\.arpa)$/.test(h);   // l'IPv6 de chez toi (fd…, fe80…), les noms du xion
+  if (u.protocol === 'http:' && !prive && u.origin !== ici) return null;
   return { url: u.origin + u.pathname.replace(/\/+$/, ''), cle: m[2] };
 }
 
@@ -233,7 +235,8 @@ export function creerRedondance({ boxion, boxions = () => [], maintenant = () =>
     if (cibles.length) await Promise.any(cibles.map((b) => chezLui(b, c, () => pousserUn(b, c)).then((ok) => { if (!ok) throw erreurDe('pas copié'); copies++; }))).catch(() => {});
     return copies;
   }
-  async function enregistrer(ns, key, data, name) {
+  /** attendre: false → rendre la main dès que c'est écrit ici (un autre appareil attend la réponse) ; les copies partent derrière */
+  async function enregistrer(ns, key, data, name, { attendre = true } = {}) {
     const c = cleDe(ns, key);
     const doc = await seul(c, async () => {
       const avant = await localDe(ns, key), t = Math.max(maintenant(), (Date.parse((avant && avant.savedAt) || '') || 0) + 1);   // jamais une date qui recule
@@ -242,14 +245,15 @@ export function creerRedondance({ boxion, boxions = () => [], maintenant = () =>
       for (const b of boxions()) if (b.tout || (b.connecte ? b.connecte() : b.pret())) await enFile(b, ns, key);
       return d;
     });
+    if (!attendre) { partout(c).catch(() => {}); return { ok: true, item: doc, savedAt: doc.savedAt, copies: 0 }; }
     const copies = await partout(c);
     const reste = (await Promise.all(boxions().map(b => attend(b, c)))).filter(Boolean).length;
     return { ok: true, item: doc, savedAt: doc.savedAt, copies, ...(reste ? { enAttente: true } : {}) };
   }
-  async function effacer(ns, key) {
+  async function effacer(ns, key, { attendre = true } = {}) {
     const c = cleDe(ns, key);
     await seul(c, async () => { const L = await localDe(ns, key), h = L ? empreinte(L.data) : null; await boxion.del(NS_BOX(ns), key); if (h) { await boxion.put('redon-effaces', c, { ns, key, h, le: maintenant() }); await garderAuPlus('redon-effaces', '', 2000); } for (const b of boxions()) { if (b.tout || await baseDe(b, c) || (b.connecte ? b.connecte() : b.pret())) await enFile(b, ns, key, 'del', h); } });
-    await partout(c);
+    const p = partout(c); if (attendre) await p; else p.catch(() => {});
     return { ok: true };
   }
   /** la liste : l'union de tous les boxions qui répondent et du téléphone (le plus récent de chaque), sans ce qu'on vient d'effacer */

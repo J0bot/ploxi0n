@@ -10,6 +10,7 @@
 // se mettent à jour (avec l'app) et se lancent ; ceux qu'un build TestFlight avait téléchargés sur le même iPhone restent rangés, mais cachés.
 // http = { get(url, { headers }) → { status, texte, entetes } } : CapacitorHttp sur l'iPhone (pas de CORS), fetch ailleurs, un faux en test.
 import { ploxionsComposes } from '../shim/apps-a-la-demande.js';
+import { sha256 } from '../boxion-local/sha256.js';
 export const SOURCE = 'https://labo.j0bot.ch';
 // les bions que l'app fournit déjà (le shim, Face ID, le pack) : jamais téléchargés
 export const FOURNIS = new Set(['jOSApps', 'jOSPorts', 'jOSTsoin', 'jOSBoxion', 'jOS', 'jOSXerPrefs', 'jOSMobile', 'jOSb', 'jOSVerrou', 'jOSNatif', 'jOSRaccourcis', 'jOSEcranAccueil', 'jOSKeyboard', 'jOSUsage', 'jOSSante', 'jOSMiniDock']);
@@ -49,11 +50,6 @@ export function bundleDeLaPage(html, id) {
   return '/* ' + id + ' : extrait de la page /px/' + id + ' par ploxi0n (le labo ne sert pas son app.js) */\n'
     + (css ? '(function(){try{var s=document.createElement("style");s.dataset.ploxion=' + JSON.stringify(id) + ';s.textContent=' + JSON.stringify(css) + ';document.head.appendChild(s);}catch(e){}})();\n' : '')
     + code;
-}
-
-async function sha256(texte) {
-  const h = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(texte));
-  return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('');
 }
 
 export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLocal = [], lireLocal = null, lireBionLocal = null, estAdmin = () => false, surMisAJour = null, surInstalle = null, magasin = false }) {

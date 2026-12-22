@@ -50,7 +50,7 @@ export function creerMesBoxions({ W = globalThis.window, boxion, requete, labo =
 
   /** un lien « ploxi-boxion:… » → { ok, message } ; une clé refusée n'est pas gardée, un boxion éteint l'est (il recevra tout à son réveil) */
   async function ajouter(lien, nom = '') {
-    await pret; const a = adresseBoxion(lien); if (!a) return { ok: false, message: /^(ploxi-boxion:)?http:/i.test(String(lien || '').trim()) ? 'ce lien n\'est pas bon : http seulement chez toi (réseau local, xion), sinon https' : 'ce n\'est pas un lien de boxion (ploxi-boxion:…)' };
+    await pret; const a = adresseBoxion(lien, { ici: W.location.origin }); if (!a) return { ok: false, message: /^(ploxi-boxion:)?http:/i.test(String(lien || '').trim()) ? 'ce lien n\'est pas bon : http seulement chez toi (réseau local, xion), sinon https' : 'ce n\'est pas un lien de boxion (ploxi-boxion:…)' };
     let etat = 'éteint'; try { const r = await appel(a.url, a.cle, 'GET', '/px/boxion/load?ns=ploxi0n&key=temoin'); etat = r.status === 200 && r.data && typeof r.data === 'object' ? 'là' : r.status === 401 || r.status === 403 ? 'refus' : 'pas un boxion'; } catch (e) { /* éteint */ }
     if (etat === 'refus') return { ok: false, message: 'il répond, mais refuse cette clé' };
     if (etat === 'pas un boxion') return { ok: false, message: 'quelque chose répond à cette adresse, mais ce n\'est pas un boxion' };

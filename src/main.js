@@ -42,6 +42,7 @@ import { creerHaptique } from './natif/haptique.js';
 import { installerImages } from './natif/images.js';
 import { installerClavierIos, barreClavier, comprendre } from './natif/clavier-ios.js';
 import { creerMur } from './natif/mur-labo.js';   // ⬡ (2.0.4) rien de personnel ne part au labo
+import { creerServir, venirDUnTelephone } from './natif/servir.js';   // ⬡ (2.0.5) servir ce téléphone
 import { creerMesBoxions } from './natif/mes-boxions.js';   // ⬡ (2.0.3) plusieurs boxions
 import { clavierDuTelephone, focusAuToucher, suivreClavier } from './natif/clavier-natif.js';
 import { trouverPloxion } from './natif/vocabulaire.js';
@@ -102,7 +103,7 @@ import { creerVueXers } from './app/vue-xers.js';
 import { creerApercus } from './natif/apercus.js';
 import { SOCIAUX, surveillerSocial, invitationDuLien, sessionSocial, supprimerCompteSocial } from './natif/social-apple.js';
 import { creerIconeApp } from './natif/icone-app.js';   // ◆ (0.99.68) l'icône de l'app : le logo du xeroction en violet
-import { PloxiTunnel, PloxiReveil, PloxiNavigateur, PloxiPartage, PloxiGalerie, PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
+import { PloxiTunnel, PloxiReseau, PloxiReveil, PloxiNavigateur, PloxiPartage, PloxiGalerie, PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
 import { creerRegardNatif } from './natif/regard-natif.js';
 import { creerRegard } from './app/regard.js';
 import { creerAccueil, brancherRetourAndroid } from './natif/accueil-natif.js';
@@ -165,7 +166,7 @@ import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 import { filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.0.4';
+const VERSION = '2.0.5';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
 const mur = creerMur({ W: window });
 
@@ -378,6 +379,9 @@ async function demarrer() {
   const httpNu = creerHttp(window, async () => ({}));
   const mesBoxions = creerMesBoxions({ W: window, boxion, requete: (q) => httpNu.requete(q, fetchOrigine), labo: distant, vibrer: (x) => vibrer(x) });
   await mesBoxions.pret; mur.exempter(() => mesBoxions.adresses());
+  // ⬡ (2.0.5, RS-7 : « on a déjà un labo local qu'on peut serve ») ce téléphone répond à tes autres appareils, si tu l'allumes (⚙ › Boxions)
+  let nomIci = 'ploxi0n'; if (window.jOSNatif && window.jOSNatif.natif) window.jOSNatif.appareil().then((i) => { if (i && i.modele) nomIci = 'ploxi0n · ' + i.modele; }).catch(() => {});
+  const servir = creerServir({ W: window, boxion, redondance: mesBoxions.redondance, plugin: ploxiIci('PloxiReseau') ? PloxiReseau : null, lire: (c) => fetchOrigine(c), nom: () => nomIci, sorte: plateforme(), vibrer: (x) => vibrer(x), copier: (t) => window.jOSNatif.copier(t) });
   // 📤 (0.85) les photos importées partent aussi dans ton boxion (le FS du labo, /fs/write, en multipart) : connecté et en ligne seulement
   photosVersBoxion = async (f, chemin) => {
     if (!distant.actif()) return null;
@@ -540,7 +544,10 @@ async function demarrer() {
   await compte.pret; compteRef = compte;
   { const e = compte.etat(); boot(64, e.connecte ? 'compte : ' + e.nom + ' · ' + e.palier : 'sans compte (tout reste ici)'); }
   if (navigator.onLine !== false) { compte.rafraichir().catch(() => {}); }
-  if (!modeSurJs) mesBoxions.demarrer();   // le rang et « admin » à jour (un jeton expiré → déconnecté)
+  if (!modeSurJs) mesBoxions.demarrer();
+  // ouvert dans le navigateur d'un PC, servi par un téléphone : il demande le code une fois (src/natif/servir.js)
+  setTimeout(() => venirDUnTelephone({ W: window, lire: (c, o) => fetchOrigine(c, o), mesBoxions }).then((x) => { if (x && (x.deja || x.ajoute)) return mesBoxions.accorder({ fort: true }); }).catch(() => {}), 1200);
+    // le rang et « admin » à jour (un jeton expiré → déconnecté)
   const reglerModeConnecte = (v) => { if (v != null) { modeConnecte = !!v; mur.regler(modeConnecte); boxion.put('reglages', 'mode-connecte', modeConnecte); } return modeConnecte; };
   // 🎙 les vocaux : enregistrer, transcrire (iOS, le vocabulaire du xerboxion), garder ; jOSNatif.vocal pour les ploxions
   // 🏝 (0.91) les Live Activities : ce qui est en cours sur l'écran verrouillé et la Dynamic Island (src/natif/activites.js)
@@ -875,7 +882,7 @@ async function demarrer() {
   await notifs.pret;
   boot(73, 'notifications');
   const iconeApp = creerIconeApp({ plugin: PloxiApple, natif: () => ploxiIci('PloxiApple') });   // ◆ (0.99.68) l'icône de l'app
-  internes.push(enregistrerReglages({ mur, mesBoxions, iconeApp, compte, social, remontee, hud, routeur: () => routeur, depot, boxion, modeConnecte: reglerModeConnecte, notifs, prefs, vibrer, haptique, lecteur, lecteurNatif, sante, cube, valeurs: () => (raccourcis ? raccourcis.toutes() : {}), version: VERSION, maj }));
+  internes.push(enregistrerReglages({ mur, mesBoxions, servir, iconeApp, compte, social, remontee, hud, routeur: () => routeur, depot, boxion, modeConnecte: reglerModeConnecte, notifs, prefs, vibrer, haptique, lecteur, lecteurNatif, sante, cube, valeurs: () => (raccourcis ? raccourcis.toutes() : {}), version: VERSION, maj }));
   // le vecteur xerion de ce téléphone : le temps passé par ploxion (même forme que jOSUsage du labo : { px: { id: { opens, seconds, lastAt } } })
   async function surUsage(id, sec) {
     const u = (await boxion.get('usage', 'stats')) || { px: {} };
@@ -1210,7 +1217,7 @@ async function demarrer() {
   koins.poser(); prefs.surChangement(() => koins.poser());
   // 🧹 (0.99.65) le clavier ouvert : html.px-clavier (la bande des koins s'efface) ; le plugin Keyboard dans l'app, la hauteur visible dans un navigateur
   suivreClavier({ W: window, natif: natifLot });
-  window.ploxi0n = { ...(window.ploxi0n || {}), mur, boxion, shim, routeur, prefs, depot, compte, version: VERSION, modeConnecte: reglerModeConnecte, koins, langue: langueApp };   // (0.99.73) garde le septax posé avant
+  window.ploxi0n = { ...(window.ploxi0n || {}), mur, servir, mesBoxions, boxion, shim, routeur, prefs, depot, compte, version: VERSION, modeConnecte: reglerModeConnecte, koins, langue: langueApp };   // (0.99.73) garde le septax posé avant
   // 👁 (0.99.46) piloter de la tête ou du regard (⚙ › Piloter de la tête) : notre suivi, PloxiRegard (ARKit) + src/bions/tete.js
   const regard = creerRegard({ W: window, boxion, vibrer: (x) => vibrer(x), routeur, signaler: (t) => routeur.signaler(t), inverse: () => !!prefs.lire().regardInverse,
     natif: natifLot && ploxiIci('PloxiRegard') ? creerRegardNatif({ plugin: PloxiRegard }) : null });
