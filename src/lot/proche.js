@@ -494,6 +494,8 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
     const moiHtml = () => { const m = maille && maille.moi(); return m ? 'ton empreinte : <b>' + m.fp.match(/.{4}/g).join(' ') + '</b> <small>(c\'est elle qui dit qui tu es, pas ton nom)</small>' : ''; };
     // ---- ⌖ (0.99.22) les potes ----
     const enLigne = () => !W.navigator || W.navigator.onLine !== false;
+    // ⬡ (2.0.4) une tuile de carte dit au labo où tu regardes, donc où tu es : seulement s'il est ouvert (⚙ › Réseau) ; sinon, les coins déjà gardés
+    const peutTuile = (u) => { const M = W.ploxi0n && W.ploxi0n.mur; return !M || M.permet(u); };
     // 🗺 (0.99.53) les nœuds sur la vraie carte : les zones (où je les entendais, couleur = vitesse de connexion), les nœuds fixes à leur place,
     // les nœuds du xion entourés, moi au milieu ; dessous, la liste. Les tuiles : celles de la page potes (gardées hors ligne, sinon le réseau).
     let cleNoeuds = '';
@@ -515,7 +517,7 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
       z.innerHTML = ctl + '<div class="px-pr-noeuds-carte"><div class="px-pr-tuiles" data-pr-noeuds-tu style="width:100%;height:100%;left:0;top:0"></div>' + svg + '</div><p class="px-sous px-pr-legende">couleur = vitesse de connexion : <b style="color:#4dff9a">rapide</b> · <b style="color:#ffe14d">bon</b> · <b style="color:#ffa24d">moyen</b> · <b style="color:#ff4d6d">lent</b> · <b style="color:#7cf3ff">○ xion</b> · ● blanc : un nœud fixe · <b style="color:#c9a2ff">●</b> un pote (sa position partagée)</p>' + liste;
       const tu = z.querySelector('[data-pr-noeuds-tu]'), L = z.querySelector('.px-pr-noeuds-carte').clientWidth || S, f = L / S;
       tu.innerHTML = tuilesAutour(cad.lat, cad.lng, mpp / f, L, L).map(t => '<img alt="" draggable="false" onerror="this.style.display=\'none\'" data-tu="' + t.url + '" style="left:' + t.gauche + 'px;top:' + t.haut + 'px;width:' + t.cote + 'px;height:' + t.cote + 'px">').join('');
-      for (const im of tu.querySelectorAll('img[data-tu]')) { const u = im.getAttribute('data-tu'); tuilesC.src(u).then(loc => { if (loc) im.src = loc; else if (enLigne()) im.src = u; else im.style.display = 'none'; }).catch(() => { if (enLigne()) im.src = u; }); }
+      for (const im of tu.querySelectorAll('img[data-tu]')) { const u = im.getAttribute('data-tu'); tuilesC.src(u).then(loc => { if (loc) im.src = loc; else if (enLigne() && peutTuile(u)) im.src = u; else im.style.display = 'none'; }).catch(() => { if (enLigne() && peutTuile(u)) im.src = u; }); }
       cleNoeuds = k;
     }
     // (0.99.29) les outils de la soirée : garder la carte du coin (avant de partir, avec du réseau) ; un rendez-vous là où je suis
@@ -549,7 +551,7 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
       const tu = $('[data-pr-tuiles]'), carte = P.carte, D2 = Math.ceil(S * 1.42), k = carte ? [S, ech, P.moi.lat.toFixed(4), P.moi.lng.toFixed(4)].join('|') : '';
       // (0.99.29) une tuile gardée d'abord (la carte hors ligne), sinon le réseau s'il y en a ; ni l'un ni l'autre : le radar seul
       if (k !== cleTuiles) { cleTuiles = k; tu.innerHTML = carte ? tuilesAutour(P.moi.lat, P.moi.lng, mpp, D2, D2).map(t => '<img alt="" draggable="false" onerror="this.style.display=\'none\'" data-tu="' + t.url + '" style="left:' + t.gauche + 'px;top:' + t.haut + 'px;width:' + t.cote + 'px;height:' + t.cote + 'px">').join('') : '';
-        for (const im of tu.querySelectorAll('img[data-tu]')) { const u = im.getAttribute('data-tu'); tuilesC.src(u).then(loc => { if (loc) im.src = loc; else if (enLigne()) im.src = u; else im.style.display = 'none'; }).catch(() => { if (enLigne()) im.src = u; }); } }
+        for (const im of tu.querySelectorAll('img[data-tu]')) { const u = im.getAttribute('data-tu'); tuilesC.src(u).then(loc => { if (loc) im.src = loc; else if (enLigne() && peutTuile(u)) im.src = u; else im.style.display = 'none'; }).catch(() => { if (enLigne() && peutTuile(u)) im.src = u; }); } }
       tu.style.cssText = 'width:' + D2 + 'px;height:' + D2 + 'px;left:' + Math.round((S - D2) / 2) + 'px;top:' + Math.round((S - D2) / 2) + 'px;transform:rotate(' + (-cap0) + 'deg)';
       $('[data-pr-attrib]').hidden = !carte;
       disque.style.height = S + 'px';

@@ -9,14 +9,15 @@ const LOCAL = /^\/(assets|ploxions|bions|vendor|icons|marketplace|fonts|coeur|_c
 // AppMediaController) — une vidéo se lit en flux dans le lecteur natif d'iOS, une image sans détour ; gardée 90 min.
 const COMPTE = /^\/(px\/boxion\/file\/[^/?#]+$|fs\/read\?path=|chaoxion\/read\?path=)/;   // (0.99.71) les sons du compte
 const SIGNABLE = /^\/(fs\/read\?path=|chaoxion\/read\?path=|coord\/img\/\d+$|coord\/piece\/\d+$)/;
-export function installerImages({ W = globalThis.window, source = 'https://labo.j0bot.ch', avecJeton = null, signer = null, octets = null, media = null } = {}) {
+export function installerImages({ W = globalThis.window, source = 'https://labo.j0bot.ch', avecJeton = null, signer = null, octets = null, media = null, permet = () => true } = {}) {
   const signees = new Map();   // chemin → { url, t }
   async function signee(chemin) {
     const c = signees.get(chemin); if (c && Date.now() - c.t < 90 * 60000) return c.url;
     const r = await signer([chemin]); const url = r && r[chemin]; if (url) signees.set(chemin, { url, t: Date.now() }); return url || null;
   }
   const D = W.document;
-  const distant = (u) => typeof u === 'string' && u.startsWith('/') && !u.startsWith('//') && !LOCAL.test(u);
+  // permet (2.0.4) : le mur du labo ; une adresse qui parle de toi (une tuile de carte, un fichier à toi) n'est même pas demandée
+  const distant = (u) => typeof u === 'string' && u.startsWith('/') && !u.startsWith('//') && !LOCAL.test(u) && permet(source + u);
   const abs = (u) => source + u;
   const essaye = new WeakSet();
   function img(el) {

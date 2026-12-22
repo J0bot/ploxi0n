@@ -1,0 +1,85 @@
+// @bion mur-labo — un seul mur entre l'app et les serveurs du labo : fermé de base, rien de toi n'y part | api: creerMur, juger, estLabo
+// ⬡ (2.0.4, RS-7 22.12 : « toutes les données qu'on input dans ploxion qui sont personnelles restent sur l'app et sont pas envoyées à un labo »).
+// Le mur est posé AVANT tout le reste (main.js, la première ligne du démarrage), aux seules portes de sortie qui existent : le HTTP du pont natif
+// (CapacitorHttp), fetch, XMLHttpRequest, sendBeacon, WebSocket, EventSource. Le code natif (Swift, Java) ne parle jamais au labo lui-même.
+//
+// FERMÉ (de base, et pour toutes les installations d'avant) :
+//   - aucune écriture, aucun jeton, aucune lecture de tes données, aucune adresse qui parle de toi (une recherche, une tuile de carte : elle dit
+//     où tu regardes) ;
+//   - passe encore, SANS jeton : le code et le catalogue des ploxions, leurs images, leurs polices (les mêmes pour tout le monde).
+// OUVERT (⚙ › Réseau, ou en te connectant au labo : c'est toi qui le demandes) : comme avant.
+// Toujours permis, parce que c'est un geste à toi vers quelqu'un : bother me (chiffré de bout en bout), le social si tu y as un compte, et
+// révoquer ton jeton. Tes boxions à toi (⚙ › Boxions) ne sont pas le labo, même s'ils ont une adresse là-bas.
+const HOTES = /(^|\.)(j0bot\.ch|xerboxion\.org)$/i;
+export const estLabo = (hote) => HOTES.test(String(hote || ''));
+
+// ce qui est le même pour tout le monde : le registre, le code, les images ; jamais /px/boxion (tes données), jamais /px/tuile (où tu es)
+const DONNEES_PUBLIQUES = /^\/px\/(registry|xerkions|icones|formes|versions|changelog|quetes)\.json$|^\/cubions\.json$|^\/px\/marketplace\/populaires\.json$|^\/downloads\/[a-z0-9._-]+\.json$/i;
+const CODE = /^\/px\/(bion-app\/[A-Za-z0-9_-]+\.js|(?!boxion\b|tuile\b|miroir\b)[a-z0-9][a-z0-9-]{0,63}(\/app\.(js|css))?)$/;
+const FICHIER = /^\/(px\/(?!boxion\/|tuile\/|miroir\/)[a-z0-9-]+\/|js\/|css\/|fonts\/|img\/|images\/|icons\/|sons\/|vendor\/|build\/)[A-Za-z0-9_./-]+\.(js|css|json|wasm|png|jpe?g|webp|gif|svg|ico|ttf|otf|woff2?|mp3|ogg|wav|m4a|glb|gltf|bin|txt)$/;
+const SONDE = /^\/(favicon\.ico|healthz)?$/;
+const CLES_PERMISES = new Set(['ids', 'maj', 'v', 't', '_']);   // une version, un casse-cache, la liste des ploxions à comparer
+// des gestes explicites, vers quelqu'un
+const GESTES = [/^\/api\/app\/bother(\/|$)/, /^\/api\/app\/deconnexion$/];
+
+/** le jugement d'une requête : 'passe' (telle quelle) · 'nu' (sans jeton) · 'non' ; pur */
+export function juger({ url, methode = 'GET', base = 'http://localhost/' }, { ouvert = false, miens = [], social = false } = {}) {
+  let u; try { u = new URL(String(url), base); } catch (e) { return 'passe'; }
+  if (!estLabo(u.hostname) || !/^(https?|wss?):$/.test(u.protocol)) return 'passe';
+  if (miens.some((m) => u.href === m || u.href.startsWith(m.replace(/\/+$/, '') + '/'))) return 'passe';
+  if (ouvert) return 'passe';
+  const p = u.pathname, m = String(methode || 'GET').toUpperCase();
+  if (/^api\./i.test(u.hostname)) return social && /^\/api\/v1\//.test(p) ? 'passe' : /^\/api\/v1\/auth\//.test(p) ? 'passe' : 'non';   // le social : ton compte là-bas, tes messages à tes amis
+  if (GESTES.some((g) => g.test(p))) return 'passe';
+  if (m !== 'GET' && m !== 'HEAD') return 'non';
+  for (const k of u.searchParams.keys()) if (!CLES_PERMISES.has(k)) return 'non';
+  return DONNEES_PUBLIQUES.test(p) || CODE.test(p) || FICHIER.test(p) || SONDE.test(p) ? 'nu' : 'non';
+}
+
+const sansJeton = (h) => { const o = {}; const it = h && typeof h.forEach === 'function' && !Array.isArray(h) ? (() => { const x = {}; h.forEach((v, k) => { x[k] = v; }); return x; })() : Array.isArray(h) ? Object.fromEntries(h) : h || {}; for (const k in it) if (!/^(authorization|cookie|x-ploxi0n|x-xer-jeton|x-csrf-token)$/i.test(k)) o[k] = it[k]; return o; };
+
+/** pose le mur sur window ; ouvert() se lit à chaque requête ; miens() = les adresses de tes boxions */
+export function creerMur({ W = globalThis.window, ouvert = false } = {}) {
+  let ouverte = !!ouvert, miens = () => []; const journal = []; let retenus = 0;
+  const social = () => { try { return !!W.localStorage.getItem('jos_social_token'); } catch (e) { return false; } };
+  const avis = (url, methode) => juger({ url, methode, base: (W.location && W.location.href) || 'http://localhost/' }, { ouvert: ouverte, miens: miens(), social: social() });
+  const retenir = (url, methode) => { retenus++; let p = ''; try { const u = new URL(String(url), 'http://localhost/'); p = u.hostname + u.pathname; } catch (e) { /* */ } journal.unshift({ t: Date.now(), methode: String(methode || 'GET').toUpperCase(), quoi: p.slice(0, 120) }); journal.length = Math.min(journal.length, 60); return new TypeError('retenu ici : le labo est coupé (' + p.slice(0, 80) + ')'); };
+
+  // 1. le pont natif : tout CapacitorHttp y passe, d'où qu'il soit appelé
+  const C = W.Capacitor;
+  if (C && !C.__murLabo) {
+    for (const nom of ['nativePromise', 'nativeCallback']) {
+      const brut = C[nom]; if (typeof brut !== 'function') continue;
+      C[nom] = function (plugin, methode, options, ...r) {
+        if (plugin === 'CapacitorHttp' && options && options.url) {
+          const m = options.method || (methode === 'request' ? 'GET' : methode), a = avis(options.url, m);
+          if (a === 'non') { const e = retenir(options.url, m); if (nom === 'nativePromise') return Promise.reject(e); throw e; }
+          if (a === 'nu') options = { ...options, headers: sansJeton(options.headers) };
+        }
+        return brut.call(this, plugin, methode, options, ...r);
+      };
+    }
+    try { Object.defineProperty(C, '__murLabo', { value: true }); } catch (e) { /* */ }
+  }
+  // 2. le web : fetch, XMLHttpRequest, sendBeacon, WebSocket, EventSource
+  const f = W.fetch && W.fetch.bind(W);
+  if (f) W.fetch = (e, init) => {
+    const url = typeof e === 'string' ? e : (e && e.url) || String(e), m = (init && init.method) || (e && typeof e === 'object' && e.method) || 'GET', a = avis(url, m);
+    if (a === 'non') return Promise.reject(retenir(url, m));
+    if (a === 'nu') return f(url, { ...(init || {}), method: m, headers: sansJeton((init && init.headers) || (e && typeof e === 'object' && e.headers)), credentials: 'omit' });
+    return f(e, init);
+  };
+  const X = W.XMLHttpRequest && W.XMLHttpRequest.prototype;
+  if (X && X.open) { const o = X.open; X.open = function (m, url, ...r) { if (avis(url, m) === 'non') throw retenir(url, m); return o.call(this, m, url, ...r); }; }
+  const N = W.navigator; if (N && typeof N.sendBeacon === 'function') { const b = N.sendBeacon.bind(N); try { N.sendBeacon = (url, d) => { if (avis(url, 'POST') !== 'passe') { retenir(url, 'POST'); return false; } return b(url, d); }; } catch (e) { /* */ } }
+  for (const nom of ['WebSocket', 'EventSource']) { const K = W[nom]; if (typeof K !== 'function') continue; try { W[nom] = new Proxy(K, { construct(T, args) { if (avis(args[0], 'POST') !== 'passe') throw retenir(args[0], nom); return new T(...args); } }); } catch (e) { /* */ } }
+
+  return {
+    ouvert: () => ouverte, regler(v) { ouverte = !!v; return ouverte; },
+    /** les adresses de tes boxions : jamais le labo, même chez lui */
+    exempter(g) { miens = g; },
+    /** une image, une tuile (le navigateur les charge lui-même) : a-t-on le droit de la demander ? */
+    permet: (url) => avis(url, 'GET') !== 'non',
+    retenus: () => retenus, journal: () => journal.slice(),
+  };
+}

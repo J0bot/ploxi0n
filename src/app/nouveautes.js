@@ -7,6 +7,11 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '2.0.4', titre: 'Tes données restent ici', points: [
+    '⬡ Rien de ce que tu écris ne part plus au labo : un seul mur, posé avant tout le reste, fermé de base (aussi pour toi qui avais déjà l\'app)',
+    '◌ Passent encore, sans ton compte : le code et les images des ploxions, les mêmes pour tout le monde. Même les cartes ne lui disent plus où tu regardes',
+    '⚙ › Réseau › Le labo : l\'ouvrir si tu veux, et ce qui a été retenu depuis l\'ouverture. Tes boxions à toi (⚙ › Boxions) continuent de tout recevoir',
+  ] },
   { v: '2.0.3', titre: 'Tes données dans plusieurs boxions', points: [
     '⬡ ⚙ › Boxions : ajoute un boxion à toi (son QR, ou son lien), puis un deuxième. Tout ce que tu écris part dans chacun ; l\'un peut mourir, l\'autre a tout',
     '◌ Un boxion éteint ne ralentit plus rien : l\'app lui parle une fois, puis attend son retour. Ce que tu écris pendant ce temps lui part tout seul',

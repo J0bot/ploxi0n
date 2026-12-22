@@ -34,7 +34,7 @@ export const GROUPES = [   // [page, glyphe (src/app/glyphes.js), nom]
 ];
 export const SOUS = { gestes: 'navigation', 'haptique-motifs': 'haptique', 'haptique-evenements': 'haptique', 'haptique-fractale': 'haptique', 'haptique-ploxions': 'haptique' };
 
-export function enregistrerReglages({ W = globalThis.window, compte, social = null, remontee = null, hud, routeur, depot, boxion, modeConnecte, notifs = null, prefs = null, vibrer = () => {}, haptique = null, lecteur = null, lecteurNatif = null, sante = null, cube = null, valeurs = () => ({}), version = '?', maj = null, iconeApp = null, mesBoxions = null }) {
+export function enregistrerReglages({ W = globalThis.window, compte, social = null, remontee = null, hud, routeur, depot, boxion, modeConnecte, notifs = null, prefs = null, vibrer = () => {}, haptique = null, lecteur = null, lecteurNatif = null, sante = null, cube = null, valeurs = () => ({}), version = '?', maj = null, iconeApp = null, mesBoxions = null, mur = null }) {
   const ELS = { tsoin: '⧗ noter un tsoin', vocal: 'vocal', compte: 'compte', reseau: 'réseau et mode connecté', heure: 'heure', chercher: 'chercher un ploxion', epingles: 'ploxions épinglés' };
   function mount(hote) {
     let vivant = true, q = '', composition = [], page = null;   // page : null = l'accueil des réglages
@@ -75,7 +75,7 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
       const wn = W.ploxi0nWebNatif ? W.ploxi0nWebNatif.etat() : { natif: false, faits: [], erreurs: {} }, sp = sante ? await sante.partage().catch(() => ({})) : null;
       // l'état de chaque catégorie, en quelques mots (la ligne de l'accueil des réglages)
       const etats = {
-        compte: e.connecte ? (e.glyphe || '·') + ' ' + e.nom + ' · ' + e.palier : 'pas connecté', reseau: modeConnecte() ? 'mode connecté' : 'hors ligne seulement',
+        compte: e.connecte ? (e.glyphe || '·') + ' ' + e.nom + ' · ' + e.palier : 'pas connecté', reseau: modeConnecte() ? 'le labo : ouvert' : 'le labo : coupé',
         natif: wn.natif ? (P && P.webNatif === false ? 'coupé' : wn.faits.length + ' API du web → le natif de l\'iPhone') : 'sur l\'iPhone', sante: sp ? (sp.actif ? 'résumé envoyé à ton boxion' : 'lu sur le téléphone, rien n\'est envoyé') : '',
         widgets: cube ? 'le cube : ' + cube.faces().slice(0, 3).map(f => f.g).join(' ') + ' … ; à l\'écoute, épinglés, valeurs' : '',
         notifs: notifs && notifs.reglage().coord ? 'coord surveillé' : 'test, coord', faceid: verrous.length ? verrous.length + ' ploxion(s) verrouillé(s)' : 'aucun verrou', iphone: 'tes ploxions en vraies apps',
@@ -108,7 +108,7 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
               + '<div class="l"><span class="ic">◇</span><span>ploxi0n<small>une valeur : tes tsoins du jour, la musique, ton compte ; aussi sur l\'écran verrouillé</small></span></div>'
               + '<div class="l"><span>État de la copie vers les widgets<small data-widgets-etat>…</small></span><button data-a="widgets">republier</button></div></div>'
               + '<p class="msg">Le gyroscope en direct n\'existe pas pour un widget : Apple ne leur donne ni capteurs ni animation continue. Le cube de l\'app, lui, suit le téléphone.</p>'); })() : '')
-        + section('compte', 'Compte', '<div class="bloc"><div class="l"><span>' + (e.connecte ? esc((e.glyphe || '·') + ' ' + e.nom) + '<small>rang ' + esc(e.palier) + ' · labo.j0bot.ch</small>' : 'Pas connecté<small>tout reste sur ton téléphone</small>') + '</span>'
+        + section('compte', 'Compte', '<div class="bloc"><div class="l"><span>' + (e.connecte ? esc((e.glyphe || '·') + ' ' + e.nom) + '<small>rang ' + esc(e.palier) + ' · labo.j0bot.ch</small>' : 'Pas connecté<small>tout reste sur ton téléphone ; te connecter au labo lui ouvre tes données</small>') + '</span>'
           + (e.connecte ? '<button data-a="sortir">se déconnecter</button>' : '<button class="p" data-a="connecter">se connecter</button>') + '</div>'
           // (0.52) règle App Store 5.1.1(v) : supprimer son compte DEPUIS l'app → la page du labo où la suppression se termine
           + (e.connecte ? '<div class="l"><span>Supprimer mon compte<small>sur labo.j0bot.ch : ton compte, ton boxion en ligne, tes tsoins partagés. Ce téléphone garde ses données (› Données pour les effacer).</small></span><button class="danger" data-a="supprimer-compte">supprimer…</button></div>' : '')
@@ -117,7 +117,8 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
           + ((() => { const so = social && social.etat(); if (!so) return ''; const n = (so.user && so.user.username) || 'ton compte';
             return '<div class="bloc"><div class="l"><span>🎉 le social : ' + esc(n) + '<small>ton compte j0bot (api.j0bot.ch) : tes spaces, tes messages, tes amis, tes invitations</small></span></div>'
               + '<div class="l"><span>Supprimer ce compte du social<small>pour de bon, tout de suite : ses spaces (et leurs salons), ses messages, ses invitations, ses amitiés</small></span><button class="danger" data-a="supprimer-social">supprimer…</button></div></div>'; })()))
-        + section('reseau', 'Réseau', '<div class="bloc">' + bascule('data-t="mode"', modeConnecte(), 'Mode connecté', 'les ploxions joignent labo.j0bot.ch' + (e.connecte ? ' avec ton compte' : '') + ' ; hors ligne, leur dernière réponse')
+        + section('reseau', 'Réseau', '<div class="bloc">' + bascule('data-t="mode"', modeConnecte(), 'Le labo', modeConnecte() ? 'ouvert : les ploxions lui parlent' + (e.connecte ? ' avec ton compte' : '') + ', tes données y vont' : 'coupé : rien de toi n\'y part ; seulement le code et les images des ploxions, sans ton compte')
+          + (mur && mur.retenus() ? '<div class="l"><span>Retenu ici depuis l\'ouverture : ' + mur.retenus() + '<small>' + esc([...new Set(mur.journal().map(x => x.quoi.replace(/^labo\.j0bot\.ch/, '')))].slice(0, 4).join(' · ')) + '</small></span></div>' : '')
           + '<div class="l"><span>Source<small>labo.j0bot.ch (le marketplace, les bions, le mode connecté)</small></span></div></div>'
           + (remontee ? '<p class="msg">⧗ tes tsoins (0.86)</p>' + remontee.html() : ''))
         + (notifs ? section('notifs', 'Notifications', '<div class="bloc"><div class="l"><span>Une notification de test<small>elle arrive 5 s après : verrouille le téléphone</small></span><button data-a="notif">tester</button></div>'

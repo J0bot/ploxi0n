@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1797930200000,"boxion : le cœur de redondance, plusieurs boxions à la fois, le téléphone d'abord (RS-7 : « des tests de redondance »)"],
+export const COMMITS = [[1797930545000,"2.0.3 : tes données dans plusieurs boxions (RS-7 : « terminer toute la partie boxion, pck on a plus le labo.j0bot.ch »)"],
+  [1797930200000,"boxion : le cœur de redondance, plusieurs boxions à la fois, le téléphone d'abord (RS-7 : « des tests de redondance »)"],
   [1797929657000,"2.0.2 : le clavier du téléphone, et lui seul (RS-7 : « purement utiliser les claviers de base du téléphone »)"],
   [1797923266000,"2.0.1 : le build de l'App Store n'exécute rien qui vient du réseau (RS-7 : « Garde le 1er janvier »)"],
   [1797187817000,"rs-4 ploxi0n add l atelier du bion 64 dans les natifs"],

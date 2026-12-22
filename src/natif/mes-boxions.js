@@ -107,7 +107,7 @@ export function creerMesBoxions({ W = globalThis.window, boxion, requete, labo =
     return fin;
   }
 
-  return { pret, liste, redondance, ajouter, retirer, accorder, demarrer, html, brancher, arreter: () => W.clearInterval(minuteur),
+  return { pret, liste, redondance, adresses: () => miens.map(b => b.url), ajouter, retirer, accorder, demarrer, html, brancher, arreter: () => W.clearInterval(minuteur),
     /** y a-t-il au moins un endroit où garder (un boxion à soi, ou le labo connecté) ? */
     actif: () => miens.length > 0 || !!(labo && labo.actif()),
     /** la forme d'avant (les quatre routes), pour ceux qui l'appellent directement : les tsoins qui remontent */
