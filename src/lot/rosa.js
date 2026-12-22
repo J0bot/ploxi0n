@@ -1,7 +1,7 @@
 // @bion rosa — tout le système Rosa au même endroit : où elle en est sur ton PC, et ses écrans | api: creerRosa, ouEnEst, ECRANS_ROSA
 // ◈ (2.0.6, RS-7 22.12 : « il faut aussi inclure […] tout le système rosa »). Composé, pas rebâti : ses écrans sont les ploxions Rust de l'app
 // (src/bions/natifs-rust.js, les mêmes que sur le PC) ; son état vient du PC par le lien du bion (ploxi-bion:…, ton réseau, sa clé), jamais du labo.
-// Ici on REGARDE et on ouvre : ce qui la fait bouger reste dans ses écrans, avec leurs garde-fous (STOP, et la clé branchée sur la machine).
+// Ici on REGARDE et on ouvre : ce qui la fait bouger reste dans ses écrans (avec leur STOP).
 import { glyphe } from '../app/glyphes.js';
 import { lienEnregistre } from '../bions/iphone-bion.js';
 
