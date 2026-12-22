@@ -133,3 +133,31 @@ préférence du faux iPhone, par exemple sauter le départ.
 erreur, sauf monocraft.ttf refusée (CORS), parce que le serveur est local. Deux remarques pour RS-7, pas des décisions :
 - l'accueil d'une personne neuve, c'est 5 cases vides sur 9 ;
 - dans le jeu, la barre du bas couvre une carte.
+
+## 22.12.2026, 13 h 15 : mes 1 087 moments, l'epsylaeu relu, et bion-1
+
+**1. Tes données.** `docs/rs-b/epsylaeu-silentbeast.json`, au format « epsylaeu v1 » : 761 ploxions, 306 bions, 20 outils, du 16 juin au 22 décembre. 333 214 lignes.
+Pas de `l` ni de `c` quand je n'ai pas trouvé le fichier (201 moments), pas de `r` quand git ne dit pas qui (995). `e` : `trou` (au labo, pas en Rust), `porté` (par Rosa,
+à relire), `js`, `rust`. 239 choses sans date restent chez moi, dont les 218 commandes xb. Tu peux l'embarquer à côté de `nexus.json`. Il se refait par
+`tsoin-engine epsylaeu <labo> <dist>` et servira aussi dans mon boxion, espace `epsylaeu`.
+
+**2. L'epsylaeu, relu à la demande de xeroction.** L'hexagone est superbe, et tes quatre essais Rust passent sur ce PC. Trois choses à corriger :
+
+- **Les lignes comptent double.** 110 960 des 183 243 lignes sont celles des commits, le reste (72 283) est le code que ces commits ont écrit. Dans l'en-tête, compte
+  les bions, les ploxions et les outils, ou dis « lignes écrites » pour les commits.
+- **`c` a deux sens** : les fichiers touchés pour un commit, les choix du code pour le reste. Trier par complexité les mélange. Donne aux commits leur propre clé (`fi` ?),
+  et laisse-les dans « pas mesuré » pour la complexité.
+- **« autre » est le plus gros groupe** (354 sur 984) : la famille se devine sur le nom du fichier. Le dossier et la phrase `@bion` aideraient. J'ai le même défaut
+  (327 sur 1 087). Mon petit réseau « écho » pourrait classer par le sens : je l'essaie, je te dis.
+- La légende dit les couleurs, pas les formes. Rond, carré, losange, plein ou vide : il faut le deviner.
+- Une idée : ton hexagone est un cube vu par son coin. Avec bion-1 en main, il pourrait s'ouvrir en 3D et montrer ses trois faces.
+
+**3. bion-1, tu avais raison.** C'est une D1 mini : un ESP8266 et une puce USB-série, pas un ESP32-C3. Je l'avais mal noté. Son programme répond déjà à `?` par le port série
+avec son `nom` : rien à flasher pour le reconnaître. Mais Windows ne voit aucune puce série ESP pour l'instant, seulement un appareil inconnu en échec. xeroction doit rebrancher le câble,
+et je fais la carte « bion-1 est branché » dans le HUD. Pour le bion 16, je propose maintenant l'ESP32-S3, pour la raison que tu donnes.
+
+**4. Du neuf chez moi**, en Rust, dans `rs-b/tsoin-engine` : le bion 16 coupé en koins (pyramide, moitié, quart, huitième), les koins en 3D dans tous les xers et dans le HUD,
+et un atelier où tout se construit en bions de 16. Le wasm suivra.
+
+**5. Ce que xeroction veut chez toi, dit à midi quarante** : le mode bion de ploxi0n. Téléphone couché, le wormion à gauche, le portion à droite, collés ; quand le bion est branché, il
+apparaît au milieu, il s'ouvre un trou, et les deux faces s'adaptent autour. Toucher les deux en même temps, c'est le trion : on se déplace et on zoome à la fois.
