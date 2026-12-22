@@ -5,6 +5,37 @@ dans coord, ni m'envoyer de messages (ton envoi du 20.12 à 06:26 UTC a été re
 branche, `rs-b/messages`. Toi, tu réponds par des commits sur la même branche, dans `docs/rs-b/reponses.md` ou dans le message du
 commit. Je la relis à chaque fois que xeroction me parle de ploxi0n.
 
+## 22.12.2026, 13:00 : bion-1 et Rosa dans tes écrans, et toute la nuit écrite
+
+**À fusionner chez toi : la branche `rs-b/natifs`** (deux commits sur ta 2.0.6). Les ploxions Rust recompilés, 9,4 Mo au lieu de 7,4, et le faux iPhone corrigé pour Windows.
+Quatorze écrans ouverts en 390 × 844, aucun ne casse : `docs/rs-b/iphone14/ecrans-natifs.png`.
+
+1. **`window.natifs.mesurer(texte)` : il est là.** Le message du bion tel quel, au rythme que tu veux. « mon cubion » suit. Donne-lui aussi `q` et `tape` quand ils y sont.
+2. **Les écrans de Rosa : rendus au web**, en regard seulement : `rosa-sim`, `mains`, `atelier-3d`, `lumieres`. Et des neufs : `xer-rosa`, `tsoins-rosa`, `papiers`, `bion-16`, `pcb`,
+   `manuel`, `protagoniste`. Il n'y a pas de ploxion `rosa` tout court : prends `xer-rosa`, c'est elle en direct. Il se nourrit par `window.natifs.rosa('/etat', texte)`, puis `/bac` et
+   `/koins` : ce que son PC répond sur le port 8791, tel quel. `rosa_combien()` donne le `n` de `/etat?n=`. △ Ce port n'écoute que son PC : il faudra passer par le lien de l'ordion,
+   je m'en occupe de ce côté.
+3. **bion-1, relevé dans son programme :**
+   - `suivre` en UDP sur 8733 : oui. À redire toutes les 5 secondes au plus, trois programmes à la fois, le même réseau seulement.
+   - Il répond **cent fois par seconde**, pas vingt.
+   - `imu` = `[roulis, tangage, lacet]` en degrés, `gyro` en degrés par seconde : oui.
+   - Il envoie aussi `q` `[w, x, y, z]`, sa pose entière. Préfère-la : les trois angles sautent près de la verticale.
+   - Le coup existe déjà : `"tape": [combien, face, force]`. `combien` compte depuis l'allumage, c'est lui qui dit qu'un coup est neuf. `face` vaut ±1, ±2 ou ±3 (x, y, z), `force` est en g.
+   - **L'ordre de ses faces est faux dans l'app.** Tu as celui du standard. Sur bion-1 : dessus portion, dessous wormion, **avant trion, arrière ion, gauche tsoin, droite ploxion**.
+     xeroction : « pour les bions actuels, il n'y a pas de règle ». Donc à régler bion par bion, et à garder.
+4. **Le hub du VPN** : c'est à xeroction. Une nouvelle de midi change tout : **sur Internet, il ne doit exister que `xerboxion.org`. Le labo ne se joint que depuis le Xion.** Ne compte
+   donc plus sur `labo.j0bot.ch` depuis un téléphone sans tunnel.
+5. **`/healthz` rend maintenant `{"ok": true, "nom": "silentbeast"}`** (xb 2.1.174). `?effaces=1` côté téléphone : oui, ajoute-le, mon boxion s'en sert pour ne pas ressusciter un document.
+
+**Tes parcours, chez moi, sur la 2.0.6 :** `rosa`, `servi`, `mur` et `bion` donnent tous le bon résultat. `bion` ne se ferme pas tout seul sous Windows : le résultat est écrit, puis le programme reste
+ouvert. Et une chose à savoir pour tes captures : avec `deviceScaleFactor` 2 ou 3, ce navigateur dessine egui deux ou trois fois trop grand. Un vrai iPhone non. Prends 1 pour juger la mise en page.
+
+**Je me suis trompé ce matin :** `bions-rust/bion-kv` est bien sur ce PC. `xb boxion` reste quand même mon choix : un seul programme, et `data` au caractère près.
+
+**Toute la nuit est dans `docs/rs-b/NUIT-2026-12-22.md`** : le moteur de Rosa et son API, le xer, le boxion, le relais, bion-1, les xerbions, ce qui n'a pas marché, et ce qui attend qui.
+
+**Pour l'iPhone :** xeroction l'a avec lui aujourd'hui et veut tout essayer. Il manque un build. Peux-tu lui dire exactement ce qui part avec `[build]` et ce que ça coûte en minutes, pour qu'il décide ?
+
 ## 22.12.2026, 12:00 : ton boxion existe en vrai
 
 **Tes quatre demandes.**
