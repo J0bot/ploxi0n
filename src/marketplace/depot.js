@@ -440,7 +440,7 @@ export function creerHttp(W = globalThis.window, enTetes = async () => ({})) {
       return { status: r.status, entetes: h };
     },
     /** une requête quelconque (le relais du shim) ; fetchReseau = le fetch d'origine (le shim remplace W.fetch) */
-    async requete({ methode = 'GET', url, headers = {}, corps }, fetchReseau = W.fetch.bind(W)) {
+    async requete({ methode = 'GET', url, headers = {}, corps, delai = 0 }, fetchReseau = W.fetch.bind(W)) {
       const fichier = corps && typeof corps === 'object' && corps.dataType ? corps : null;   // 📤 (0.85) { dataType: 'formData' | 'file', data, type, original }
       if (natif()) {
         const { CapacitorHttp } = await import('@capacitor/core');
@@ -450,11 +450,11 @@ export function creerHttp(W = globalThis.window, enTetes = async () => ({})) {
           // (0.99.61, RS-7 : coord « rien à envoyer » avec du texte) SANS Content-Type, le pont de Capacitor (CapacitorUrlRequest.setRequestBody)
           // n'écrit PAS le corps : la requête partait vide. « multipart/form-data » sans boundary : il en tire un et réécrit l'en-tête
           if (fichier.dataType === 'formData') he['Content-Type'] = 'multipart/form-data'; }
-        const r = await CapacitorHttp.request({ method: methode, url, headers: he, data: fichier ? fichier.data : data, ...(fichier ? { dataType: fichier.dataType } : {}), responseType: 'text' });
+        const r = await CapacitorHttp.request({ method: methode, url, headers: he, data: fichier ? fichier.data : data, ...(fichier ? { dataType: fichier.dataType } : {}), ...(delai ? { connectTimeout: Math.min(delai, 8000), readTimeout: delai } : {}), responseType: 'text' });
         const h = {}; for (const k in (r.headers || {})) h[k.toLowerCase()] = r.headers[k];
         return { status: r.status, texte: typeof r.data === 'string' ? r.data : JSON.stringify(r.data), entetes: h };
       }
-      const r = await fetchReseau(url, { method: methode, headers: { ...(await enTetes()), ...headers }, body: fichier ? fichier.original : corps });
+      const r = await fetchReseau(url, { method: methode, headers: { ...(await enTetes()), ...headers }, body: fichier ? fichier.original : corps, ...(delai && W.AbortSignal && W.AbortSignal.timeout ? { signal: W.AbortSignal.timeout(delai) } : {}) });
       const h = {}; r.headers.forEach((v, k) => { h[k.toLowerCase()] = v; });
       return { status: r.status, texte: await r.text(), entetes: h };
     },

@@ -41,6 +41,7 @@ import { installerLecteur } from './natif/lecteur.js';
 import { creerHaptique } from './natif/haptique.js';
 import { installerImages } from './natif/images.js';
 import { installerClavierIos, barreClavier, comprendre } from './natif/clavier-ios.js';
+import { creerMesBoxions } from './natif/mes-boxions.js';   // ⬡ (2.0.3) plusieurs boxions
 import { clavierDuTelephone, focusAuToucher, suivreClavier } from './natif/clavier-natif.js';
 import { trouverPloxion } from './natif/vocabulaire.js';
 import { creerVocal } from './natif/vocal.js';
@@ -163,7 +164,7 @@ import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 import { filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.0.2';
+const VERSION = '2.0.3';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -361,12 +362,17 @@ async function demarrer() {
   const distant = {
     actif: () => modeConnecte && navigator.onLine !== false && !!(compteRef && compteRef.etat().connecte),
     connecte: () => !!(compteRef && compteRef.etat().connecte),
-    appel: async (methode, chemin, corps) => {
-      const r = await httpRelais.requete({ methode, url: SOURCE + chemin, headers: { Accept: 'application/json', ...(corps ? { 'Content-Type': 'application/json' } : {}) }, corps: corps ? JSON.stringify(corps) : undefined }, fetchOrigine);
+    compte: () => (compteRef ? compteRef.etat().nom : ''),
+    appel: async (methode, chemin, corps, { delai = 8000 } = {}) => {
+      const r = await httpRelais.requete({ methode, delai, url: SOURCE + chemin, headers: { Accept: 'application/json', ...(corps ? { 'Content-Type': 'application/json' } : {}) }, corps: corps ? JSON.stringify(corps) : undefined }, fetchOrigine);
       let data = null; try { data = JSON.parse(r.texte || 'null'); } catch (e) { /* */ }
       return { status: r.status, data };
     },
   };
+  // ⬡ (2.0.3, RS-7 : « on a plus le labo.j0bot.ch ») TES boxions, à plusieurs, puis le labo s'il est là ; httpNu : jamais le jeton du labo ailleurs
+  const httpNu = creerHttp(window, async () => ({}));
+  const mesBoxions = creerMesBoxions({ W: window, boxion, requete: (q) => httpNu.requete(q, fetchOrigine), labo: distant, vibrer: (x) => vibrer(x) });
+  await mesBoxions.pret;
   // 📤 (0.85) les photos importées partent aussi dans ton boxion (le FS du labo, /fs/write, en multipart) : connecté et en ligne seulement
   photosVersBoxion = async (f, chemin) => {
     if (!distant.actif()) return null;
@@ -375,11 +381,10 @@ async function demarrer() {
     return r.ok;
   };
   boot(30, 'le shim jOS · tsoins');
-  const shim = await installerShim({ boxion, routeur: routeurProxy, relais, distant });
+  const shim = await installerShim({ boxion, routeur: routeurProxy, relais, distant, redondance: mesBoxions.redondance });
   maintenant.brancherBus();   // ♫ (0.51) le bus des lecteurs du labo (jOSSound, ploxion.spotify.track) : le son sans SDK ni Media Session
   boot(40, 'shim jOS · ' + ((window.jOSTsoin && window.jOSTsoin.list) ? window.jOSTsoin.list().length : 0) + ' tsoins relus');
   boot(45, 'les ploxions de base');
-  window.addEventListener('online', () => { if (window.jOSBoxion && window.jOSBoxion.pousser) window.jOSBoxion.pousser().catch(() => {}); });
   // les images des ploxions en chemins du site → labo.j0bot.ch ; celles qui exigent le compte → récupérées avec le jeton (data: URL)
   // ♫ (0.99.73) l'adresse signée d'un média du compte (https, partageable : Proche « écouter ensemble ») ; null si le labo ne la signe pas
   mediaSigne = async (chemin) => {
@@ -527,7 +532,8 @@ async function demarrer() {
   boot(62, 'ton compte');
   await compte.pret; compteRef = compte;
   { const e = compte.etat(); boot(64, e.connecte ? 'compte : ' + e.nom + ' · ' + e.palier : 'sans compte (tout reste ici)'); }
-  if (navigator.onLine !== false) { compte.rafraichir().catch(() => {}); if (window.jOSBoxion.pousser) window.jOSBoxion.pousser().catch(() => {}); }   // le rang et « admin » à jour (un jeton expiré → déconnecté)
+  if (navigator.onLine !== false) { compte.rafraichir().catch(() => {}); }
+  if (!modeSurJs) mesBoxions.demarrer();   // le rang et « admin » à jour (un jeton expiré → déconnecté)
   const reglerModeConnecte = (v) => { if (v != null) { modeConnecte = !!v; boxion.put('reglages', 'mode-connecte', modeConnecte); } return modeConnecte; };
   // 🎙 les vocaux : enregistrer, transcrire (iOS, le vocabulaire du xerboxion), garder ; jOSNatif.vocal pour les ploxions
   // 🏝 (0.91) les Live Activities : ce qui est en cours sur l'écran verrouillé et la Dynamic Island (src/natif/activites.js)
@@ -565,11 +571,11 @@ async function demarrer() {
     widgetsPx.publier({ valeur: String(n), unite: 'tsoin' + (n > 1 ? 's' : ''), sous: 'aujourd\'hui · ' + String(e.d || e.genre).slice(0, 40), bouton: { titre: '+ tsoin', params: { nouveau: '1' } } }, 'journal-tsoins').catch(() => {});
   };
   const tsoinNatif = creerTsoinNatif({ boxion, vibrer: (x) => vibrer(x), vocal, contexte: () => (routeur ? routeur.courant() : null), surTsoin: (e) => { surTsoin(e).catch(() => {}); },
-    distant: () => (compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null) });
+    distant: () => (mesBoxions.actif() ? window.jOSBoxion : null) });
   internes.push(tsoinNatif.ploxion);
   // ⧗● (0.99.96) l'enregistreur de tsoins de gestes : le format de xb.enregistrer du labo, rejouable ici et là-bas ; gardé comme les tsoins natifs
   const gestes = creerGestes({ W: window, boxion, vibrer: (x) => vibrer(x), courant: () => (routeur ? routeur.courant() : null), ouvrir: (id) => routeurProxy.ouvrir(id),
-    distant: () => (compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null),
+    distant: () => (mesBoxions.actif() ? window.jOSBoxion : null),
     journal: (texte) => tsoinNatif.enregistrer({ texte, genre: 'fait' }), apprendre: (ts) => versDevin.tsoin(ts),
     copier: (t) => window.jOSNatif.copier(t), partager: window.jOSNatif.natif ? (t) => window.jOSNatif.partager({ texte: t, titre: 'un tsoin de gestes' }) : null });
   internes.push(gestes.ploxion); window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.gestes = gestes;
@@ -706,14 +712,14 @@ async function demarrer() {
       const i = await inspecteur(id), f = fluxCalcule(i); f.nom = i.nom; const rec = { h, f: JSON.parse(JSON.stringify(f)) }; memoFlux.set(id, rec); boxion.put('flux', id, rec).catch(() => {}); return rec.f;
     } }).ploxion);
   // ⧗ (0.86) les tsoins de l'iPhone remontent à ton boxion (si tu le choisis : ⚙ › Réseau) ; « me demander un tsoin » après une session
-  const remontee = creerRemontee({ boxion, distant, signaler: (t) => routeur && routeur.signaler(t),
+  const remontee = creerRemontee({ boxion, distant: mesBoxions.distant, signaler: (t) => routeur && routeur.signaler(t),
     proposer: ({ minutes }) => miniDocks.publier({ cle: 'tsoin-session', titre: 'un tsoin de ta session ?', icone: '⧗', sous: minutes + ' min dans l\'app, juste avant ta pause', ouvrir: () => { miniDocks.retirer('tsoin-session'); tsoinNatif.ouvrir({ texte: '' }); },
       actions: [{ id: 'noter', icone: '⧗', nom: 'noter', faire: () => { miniDocks.retirer('tsoin-session'); tsoinNatif.ouvrir({ texte: '' }); } }] }) });
   // 📦 le gestionnaire : les ploxions installés, leur place, leurs bions
   internes.push(enregistrerGestion({ depot, vibrer: (x) => vibrer(x), icone: (p) => svgXerkion(p, { style: prefs.lire().styleIcones }), ouvrir: (id) => routeurProxy.ouvrir(id), retirer: async (id) => { await routeur.retirerPloxion(id); await majAccueil(); } }));
   // ❤ la santé : Apple Santé lue sur le téléphone (le ploxion « Santé ») ; jOSNatif.sante pour les ploxions, sur accord
   const sante = creerSante({ boxion, vibrer: (x) => vibrer(x), courant: () => (routeur ? routeur.courant() : null),
-    distant: () => (compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null),   // ☁ le résumé sur ton boxion (si activé)
+    distant: () => (mesBoxions.actif() ? window.jOSBoxion : null),   // ☁ le résumé sur ton boxion (si activé)
     valeur: (k, t, v) => (raccourcis ? raccourcis.valeur(k, t, v) : Promise.resolve()) });
   // ◈ le cube des widgets : six infos des bions (les valeurs), et la dernière inclinaison du téléphone
   const cube = creerCube({ boxion, valeurs: () => (raccourcis ? raccourcis.toutes() : {}) });
@@ -862,7 +868,7 @@ async function demarrer() {
   await notifs.pret;
   boot(73, 'notifications');
   const iconeApp = creerIconeApp({ plugin: PloxiApple, natif: () => ploxiIci('PloxiApple') });   // ◆ (0.99.68) l'icône de l'app
-  internes.push(enregistrerReglages({ iconeApp, compte, social, remontee, hud, routeur: () => routeur, depot, boxion, modeConnecte: reglerModeConnecte, notifs, prefs, vibrer, haptique, lecteur, lecteurNatif, sante, cube, valeurs: () => (raccourcis ? raccourcis.toutes() : {}), version: VERSION, maj }));
+  internes.push(enregistrerReglages({ mesBoxions, iconeApp, compte, social, remontee, hud, routeur: () => routeur, depot, boxion, modeConnecte: reglerModeConnecte, notifs, prefs, vibrer, haptique, lecteur, lecteurNatif, sante, cube, valeurs: () => (raccourcis ? raccourcis.toutes() : {}), version: VERSION, maj }));
   // le vecteur xerion de ce téléphone : le temps passé par ploxion (même forme que jOSUsage du labo : { px: { id: { opens, seconds, lastAt } } })
   async function surUsage(id, sec) {
     const u = (await boxion.get('usage', 'stats')) || { px: {} };
@@ -877,7 +883,7 @@ async function demarrer() {
     usage.relire().catch(() => {});
   }
   // 🧭 jOSUsage : le temps de ce téléphone + celui du web (lu sur le boxion, connecté) — xp › Vecteur, les quêtes, l'ultimate-xp
-  const usage = creerUsage({ boxion, distant: () => (compte.etat().connecte && modeConnecte ? window.jOSBoxion : null),
+  const usage = creerUsage({ boxion, distant: () => (mesBoxions.actif() ? window.jOSBoxion : null),
     registre: async () => Object.fromEntries((((await depot.catalogue({ reseau: false }).catch(() => null)) || {}).items || []).map(p => [p.id, { c: p.cat || p.categorie || 'autre', l: p.categorie || 'Autre', i: p.cat_icone || '📦', n: p.nom, ic: p.icone }])) });
   window.jOSUsage = usage;
   // un ploxion sur l'écran d'accueil de l'iPhone (via Raccourcis) : depuis l'édition de l'accueil et la fiche du marketplace
@@ -904,7 +910,7 @@ async function demarrer() {
   // ◌ (0.99.74, RS-7 : « je vais importer sur le labo toutes mes données de toutes les apps ») le FOND : l'historique importé au labo (boxion
   // « septax/historique » = { evenements: [{ t, app | ploxion }] }) est LU (connecté), gardé ici pour le hors-ligne, jamais renvoyé
   const lireFond = async () => {
-    let h = null; const jb = compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null;
+    let h = null; const jb = mesBoxions.actif() ? window.jOSBoxion : null;
     if (jb && jb.load) { try { const r = await jb.load('septax', 'historique'); h = r && r.data !== undefined ? r.data : r; if (h) await boxion.put('septax', 'historique', h).catch(() => {}); } catch (e) { h = null; } }
     if (!h) h = await boxion.get('septax', 'historique').catch(() => null);
     const l = Array.isArray(h) ? h : (h && h.evenements) || []; if (!l.length) return 0;
@@ -995,10 +1001,10 @@ async function demarrer() {
     const etat = { ploxion: (routeur && routeur.courant()) || 'accueil', xer: prefs.lire().mode || 'chill-tekk', compagnon: (() => { try { return localStorage.getItem('xb:compagnon:nom') || null; } catch (e) { return null; } })(), t: Date.now() };
     try { if (window.jOSPorts && window.jOSPorts.emit) window.jOSPorts.emit('xerboxion', 'monde', etat); } catch (e) { /* */ }
     if (prefs.lire().monde !== true) return; const k = etat.ploxion + '|' + etat.xer; if (k === der && Date.now() - t < 60e3) return; der = k; t = Date.now();
-    const jb = compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null; if (jb && jb.save) Promise.resolve(jb.save('monde', 'etat', etat, 'le monde (ploxi0n)')).catch(() => {});
+    const jb = mesBoxions.actif() ? window.jOSBoxion : null; if (jb && jb.save) Promise.resolve(jb.save('monde', 'etat', etat, 'le monde (ploxi0n)')).catch(() => {});
   }; })();
   window.addEventListener('ploxi0n:courant', publierMonde); prefs.surChangement(publierMonde);
-  const themeVivant = creerThemeVivant({ W: window, boxion, distant: () => (compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null), publier: (j) => widgetsPx.ecrireBrut('ploxi0n.theme', j) });
+  const themeVivant = creerThemeVivant({ W: window, boxion, distant: () => (mesBoxions.actif() ? window.jOSBoxion : null), publier: (j) => widgetsPx.ecrireBrut('ploxi0n.theme', j) });
   setTimeout(() => themeVivant.relire().catch(() => {}), 3000);
   window.addEventListener('online', () => { themeVivant.relire().catch(() => {}); renvoyerSignalements(); });
   // ◉ (0.99.73) les bugs signalés sans réseau partent dès que le labo répond
@@ -1159,7 +1165,7 @@ async function demarrer() {
   // avec les réglages des glyphes de l'alien (xb:alien:glyphes) ; une seule bande entre eux, celle de l'app (app.css : celle d'un ploxion s'efface)
   // ▣ (0.99.68, RS-7 23.11 « le but c'est de donner le xer alien en plus à ploxi0n ») : l'alien (ou ton xerion) se balade au-dessus de la bande
   const persoAlien = creerPersoAlien({ W: window, actif: () => !MAGASIN && (prefs.lire().compagnon === 'partout' || ((prefs.lire().mode === 'xerboxion' || prefs.lire().mode === 'xeroction') && prefs.lire().compagnon !== 'off')), calme: () => !!prefs.lire().calme, ouvrir: (id) => routeurProxy.ouvrir(id), commande: (t) => commandes.executer(t),   // (0.99.73) partout si tu veux ; ses /commandes = celles de l'app
-    skinDistant: async () => { const jb = compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null; if (!jb || !jb.load) return null; const nom = String(compte.etat().nom || '').toLowerCase().replace(/[^a-z0-9-]/g, ''); for (const k of [nom ? 'skin-' + nom : null, 'skin'].filter(Boolean)) { try { const r = await jb.load('compagnon', k); const d = r && r.data !== undefined ? r.data : r; const u = typeof d === 'string' ? d : d && (d.png || d.url || d.skin); if (u) return u; } catch (e) { /* suivant */ } } return null; } });   // (0.99.78, RS-1) le skin choisi au labo
+    skinDistant: async () => { const jb = mesBoxions.actif() ? window.jOSBoxion : null; if (!jb || !jb.load) return null; const nom = String(compte.etat().nom || '').toLowerCase().replace(/[^a-z0-9-]/g, ''); for (const k of [nom ? 'skin-' + nom : null, 'skin'].filter(Boolean)) { try { const r = await jb.load('compagnon', k); const d = r && r.data !== undefined ? r.data : r; const u = typeof d === 'string' ? d : d && (d.png || d.url || d.skin); if (u) return u; } catch (e) { /* suivant */ } } return null; } });   // (0.99.78, RS-1) le skin choisi au labo
   setTimeout(() => { try { persoAlien.maj(); } catch (e) { /* le perso attendra */ } }, 2500);
   // ▭ (0.99.80) /px/formes.json par le relais (le HTTP natif) : en adresse absolue, la WebView la demandait au labo, qui ne répond pas de CORS (bloquée, iPhone comme Android)
   setTimeout(() => { majRegleFormes(window, '').then((ok) => { if (ok) { try { majAccueil({ redessiner: true }); } catch (e) { /* plus tard */ } } }); }, 3000);   // la règle a changé au labo : les kions suivent

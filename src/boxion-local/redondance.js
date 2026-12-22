@@ -205,14 +205,15 @@ export function creerRedondance({ boxion, boxions = () => [], maintenant = () =>
     return true;
   }
   /** vide les files, boxion par boxion (en parallèle), document par document ; rend le nombre de copies faites */
-  let enCours = null;
+  let enCours = null, encore = null;
   function pousser() {
-    if (enCours) return enCours;
+    // un envoi tourne déjà : ce qui est arrivé en file derrière lui repart tout de suite après, pas au prochain tour
+    if (enCours) return encore || (encore = enCours.then(() => { encore = null; return pousser(); }));
     enCours = Promise.all(boxions().filter(joignable).map(async (b) => {
       let n = 0;
       try { await verifierTemoin(b); for (const { key: c } of await boxion.list(NF(b))) { if (!joignable(b)) break; if (await chezLui(b, c, () => pousserUn(b, c))) n++; } } catch (e) { /* en panne : la file attend */ }
       return n;
-    })).then(l => l.reduce((a, x) => a + x, 0)).finally(() => { enCours = null; });
+    })).then(l => l.reduce((x, y) => x + y, 0)).finally(() => { enCours = null; });
     return enCours;
   }
 
@@ -288,6 +289,8 @@ export function creerRedondance({ boxion, boxions = () => [], maintenant = () =>
     charger, enregistrer, effacer, lister, pousser, reconcilier, reconcilierTout,
     /** ce que ce téléphone garde déjà appartient à ce compte (la mise à jour depuis l'app à un seul boxion, une fois) */
     async adopter(b) { for (const { key: n } of await boxion.list('box-index')) for (const { key } of await boxion.list(NS_BOX(n))) { const c = cleDe(n, key); if (!(await baseDe(b, c))) await poserBase(b, c, { ns: n, key, h: '?' }); } },
+    /** ce qui attendait déjà un boxion (la file d'avant la 2.0.3) */
+    remettreEnFile: (b, ns, key) => enFile(b, ns, key),
     async oublier(id) { for (const ns of ['redon-base:' + id, 'redon-file:' + id]) for (const { key } of await boxion.list(ns)) await boxion.del(ns, key); await boxion.del('redon', 'temoin:' + id); sante.delete(id); },
     /** ce qu'on peut reprendre, le plus récent d'abord ; remplaces : aussi les versions remplacées (d'un document : { ns, key }) */
     async corbeille({ remplaces = false, ns = null, key = null } = {}) {

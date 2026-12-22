@@ -195,7 +195,10 @@ const natif = {
   // (0.80) les mises à jour : le labo répond « 304, pas changé » pour un app.js
   // (0.81) le labo simulé pour les ploxions composés (le vrai ultimate-social, ses onglets) et le wiki (le vrai article « xerboxion »)
   CapacitorHttp: { get: (o) => laboFaux(o.url),
-    request: (o) => { const u = new URL(o.url); const j = (status, data) => ({ status, data: JSON.stringify(data), headers: { 'Content-Type': 'application/json' }, url: o.url });
+    request: (o) => { const u = new URL(o.url);
+    // ⬡ (2.0.3) un boxion servi pour de vrai sur cette machine (tools/boxion/servir-faux.mjs, ou un vrai boxion-kv) : une vraie requête, avec son délai
+    if (u.hostname === '127.0.0.1') return fetch(o.url, { method: o.method, headers: o.headers, body: o.data == null ? undefined : JSON.stringify(o.data), signal: AbortSignal.timeout(o.readTimeout || 8000) }).then(async (r) => ({ status: r.status, data: await r.text(), headers: Object.fromEntries(r.headers), url: o.url }));
+    const j = (status, data) => ({ status, data: JSON.stringify(data), headers: { 'Content-Type': 'application/json' }, url: o.url });
     // (0.99.61) comme le Swift de Capacitor (CapacitorUrlRequest.setRequestBody) : sans Content-Type (insensible à la casse), le corps n'est PAS écrit
     if (o.data != null && o.method !== 'GET' && !Object.keys(o.headers || {}).some(k => k.toLowerCase() === 'content-type')) o = { ...o, data: undefined, dataType: undefined };
     // 🛰 (0.99.61) le fil coord du labo (admin, avec un jeton) : le fil, et l'envoi multipart (le texte dans « content »)
@@ -391,7 +394,8 @@ function repondre0({ pluginId, methodName, options, callbackId }) {
   if (!plugins[pluginId]) return { success: false, error: { message: `"${pluginId}" plugin is not implemented on ios`, code: 'UNIMPLEMENTED' } };
   const f = natif[pluginId] && natif[pluginId][methodName];
   if (!f) { const k = pluginId + '.' + methodName; nonSimules.set(k, (nonSimules.get(k) || 0) + 1); return { success: true, data: {} }; }
-  try { return { success: true, data: f(options || {}) || {} }; } catch (e) { return { success: false, error: { message: e.message } }; }
+  try { const x = f(options || {}); if (x && typeof x.then === 'function') return x.then((data) => ({ success: true, data: data || {} }), (e) => ({ success: false, error: { message: e.message } }));   // (2.0.3) une vraie requête
+    return { success: true, data: x || {} }; } catch (e) { return { success: false, error: { message: e.message } }; }
 }
 
 const navigateur = await chromium.launch().catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' }))

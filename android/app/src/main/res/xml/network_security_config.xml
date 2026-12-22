@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (2.0.3) Android refuse http partout ; or un boxion chez toi (192.168.…, 10.77.… par le xion), un bion, une lampe WLED n'ont que http, comme
+     iOS le permet déjà (NSAllowsLocalNetworking). Android ne sait pas dire « seulement les adresses privées » : c'est l'app qui le vérifie avant
+     de garder un boxion (src/boxion-local/redondance.js, adresseBoxion). Les serveurs connus restent en https, sans exception. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">j0bot.ch</domain>
+        <domain includeSubdomains="true">xerboxion.org</domain>
+    </domain-config>
+</network-security-config>

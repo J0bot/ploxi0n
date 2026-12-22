@@ -7,6 +7,12 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '2.0.3', titre: 'Tes données dans plusieurs boxions', points: [
+    '⬡ ⚙ › Boxions : ajoute un boxion à toi (son QR, ou son lien), puis un deuxième. Tout ce que tu écris part dans chacun ; l\'un peut mourir, l\'autre a tout',
+    '◌ Un boxion éteint ne ralentit plus rien : l\'app lui parle une fois, puis attend son retour. Ce que tu écris pendant ce temps lui part tout seul',
+    '⧗ Une version perdue se reprend : deux appareils qui écrivent en même temps, ou un effacement fait ailleurs, laissent l\'autre version dans la corbeille',
+    '▣ Un boxion remplacé, vidé ou remis d\'une vieille sauvegarde reçoit tout ce qui lui manque, et n\'efface rien ici',
+  ] },
   { v: '2.0.2', titre: 'Le clavier de ton téléphone, et lui seul', points: [
     '⌨ Plus aucun clavier dessiné : aucun ploxion ne peut remplacer celui de ton téléphone (tes langues, ta dictée, tes suggestions)',
     '⌨ Sur Android, l\'app sait enfin quand le clavier est ouvert : les barres du bas s\'effacent et te laissent la place',
