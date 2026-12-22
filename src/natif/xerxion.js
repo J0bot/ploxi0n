@@ -11,7 +11,7 @@ import { glyphe } from '../app/glyphes.js';
 import { qrSvg } from '../bions/qr.js';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const MOI = 'xerxion 1', DUREE = 30 * 60e3;
-export const FERMES = new Set(['coffre', 'compte', 'reglages-app', 'appareil-xb', 'xerxion-1', 'xion', 'contacts', 'appel', 'sante', 'navigateur', 'passe', 'akinatormed', 'galerie']);
+export const FERMES = new Set(['coffre', 'compte', 'reglages-app', 'appareil-xb', 'xerxion-1', 'xion', 'contacts', 'appel', 'sante', 'navigateur', 'passe', 'akinatormed', 'galerie', 'scanner']);
 export const OUVERTS = new Set(['epsylaeu', 'bion-1', 'rosa', 'horloge', 'minuteur', 'pomodoro', 'piano', 'couleurs', 'clickion', 'xp', 'ambiances', 'chill-synth', 'synthe', 'terrax', 'map', 'langues', 'cube-interieur', 'controleur']);
 const GRAVE = /supprim|effac|oubli|retir|envoy|partag|pay(er|ez)|achet|appel(er|le\b)|publi|install|vider|d[ée]connect|connect|autoris|r[ée]initialis|scanner|importer|laisser entrer|sûr \?/i;
 const COMMANDES = /^\/(ouvre|o|mode|xer|tsoin|t|note|joue|play|pause|suivant|next|maintenant|septax|aide)\b/i;

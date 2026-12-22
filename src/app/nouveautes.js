@@ -7,6 +7,12 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '2.0.8', titre: 'Le scanner', points: [
+    '◎ Le ploxion Scanner : pointe un objet, il te dit ce que c\'est. Il reconnaît ici, sur ton téléphone : aucune image ne sort',
+    '▤ Son étiquette ou son code-barres : le modèle exact, le produit, le livre, la notice, et les guides pour le réparer',
+    '◈ Apprends-lui les tiens : un nom et une note, et il les reconnaît. Quand il n\'est pas sûr, il dit « je ne sais pas »',
+    '⧗ L\'epsylaeu reçoit les 1087 moments du PC (761 ploxions, 306 bions), et ne compte plus les lignes deux fois',
+  ] },
   { v: '2.0.7', titre: 'L\'epsylaeu, et xerxion 1', points: [
     '⧗ L\'epsylaeu : tous les tsoins en un instant, un hexagone qu\'on trie par catégorie, RS, lignes, complexité, mois, lieu, son… et où l\'on plonge',
     '◉ Chaque moment dit où tu étais (tes photos, tes tsoins) et ce que tu écoutais (ce que l\'app joue, ton historique Spotify)',

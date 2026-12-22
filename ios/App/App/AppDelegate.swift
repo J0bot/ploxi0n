@@ -17,6 +17,7 @@ import ObjectiveC
 import CoreMotion
 import CryptoKit   // ⌁ (0.99.105) la clé du xion (Curve25519, x25519)
 import Security
+import Vision   // ◎ (2.0.8) PloxiOeil : les yeux du scanner (ce qu'on voit, ce qui est écrit, les codes), sur l'appareil
 #if canImport(AlarmKit)
 import AlarmKit   // ☀ (0.99.96) le réveil : de vraies alarmes (iOS 26)
 import SwiftUI
@@ -4430,6 +4431,35 @@ final class DemandeHTTP {
     init(_ c: NWConnection) { self.c = c }
 }
 
+// ◎ (2.0.8, RS-7 : « un appareil scanner qui détecte les objets ») PloxiOeil : une image → ce que Vision y voit. Rien n'est gardé, rien ne sort.
+//     regarder({ image: base64 JPEG }) → { classes: [{ n, s }], textes: [ligne…], codes: [valeur…] }
+@objc(PloxiOeil)
+public class PloxiOeil: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "PloxiOeil"
+    public let jsName = "PloxiOeil"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "regarder", returnType: CAPPluginReturnPromise),
+    ]
+    private let file = DispatchQueue(label: "ploxi0n.oeil", qos: .userInitiated)
+
+    @objc func regarder(_ call: CAPPluginCall) {
+        guard let b64 = call.getString("image"), b64.count < 12_000_000, let d = Data(base64Encoded: b64), let img = UIImage(data: d)?.cgImage else { call.reject("regarder : une image"); return }
+        file.async {
+            let classer = VNClassifyImageRequest(), lire = VNRecognizeTextRequest(), coder = VNDetectBarcodesRequest()
+            lire.recognitionLevel = .accurate
+            lire.recognitionLanguages = ["fr-FR", "en-US", "de-DE"]
+            lire.usesLanguageCorrection = false   // un numéro de modèle n'est pas un mot
+            let main = VNImageRequestHandler(cgImage: img, orientation: .up, options: [:])
+            // chacune à part : si l'une échoue, les autres répondent quand même
+            for r in [classer, lire, coder] as [VNRequest] { try? main.perform([r]) }
+            let classes = (classer.results ?? []).filter { $0.confidence > 0.08 }.prefix(8).map { ["n": $0.identifier, "s": Double($0.confidence)] as [String: Any] }
+            let textes = (lire.results ?? []).compactMap { $0.topCandidates(1).first }.filter { $0.confidence > 0.3 }.prefix(60).map { $0.string }
+            let codes = (coder.results ?? []).compactMap { $0.payloadStringValue }
+            call.resolve(["classes": Array(classes), "textes": Array(textes), "codes": codes])
+        }
+    }
+}
+
 @objc(PloxiReseau)
 public class PloxiReseau: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "PloxiReseau"
@@ -4711,6 +4741,7 @@ class PloxionVC: CAPBridgeViewController {
         bridge?.registerPluginInstance(PloxiNavigateur())   // ◎ (0.99.93) le navigateur intégré (les boucliers de Brave iOS)
         bridge?.registerPluginInstance(PloxiReveil())   // ☀ (0.99.96) le réveil (AlarmKit, iOS 26)
         bridge?.registerPluginInstance(PloxiTunnel())   // ⌁ (0.99.105) le VPN du xion (l'extension PloxionTunnel)
+        bridge?.registerPluginInstance(PloxiOeil())   // ◎ (2.0.8) les yeux du scanner
         bridge?.registerPluginInstance(PloxiReseau())   // ⬡ (2.0.5) servir ce téléphone, et écouter un bion
         #if PLOXI0N_CARPLAY
         bridge?.registerPluginInstance(PloxiCarPlay())   // (0.99.31) CarPlay

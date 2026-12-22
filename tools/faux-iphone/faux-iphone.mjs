@@ -122,6 +122,8 @@ const natif = {
   Network: { getStatus: () => ({ connected: true, connectionType: 'wifi' }) },
   App: { getInfo: () => ({ name: 'ploxi0n', id: 'ch.j0bot.ploxi0n', build: '60', version: '0.46.0' }), getState: () => ({ isActive: true }), getLaunchUrl: () => ({}), getAppLanguage: () => ({ value: 'fr' }), minimizeApp: () => ({}) },
   Haptics: Object.fromEntries(['impact', 'notification', 'selectionStart', 'selectionChanged', 'selectionEnd', 'vibrate'].map(m => [m, () => ({})])),
+  // ◎ (2.0.8) Vision n'existe pas ici : ce qu'un parcours y met (globalThis.fauxLu = { classes, textes, codes }), sinon rien : les yeux en WebAssembly regardent
+  PloxiOeil: { regarder: () => globalThis.fauxLu || {} },
   // ⬡ (2.0.5) PloxiReseau pour de vrai : un serveur HTTP sur cette machine, qui porte les octets comme le Swift et le Java ; l'écoute UDP aussi
   PloxiReseau: {
     servir: (o) => new Promise((ok, ko) => { const s = http.createServer((q, r) => { const m = []; q.on('data', (d) => m.push(d)); q.on('end', () => { const id = String(++reseau.n); reseau.attente.set(id, r); emettre('PloxiReseau', 'requete', { id, methode: q.method, chemin: q.url, entetes: q.headers, corps: Buffer.concat(m).toString('utf8'), de: q.socket.remoteAddress.replace('::ffff:', '') }); }); }); s.on('error', ko); s.listen(o.port, () => { reseau.serveur = s; ok(reseau.etat()); }); }),

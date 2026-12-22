@@ -25,3 +25,4 @@ export const PloxiAccueil = registerPlugin('PloxiAccueil'); // ⌂ (0.99.32) And
 export const ploxiIci = (nom, W = globalThis.window) => !!(W && W.Capacitor && typeof W.Capacitor.isPluginAvailable === 'function' && W.Capacitor.isPluginAvailable(nom));
 /** 'ios' | 'android' | 'web' */
 export const plateforme = (W = globalThis.window) => { try { return (W && W.Capacitor && typeof W.Capacitor.getPlatform === 'function' && W.Capacitor.getPlatform()) || 'web'; } catch (e) { return 'web'; } };
+export const PloxiOeil = registerPlugin('PloxiOeil');   // ◎ (2.0.8) les yeux du scanner : Vision d'Apple (src/natif/oeil.js)

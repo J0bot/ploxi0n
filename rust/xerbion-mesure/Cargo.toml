@@ -1,0 +1,9 @@
+[package]
+name = "xerbion-mesure"
+version = "0.1.0"
+edition = "2024"
+description = "Combien de temps met un petit réseau en Rust sur ce téléphone (le banc de ploxi0n, docs/XERBIONS-IOS.md)"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]

@@ -166,6 +166,13 @@ export function sondesBions(W, extras = {}) {
       const pareil = Math.abs(rust - js) < 1e-6;
       return pareil ? ok(`v${c.version} · chargé en ${tCharge} · distance ${Math.round(js)} m (Rust = JS)`) : erreur(`Rust ${rust} ≠ JS ${js}`);
     } },
+    // ---- ◎ les xerbions (2.0.8, docs/XERBIONS-IOS.md) : ce que CE téléphone sait faire tourner ------------------------------------------------
+    { id: 'nb-xerbions', groupe: G, nom: 'xerbions : les yeux du scanner et un réseau en Rust, chronométrés ici', quand: 'toucher', fn: async () => {
+      const { instance } = await WebAssembly.instantiate(await (await W.fetch('/oeil/mesure.wasm')).arrayBuffer()), P = instance.exports.passe, un = (n, fois) => { P(n, 2); const a = performance.now(); P(n, fois); return (performance.now() - a) / fois; };
+      const rust = [[256, 200], [1024, 20], [2048, 6]].map(([n, f]) => (3 * n * n / 1e6).toFixed(1) + ' M poids ' + un(n, f).toFixed(2) + ' ms').join(' · '), gpu = W.navigator && W.navigator.gpu ? !!(await W.navigator.gpu.requestAdapter().catch(() => null)) : false; let yeux = 'les yeux : pas ici';
+      if (W.document) { const { creerOeil } = await import('../natif/oeil.js'), o = creerOeil({ W }), k = W.document.createElement('canvas'); k.width = k.height = 480; const g = k.getContext('2d'); for (let i = 0; i < 60; i++) { g.fillStyle = 'hsl(' + i * 37 + ' 60% 50%)'; g.fillRect((i * 97) % 480, (i * 53) % 480, 90, 70); } const a = performance.now(); await o.ouvrir(); const ouvre = performance.now() - a; await o.regarder(k); const b = performance.now(); for (let i = 0; i < 5; i++) await o.regarder(k); yeux = 'les yeux : ouverts en ' + Math.round(ouvre) + ' ms, un regard ' + Math.round((performance.now() - b) / 5) + ' ms'; o.fermer(); }
+      return ok(rust + ' · ' + yeux + ' · WebGPU ' + (gpu ? 'oui' : 'non'));
+    } },
     // ---- ◌ le bord vivant : le disque (0.99.23) --------------------------------------------------------------------------------------
     { id: 'nb-vivant', groupe: G, nom: 'bord vivant : l\'état réel de l\'iPhone (chaleur, économie, disque)', quand: 'auto', fn: async () => {
       const simule = etatVivant({ disqueLibre: 1e9 });

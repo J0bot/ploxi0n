@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { familleKion } from '../src/app/kion-icone.js';
+import { familleDuMoment } from '../src/bions/epsylaeu-sources.js';
 const depot = process.argv[2] || '.', sortie = process.argv[3] || 'public/epsylaeu/nexus.json', nom = path.basename(path.resolve(depot));
 const git = (...a) => execFileSync('git', ['-C', depot, ...a], { encoding: 'utf8', maxBuffer: 256e6 });
 /** qui : « rs-1 ploxi0n … » dans le sujet, sinon l'auteur du commit */
@@ -19,8 +20,8 @@ for (const bloc of git('log', '--no-merges', '--numstat', '--format=%x1e%at%x1f%
   const [tete, ...reste] = bloc.split('\n'), [t, auteur, h, sujet] = tete.split('\x1f'), f = reste.filter(Boolean).map((x) => x.split('\t')).filter((x) => x.length === 3 && !DEHORS.test(x[2]));
   const l = f.reduce((s, [a, b]) => s + (+a || 0) + (+b || 0), 0), n = sujet.replace(/\s*\[[a-zé ]+\]\s*/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
   // sa famille : ses mots ; s'ils ne disent rien, celle des fichiers où il a le plus écrit
-  let fam = familleKion({ id: 'commit-' + h, name: n }); if (fam === 'autre') { const p = {}; for (const [x, y, z] of f) { const k = familleKion({ id: path.basename(z).replace(/\.[a-z]+$/, '') }); if (k !== 'autre') p[k] = (p[k] || 0) + (+x || 0) + (+y || 0) + 1; } fam = Object.keys(p).sort((x, y) => p[y] - p[x])[0] || 'autre'; }
-  moments.push({ id: nom + ':' + h, t: +t * 1000, g: 'commit', n, f: fam, r: qui(sujet, auteur), l, c: f.length, e: 'fait' });
+  let fam = familleKion({ id: 'commit-' + h, name: n }); if (fam === 'autre') { const p = {}; for (const [x, y, z] of f) { const k = familleDuMoment({ id: z, n: '' }); if (k !== 'autre') p[k] = (p[k] || 0) + (+x || 0) + (+y || 0) + 1; } fam = Object.keys(p).sort((x, y) => p[y] - p[x])[0] || 'autre'; }
+  moments.push({ id: nom + ':' + h, t: +t * 1000, g: 'commit', n, f: fam, r: qui(sujet, auteur), l, fi: f.length, e: 'fait' });
 }
 for (const bloc of git('log', '--reverse', '--diff-filter=AR', '--name-status', '-M', '--format=%x1e%at%x1f%an%x1f%s').split('\x1e').slice(1)) {
   const [tete, ...reste] = bloc.split('\n'), [t, auteur, sujet] = tete.split('\x1f');
@@ -28,7 +29,7 @@ for (const bloc of git('log', '--reverse', '--diff-filter=AR', '--name-status', 
 }
 for (const f of git('ls-files').split('\n').filter((x) => CODE.test(x) && !DEHORS.test('/' + x))) {
   const code = readFileSync(path.join(depot, f), 'utf8'), b = path.basename(f).replace(/\.[a-z]+$/, ''), n = nes.get(f); if (!n) continue; const role = (/@bion\s+(\S+)\s*[—-]\s*([^|\n]{3,160})/.exec(code.slice(0, 4000)) || [])[2] || '';
-  moments.push({ id: nom + '/' + f, t: n.t, g: /^src\/lot\//.test(f) ? 'ploxion' : /^(tools|tests)\//.test(f) ? 'outil' : 'bion', n: b + (role ? ' : ' + role.trim().replace(/[\s,;:(]+$/, '') : ''), f: familleKion({ id: b, name: '', provides: [role] }), r: n.r, l: code.split('\n').length, c: choix(code), e: /\.rs$/.test(f) ? 'rust' : /\.(swift|java|kt)$/.test(f) ? 'natif' : 'js' });
+  moments.push({ id: nom + '/' + f, t: n.t, g: /^src\/lot\//.test(f) ? 'ploxion' : /^(tools|tests)\//.test(f) ? 'outil' : 'bion', n: b + (role ? ' : ' + role.trim().replace(/[\s,;:(]+$/, '') : ''), f: familleDuMoment({ id: f, n: b + ' : ' + role }), r: n.r, l: code.split('\n').length, c: choix(code), e: /\.rs$/.test(f) ? 'rust' : /\.(swift|java|kt)$/.test(f) ? 'natif' : 'js' });
 }
 mkdirSync(path.dirname(sortie), { recursive: true }); writeFileSync(sortie, '{"v":1,"source":' + JSON.stringify(nom) + ',"moments":[\n' + moments.sort((a, b) => a.t - b.t).map((m) => JSON.stringify(m)).join(',\n') + '\n]}\n');
 const par = (k) => Object.entries(moments.reduce((o, m) => ({ ...o, [m[k]]: (o[m[k]] || 0) + 1 }), {})).sort((a, b) => b[1] - a[1]).slice(0, 9).map((x) => x.join(' ')).join(' · ');

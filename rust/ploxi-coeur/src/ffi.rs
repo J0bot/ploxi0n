@@ -83,6 +83,8 @@ pub fn appeler(nom: &str, d: &Value) -> Result<Value, String> {
         "epsylaeu.charger" => EPSYLAEU.with(|e| { *e.borrow_mut() = crate::epsylaeu::charger(d); let e = e.borrow(); json!({ "bilan": e.bilan(), "table": e.table() }) }),
         "epsylaeu.voir" => EPSYLAEU.with(|e| e.borrow().voir(d)),
         "epsylaeu.moment" => EPSYLAEU.with(|e| { let i = nombre(champ(d, "i")); if i >= 0. { e.borrow().moment(i as usize) } else { Value::Null } }),
+        "objet.croire" => crate::objet::croire(d),
+        "objet.reconnaitre" => crate::objet::reconnaitre(d),
         "dire.langueDe" => json!(crate::dire::langue_de(champ(d, "reglage").and_then(|x| x.as_str()), &chaines(champ(d, "preferees")).unwrap_or_default())),
         "dire.charger" => DICOS.with(|l| { let mut l = l.borrow_mut(); l.push(Dire::nouveau(d)); json!(l.len() - 1) }),
         "dire.dire" => {

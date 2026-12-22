@@ -20,7 +20,7 @@ const SON_MS: f64 = 5. * 60e3; // un son fini depuis moins de 5 minutes est enco
 const ZONE_M: f64 = 120.;
 
 #[derive(Clone, Default)]
-struct Moment { id: String, t: f64, genre: String, nom: String, famille: String, rs: String, etat: String, lignes: Option<f64>, complexite: Option<f64>, mois: i64, jour: i64, heure: i64, la: Option<f64>, lo: Option<f64>, zone: Option<usize>, son: Option<usize> }
+struct Moment { id: String, t: f64, genre: String, nom: String, famille: String, rs: String, etat: String, lignes: Option<f64>, complexite: Option<f64>, fichiers: Option<f64>, mois: i64, jour: i64, heure: i64, la: Option<f64>, lo: Option<f64>, zone: Option<usize>, son: Option<usize> }
 struct Lieu { a: f64, d: f64, la: f64, lo: f64 }
 struct Son { t: f64, d: f64, titre: String, artiste: String }
 struct Zone { la: f64, lo: f64, n: f64 }
@@ -41,7 +41,7 @@ pub fn charger(d: &Value) -> Epsylaeu {
         if id.is_empty() || vus.insert(id.clone(), ()).is_some() { continue; }
         let p = position(x);
         let ou = |k: &str, sinon: &str| { let s = texte(x, k, 60); if s.is_empty() { sinon.to_string() } else { s } };
-        m.push(Moment { nom: texte(x, "n", 200), genre: ou("g", "tsoin"), famille: ou("f", "autre"), rs: ou("r", TROU), etat: ou("e", TROU), lignes: num(x, "l"), complexite: num(x, "c"), mois: num(x, "m").unwrap_or(0.) as i64, jour: num(x, "j").unwrap_or(0.) as i64, heure: num(x, "h").unwrap_or(0.) as i64, la: p.map(|p| p.0), lo: p.map(|p| p.1), id, t, ..Default::default() });
+        m.push(Moment { nom: texte(x, "n", 200), genre: ou("g", "tsoin"), famille: ou("f", "autre"), rs: ou("r", TROU), etat: ou("e", TROU), lignes: num(x, "l"), complexite: num(x, "c"), fichiers: num(x, "fi"), mois: num(x, "m").unwrap_or(0.) as i64, jour: num(x, "j").unwrap_or(0.) as i64, heure: num(x, "h").unwrap_or(0.) as i64, la: p.map(|p| p.0), lo: p.map(|p| p.1), id, t, ..Default::default() });
     }
     m.sort_by(|a, b| a.t.total_cmp(&b.t).then_with(|| a.id.cmp(&b.id)));
     let mut lieux: Vec<Lieu> = liste(d, "lieux").iter().filter_map(|x| { let (p, a) = (position(x)?, num(x, "a").or_else(|| num(x, "t"))?); let fin = num(x, "d").filter(|d| *d >= a).unwrap_or(a); Some(Lieu { a, d: fin, la: p.0, lo: p.1 }) }).collect();
@@ -124,6 +124,8 @@ impl Epsylaeu {
             _ => "tout".into(),
         }
     }
+    /// les lignes d'un groupe : (celles qui existent, celles que des commits ont écrites) ; les additionner compterait deux fois le même code (RS-B 22.12)
+    fn lignes(&self, l: &[usize]) -> (f64, f64) { l.iter().fold((0., 0.), |s, i| { let x = &self.m[*i]; let v = x.lignes.unwrap_or(0.); if x.genre == "commit" { (s.0, s.1 + v) } else { (s.0 + v, s.1) } }) }
     fn dedans(&self, x: &Moment, etape: &Value) -> bool {
         let g = self.groupe(x, champ(etape, "cle").and_then(|c| c.as_str()).unwrap_or(""));
         match champ(etape, "vaut").and_then(|v| v.as_str()) { Some(v) => g == v, None => !liste(etape, "sauf").iter().any(|v| v.as_str() == Some(&g)) }
@@ -256,17 +258,17 @@ impl Epsylaeu {
         }
         let arr = |v: &[f64]| v.iter().map(|x| (x * 1e4).round() / 1e4).collect::<Vec<f64>>();
         let groupes: Vec<Value> = g.iter().enumerate().map(|(j, (k, v))| json!({
-            "k": k, "n": v.len(), "lignes": v.iter().filter_map(|i| self.m[*i].lignes).sum::<f64>(), "a": [angles[j].0, angles[j].1],
+            "k": k, "n": v.len(), "lignes": self.lignes(v).0, "ecrites": self.lignes(v).1, "a": [angles[j].0, angles[j].1],
             "etape": if k == "reste" && reste.is_some() { json!({ "cle": cle, "sauf": reste }) } else { json!({ "cle": cle, "vaut": k }) },
             "lieu": (cle == "lieu").then(|| k.parse::<usize>().ok().and_then(|z| self.zones.get(z)).map(|z| json!({ "la": z.la, "lo": z.lo }))).flatten(),
         })).collect();
-        json!({ "total": l.len(), "sans": sans, "pas": [pas.0, pas.1], "axe": axe, "disques": disques, "lignes": l.iter().filter_map(|i| self.m[*i].lignes).sum::<f64>(), "groupes": groupes, "i": ids, "g": gs, "x": arr(&xs), "y": arr(&ys),
+        json!({ "total": l.len(), "sans": sans, "pas": [pas.0, pas.1], "axe": axe, "disques": disques, "lignes": self.lignes(&l).0, "ecrites": self.lignes(&l).1, "groupes": groupes, "i": ids, "g": gs, "x": arr(&xs), "y": arr(&ys),
             "de": l.iter().map(|i| self.m[*i].t).reduce(f64::min), "a": l.iter().map(|i| self.m[*i].t).reduce(f64::max) })
     }
 
     pub fn moment(&self, i: usize) -> Value {
         let Some(x) = self.m.get(i) else { return Value::Null };
-        json!({ "id": x.id, "t": x.t, "g": x.genre, "n": x.nom, "f": x.famille, "r": x.rs, "e": x.etat, "l": x.lignes, "c": x.complexite, "la": x.la, "lo": x.lo,
+        json!({ "id": x.id, "t": x.t, "g": x.genre, "n": x.nom, "f": x.famille, "r": x.rs, "e": x.etat, "l": x.lignes, "c": x.complexite, "fi": x.fichiers, "la": x.la, "lo": x.lo,
             "zone": x.zone, "ici": x.zone.map(|z| self.zones[z].n), "son": x.son.map(|s| json!({ "ti": self.sons[s].titre, "ar": self.sons[s].artiste, "t": self.sons[s].t })) })
     }
     /// ce qui a été relié : combien ont un lieu, un son, des lignes
@@ -276,7 +278,7 @@ impl Epsylaeu {
 }
 
 /// en minuscules, sans accents (pour chercher)
-fn simple(s: &str) -> String {
+pub fn simple(s: &str) -> String {
     s.to_lowercase().chars().map(|c| match c { 'à' | 'â' | 'ä' | 'á' => 'a', 'é' | 'è' | 'ê' | 'ë' => 'e', 'î' | 'ï' | 'í' => 'i', 'ô' | 'ö' | 'ó' => 'o', 'ù' | 'û' | 'ü' | 'ú' => 'u', 'ç' => 'c', c => c }).collect()
 }
 
@@ -316,6 +318,7 @@ mod tests {
     fn les_nombres_dans_leur_ordre_la_recherche_sans_accents_le_tri_dans_le_bras() {
         let e = charger(&json!({ "moments": [mo("é1", 3., "jeu", "1", 5000.), mo("b", 2., "jeu", "1", 5.), mo("c", 1., "son", "2", 50.), { "id": "d", "t": 4 }, { "id": "d", "t": 5 }, { "t": 5 }, { "id": "x" }] }));
         let v = voir(&e, json!({ "cle": "lignes" })); assert_eq!(v["groupes"].as_array().unwrap().iter().map(|g| g["k"].as_str().unwrap()).collect::<Vec<_>>(), ["0", "1", "4", "?"]); assert_eq!(v["lignes"], 5055.);
+        let k = charger(&json!({ "moments": [mo("a", 1., "jeu", "1", 100.), { "id": "k", "t": 2, "g": "commit", "l": 100, "fi": 3 }] })); let v = voir(&k, json!({ "cle": "complexite" })); assert_eq!((v["lignes"].clone(), v["ecrites"].clone()), (json!(100.), json!(100.)), "le même code, compté une fois"); assert_eq!(v["groupes"][1]["k"], "?", "un commit n'a pas de complexité"); assert_eq!(k.moment(1)["fi"], 3.);
         assert_eq!(voir(&e, json!({ "cle": "tout", "q": "NOM E1" }))["total"], 1); assert_eq!(voir(&e, json!({ "cle": "tout", "q": "zzz" }))["total"], 0);
         let t = voir(&e, json!({ "cle": "tout", "tri": "lignes" })); let bord = t["x"].as_array().unwrap().iter().zip(t["y"].as_array().unwrap()).map(|(a, b)| a.as_f64().unwrap().hypot(b.as_f64().unwrap())).collect::<Vec<_>>(); let k = t["i"].as_array().unwrap().iter().position(|i| i == 2).unwrap(); assert!(bord.iter().all(|b| *b <= bord[k] + 1e-3), "le plus de lignes au bord"); assert_eq!(e.moment(99), Value::Null);
     }

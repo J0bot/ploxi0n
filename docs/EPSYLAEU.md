@@ -6,6 +6,8 @@ le mappion de ce moment-là, le son qui a été écouté à ce moment-là. Faudr
 - Le cerveau : `rust/ploxi-coeur/src/epsylaeu.rs` (relier, trier, placer). Pur : pas de réseau, pas d'horloge. Il peut servir tel quel dans le xer de Rosa.
 - L'écran : `src/lot/epsylaeu.js`. Les sources : `src/bions/epsylaeu-sources.js`. Les moments d'un dépôt git : `node tools/epsylaeu.mjs [dépôt] [sortie.json]`.
 
+Livrés avec l'app : `nexus.json` (ce dépôt) et `labo.json` (les 1087 moments du PC, faits par RS-B avec `tsoin-engine epsylaeu`, le 22.12).
+
 ## La forme
 
 Un hexagone, le cubion vu de face, sur une trame de trions. Un secteur par groupe. Toucher un secteur y plonge : il redevient un hexagone entier, trié autrement.
@@ -29,7 +31,8 @@ Un document JSON, dans le boxion (espace `epsylaeu`, n'importe quelle clé) : pl
 | `g` | `ploxion`, `bion`, `outil`, `commande`, `commit`, `tsoin`, `version` |
 | `f` | la catégorie : `systeme`, `jeu`, `son`, `temps`, `savoir`, `lieux`, `parler`, `faire`, `autre` |
 | `r` | qui : `RS-1`, `RS-B`, `xerxion 1`… |
-| `l`, `c` | les lignes ; la complexité (combien de fois le code choisit : `if`, `for`, `&&`, `?`… ; pour un commit, les fichiers touchés) |
+| `l`, `c` | les lignes ; la complexité (combien de fois le code choisit : `if`, `for`, `&&`, `?`…) |
+| `fi` | pour un commit : les fichiers touchés. Ses lignes sont celles qu'il a écrites, comptées à part : c'est le même code que les bions |
 | `e` | l'état : `rust`, `js`, `natif`, `porté` (par Rosa, à relire), `trou` |
 
 Le lieu d'un moment : la visite qui le contient, sinon le point le plus proche, à 45 minutes au plus. Le son : celui qui jouait, ou qui vient de finir (5 minutes).

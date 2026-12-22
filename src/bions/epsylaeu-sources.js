@@ -8,6 +8,13 @@
 import { familleKion } from '../app/kion-icone.js';
 
 export const NS_ECOUTES = 'ecoutes';
+// le dossier quand le nom ne dit rien (RS-B 22.12 : « autre » était le plus gros groupe)
+const DOSSIERS = [[/(^|\/)jeu\//, 'jeu'], [/(^|\/)(chill)\//, 'son'], [/(^|\/)terrax\//, 'lieux'], [/(^|\/)(cape|atelier)\//, 'faire'], [/^(ios|android|rust|\.github|fastlane)\/|(^|\/)(shim|boxion-local|natif|xerbot|marketplace|coeur|banc|app)\//, 'systeme']];
+/** la famille d'un moment : son nom et sa phrase (« nom : ce que c'est »), ce qu'il essaie (un test, un parcours), puis son dossier */
+export function familleDuMoment(m) {
+  const id = String(m.id || ''), b = id.split('/').pop().replace(/\.(test\.)?[a-z]+$/, '').replace(/^(parcours|essai|faux|test)-/, ''), i = String(m.n || '').indexOf(' : '), nom = i > 0 ? m.n.slice(0, i) : m.n || '', role = i > 0 ? m.n.slice(i + 3) : '';
+  const f = familleKion({ id: b, name: nom, provides: [role] }); if (f !== 'autre') return f; const g = familleKion({ id: b + '-dit', name: role }); if (g !== 'autre') return g; const d = DOSSIERS.find(([r]) => r.test(id)); return d ? d[1] : 'autre';
+}
 const moisDe = (t) => new Date(t).toISOString().slice(0, 7);
 /** l'heure d'ici, une fois pour toutes (l'été, l'hiver) : le cœur Rust n'a pas d'horloge */
 const local = (m) => { const d = new Date(m.t); return { ...m, m: d.getFullYear() * 12 + d.getMonth(), j: (d.getDay() + 6) % 7, h: d.getHours() }; };
@@ -42,8 +49,8 @@ export function creerSources({ boxion, lire, tsoins = async () => [], veille = (
     async oublier(quoi) { if (quoi === 'lieux') await boxion.del('epsylaeu', 'photos-lieux'); if (quoi === 'sons') for (const { key } of await boxion.list(NS_ECOUTES)) await boxion.del(NS_ECOUTES, key); },
     async tout() {
       const moments = [], lieux = [], sons = [], sources = [];
-      const ajouter = (nom, l) => { const v = (Array.isArray(l) ? l : []).filter((m) => m && m.id && Number.isFinite(+m.t)); if (v.length) { sources.push([nom, v.length]); for (const m of v) moments.push(local({ ...m, id: String(m.id), t: +m.t })); } };
-      try { const r = await lire('/epsylaeu/nexus.json'); if (r && r.ok) { const d = await r.json(); ajouter(d.source || 'nexus', d.moments); } } catch (e) { /* pas embarqué */ }
+      const ajouter = (nom, l) => { const v = (Array.isArray(l) ? l : []).filter((m) => m && m.id && Number.isFinite(+m.t)); if (v.length) { sources.push([nom, v.length]); for (const m of v) moments.push(local({ ...m, id: String(m.id), t: +m.t, f: m.f && m.f !== 'autre' ? m.f : familleDuMoment(m) })); } };
+      for (const f of ['nexus', 'labo']) { try { const r = await lire('/epsylaeu/' + f + '.json'); if (r && r.ok) { const d = await r.json(); ajouter(d.source || f, d.moments); } } catch (e) { /* pas embarqué */ } }
       try { for (const { key } of await boxion.list('box:epsylaeu')) { const d = await boxion.get('box:epsylaeu', key), x = d && d.data; if (x && x.v === 1) { ajouter(String(x.source || key).slice(0, 40), x.moments); if (Array.isArray(x.lieux)) lieux.push(...x.lieux); if (Array.isArray(x.sons)) sons.push(...x.sons); } } } catch (e) { /* aucun */ }
       const ts = await tsoins().catch(() => []); ajouter('tes tsoins', ts.map((x) => { const l = x.lieu && x.lieu.lat != null ? { la: +x.lieu.lat, lo: +(x.lieu.lng != null ? x.lieu.lng : x.lieu.lon) } : {}, t = Date.parse(x.le) || x.t; if (l.la != null) lieux.push({ t, ...l }); return { id: 'tsoin:' + x.id, t, g: 'tsoin', n: x.d || x.genre || 'un tsoin', f: x.ploxion ? familleKion(x.ploxion) : 'temps', r: 'toi', e: 'vécu', ...l }; }));
       // ce que Rosa et l'agent ont fait dans l'app (src/natif/xerxion.js)

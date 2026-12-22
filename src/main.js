@@ -67,6 +67,9 @@ import { creerAppels } from './lot/appel.js';   // ☏ ◉ (0.99.96) appel, appe
 import { creerWidgetsAccueil } from './natif/accueil-widgets.js';   // ✦ (0.99.97) l'écran d'accueil en widgets : soleil, météo, tempion
 import { creerVersDevin } from './natif/vers-devin.js';   // ◎ (0.99.97) tes tsoins, direct à l'akinator
 import { creerBionDirect } from './natif/bion-direct.js';   // ◇ (2.0.6) bion-1 en direct
+import { creerOeil } from './natif/oeil.js';   // ◎ (2.0.8) le scanner
+import { creerScanner } from './lot/scanner.js';
+import { creerSourcesObjet } from './lot/scanner-sources.js';
 import { creerXerxion } from './natif/xerxion.js';   // ◈ (2.0.7) le xer de Rosa et de l'agent
 import { creerEpsylaeu } from './lot/epsylaeu.js';   // ⧗ (2.0.7) tous les tsoins en un instant
 import { creerSources } from './bions/epsylaeu-sources.js';
@@ -108,7 +111,7 @@ import { creerVueXers } from './app/vue-xers.js';
 import { creerApercus } from './natif/apercus.js';
 import { SOCIAUX, surveillerSocial, invitationDuLien, sessionSocial, supprimerCompteSocial } from './natif/social-apple.js';
 import { creerIconeApp } from './natif/icone-app.js';   // ◆ (0.99.68) l'icône de l'app : le logo du xeroction en violet
-import { PloxiTunnel, PloxiReseau, PloxiReveil, PloxiNavigateur, PloxiPartage, PloxiGalerie, PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
+import { PloxiTunnel, PloxiReseau, PloxiOeil, PloxiReveil, PloxiNavigateur, PloxiPartage, PloxiGalerie, PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
 import { creerRegardNatif } from './natif/regard-natif.js';
 import { creerRegard } from './app/regard.js';
 import { creerAccueil, brancherRetourAndroid } from './natif/accueil-natif.js';
@@ -171,7 +174,7 @@ import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 import { filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.0.7';
+const VERSION = '2.0.8';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
 const mur = creerMur({ W: window });
 
@@ -786,6 +789,9 @@ async function demarrer() {
   maintenant.api.ecouter((x) => { sourcesEp.noter(x).catch(() => {}); });
   internes.push(creerEpsylaeu({ W: window, coeur: chargerRust, sources: sourcesEp, vibrer: (x) => vibrer(x), ouvrir: (id) => routeurProxy.ouvrir(id), connait: (id) => !!(routeur && routeur.connait(id)),
     jouer: (t) => window.ploxi0n.commande && window.ploxi0n.commande('/joue ' + t), maps: window.jOSNatif && window.jOSNatif.carte ? (o) => window.jOSNatif.carte.ouvrir(o) : null }).ploxion);
+  // ◎ (2.0.8, RS-7 : « un appareil scanner qui détecte les objets et trouve les instructions pour n'importe quoi ») les yeux restent sur le téléphone
+  internes.push(creerScanner({ W: window, coeur: chargerRust, boxion, vibrer: (x) => vibrer(x), oeil: creerOeil({ W: window, plugin: ploxiIci('PloxiOeil') ? PloxiOeil : null }), sources: creerSourcesObjet({ requete: (q) => reseauLocal.requete(q) }),
+    ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u), tsoin: (t) => tsoinNatif.enregistrer({ ...t, genre: 'fait' }) }).ploxion);
   // ◈ (2.0.7, RS-7 : « ton propre xer pour que Rosa et toi, vous puissiez aussi utiliser l'application ploxi0n » ; « identité xerxion 1 »)
   const xerxion = creerXerxion({ W: window, routeur: () => routeur, commande: (t) => (window.ploxi0n.commande ? window.ploxi0n.commande(t) : ''), boxion, servir, version: VERSION, vibrer: (x) => vibrer(x), copier: (t) => window.jOSNatif.copier(t) });
   internes.push(xerxion.ploxion); window.ploxi0n.xerxion = xerxion;

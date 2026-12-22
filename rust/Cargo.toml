@@ -1,7 +1,7 @@
 # ploxi0n en Rust (0.99.17, RS-7 : « le plus de truc en Rust possible ») : docs/RUST.md
 [workspace]
 resolver = "2"
-members = ["ploxi-coeur", "ploxi-digest"]
+members = ["ploxi-coeur", "ploxi-digest", "xerbion-mesure"]
 
 [profile.release]
 opt-level = "s"
@@ -9,3 +9,6 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+[profile.release.package.xerbion-mesure]
+opt-level = 3

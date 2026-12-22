@@ -1,5 +1,8 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1797940152000,"epsylaeu : tous les tsoins en un instant, un hexagone qu'on trie par tout et où l'on plonge, avec le lieu et le son de chaque moment"],
+export const COMMITS = [[1797941221000,"lore : RS-7 confirme, chaque xer est une peau du cubion"],
+  [1797940596000,"lore : la vidéo du cube qui enfile des peaux"],
+  [1797940510000,"2.0.7 : l'epsylaeu et xerxion 1 (RS-7 : « trier tout, partout » ; « que tu te fasses ton propre xer pour que Rosa et toi, vous puissiez aussi utiliser l'applica"],
+  [1797940152000,"epsylaeu : tous les tsoins en un instant, un hexagone qu'on trie par tout et où l'on plonge, avec le lieu et le son de chaque moment"],
   [1797939267000,"bion-1 : ses vraies faces (réglables, bion par bion), sa pose entière, ses vrais coups ; « mon cubion » le suit ; les écrans de Rosa"],
   [1797936802000,"faux iPhone : il marche sous Windows, en iPhone 14, et prend un navigateur déjà installé (CHROMIUM)"],
   [1797936801000,"natifs : bion-1 et Rosa par le pont (mesurer, rosa), dix écrans de plus ; le même Rust que xb labo"],
