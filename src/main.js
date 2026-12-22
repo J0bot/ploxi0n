@@ -160,9 +160,9 @@ import { creerXerXerboxion } from './app/xer-xerboxion.js';   // ⬡ (0.99.63) l
 import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
-import { filtrerPack, nouveautesDuBuild } from './app/magasin.js';
+import { filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.0.0';
+const VERSION = '2.0.1';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -186,7 +186,7 @@ function garderViewport() {
 }
 
 // le clavier : toucher un champ lui donne le focus PENDANT le geste (en capture, avant qu'un bion n'annule le toucher) ; iOS n'ouvre le
-// clavier que dans ce cas. Complète le correctif natif (AppDelegate.clavierSansGeste).
+// clavier que dans ce cas. Complète le correctif natif de Capacitor (setKeyboardShouldRequireUserInteraction(false), CAPBridgeViewController).
 // LE CLAVIER NATIF GAGNE (RS-7 12.10, le rapport du test : focus pris puis perdu, pas de clavier) : le bion du labo jOSKeyboard (le clavier
 // maison du xer) pose inputmode="none" sur tous les champs pour REMPLACER le clavier d'iOS — servi seul, sans sa partie HTML, il n'y a
 // plus aucun clavier. Dans ploxi0n : jOSKeyboard est fourni par l'app (même API, il laisse faire iOS ; la version web n'est jamais chargée)
@@ -449,7 +449,7 @@ async function demarrer() {
   // (0.99.78, RS-1 : « Monocraft pour toutes les commandes /… ») la police des commandes (la palette, le filtre du xer), servie par le labo
   // (/fonts/monocraft.ttf) : chargée par le relais des polices (le HTTP natif, sans CORS) ; sans réseau, la police à chasse fixe du système
   try { if (window.FontFace && document.fonts) new window.FontFace('Monocraft', 'url(/fonts/monocraft.ttf)').load().then((f) => document.fonts.add(f)).catch(() => {}); } catch (e) { /* */ }
-  if (!window.jOSPolice) { const s = document.createElement('script'); s.src = SOURCE + '/px/bion-app/jOSPolice.js'; s.async = true; s.onerror = () => s.remove(); document.head.appendChild(s); }
+  if (!MAGASIN && !window.jOSPolice) { const s = document.createElement('script'); s.src = SOURCE + '/px/bion-app/jOSPolice.js'; s.async = true; s.onerror = () => s.remove(); document.head.appendChild(s); }
   window.jOSVerrou = creerVerrou();   // Face ID pour les ploxions
   // les fichiers de l'app : le fetch d'origine (jamais le relais) et jamais plus de 3 s (le démarrage n'attend jamais le réseau)
   const sous3s = (pr) => Promise.race([pr, new Promise((_, ko) => setTimeout(() => ko(new Error('délai')), 3000))]);
@@ -464,8 +464,8 @@ async function demarrer() {
   const connexionLabo = creerConnexionLabo({ source: SOURCE, requete: (o) => httpRelais.requete(o), connecte: () => !!(compteRef && compteRef.etat().connecte), enLigne: () => navigator.onLine !== false });
   { const nav0 = window.jOSNatif.navigateur.bind(window.jOSNatif); window.jOSNatif.navigateur = async (u, ...r) => nav0(await connexionLabo.emballer(u), ...r); }
   const wikiNatif = creerWikiNatif({ source: SOURCE, http: creerHttp(window, async () => ({})), boxion, navigateur: (u) => window.jOSNatif.navigateur(u), vibrer: (x) => vibrer(x) });
-  const cadres = creerCadresLabo({ source: SOURCE, tete: (u) => creerHttp(window, async () => ({})).tete(u), navigateur: (u) => window.jOSNatif.navigateur(u), lecteur: wikiNatif, connecter: (c) => connexionLabo.adresse(c) });
-  const depot = creerDepot({ boxion, http: creerHttp(window, enTetes), estAdmin: () => !!(compteRef && compteRef.etat().admin), compat, packLocal: pack, lireLocal: async (id) => (await fetch('/ploxions/' + encodeURIComponent(id) + '/app.js')).text(),
+  const cadres = creerCadresLabo({ source: SOURCE, tete: (u) => creerHttp(window, async () => ({})).tete(u), navigateur: (u) => window.jOSNatif.navigateur(u), lecteur: wikiNatif, connecter: (c) => connexionLabo.adresse(c), interdit: MAGASIN });
+  const depot = creerDepot({ magasin: MAGASIN, boxion, http: creerHttp(window, enTetes), estAdmin: () => !!(compteRef && compteRef.etat().admin), compat, packLocal: pack, lireLocal: async (id) => (await fetch('/ploxions/' + encodeURIComponent(id) + '/app.js')).text(),
     lireBionLocal: async (b) => { const r = await fetchOrigine('/bions/' + encodeURIComponent(b) + '.js'); if (!r.ok) throw new Error('bion absent'); return r.text(); },
     surMisAJour: (id) => { if (routeur) routeur.oublier(id); },
     surInstalle: (id, composes) => { if (routeur && composes && composes.length) setTimeout(() => installerDependances(composes).catch(() => {}), 500); } });   // ⧉ (0.81)   // ↻ (0.80) l'ancien code quitte la page : la prochaine ouverture lit le nouveau
@@ -485,6 +485,8 @@ async function demarrer() {
     try { await depot.installerLocal(id); deja.push(id); } catch (e) { console.warn('ploxion de base', id, e); }
   }
   await boxion.put('reglages', 'base-installes', deja);
+  // ⬡ (2.0.1) le build de l'App Store : une nouvelle version de l'app repose les ploxions depuis son pack (ils n'ont pas d'autre mise à jour)
+  if (MAGASIN && (await boxion.get('reglages', 'pack-version').catch(() => null)) !== VERSION) { await depot.aJour().catch(() => []); await boxion.put('reglages', 'pack-version', VERSION).catch(() => {}); }
   boot(50, deja.length + ' ploxions de base');
   // 0.8 : les bions TOUCHÉS (pas seulement déclarés) ; les ploxions installés avant sont complétés une fois, en ligne, sans bloquer le démarrage
   // (0.99.3) une seconde fois : les bions bannis par un 429 du labo (notés « absents » 7 jours) reviennent dans les ploxions installés sans eux
@@ -501,12 +503,12 @@ async function demarrer() {
     // (0.67) les icônes comme dans le xer (le xerkion), et les ploxions natifs de l'app dans le marketplace (leur portée : natif)
     enregistrerMarketplace({ depot, vibrer, icone: (x) => svgXerkion(x, { style: prefs.lire().styleIcones }), internes: () => (routeur ? routeur.catalogue().filter(p => p.interne) : []), surChangement: () => majAccueil(), usage: () => boxion.get('usage', 'stats'), prefs: { lire: () => boxion.get('reglages', 'marketplace'), ecrire: (v) => boxion.put('reglages', 'marketplace', v) } }),
     enregistrerXerEnLigne({}),
-    enregistrerBanc({ boxion, version: VERSION, extras: {   // (0.99.24) les sondes des nouveaux bions : la radio, le vrai état de l'iPhone, le GPS
+    ...(MAGASIN ? [] : [enregistrerBanc({ boxion, version: VERSION, extras: {   // (0.99.24) les sondes des nouveaux bions : la radio, le vrai état de l'iPhone, le GPS
       tuyau: () => tuyauProche,
       systeme: () => (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? PloxiApple.systeme() : null),
       position: () => window.jOSNatif.position() } }),
     enregistrerTrackpad({}),   // ◇ (0.60) les essais du trackpad haptique
-    enregistrerBancAnim({ boxion, version: VERSION, vibrer: (x) => vibrer(x), prefs }),   // 🎞 (0.99.51) toutes les animations, à choisir au swipe
+    enregistrerBancAnim({ boxion, version: VERSION, vibrer: (x) => vibrer(x), prefs })]),   // 🎞 (0.99.51) toutes les animations, à choisir au swipe ; ⬡ (2.0.1) les bancs d'essai ne partent pas sur l'App Store
   ];
   let raccourcis = null;
   async function majAccueil(o) {
@@ -574,7 +576,7 @@ async function demarrer() {
   // 🏝 ☾ (0.91) dodo lance le chrono de la nuit sur l'écran verrouillé, réveil l'arrête ; ▦ le widget du journal : les tsoins du jour
   // ◎ (0.99.97, RS-7 : « surtout envoyer direct les tsoins à l'akinator ») le devin du labo (jOSDevin, servi seul pour ploxi0n), chargé au lancement :
   // chaque tsoin lui part tout de suite, chaque ploxion ouvert est un geste qu'il apprend en direct (src/natif/vers-devin.js)
-  const versDevin = creerVersDevin({ W: window, source: SOURCE }); window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.versDevin = versDevin;
+  const versDevin = creerVersDevin({ W: window, source: SOURCE, charger: !MAGASIN }); window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.versDevin = versDevin;
   const surTsoin = async (e) => {
     versDevin.tsoin(e);
     if (e.genre === 'dodo') activites.debut('dodo', { genre: 'tsoin', ploxion: 'journal-tsoins', titre: 'dodo', sous: 'bonne nuit · réveil pour l\'arrêter', glyphe: 'dodo', debut: Date.now() });
@@ -793,7 +795,7 @@ async function demarrer() {
     pull: async (kind) => { const r = await fetch('/nexus/pull?kind=' + encodeURIComponent(kind)); if (!r.ok) return []; const j = await r.json().catch(() => ({})); return Array.isArray(j.items) ? j.items : []; } } }).ploxion);
   window.jOSNatif.sante = sante.api;
   setTimeout(() => sante.synchroniser().catch(() => {}), 5000);   // ☁ hors du chemin critique : le résumé santé (si activé et connecté)
-  if (!modeSurJs) { maj.demarrer(); remontee.demarrer(); majDirecte.demarrer(); }   // ⟳ (0.99.83) la version directe ; ↻ (0.80) la première vérification 20 s après le lancement, puis à la fréquence choisie
+  if (!modeSurJs) { remontee.demarrer(); if (!MAGASIN) { maj.demarrer(); majDirecte.demarrer(); } }   // ⟳ (0.99.83) la version directe ; ↻ (0.80) la première vérification 20 s après le lancement, puis à la fréquence choisie
   setTimeout(() => iconesLabo.recharger().then(c => (c ? majAccueil() : null)).catch(() => {}), 3000);   // ⬡ (0.82) tes glyphes dessinés au labo
   window.jOSNatif.tsoin = (o) => tsoinNatif.ouvrir(o || {});
   const hud = creerHud({ compte, boxion, vocalEnCours: () => vocal.enCours(), trouver: (id) => routeur && routeur.catalogue().find(p => p.id === id), modeConnecte: () => modeConnecte, prefs: () => prefs.lire() });
@@ -863,7 +865,7 @@ async function demarrer() {
     partager: (f) => window.jOSNatif.envoyer(f), versBoxion: (f, c) => (photosVersBoxion ? photosVersBoxion(f, c) : Promise.resolve(null)),
     carte: (o) => window.jOSNatif.carte.ouvrir(o),
     // ◈ (29.11) la détection des glyphes et le 3d : le bion du cahier, servi seul par le labo (aucun build pour l'améliorer)
-    glyphesBion: (() => { let c = null; return () => window.jOSCahier3D ? Promise.resolve(window.jOSCahier3D) : (c || (c = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = SOURCE + '/px/bion-app/jOSCahier3D.js'; s.onload = () => (window.jOSCahier3D ? ok(window.jOSCahier3D) : ko(new Error('bion'))); s.onerror = () => { c = null; s.remove(); ko(new Error('bion')); }; document.head.appendChild(s); }))); })() });
+    glyphesBion: (() => { let c = null; return () => window.jOSCahier3D ? Promise.resolve(window.jOSCahier3D) : MAGASIN ? Promise.reject(new Error('bion')) : (c || (c = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = SOURCE + '/px/bion-app/jOSCahier3D.js'; s.onload = () => (window.jOSCahier3D ? ok(window.jOSCahier3D) : ko(new Error('bion'))); s.onerror = () => { c = null; s.remove(); ko(new Error('bion')); }; document.head.appendChild(s); }))); })() });
   internes.push(galeriePx.ploxion);
   // un nouveau build installé (une version jamais vue ici) : dans le journal, sujet « build »
   boxion.get('reglages', 'notifs-version').then(async (v) => { if (v === VERSION) return; await boxion.put('reglages', 'notifs-version', VERSION).catch(() => {}); if (!v) return;
@@ -1063,7 +1065,7 @@ async function demarrer() {
   // calendrier de l'app (le ploxion calendar du labo, mode connecté) et la notification de départ (src/natif/cff.js)
   const cff = creerCff({ W: window, deplier: deplierNatif(window), rappel: (o) => notifs.rappel(o), position: () => window.jOSNatif.position(), signaler: (t) => routeur.signaler(t) });
   chercheur = creerChercherLocal({ cff: (t) => cff.ajouter(t).catch(() => routeur.signaler('⇄ pas pu lire ce trajet')), racine, liste: () => routeur.catalogue(), vivants: () => routeur.vivants(), ouvrir: (id) => routeurProxy.ouvrir(id), vibrer: (x, i) => vibrer(x, i),
-    marketplace: (q) => routeur.ouvrir('marketplace', q ? { chercher: '1', q } : { chercher: '1' }), majTout: async () => { const r = await depot.aJour(); await majAccueil().catch(() => {}); return r; },
+    marketplace: (q) => routeur.ouvrir('marketplace', q ? { chercher: '1', q } : { chercher: '1' }), majTout: MAGASIN ? null : async () => { const r = await depot.aJour(); await majAccueil().catch(() => {}); return r; },
     icone: (p) => p.icone || svgXerkion(p, { style: prefs.lire().styleIcones }) });
   // ▣ (0.68) le cube des pages : ▣ dans la barre d'un ploxion (src/app/cube-pages.js)
   routeur.brancherCube(creerCubePages({ W: window, boxion, vibrer: (x) => vibrer(x), liste: () => routeur.listeCarte(), vivants: () => routeur.vivants(), tsoins: () => tsoinNatif.liste(8),
@@ -1151,8 +1153,8 @@ async function demarrer() {
   // en organique, les koins toujours (plus de dock) ; ailleurs, le réglage d'avant
   // ◩ (15.11) le xerkoin du ploxion courant dans les koins ouverts : le bion jOSXerkoin du labo (chargé s'il manque) lit son describe()
   let xkCharge = null;
-  const reglagesKoins = creerReglagesKoins({ prefs, maj, ouvrir: (id) => routeurProxy.ouvrir(id) });
-  const xerkoinBion = () => window.jOSXerkoin ? Promise.resolve(window.jOSXerkoin) : (xkCharge || (xkCharge = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://labo.j0bot.ch/px/bion-app/jOSXerkoin.js'; s.onload = () => (window.jOSXerkoin ? ok(window.jOSXerkoin) : ko(new Error('bion'))); s.onerror = () => { xkCharge = null; ko(new Error('réseau')); }; document.head.appendChild(s); })));
+  const reglagesKoins = creerReglagesKoins({ prefs, maj: MAGASIN ? null : maj, ouvrir: (id) => routeurProxy.ouvrir(id) });
+  const xerkoinBion = () => window.jOSXerkoin ? Promise.resolve(window.jOSXerkoin) : MAGASIN ? Promise.reject(new Error('bion')) : (xkCharge || (xkCharge = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://labo.j0bot.ch/px/bion-app/jOSXerkoin.js'; s.onload = () => (window.jOSXerkoin ? ok(window.jOSXerkoin) : ko(new Error('bion'))); s.onerror = () => { xkCharge = null; ko(new Error('réseau')); }; document.head.appendChild(s); })));
   // △ (0.99.73, extrapolation 2 « les koins comme seule grammaire ») un ploxion DÉCLARE ses koins au lieu de dessiner une barre :
   // window.jOSKoins.declarer(id, { ouvert: 'compact' | 'bande' | 'mini' | 'grand', actions: [{ glyphe, nom, faire() }] }) ; la bande des koins les montre
   // (avant le xerkoin du labo), et le format du koin ouvert suit. Les ploxions internes s'y mettent (Contacts, Notifs) ; ceux du labo peuvent aussi.
@@ -1176,13 +1178,13 @@ async function demarrer() {
   // c'est pour chiller, xerboxion pour essayer d'arriver aussi loin que moi ») : en xerboxion aussi, les koins toujours (le dock s'efface), dessinés
   // avec les réglages des glyphes de l'alien (xb:alien:glyphes) ; une seule bande entre eux, celle de l'app (app.css : celle d'un ploxion s'efface)
   // ▣ (0.99.68, RS-7 23.11 « le but c'est de donner le xer alien en plus à ploxi0n ») : l'alien (ou ton xerion) se balade au-dessus de la bande
-  const persoAlien = creerPersoAlien({ W: window, actif: () => prefs.lire().compagnon === 'partout' || ((prefs.lire().mode === 'xerboxion' || prefs.lire().mode === 'xeroction') && prefs.lire().compagnon !== 'off'), calme: () => !!prefs.lire().calme, ouvrir: (id) => routeurProxy.ouvrir(id), commande: (t) => commandes.executer(t),   // (0.99.73) partout si tu veux ; ses /commandes = celles de l'app
+  const persoAlien = creerPersoAlien({ W: window, actif: () => !MAGASIN && (prefs.lire().compagnon === 'partout' || ((prefs.lire().mode === 'xerboxion' || prefs.lire().mode === 'xeroction') && prefs.lire().compagnon !== 'off')), calme: () => !!prefs.lire().calme, ouvrir: (id) => routeurProxy.ouvrir(id), commande: (t) => commandes.executer(t),   // (0.99.73) partout si tu veux ; ses /commandes = celles de l'app
     skinDistant: async () => { const jb = compte.etat().connecte && modeConnecte && navigator.onLine !== false ? window.jOSBoxion : null; if (!jb || !jb.load) return null; const nom = String(compte.etat().nom || '').toLowerCase().replace(/[^a-z0-9-]/g, ''); for (const k of [nom ? 'skin-' + nom : null, 'skin'].filter(Boolean)) { try { const r = await jb.load('compagnon', k); const d = r && r.data !== undefined ? r.data : r; const u = typeof d === 'string' ? d : d && (d.png || d.url || d.skin); if (u) return u; } catch (e) { /* suivant */ } } return null; } });   // (0.99.78, RS-1) le skin choisi au labo
   setTimeout(() => { try { persoAlien.maj(); } catch (e) { /* le perso attendra */ } }, 2500);
   // ▭ (0.99.80) /px/formes.json par le relais (le HTTP natif) : en adresse absolue, la WebView la demandait au labo, qui ne répond pas de CORS (bloquée, iPhone comme Android)
   setTimeout(() => { majRegleFormes(window, '').then((ok) => { if (ok) { try { majAccueil({ redessiner: true }); } catch (e) { /* plus tard */ } } }); }, 3000);   // la règle a changé au labo : les kions suivent
   prefs.surChangement(() => { try { persoAlien.maj(); } catch (e) { /* plus tard */ } });   // un mode changé (xerboxion, calme) : il vient ou s'en va
-  const koins = creerKoins({ fonds: { portion: fondFractale({ W: window }) }, actif: () => prefs.lire().koins !== false,   // ◺ (0.99.70, RS-7 23.11 : « tous les ploxions de ploxi0n n'ont pas du tout les koins, il faudrait tout inclure ») : les koins partout, dans tous les modes, chill-tekk compris ; un réglage explicite les coupe
+  const koins = creerKoins({ fonds: MAGASIN ? {} : { portion: fondFractale({ W: window }) }, actif: () => prefs.lire().koins !== false,   // ◺ (0.99.70, RS-7 23.11 : « tous les ploxions de ploxi0n n'ont pas du tout les koins, il faudrait tout inclure ») : les koins partout, dans tous les modes, chill-tekk compris ; un réglage explicite les coupe
    
     glyphes: () => (prefs.lire().mode === 'xerboxion' ? glyphesAlien(window) : null), vibrer: (x) => vibrer(x), calme: () => !!prefs.lire().calme, actions: {
     // ⊞ (0.99.67, RS-7 coord #2203) les réglages en koins depuis le koin gauche : les mises à jour (la capture : à jour tout seul, fréquence, les
@@ -1250,7 +1252,7 @@ async function demarrer() {
       const nomEl = d.ecran.querySelector('[data-xr-portion-nom]');
       hote.hidden = false;
       const m = await X.monterPortion({ W: window, hote, onglets, nomEl, glyphes: X.glyphesPortion(apps, { id3D, glyphe: (p) => glyphePloxion(p), version: VERSION_3D }),
-        ouvrir: (id) => routeur.ouvrir(id), plus: () => routeur.ouvrir('marketplace') });
+        ouvrir: (id) => routeur.ouvrir(id), plus: MAGASIN ? false : () => routeur.ouvrir('marketplace') });
       if (!m) { hote.hidden = true; return; }
       portionMontee = m; hote.setAttribute('data-monte', '1'); if (nomEl) nomEl.hidden = false;
       const grille = d.ecran.querySelector('[data-xr-devant]'); if (grille) grille.hidden = true;

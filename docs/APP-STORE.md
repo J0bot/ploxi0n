@@ -43,6 +43,21 @@ n'embarque que les ploxions de base, et le blocage 4 se règle par le build maga
 | 18.12 | soumettre, sortie programmée « pas avant le 1er janvier » |
 | 19 au 23.12 | corriger un refus éventuel, resoumettre |
 
+### Où on en est (22.12.2026, 2.0.1 ; RS-7 : « Garde le 1er janvier »)
+| quoi | état |
+| --- | --- |
+| 1. Spotify / YouTube Music hors ligne | ✅ coupé dans le build magasin (0.99.106) |
+| 4. le code téléchargé | ✅ (2.0.1) dépôt limité au pack + CSP, vérifié au faux iPhone avec un témoin ; ⚠ pas encore vu sur un vrai iPhone |
+| API privée du clavier | ✅ (2.0.1) notre copie retirée ; Capacitor garde la sienne, comme toutes les apps Capacitor |
+| « Android », « TestFlight » dans l'app | ✅ (2.0.1) le marketplace, les notifications ; les nouveautés (0.99.106) |
+| la confidentialité dans l'app | ✅ (2.0.1) ⚙ › À propos ; ⚠ la page https://xerboxion.org/confidentialite doit répondre pendant la revue |
+| 2. le compte de démo | ❌ RS-7 : un bion pour Apple (`demo_user.txt`, `demo_password.txt`) |
+| 3. les captures, App Privacy, l'âge | ❌ RS-7 : iPhone 6,9" et iPad 13" |
+| la suppression du compte | ⚠ le bouton ouvre la page du labo : vérifier qu'elle va au bout |
+| Bluetooth en arrière-plan sans le code BLE | ✅ (2.0.1) retiré par fastlane dans le build magasin (`modes_magasin`) ; ⚠ jamais passé sur la CI |
+| le chiffrement (« non » est faux) | ❌ RS-7 : la réponse engage le compte développeur |
+| Steam, Google Play | hors de ce dépôt : la page « Coming Soon » et les 14 jours de test étaient à lancer avant le 18.12 |
+
 ### Les blocages (du plus rapide au plus long)
 1. **Spotify / YouTube Music hors ligne (5.2.3)** : `versFichier` (hors-ligne.js:84-90) et la ligne des nouveautés, coupés sur iOS. Une heure.
 2. **L'accès du vérificateur (2.1)** : un compte de démo (`fastlane/metadata/review_information/demo_user.txt`, `demo_password.txt`), des notes en

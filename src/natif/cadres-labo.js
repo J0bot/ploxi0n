@@ -14,11 +14,12 @@ export function cadreAutorise(csp) {
 }
 
 // (0.81) lecteur = { cheminWiki(p), remplacerCadre(f, p) } : un cadre vers le wiki n'est plus une carte, il se LIT dans l'app (src/app/wiki-natif.js)
-export function creerCadresLabo({ W = globalThis.window, source = 'https://labo.j0bot.ch', tete = null, navigateur = (u) => W.open(u, '_blank'), lecteur = null, connecter = null } = {}) {
+export function creerCadresLabo({ W = globalThis.window, source = 'https://labo.j0bot.ch', tete = null, navigateur = (u) => W.open(u, '_blank'), lecteur = null, connecter = null, interdit = false } = {}) {
   const D = W.document, regles = new Map();
   const prefixe = (p) => '/' + (String(p).split(/[?#]/)[0].split('/')[1] || '');
   /** 'oui' | 'non' | 'injoignable' : le labo se laisse-t-il encadrer pour ce chemin ? */
   function permis(chemin) {
+    if (interdit) return Promise.resolve('non');   // ⬡ (2.0.1) le build magasin : les pages du labo s'ouvrent dans le navigateur d'iOS, sans pont natif
     const k = prefixe(chemin);
     if (!regles.has(k)) {
       regles.set(k, (tete ? tete(source + chemin) : Promise.reject(new Error('pas de HEAD')))
@@ -38,7 +39,7 @@ export function creerCadresLabo({ W = globalThis.window, source = 'https://labo.
   function carte(f, p) {
     let c = f.__pxCarte;
     if (!c) { c = D.createElement('div'); c.className = 'px-cadre-labo'; f.__pxCarte = c; if (f.parentNode) f.parentNode.insertBefore(c, f); }
-    c.innerHTML = '<span class="g">⬡</span><b>Cette page du labo ne s\'affiche pas encore dans l\'app</b><small>' + esc(p) + ' · le labo n\'accepte d\'être encadré que par lui-même</small><button type="button">ouvrir</button>';
+    c.innerHTML = '<span class="g">⬡</span><b>' + (interdit ? 'Cette page s\'ouvre dans le navigateur' : 'Cette page du labo ne s\'affiche pas encore dans l\'app') + '</b><small>' + esc(p) + (interdit ? '' : ' · le labo n\'accepte d\'être encadré que par lui-même') + '</small><button type="button">ouvrir</button>';
     c.querySelector('button').onclick = () => navigateur(source + p);
     f.style.display = 'none';
   }
@@ -50,6 +51,7 @@ export function creerCadresLabo({ W = globalThis.window, source = 'https://labo.
     const w = lecteur && src && src !== 'about:blank' ? lecteur.cheminWiki(src) : null;
     if (w) { f.setAttribute('src', 'about:blank'); lecteur.remplacerCadre(f, w); return; }
     const p = cheminServeur(src); if (!p) return;
+    if (interdit) { f.setAttribute('src', 'about:blank'); carte(f, p); return; }
     // 🔑 (0.83) connecté tout seul : l'adresse avec un passe à usage unique (src/natif/connexion-labo.js) ; le temps de le demander, rien
     if (connecter) { f.setAttribute('src', 'about:blank'); connecter(p).catch(() => source + p).then((u) => { if (f.isConnected && f.getAttribute('src') === 'about:blank') f.setAttribute('src', u); }); }
     else f.setAttribute('src', source + p);

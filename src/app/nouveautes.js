@@ -7,6 +7,12 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '2.0.1', titre: 'Le build de l\'App Store, fermé à double tour', points: [
+    '⬡ La version App Store n\'exécute rien qui vient du réseau : seulement les ploxions embarqués dans l\'app, mis à jour avec elle. Ici, sur TestFlight, rien ne change',
+    '◆ Dans cette version-là, l\'accueil est rempli dès la première ouverture : les ploxions embarqués sont tous posés',
+    '⌨ Le clavier : notre correctif faisait la même chose que celui de l\'app elle-même, il est parti. Si un champ n\'ouvre plus le clavier, dis-le (⚙ › À propos › Tester le clavier)',
+    '◌ ⚙ › À propos › Confidentialité : ce qui reste sur ton iPhone, et ce qui part quand tu le demandes',
+  ] },
   { v: '2.0.0', titre: 'ploxi0n 2.0 : les ploxions en Rust', points: [
     '◈ 28 ploxions écrits en Rust vivent dans l\'app, les mêmes que dans xb labo et sur le labo : le même code, compilé une fois pour le navigateur. Un ploxion de plus en Rust arrive tout seul (le plugion)',
     '◳ Le cublion : un bion de 64 avec un moteur dedans, qui se lève sur une arête ; règle l\'élan, le poids et le freinage, et regarde-le sauter. Le sphérion : la même idée dans une boule, qui roule',

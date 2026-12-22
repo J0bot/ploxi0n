@@ -6,6 +6,8 @@
 //   installerLocal(id) depuis le pack hors ligne embarqué (public/ploxions/<id>/app.js) : sans réseau
 //   aJour()          pour chaque ploxion installé depuis le réseau : If-None-Match (ETag) → 304 = à jour, 200 = une mise à jour
 //   retirer(id), installes(), bundle(id)
+// ⬡ (2.0.1) magasin: true (le build de l'App Store, src/app/magasin.js) : le réseau ne sert à RIEN ici. Seuls les ploxions embarqués s'installent,
+// se mettent à jour (avec l'app) et se lancent ; ceux qu'un build TestFlight avait téléchargés sur le même iPhone restent rangés, mais cachés.
 // http = { get(url, { headers }) → { status, texte, entetes } } : CapacitorHttp sur l'iPhone (pas de CORS), fetch ailleurs, un faux en test.
 import { ploxionsComposes } from '../shim/apps-a-la-demande.js';
 export const SOURCE = 'https://labo.j0bot.ch';
@@ -54,13 +56,15 @@ async function sha256(texte) {
   return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('');
 }
 
-export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLocal = [], lireLocal = null, lireBionLocal = null, estAdmin = () => false, surMisAJour = null, surInstalle = null }) {
+export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLocal = [], lireLocal = null, lireBionLocal = null, estAdmin = () => false, surMisAJour = null, surInstalle = null, magasin = false }) {
+  const auPack = (id) => packLocal.some(p => p.id === id);
   const NS = 'ploxions', META = 'marketplace';
   // (0.99.17) la liste et l'index en MÉMOIRE, relus une fois par lancement : mesuré au faux iPhone (120 ploxions), l'index (273 Ko) traversait
   // le pont natif plus de 30 fois pendant un tour de l'app. Le dépôt est le seul à les écrire ; installes() les recoupe de toute façon.
   let memoListe = null, memoIndex = null;
-  async function liste() { if (memoListe) return memoListe.slice(); const l = await boxion.get(META, 'installes'); memoListe = Array.isArray(l) ? l : []; return memoListe.slice(); }
-  async function garderListe(l) { memoListe = [...new Set(l)]; await boxion.put(META, 'installes', memoListe.slice()); }
+  const visibles = () => (magasin ? memoListe.filter(auPack) : memoListe.slice());
+  async function liste() { if (memoListe) return visibles(); const l = await boxion.get(META, 'installes'); memoListe = Array.isArray(l) ? l : []; return visibles(); }
+  async function garderListe(l) { await liste(); memoListe = [...new Set([...(magasin ? memoListe.filter(id => !auPack(id)) : []), ...l])]; await boxion.put(META, 'installes', memoListe.slice()); }
   async function lireIndex() { if (memoIndex) return memoIndex; const i = await boxion.get(META, 'installes-index').catch(() => null); if (i && !memoIndex) memoIndex = i; return memoIndex; }
   async function ecrireIndex(i) { memoIndex = i; await boxion.put(META, 'installes-index', i).catch(() => {}); }
   // (0.99.3) PATIENT : le labo répond 429 (trop de requêtes) quand on installe ou met à jour en rafale (6 à la fois) ; avant, un bion qui
@@ -68,6 +72,7 @@ export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLoc
   // sinon 0,7 s · 1,4 s · 2,8 s) ; seul un vrai 404 / 410 veut dire « n'existe pas ».
   const dormir = (ms) => new Promise(r => setTimeout(r, ms));
   async function getPatient(url, o) {
+    if (magasin) throw new Error('le build magasin ne télécharge aucun code');
     for (let i = 0; ; i++) {
       const r = await http.get(url, o);
       if (!(r && (r.status === 429 || r.status >= 500)) || i >= 3) return r;
@@ -131,6 +136,7 @@ export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLoc
     /** (0.99.19) tous les installés « à revoir » (manq = null dans l'index, sans relire leur code) : la réparation les reprendra, 8 par lancement */
     async aRevoir() { const idx = await lireIndex(); if (!idx) return 0; let n = 0; for (const k of Object.keys(idx)) if (idx[k] && idx[k].manq !== null) { idx[k] = { ...idx[k], manq: null }; n++; } if (n) await ecrireIndex(idx); return n; },
     async completerBions({ max = 8, pause = 300 } = {}) {
+      if (magasin) return Object.assign([], { reste: 0 });   // ses bions sont dans le pack
       // (0.99.6) seulement les ploxions à qui il MANQUE des bions (l'index le dit), au plus `max` par appel, une pause entre chacun ; rend
       // aussi `reste` (l'app rappelle au prochain lancement tant qu'il en reste). Avant : chaque ploxion relu et réécrit au démarrage.
       const l = await this.installes(), res = [];
@@ -148,6 +154,7 @@ export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLoc
       return Object.assign(res, { reste });
     },
     async catalogue({ reseau = true } = {}) {
+      if (magasin) return { maj: null, source: 'pack', items: [], horsLigne: false };   // l'écran ajoute lui-même le pack et les ploxions de l'app
       if (reseau) {
         try {
           const r = await http.get(source + '/px/registry.json', { headers: { Accept: 'application/json' } });
@@ -187,7 +194,7 @@ export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLoc
       // une seule reconstruction à la fois : au démarrage, cinq appels simultanés relisaient chacun tous les ploxions (le gel de RS-7)
       if (!reconstruction) reconstruction = (async () => {
         for (const id of manque) { const p = await boxion.get(NS, id); if (p) { idx[id] = entreeIndex(p); ecrit(id, p); } }
-        for (const k of Object.keys(idx)) if (!ids.includes(k)) delete idx[k];
+        if (!magasin) for (const k of Object.keys(idx)) if (!ids.includes(k)) delete idx[k];   /* magasin : l'index des ploxions cachés reste */
         await ecrireIndex(idx);
       })().finally(() => { reconstruction = null; });
       await reconstruction;
@@ -195,6 +202,7 @@ export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLoc
       return ids.filter(id => fini[id]).map(id => ({ id, ...fini[id] }));
     },
     async installer(id, meta = {}, progres = null) {
+      if (magasin) { if (!auPack(id)) throw new Error('« ' + (meta.nom || id) + ' » n\'est pas dans cette version de ploxi0n'); return this.installerLocal(id); }
       if (progres) progres({ etape: 'ploxion', nom: id, fait: 0, connus: 1 });
       let r = await getPatient(source + '/px/' + encodeURIComponent(id) + '/app.js', { headers: { Accept: 'application/javascript' } });
       // (0.51) pas d'app.js (le 404 du labo est une page HTML de 3,5 Mo) : le code est dans la page du ploxion → on l'en extrait
@@ -221,12 +229,12 @@ export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLoc
       if (!valide(js, id)) throw new Error(id + ' : bundle du pack invalide');
       const bions = [];
       for (const b of p.bions || []) {
-        if (await boxion.get('bions', b)) { bions.push(b); continue; }
+        if (!magasin && await boxion.get('bions', b)) { bions.push(b); continue; }   /* magasin : toujours celui du pack, jamais un bion téléchargé avant */
         const bj = lireBionLocal ? await lireBionLocal(b).catch(() => null) : null;
         if (bj && bj.includes(b)) { await boxion.put('bions', b, { js: bj, hash: await sha256(bj), le: new Date().toISOString() }); bions.push(b); }
       }
       // (0.78) « labo » : embarqué pour le premier lancement, mais tenu à jour depuis le labo (↻ tout mettre à jour) ; sinon, figé avec l'app
-      const docL = { id, nom: p.nom, icone: p.icone, js, hash: await sha256(js), etag: null, origine: p.labo ? source : 'pack', installe: new Date().toISOString(), bions };
+      const docL = { id, nom: p.nom, icone: p.icone, js, hash: await sha256(js), etag: null, origine: p.labo && !magasin ? source : 'pack', installe: new Date().toISOString(), bions };
       await boxion.put(NS, id, docL); await majIndex(id, docL);
       await garderListe([...(await liste()), id]);
       await boxion.append('tsoins', { kind: 'marketplace', action: 'installer', id, origine: 'pack' });
@@ -244,6 +252,16 @@ export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLoc
       return { head: String(d.head || ''), par: d.par_ploxion };
     },
     async aJour({ concurrence = 6, ids = null, progres = null, auto = false, forcer = false } = {}) {
+      // ⬡ (2.0.1) magasin : la nouvelle version d'un ploxion arrive avec l'app ; tout est reposé depuis le pack, bions compris
+      if (magasin) {
+        const res = [], idx = new Map((await this.installes()).map(x => [x.id, x]));
+        for (const id of (ids || await liste()).filter(auPack)) {
+          try { await this.installerLocal(id); const h = ((await lireIndex()) || {})[id]; const change = !(idx.get(id) && h && idx.get(id).hash === h.hash); if (change && surMisAJour) surMisAJour(id); res.push({ id, etat: change ? 'mis-a-jour' : 'a-jour', detail: 'pack' }); }
+          catch (e) { res.push({ id, etat: 'erreur', detail: e.message }); }
+          if (progres) try { progres({ fait: res.length, total: idx.size, id }); } catch (e) { /* */ }
+        }
+        return res;
+      }
       // (0.80) introuvable au labo (son 404 : une page de 3,5 Mo) : l'automatique ne le redemande pas pendant 7 jours ; « vérifier » si
       const introuvables = (await boxion.get(META, 'maj-introuvables').catch(() => null)) || {};
       let tous = (ids || await liste()).filter(id => !(auto && introuvables[id] && Date.now() - introuvables[id] < 7 * 864e5)); const res = [];
@@ -320,6 +338,7 @@ export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLoc
     // (0.99.21, RS-7 : « tous les bions sont partagés entre les ploxions, pas besoin d'installer ou d'instancier ceux qui sont déjà là ») :
     // present(nom) → le bion vit déjà dans la page (l'app, le pack, un autre ploxion qui le définit) : ni relu à travers le pont, ni relancé
     async bundle(id, { deja = null, present = null } = {}) {
+      if (magasin && !auPack(id)) return null;   // un ploxion téléchargé par un build TestFlight : jamais lancé ici
       const p = await boxion.get(NS, id); if (!p) return null;
       const coupes = new Set((await boxion.get('reglages', 'bions-coupes')) || []);
       let avant = '';
@@ -347,6 +366,7 @@ export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLoc
     },
     /** retélécharger un bion depuis le labo ; rend 'a-jour' | 'mis-a-jour' */
     async majBion(nom) {
+      if (magasin) return 'a-jour';
       const rb = await http.get(source + '/px/bion-app/' + encodeURIComponent(nom) + '.js', { headers: { Accept: 'application/javascript' } });
       if (rb.status !== 200 || !rb.texte.includes(nom)) throw new Error(nom + ' : HTTP ' + rb.status);
       const h = await sha256(rb.texte), x = await boxion.get('bions', nom);
@@ -381,6 +401,7 @@ export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLoc
       const p = await boxion.get(NS, id); return p ? (p.js || '').length : 0; },
     // les plus utilisés : les heures passées, tout le Nexus (labo : /px/marketplace/populaires.json), en cache pour le mode avion
     async populaires({ reseau = true } = {}) {
+      if (magasin) return { ploxions: [], zero: [], horsLigne: false };
       if (!reseau) { const d = await boxion.get(META, 'populaires'); return d ? { ...d, horsLigne: true } : { ploxions: [], zero: [], horsLigne: true }; }
       try {
         const r = await http.get(source + '/px/marketplace/populaires.json', { headers: { Accept: 'application/json' } });

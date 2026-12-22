@@ -65,7 +65,7 @@ export async function monterPortion({ W, hote, onglets, glyphes = {}, ouvrir, pl
   const dire = () => { if (nomEl && m && m.devant) nomEl.textContent = nomDevant(onglets, m.devant()); };
   // suivre() ne vient jamais pour un « + » : après un geste, le nom est relu une fois la bande arrêtée
   const plusTard = () => { W.clearTimeout(t); t = W.setTimeout(dire, 420); };
-  m = B.monter(hote, { forme: 'donut', nom: 'accueil', grand: true, onglets, actif: onglets[0].id, choisir: (f, id) => { if (id && ouvrir) ouvrir(id); }, plus: () => { if (plus) plus(); }, suivre: dire });
+  m = B.monter(hote, { forme: 'donut', nom: 'accueil', grand: true, onglets, actif: onglets[0].id, choisir: (f, id) => { if (id && ouvrir) ouvrir(id); }, plus: plus === false ? false : () => { if (plus) plus(); }, suivre: dire });   // ⬡ (2.0.1) plus: false → aucune case « + » (le build de l'App Store : tout est déjà là)
   for (const ev of ['pointerup', 'keyup', 'wheel']) hote.addEventListener(ev, plusTard, { passive: true });
   dire();
   return { vers: (f, k) => (m && m.vers ? m.vers(f, k) : false), detruire() { W.clearTimeout(t); for (const ev of ['pointerup', 'keyup', 'wheel']) hote.removeEventListener(ev, plusTard); if (m && m.detruire) m.detruire(); } };

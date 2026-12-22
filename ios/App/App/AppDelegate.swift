@@ -95,13 +95,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         if let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
             try? FileManager.default.createDirectory(at: docs.appendingPathComponent("coord", isDirectory: true), withIntermediateDirectories: true)
         }
-        // LE CLAVIER (RS-7 12.10 : « le clavier n'apparaît pas quand il faut ») : WebKit n'ouvre le clavier que si le focus vient
-        // DIRECTEMENT d'un toucher ; les ploxions et leurs bions (le « clic rapide » de _toucher, les cartes du swipe…) annulent souvent le
-        // toucher et donnent le focus un instant après → pas de clavier. Comme Cordova / Ionic (KeyboardDisplayRequiresUserAction=false) :
-        // tout focus compte comme venu de l'utilisateur. Interrupteur : UserDefaults « CapacitorStorage.ploxi0n.clavier-libre » = "off".
+        // LE CLAVIER (RS-7 12.10 : « le clavier n'apparaît pas quand il faut ») : WebKit n'ouvre le clavier que si le focus vient d'un toucher.
+        // Capacitor lève déjà cette règle sur sa WebView (CAPBridgeViewController : setKeyboardShouldRequireUserInteraction(false)). Notre copie
+        // du même correctif (0.16 à 2.0.0) est partie en 2.0.1 : elle faisait la même chose, avec une méthode privée de WebKit de plus à défendre
+        // devant l'App Store.
         // LA BOÎTE NOIRE (RS-7 12.10 : « ça crash quand j'ouvre, des fois deux fois d'affilée ») : « en-cours » ici, « ok » quand la page a fini
-        // de démarrer (main.js) ; un lancement resté « en-cours » = un plantage. Après 2 plantages d'affilée : le MODE SÛR — sans le correctif
-        // clavier (une méthode privée de WebKit) ni la copie vers les widgets (les deux suspects natifs) ; la page le dit et propose bother me.
+        // de démarrer (main.js) ; un lancement resté « en-cours » = un plantage. Après 2 plantages d'affilée : le MODE SÛR — sans la
+        // copie vers les widgets (le suspect natif) ; la page le dit et propose bother me.
         let d = UserDefaults.standard
         var plantages = d.integer(forKey: "ploxi0n.plantages")
         plantages = d.string(forKey: "CapacitorStorage.ploxi0n.lancement") == "en-cours" ? plantages + 1 : 0
@@ -140,7 +140,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         AppDelegate.musiqueLisibleVerrouille()
         let sur = plantages >= 2
         d.set(sur ? "1" : "0", forKey: "CapacitorStorage.ploxi0n.mode-sur")
-        if !sur && d.string(forKey: "CapacitorStorage.ploxi0n.clavier-libre") != "off" { AppDelegate.clavierSansGeste() }
         // LE SON (RS-7 12.10 : « améliorer le lecteur, utiliser les trucs natifs ») : la catégorie « lecture » d'iOS — le son des ploxions
         // continue écran verrouillé et joue même en mode silencieux, comme une vraie app de musique ou de vidéo (avec UIBackgroundModes audio)
         // (15.11.2026, RS-7 : « quand j'écoute un son sur l'app Spotify, je veux plus que le son s'arrête pour chaque ploxion ») : .mixWithOthers,
@@ -174,19 +173,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         for f in (try? fm.contentsOfDirectory(atPath: dossier.path)) ?? [] {
             try? fm.setAttributes(protection, ofItemAtPath: dossier.appendingPathComponent(f).path)
         }
-    }
-
-    /** WKContentView._elementDidFocus:userIsInteracting:… (iOS 13+) : on force userIsInteracting = vrai */
-    static func clavierSansGeste() {
-        guard let classe = NSClassFromString("WKContentView") else { return }
-        let sel = sel_getUid("_elementDidFocus:userIsInteracting:blurPreviousNode:activityStateChanges:userObject:")
-        guard let methode = class_getInstanceMethod(classe, sel) else { return }
-        typealias Originale = @convention(c) (AnyObject, Selector, UnsafeRawPointer?, Bool, Bool, Bool, AnyObject?) -> Void
-        let originale = unsafeBitCast(method_getImplementation(methode), to: Originale.self)
-        let remplacante: @convention(block) (AnyObject, UnsafeRawPointer?, Bool, Bool, Bool, AnyObject?) -> Void = { moi, noeud, _, flouAvant, changements, objet in
-            originale(moi, sel, noeud, true, flouAvant, changements, objet)
-        }
-        method_setImplementation(methode, imp_implementationWithBlock(remplacante))
     }
 
     private var enCopie = false   // la copie écrit elle-même des préférences : jamais de réentrance

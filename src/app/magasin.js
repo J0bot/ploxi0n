@@ -4,18 +4,42 @@
 //   · les titres Spotify / YouTube Music changés en fichiers (règle 5.2.3) ;
 //   · coord (l'écran d'admin) et bother (le tableau des testeurs) du pack embarqué ;
 //   · le départ par le terminal : l'app s'ouvre sur l'accueil ;
-//   · les nouveautés de développement (TestFlight, Android) : une seule note, celle de la 1.0.
+//   · les nouveautés de développement (TestFlight, Android) : une seule note, celle de la 1.0 ;
+//   · (2.0.1) LE CODE TÉLÉCHARGÉ (règles 2.5.2, 4.7) : rien qui vient du réseau ne s'exécute. Deux barrières :
+//       1. le dépôt (src/marketplace/depot.js, magasin: true) n'installe, ne met à jour et ne lance que les ploxions embarqués dans l'app ;
+//       2. la page (CSP_MAGASIN, posée par vite.config.js) refuse tout <script> d'ailleurs et tout cadre d'ailleurs, sauf les lecteurs.
+//     Les pages du labo s'ouvrent dans le navigateur d'iOS (SFSafariViewController), qui n'a aucun pont natif.
 /* global __PLOXI0N_MAGASIN__ */
 export const MAGASIN = typeof __PLOXI0N_MAGASIN__ !== 'undefined' && __PLOXI0N_MAGASIN__ === true;
 
 /** les ploxions qui ne partent pas sur l'App Store (ni dans le pack, ni installés d'office) */
 export const HORS_MAGASIN = ['coord', 'bother'];
 
-/** l'index du pack embarqué, sans ce qui ne part pas sur l'App Store */
+/** la politique de sécurité de la page, dans le build magasin seulement. « unsafe-inline » et « unsafe-eval » : le routeur pose le code des
+ *  ploxions EMBARQUÉS dans la page (routeur.executer) ; ce qui compte, c'est qu'aucune adresse distante n'est une source de script. */
+export const CSP_MAGASIN = [
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'",
+  "worker-src 'self' blob:",
+  "frame-src 'self' blob: data: https://labo.j0bot.ch/app/yt/ https://www.youtube.com/embed/ https://www.youtube-nocookie.com/embed/ https://open.spotify.com/embed/",
+  "object-src 'none'",
+  "base-uri 'self'",
+].join('; ');
+/** les balises que vite.config.js pose en tête de index.html */
+export const balisesMagasin = (actif) => (actif ? [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP_MAGASIN }, injectTo: 'head-prepend' }] : []);
+
+/** la politique de confidentialité : la même adresse dans l'app et sur la fiche de l'App Store (tests/magasin.test.mjs les compare) */
+export const CONFIDENTIALITE = 'https://xerboxion.org/confidentialite';
+
+/** les sujets de notification du build magasin : ni les builds, ni coord, ni bother */
+export const sujetsDuBuild = (l, magasin = MAGASIN) => (magasin ? l.filter(([k]) => !['build', ...HORS_MAGASIN].includes(k)) : l);
+
+/** l'index du pack embarqué, sans ce qui ne part pas sur l'App Store ; tout le pack est posé d'office : sans marketplace en ligne, l'accueil d'une
+ *  nouvelle personne serait presque vide (la remarque de RS-B du 20.12 : 5 cases vides sur 9) */
 export function filtrerPack(index, magasin = MAGASIN) {
   if (!magasin || !index) return index;
   const garder = (id) => !HORS_MAGASIN.includes(id);
-  return { ...index, base: (index.base || []).filter(garder), ploxions: (index.ploxions || []).filter(p => garder(typeof p === 'string' ? p : p && p.id)) };
+  const id = (p) => (typeof p === 'string' ? p : p && p.id), ploxions = (index.ploxions || []).filter(p => garder(id(p)));
+  return { ...index, base: [...new Set([...(index.base || []).filter(garder), ...ploxions.map(id)])], ploxions };
 }
 
 /** les nouveautés montrées dans l'app : sur l'App Store, seulement la note de la 1.0 */

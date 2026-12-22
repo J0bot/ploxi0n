@@ -70,7 +70,7 @@ test('⊞ la case réglages du koin gauche ouvre la grille, un toucher bascule s
   // branché dans l'app, et dessiné
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), css = readFileSync(new URL('../src/app/app.css', import.meta.url), 'utf8');
   assert.match(main, /reglages: \(\) => reglagesKoins\.liste\(\), basculerReglage: \(id\) => reglagesKoins\.basculer\(id\),/);
-  assert.match(main, /const reglagesKoins = creerReglagesKoins\(\{ prefs, maj, ouvrir: \(id\) => routeurProxy\.ouvrir\(id\) \}\);/);
+  assert.match(main, /const reglagesKoins = creerReglagesKoins\(\{ prefs, maj: MAGASIN \? null : maj, ouvrir: \(id\) => routeurProxy\.ouvrir\(id\) \}\);/);
   assert.match(css, /\.px-koin-reglages\{position:fixed;left:12px;right:12px;bottom:calc\(var\(--kbande\) \+ 8px\);z-index:43;display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(css, /\.px-koins-reglages \.px-koin-cases\{visibility:hidden\}/);
 });

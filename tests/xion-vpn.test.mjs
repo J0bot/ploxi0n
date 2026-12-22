@@ -172,6 +172,6 @@ test('⌁ (0.99.106) Android : le même cœur Rust par JNI (les noms Java ↔ Ru
 test('⌁ (0.99.106) le bion ne sait pas lequel des deux est là : le même plugin sur Android, et sans plugin (le web) le message dit « l\'app »', async () => {
   const dom = new JSDOM('<!doctype html><div id="h"></div>'), W = dom.window;
   const x = creerXion({ W, plugin: null, subtle: S });
-  await assert.rejects(x.preparer(), /dans l'app ploxi0n \(iPhone, Android\)/);
+  await assert.rejects(x.preparer(), /dans l'app ploxi0n/);
   assert.equal((await x.lireEtat()).statut, 'indisponible');
 });

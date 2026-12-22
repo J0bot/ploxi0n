@@ -17,6 +17,7 @@ const heures = (s) => !s ? '0 h' : s < 3600 ? Math.max(1, Math.round(s / 60)) + 
 const teinte = (t) => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; };
 const teinteDe = (id) => 160 + (teinte(id) % 160);   // la même que l'accueil (routeur) : teal → violet → rose
 const lettre = (n) => { const l = norm(n).replace(/[^a-z0-9]/g, '').charAt(0); return /[a-z]/.test(l) ? l.toUpperCase() : '#'; };
+import { MAGASIN } from '../app/magasin.js';
 export const VUES = [['vitrine', '▦', 'vitrine'], ['grille', '⊞', 'grille'], ['liste', '☰', 'A–Z'], ['decouvrir', '🃏', 'découvrir'], ['moi', '✓', 'à moi']];
 
 function badge(c) {
@@ -40,7 +41,8 @@ function badge(c) {
 //   externe  un site ou un service en dehors (classe C) : en ligne seulement ................................ web
 //   inconnu  pas encore passé au banc
 export const PORTEES = [['partout', '◇', 'partout'], ['natif', '◆', 'natif'], ['partiel', '◐', 'partiel'], ['nexus', '⇄', 'nexus'], ['externe', '↗', 'web externe'], ['inconnu', '?', 'pas mesuré']];
-const OU = { partout: 'iPhone · Android · web · hors ligne', natif: 'iPhone (Android : à porter)', partiel: 'web ; iPhone et Android en partie', nexus: 'iPhone · Android · web, connecté au nexus', externe: 'web, en ligne seulement', inconnu: 'pas encore mesuré' };
+// ⬡ (2.0.1) dans le build de l'App Store, seulement l'iPhone : Apple refuse qu'une app parle des autres plateformes
+const OU = MAGASIN ? { partout: 'hors ligne', natif: 'dans l\'app', partiel: 'en partie', nexus: 'connecté au nexus', externe: 'web, en ligne seulement', inconnu: 'pas encore mesuré' } : { partout: 'iPhone · Android · web · hors ligne', natif: 'iPhone (Android : à porter)', partiel: 'web ; iPhone et Android en partie', nexus: 'iPhone · Android · web, connecté au nexus', externe: 'web, en ligne seulement', inconnu: 'pas encore mesuré' };
 export function porteeDe(x) {
   if (x && x.interne) return 'natif';
   const c = x && x.compat; if (!c) return 'inconnu';
@@ -163,7 +165,7 @@ export function enregistrerMarketplace({ W = globalThis.window, depot, surChange
         const zero = duJour(d.items.filter(x => !d.sec.get(x.id))).slice(0, 14);
         zone.innerHTML = etat + (d.pop.heures_total != null ? '<p class="n">⭐ ' + heures(d.pop.heures_total * 3600) + ' passées dans les ploxions du Nexus · ' + (d.pop.utilises || 0) + ' utilisés · ' + (d.pop.zero || []).length + ' à zéro heure</p>' : '')
           + rayon('⭐ Le Nexus y passe ses heures', 'tout', top, 'grille') + rayon('🔗 Avec tes ploxions', 'souvent utilisés ensemble', avecToi) + rayon('✨ Nouveautés', '', neufs)
-          + rayon('◇ Partout', 'iPhone · Android · web, hors ligne', duJour(d.items.filter(x => porteeDe(x) === 'partout')).slice(0, 16), 'portee:partout')
+          + rayon('◇ Partout', MAGASIN ? 'avec ou sans réseau' : 'iPhone · Android · web, hors ligne', duJour(d.items.filter(x => porteeDe(x) === 'partout')).slice(0, 16), 'portee:partout')
           + rayon('📦 Sans réseau', 'tournent hors ligne', sansReseau) + rayon('😴 Zéro heure', 'personne encore : sois le premier', zero)
           + cats().map(([k, i, c]) => rayon(esc(i + ' ' + k), c + '', d.items.filter(x => x.categorie === k).sort(parHeures).slice(0, 14), 'cat:' + k)).join('');
       } else if (vue === 'grille') {

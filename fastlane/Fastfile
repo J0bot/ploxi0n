@@ -435,6 +435,18 @@ def ajouter_ble
   UI.success("le maillage BLE compilé (PLOXI0N_BLE), en arrière-plan : #{info["UIBackgroundModes"].join(', ')}")
 end
 
+# ⬡ (2.0.1) LE BUILD MAGASIN (« [magasin] », PLOXI0N_MAGASIN=1) : Info.plist ne déclare que les modes d'arrière-plan dont le code est là. Le
+# Bluetooth en arrière-plan n'a de code qu'avec PLOXI0N_BLE (ajouter_ble) : sans lui, Apple refuse un mode déclaré pour rien (2.5.4).
+MAGASIN = ENV["PLOXI0N_MAGASIN"] == "1"
+def modes_magasin
+  require "xcodeproj"
+  plist = File.expand_path("../ios/App/App/Info.plist", __dir__)
+  info = Xcodeproj::Plist.read_from_path(plist)
+  info["UIBackgroundModes"] = (info["UIBackgroundModes"] || []) - ["bluetooth-central", "bluetooth-peripheral"]
+  Xcodeproj::Plist.write_to_path(info, plist)
+  UI.success("build magasin, en arrière-plan : #{info["UIBackgroundModes"].join(', ')}")
+end
+
 # 🚗 (0.99.31, RS-7 : « ploxion sur CarPlay ») CARPLAY, option PLOXI0N_CARPLAY=1 : la condition de compilation (le Swift de PloxiCarPlay),
 # l'autorisation dans App.entitlements (com.apple.developer.carplay-<type> ; PLOXI0N_CARPLAY_TYPE = audio, le défaut, ou driving-task), la scène
 # CarPlay dans Info.plist. L'autorisation doit d'abord être ACCORDÉE par Apple sur l'identifiant de l'app (docs/CARPLAY.md), puis le profil
@@ -506,6 +518,7 @@ platform :ios do
     end
     ajouter_vlc if VLC
     retirer_ar if SANS_AR
+    modes_magasin if MAGASIN && !BLE
     ajouter_ble if BLE
     ajouter_carplay if CARPLAY
     if WIDGETS

@@ -5,6 +5,7 @@
 // et des sous-pages pour ce qui est long (les gestes des bords ; l'haptique : motifs, événements, signatures). La recherche fouille tout.
 // Les bions : chacun avec sa taille et les ploxions qui l'utilisent ; le couper (plus chargé), le mettre à jour, le retirer s'il ne sert plus.
 import { VARIANTES } from '../bions/membrane.js';
+import { MAGASIN, sujetsDuBuild, CONFIDENTIALITE } from './magasin.js';   // ⬡ (2.0.1) le build de l'App Store : rien ne se télécharge, les lignes « mettre à jour » s'en vont
 import { ECRITURES, POLICES } from './prefs.js';   // (0.95) les peaux de l'organique
 import { SUJETS as SUJETS_PUSH } from '../natif/push.js';
 import { ACTIONS_BORDS } from './routeur.js';
@@ -91,7 +92,7 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
           + BRANCHEMENTS.map(([k, ic, api, quoi]) => '<div class="l"><span class="ic">' + versGlyphe(ic) + '</span><span>' + esc(api) + '<small>→ ' + esc(quoi) + (wn.erreurs[k] ? ' · ⚠ ' + esc(wn.erreurs[k]) : '') + '</small></span><span class="act">' + (wn.faits.includes(k) ? '✓' : '—') + '</span></div>').join('') + '</div>'
           + '<p class="msg">Pour les ploxions qui veulent plus : jOSNatif, le bion natif</p><div class="bloc"><div class="l"><span class="ic"></span><span>jOSNatif<small>' + esc((W.jOSNatif ? W.jOSNatif.capacites() : []).join(' · ') || 'non chargé') + '</small></span></div>'
           + PLUGIONS.map(pg => '<div class="l"><span class="ic"></span><span>plugion · ' + esc(pg.bion) + '<small>' + esc(pg.quoi) + (W[pg.bion] ? (W[pg.bion].__plugion ? ' · branché' : ' · en attente') : ' · bion pas encore chargé') + '</small></span></div>').join('')
-          + '<div class="l"><span>Le banc iPhone<small>essayer chaque capacité sur cet appareil</small></span><button data-ouvrir="banc">ouvrir</button></div></div>')
+          + (MAGASIN ? '' : '<div class="l"><span>Le banc iPhone<small>essayer chaque capacité sur cet appareil</small></span><button data-ouvrir="banc">ouvrir</button></div>') + '</div>')
         + (sante ? section('sante', 'Santé', '<div class="bloc"><div class="l"><span>Santé iPhone<small>pas, sommeil, cœur, entraînements, tes appareils</small></span><button class="p" data-ouvrir="sante">ouvrir</button></div>'
           + bascule('data-t="sante-partage"', !!(sp && sp.actif), 'Envoyer un résumé à mon boxion', 'agrégats du jour et de la semaine, jamais les mesures brutes ; le hub Santé du xerkion et tes autres appareils le lisent' + (sp && sp.dernier ? ' · dernier envoi ' + new Date(sp.dernier).toLocaleString('fr-CH', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : ''))
           + '<div class="l"><span>Les ploxions qui lisent ta santé<small>chacun demande une fois (jOSSante) ; Réglages iOS › Santé › Accès aux données › ploxi0n pour ce qu\'iOS partage</small></span></div></div>') : '')
@@ -125,7 +126,7 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
           // 🔔 (0.91) le push (APNs, la clé sur le labo) et 🏝 les activités en direct
           + (notifs.push ? (() => { const pr = notifs.push.reglage(); return '<div class="bloc">' + bascule('data-t="push"', !!pr.actif, 'Même app fermée (push)', e.connecte ? 'le labo t\'envoie tes notifications ; ' + (pr.erreur ? '⚠ ' + pr.erreur : pr.envoye ? 'jeton envoyé au labo' : 'pas encore envoyé') : 'connecte-toi d\'abord (le labo envoie à ton compte)')
             + (pr.actif && pr.jeton ? '<div class="l ls"><span>Le jeton de cet iPhone<small>pour un envoi de test (tools/push/envoyer-push.mjs) : il n\'ouvre rien d\'autre que tes notifications</small></span><div class="seg"><button data-push-copier="' + esc(pr.jeton) + '">copier ' + esc(pr.jeton.slice(0, 6)) + '…</button></div></div>' : '')
-            + (pr.actif ? '<div class="l ls"><span>Les sujets</span><div class="seg">' + SUJETS_PUSH.map(([k, n]) => '<button data-push-sujet="' + k + '"' + (pr.sujets.includes(k) ? ' class="on"' : '') + ' title="' + esc(n) + '">' + esc(k) + '</button>').join('') + '</div></div>' : '') + '</div>'; })() : '')
+            + (pr.actif ? '<div class="l ls"><span>Les sujets</span><div class="seg">' + sujetsDuBuild(SUJETS_PUSH).map(([k, n]) => '<button data-push-sujet="' + k + '"' + (pr.sujets.includes(k) ? ' class="on"' : '') + ' title="' + esc(n) + '">' + esc(k) + '</button>').join('') + '</div></div>' : '') + '</div>'; })() : '')
           + (P ? '<div class="bloc">' + bascule('data-pb="activites"', P.activites !== false, 'Activités en direct', 'sur l\'écran verrouillé et la Dynamic Island : ☾ dodo, un vocal, le minuteur des ambiances, ce que tes ploxions suivent') + '</div>' : '')) : '')
         + (P ? section('apparence', 'Apparence', '<div class="bloc">'
           // ◆ (0.99.68, RS-7 #2127 et #2368) l'icône de l'app : ton logo de xeroction en violet ; au palier xeroction, sur l'iPhone
@@ -223,13 +224,13 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
           + '<p class="msg">épinglés au dock et au widget (4 au plus)</p><div class="bloc"><div class="pins">' + (cat.length ? cat.map(p => '<button class="pin' + (c.epingles.includes(p.id) ? ' on' : '') + '" data-pin="' + esc(p.id) + '" title="' + esc(p.nom) + '" aria-label="' + esc(p.nom || p.id) + '">' + icone(p) + '</button>').join('') : '<span class="msg">installe des ploxions d\'abord</span>') + '</div></div>')
         + section('iphone', 'Écran d\'accueil de l\'iPhone', '<div class="bloc"><div class="l"><span>Tes ploxions en apps<small>une icône par ploxion, qui ouvre ploxi0n directement dessus</small></span><button class="p" data-a="apps">choisir</button></div></div>')
         + section('accueil', 'Accueil', '<div class="bloc"><div class="l"><span>Dossiers et pages<small>appui long sur un ploxion pour le ranger</small></span><button data-a="accueil">tout remettre</button></div></div>')
-        + section('ploxions', 'Ploxions · ' + installes.length, (maj ? '<p class="msg">↻ mises à jour</p>' + maj.html() + '<p class="msg">installés</p>' : '') + '<div class="bloc">' + (maj ? '' : '<div class="l"><span>Mises à jour<small>les ploxions installés depuis le réseau</small></span><button data-a="ajour">vérifier</button></div>')
+        + section('ploxions', 'Ploxions · ' + installes.length, (maj && !MAGASIN ? '<p class="msg">↻ mises à jour</p>' + maj.html() + '<p class="msg">installés</p>' : '') + '<div class="bloc">' + (maj || MAGASIN ? '' : '<div class="l"><span>Mises à jour<small>les ploxions installés depuis le réseau</small></span><button data-a="ajour">vérifier</button></div>')
           + installes.map(p => '<div class="l"><span class="ic ic-x">' + icone(p) + '</span><span>' + esc(p.nom || p.id) + '<small>' + ko(tailles[p.id] || 0) + ' · ' + heures((usage[p.id] || {}).seconds) + ' · ' + (p.origine === 'pack' ? 'pack' : 'réseau') + (verrous.includes(p.id) ? ' · ' : '') + '</small></span>'
             + '<span class="act"><button class="danger" data-retirer="' + esc(p.id) + '" aria-label="retirer"></button></span></div>').join('') + '</div>')
-        + section('bions', 'Bions · ' + bions.length, '<div class="bloc"><div class="l"><span>Compléter<small>ce que chaque ploxion touche, servi par le labo</small></span><button data-a="bions">compléter</button></div>'
-          + '<div class="l"><span>Tout mettre à jour<small>retélécharge chaque bion, garde ceux qui n\'ont pas changé</small></span><button data-a="bions-maj">mettre à jour</button></div>'
+        + section('bions', 'Bions · ' + bions.length, '<div class="bloc">' + (MAGASIN ? '' : '<div class="l"><span>Compléter<small>ce que chaque ploxion touche, servi par le labo</small></span><button data-a="bions">compléter</button></div>'
+          + '<div class="l"><span>Tout mettre à jour<small>retélécharge chaque bion, garde ceux qui n\'ont pas changé</small></span><button data-a="bions-maj">mettre à jour</button></div>')
           + bions.map(b => '<div class="l' + (b.coupe ? ' eteint' : '') + '"><span class="ic"></span><span>' + esc(b.nom) + '<small>' + ko(b.octets) + ' · ' + (b.utilisePar.length ? 'sert à ' + esc(b.utilisePar.slice(0, 4).join(', ')) + (b.utilisePar.length > 4 ? ' +' + (b.utilisePar.length - 4) : '') : 'ne sert plus') + (b.coupe ? ' · coupé' : '') + '</small></span>'
-            + '<span class="act"><button class="bas" data-bion-maj="' + esc(b.nom) + '" aria-label="mettre à jour">⟳</button>' + (b.utilisePar.length ? '' : '<button class="bas danger" data-bion-retirer="' + esc(b.nom) + '" aria-label="retirer"></button>')
+            + '<span class="act">' + (MAGASIN ? '' : '<button class="bas" data-bion-maj="' + esc(b.nom) + '" aria-label="mettre à jour">⟳</button>') + (b.utilisePar.length ? '' : '<button class="bas danger" data-bion-retirer="' + esc(b.nom) + '" aria-label="retirer"></button>')
             + '<input type="checkbox" data-bion-on="' + esc(b.nom) + '"' + (b.coupe ? '' : ' checked') + ' aria-label="allumé"></span></div>').join('')
           + '<div class="l"><span>jOSNatif, les plugions<small>dans › Natif</small></span><button data-rg-aller="natif">voir</button></div>'
           + '<div class="l"><span>Fournis par l\'app<small>' + FOURNIS_APP.join(' · ') + ' · jOSNatif</small></span></div></div>')
@@ -247,7 +248,8 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
           + '<div class="l"><span>Les astuces<small>une phrase la première fois que tu croises quelque chose</small></span><button data-a="astuces">les remontrer</button></div>'
           + '<div class="l"><span>▦ Widgets<small>le cube des bions, à l\'écoute, épinglés</small></span><button data-rg-aller="widgets">voir</button></div>'
           + '<div class="l"><span>⌨ Tester le clavier<small>si le clavier ne s\'ouvre pas : le rapport dit où ça casse</small></span><button class="p" data-a="clavier">tester</button></div>'
-          + '<div class="l"><span>Banc iPhone</span><button data-ouvrir="banc">ouvrir</button></div><div class="l"><span>Bother me (un souci, une idée)</span><button data-ouvrir="bother">ouvrir</button></div></div>')
+          + '<div class="l"><span>Confidentialité<small>ce qui reste sur ton iPhone, et ce qui part quand tu le demandes</small></span><button data-a="confidentialite">lire</button></div>'   // ⬡ (2.0.1) Apple la veut dans l'app ; la même adresse que la fiche (fastlane/metadata/fr-FR/privacy_url.txt)
+          + (MAGASIN ? '' : '<div class="l"><span>Banc iPhone</span><button data-ouvrir="banc">ouvrir</button></div><div class="l"><span>Bother me (un souci, une idée)</span><button data-ouvrir="bother">ouvrir</button></div>') + '</div>')
         + '<p class="msg" data-msg></p>';
       filtrer();
       if (lecteurNatif) lecteurNatif.moteurs().then(m => { const el = zone.querySelector('[data-moteurs]'); if (el && m) el.textContent = 'ce build : Apple ' + (m.apple ? '✓' : '—') + ' · VLC ' + (m.vlc ? '✓ (MKV, DTS, sous-titres)' : '— (build avec l\'option « vlc » pour l\'avoir)'); }).catch(() => {});
@@ -365,6 +367,7 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
         else if (a === 'notif') { await notifs.tester(); msg('✓ elle arrive dans 5 secondes'); }
         else if (a === 'apps') { if (W.jOSEcranAccueil) await W.jOSEcranAccueil(); }
         else if (a === 'connecter') await compte.connecter();
+        else if (a === 'confidentialite') await W.jOSNatif.navigateur(CONFIDENTIALITE);
         else if (a === 'sortir') { await compte.deconnecter(); }
         else if (a === 'supprimer-compte') { await W.jOSNatif.navigateur(((depot && depot.source) || 'https://labo.j0bot.ch') + '/profile'); msg('la page de ton compte s\'ouvre : « supprimer le compte » en bas ; ensuite, déconnecte-toi ici'); }
         else if (a === 'supprimer-social') { await social.supprimer(); await peindre(); msg('✓ ton compte du social est supprimé'); return; }

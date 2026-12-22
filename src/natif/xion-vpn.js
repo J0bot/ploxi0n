@@ -56,7 +56,7 @@ export function creerXion({ W = globalThis.window, plugin = null, requete = null
   /** la clé (née une fois) et l'adresse qui en découle */
   async function preparer() {
     await pret;
-    if (!plugin) throw new Error('le tunnel du xion est dans l\'app ploxi0n (iPhone, Android)');
+    if (!plugin) throw new Error('le tunnel du xion est dans l\'app ploxi0n');
     const r = await plugin.cle(); if (!r || !r.publique) throw new Error('la clé du xion n\'a pas pu naître');
     if (r.publique !== reg.publique) { reg.publique = r.publique; reg.adresse = await adresseDe(r.publique, S); garder(); }
     return { publique: reg.publique, adresse: reg.adresse };

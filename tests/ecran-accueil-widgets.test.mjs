@@ -77,7 +77,7 @@ test('◎ les tsoins direct à l\'akinator : appris tout de suite par le devin, 
 
 test('◎ câblé : le devin chargé au lancement, chaque tsoin (natif, de gestes) lui part, chaque ploxion ouvert ; les tsoins de gestes au boxion « tsoins »', () => {
   const main = readFileSync(ici('src/main.js'), 'utf8'), g = readFileSync(ici('src/lot/gestes.js'), 'utf8');
-  assert.match(main, /creerVersDevin\(\{ W: window, source: SOURCE \}\)/); assert.match(main, /const surTsoin = async \(e\) => \{\n {4}versDevin\.tsoin\(e\);/);
+  assert.match(main, /creerVersDevin\(\{ W: window, source: SOURCE, charger: !MAGASIN \}\)/); assert.match(main, /const surTsoin = async \(e\) => \{\n {4}versDevin\.tsoin\(e\);/);
   assert.match(main, /versDevin\.voir\(x\.courant\)/); assert.match(main, /apprendre: \(ts\) => versDevin\.tsoin\(ts\)/);
   assert.match(g, /jb\.set\('tsoins', id, ts, ts\.nom\)/); assert.match(g, /if \(apprendre\) \{ try \{ apprendre\(ts\)/);
   assert.match(main, /tempion: \(u\) => \{ widgetsAccueil\.ressenti\(/, 'le lien ploxi0n://tempion/<ressenti> des boutons du widget');

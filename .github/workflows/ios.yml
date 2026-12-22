@@ -97,6 +97,8 @@ jobs:
           MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
           TESTFLIGHT_EMAIL: ${{ secrets.TESTFLIGHT_EMAIL }}
           MATCH_FORCE: ${{ inputs.regenerer_profil }}
+          # ⬡ (2.0.1) le build de l'App Store : fastlane retire les modes d'arrière-plan sans code (modes_magasin)
+          PLOXI0N_MAGASIN: ${{ contains(github.event.head_commit.message, '[magasin]') && '1' || '' }}
           # les widgets : l'entrée du lancement manuel, ou la variable du dépôt PLOXI0N_WIDGETS=1 (Settings › Variables) pour chaque push
           PLOXI0N_WIDGETS: ${{ (inputs.widgets || contains(github.event.head_commit.message, '[widgets]')) && '1' || vars.PLOXI0N_WIDGETS }}
           # (0.99.45) les notifications riches : l'entrée du lancement manuel, « [notifs] » dans le message, ou la variable du dépôt PLOXI0N_NOTIFS=1
