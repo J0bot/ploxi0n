@@ -12,6 +12,8 @@ use std::cell::RefCell;
 thread_local! {
     /// les dictionnaires chargés (dire.charger → une poignée)
     static DICOS: RefCell<Vec<Dire>> = const { RefCell::new(Vec::new()) };
+    /// l'epsylaeu chargé (un seul : le recharger remplace l'ancien)
+    static EPSYLAEU: RefCell<crate::epsylaeu::Epsylaeu> = RefCell::new(crate::epsylaeu::Epsylaeu::default());
 }
 
 fn chaines(v: Option<&Value>) -> Option<Vec<String>> {
@@ -78,6 +80,9 @@ pub fn appeler(nom: &str, d: &Value) -> Result<Value, String> {
             }
             json!({ "e": e, "vue": vue, "gestes": gestes, "nom": nom, "n": n })
         }
+        "epsylaeu.charger" => EPSYLAEU.with(|e| { *e.borrow_mut() = crate::epsylaeu::charger(d); let e = e.borrow(); json!({ "bilan": e.bilan(), "table": e.table() }) }),
+        "epsylaeu.voir" => EPSYLAEU.with(|e| e.borrow().voir(d)),
+        "epsylaeu.moment" => EPSYLAEU.with(|e| { let i = nombre(champ(d, "i")); if i >= 0. { e.borrow().moment(i as usize) } else { Value::Null } }),
         "dire.langueDe" => json!(crate::dire::langue_de(champ(d, "reglage").and_then(|x| x.as_str()), &chaines(champ(d, "preferees")).unwrap_or_default())),
         "dire.charger" => DICOS.with(|l| { let mut l = l.borrow_mut(); l.push(Dire::nouveau(d)); json!(l.len() - 1) }),
         "dire.dire" => {

@@ -20,7 +20,7 @@ export function liensDe(etat, nom = '') {
 }
 
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', wasm: 'application/wasm', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', ico: 'image/x-icon', ttf: 'font/ttf', woff2: 'font/woff2', glb: 'model/gltf-binary', txt: 'text/plain; charset=utf-8', mp3: 'audio/mpeg' };
-const PAGES = /^\/(index\.html|(assets|ploxions|bions|vendor|icons|marketplace|fonts|coeur|natifs|navigateur)\/[A-Za-z0-9_./-]+)$/;
+const PAGES = /^\/(index\.html|(assets|epsylaeu|ploxions|bions|vendor|icons|marketplace|fonts|coeur|natifs|navigateur)\/[A-Za-z0-9_./-]+)$/;
 /** les fichiers de l'app, et rien d'autre : jamais tes données (elles demandent une clé), jamais les fichiers de l'iPhone (/_capacitor_file_/) */
 export function pagesDe(lire) {
   return async (chemin) => {
