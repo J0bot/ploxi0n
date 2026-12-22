@@ -278,6 +278,42 @@ export function a_garder() {
 }
 
 /**
+ * (22.12) le message d'un bion, tel que la page l'a reçu en UDP : {"nom", "imu", "gyro", "q", "tape"} ; « mon cubion » le voit comme sur le PC
+ * @param {string} texte
+ * @returns {boolean}
+ */
+export function mesurer(texte) {
+    const ptr0 = passStringToWasm0(texte, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.mesurer(ptr0, len0);
+    return ret !== 0;
+}
+
+/**
+ * (22.12) ce que la page a lu chez Rosa (son PC, port 8791) : « /etat », « /bac » ou « /koins », et le JSON tel quel ; son xer s'en sert
+ * @param {string} chemin
+ * @param {string} texte
+ * @returns {boolean}
+ */
+export function rosa(chemin, texte) {
+    const ptr0 = passStringToWasm0(chemin, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passStringToWasm0(texte, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len1 = WASM_VECTOR_LEN;
+    const ret = wasm.rosa(ptr0, len0, ptr1, len1);
+    return ret !== 0;
+}
+
+/**
+ * combien de moments de Rosa on a déjà : le n de /etat?n=
+ * @returns {number}
+ */
+export function rosa_combien() {
+    const ret = wasm.rosa_combien();
+    return ret >>> 0;
+}
+
+/**
  * tout oublier (un autre PC, ou recharger)
  */
 export function vider() {
@@ -294,18 +330,18 @@ function takeFromExternrefTable0(idx) {
     return value;
 }
 function __wbg_adapter_30(arg0, arg1) {
-    const ret = wasm._dyn_core_74df32bb1ec6ca0a___ops__function__FnMut_____Output______as_wasm_bindgen_9ad249ca1fae3a55___closure__WasmClosure___describe__invoke___core_74df32bb1ec6ca0a___result__Result_____wasm_bindgen_9ad249ca1fae3a55___JsValue___multivalue_shim(arg0, arg1);
+    const ret = wasm._dyn_core_6a51abefd5362b2___ops__function__FnMut_____Output______as_wasm_bindgen_fee1cc48354a3eb5___closure__WasmClosure___describe__invoke___core_6a51abefd5362b2___result__Result_____wasm_bindgen_fee1cc48354a3eb5___JsValue___multivalue_shim(arg0, arg1);
     if (ret[1]) {
         throw takeFromExternrefTable0(ret[0]);
     }
 }
 
 function __wbg_adapter_33(arg0, arg1, arg2) {
-    wasm.closure138_externref_shim(arg0, arg1, arg2);
+    wasm.closure125_externref_shim(arg0, arg1, arg2);
 }
 
 function __wbg_adapter_38(arg0, arg1, arg2) {
-    wasm.closure152_externref_shim(arg0, arg1, arg2);
+    wasm.closure153_externref_shim(arg0, arg1, arg2);
 }
 
 const __wbindgen_enum_ResizeObserverBoxOptions = ["border-box", "content-box", "device-pixel-content-box"];
@@ -1427,20 +1463,20 @@ function __wbg_get_imports() {
         const ret = false;
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper487 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 137, __wbg_adapter_30);
+    imports.wbg.__wbindgen_closure_wrapper477 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 124, __wbg_adapter_30);
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper493 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 137, __wbg_adapter_33);
+    imports.wbg.__wbindgen_closure_wrapper483 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 124, __wbg_adapter_33);
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper495 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 137, __wbg_adapter_33);
+    imports.wbg.__wbindgen_closure_wrapper485 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 124, __wbg_adapter_33);
         return ret;
     };
-    imports.wbg.__wbindgen_closure_wrapper671 = function(arg0, arg1, arg2) {
-        const ret = makeMutClosure(arg0, arg1, 153, __wbg_adapter_38);
+    imports.wbg.__wbindgen_closure_wrapper680 = function(arg0, arg1, arg2) {
+        const ret = makeMutClosure(arg0, arg1, 154, __wbg_adapter_38);
         return ret;
     };
     imports.wbg.__wbindgen_debug_string = function(arg0, arg1) {
