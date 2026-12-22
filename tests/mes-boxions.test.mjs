@@ -25,7 +25,7 @@ test('ajouter : là, éteint, clé refusée, pas un boxion ; et la clé ne se ra
   await mb.redondance.enregistrer('notes', 'a', 'écrit avant tout boxion');
   assert.equal((await mb.ajouter('ploxi-boxion:http://10.77.1.1:8756#mauvaise-cle')).ok, false); assert.equal((await mb.ajouter('http://10.77.1.3#abcdefgh')).ok, false);
   assert.match((await mb.ajouter('http://boxion.exemple.org#abcdefgh')).message, /https/); assert.match((await mb.ajouter('bonjour')).message, /ploxi-boxion/); assert.equal(mb.liste().length, 0);
-  assert.equal((await mb.ajouter('ploxi-boxion:http://10.77.1.1:8756#cle-de-A-123')).ok, true); const r = await mb.ajouter('ploxi-boxion:http://10.77.1.2:8756#cle-de-B-123'); assert.equal(r.ok, true); assert.match(r.message, /pas encore/);
+  assert.equal((await mb.ajouter('ploxi-boxion:http://10.77.1.1:8756#cle-de-A-123')).ok, true); assert.equal(mb.liste()[0].nom, 'A', 'il dit son nom'); const r = await mb.ajouter('ploxi-boxion:http://10.77.1.2:8756#cle-de-B-123'); assert.equal(r.ok, true); assert.match(r.message, /pas encore/);
   await pause(60); assert.equal(A.contenu('notes', 'a'), 'écrit avant tout boxion', 'il reçoit ce que le téléphone gardait déjà');
   assert.doesNotMatch(JSON.stringify(await boxion.get('redon', 'boxions')), /cle-de/, 'la liste est sans clé');
   for (const q of requetes.filter(q => q.jeton && q.jeton.startsWith('cle-de'))) assert.equal(q.jeton, q.url.startsWith('http://10.77.1.1') ? 'cle-de-A-123' : 'cle-de-B-123', 'chaque clé à son boxion');
@@ -55,7 +55,7 @@ test('les routes d\'avant (les tsoins qui remontent) passent par tous les boxion
 test('⚙ › Boxions : dit où vivent les données, ajoute par le lien, demande « sûr ? » avant de retirer, et ne montre jamais une clé', async () => {
   const A = creerFauxBoxion({ id: 'A', cle: 'cle-de-A-123' }), { W, mb } = appli({ serveurs: { 'http://10.77.1.1:8756': A } }), z = W.document.createElement('div'); W.document.body.appendChild(z); z.innerHTML = mb.html(); mb.brancher(z); await pause();
   assert.match(z.textContent, /seulement là/); z.querySelector('[data-mb-lien]').value = 'ploxi-boxion:http://10.77.1.1:8756#cle-de-A-123'; z.querySelector('[data-mb-a="ajouter"]').click(); await pause(80);
-  assert.match(z.textContent, /✓ ajouté/); assert.match(z.textContent, /● 10\.77\.1\.1:8756/); assert.match(z.textContent, /2 endroits/); assert.doesNotMatch(z.innerHTML, /cle-de-A/);
+  assert.match(z.textContent, /✓ ajouté/); assert.match(z.textContent, /● A.*10\.77\.1\.1:8756/); assert.match(z.textContent, /2 endroits/); assert.doesNotMatch(z.innerHTML, /cle-de-A/);
   const b = z.querySelector('[data-mb-a="retirer"]'); b.click(); await pause(); assert.equal(b.textContent, 'sûr ?'); assert.equal(mb.liste().length, 1); b.click(); await pause(40); assert.equal(mb.liste().length, 0); W.close();
 });
 

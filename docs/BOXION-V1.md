@@ -9,7 +9,7 @@ répond à ce contrat en est un. Le code du téléphone : `src/boxion-local/redo
 
 | route | réponse |
 | --- | --- |
-| `GET /healthz` | `200`, sans clé |
+| `GET /healthz` | `200`, sans clé ; `{"ok":true,"nom":"…"}` pour dire son nom (facultatif : un simple `ok` va aussi) |
 | `POST /px/boxion/save` `{ns, key, name?, data?}` | `{ok:true, savedAt, item}` ; `413` trop gros (8 Mo) ; `422` noms absents ou trop longs |
 | `GET /px/boxion/load?ns=&key=` | le document `{ns, key, name, data, savedAt}` tel quel, ou `{item:null}` |
 | `GET /px/boxion/list[?ns=]` | `{items:[{ns, key, name, size, savedAt}]}` |

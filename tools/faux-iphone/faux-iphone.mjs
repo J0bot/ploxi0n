@@ -3,7 +3,7 @@
 // le téléphone) + un « natif » simulé en Node (Preferences, SQLite réel via node:sqlite, CoreMotion, Santé…). L'app y prend le chemin
 // iPhone (isNativePlatform) : ce que le navigateur et jsdom ne voient jamais (le piège du proxy, 0.47) apparaît ici.
 // Usage : npm run build && npx vite preview --port 4173 &
-//         node tools/faux-iphone/faux-iphone.mjs http://localhost:4173/ <dossier-sortie> [--sans-plugions] [--sans-ploxi] [--android] [--web] [--script parcours-app.mjs]
+//         node tools/faux-iphone/faux-iphone.mjs http://localhost:4173/ <dossier-sortie> [--sans-plugions] [--sans-ploxi] [--android] [--web] [--depart accueil] [--script parcours-app.mjs]
 // Sortie : <dossier>/resume.json (appels natifs, erreurs, journal) + des captures PNG.
 import http from 'node:http'; import os from 'node:os'; import dgram from 'node:dgram';
 import { createRequire } from 'node:module';
@@ -126,6 +126,7 @@ const natif = {
     servir: (o) => new Promise((ok, ko) => { const s = http.createServer((q, r) => { const m = []; q.on('data', (d) => m.push(d)); q.on('end', () => { const id = String(++reseau.n); reseau.attente.set(id, r); emettre('PloxiReseau', 'requete', { id, methode: q.method, chemin: q.url, entetes: q.headers, corps: Buffer.concat(m).toString('utf8'), de: q.socket.remoteAddress.replace('::ffff:', '') }); }); }); s.on('error', ko); s.listen(o.port, () => { reseau.serveur = s; ok(reseau.etat()); }); }),
     repondre: (o) => { const r = reseau.attente.get(o.id); if (r) { reseau.attente.delete(o.id); r.writeHead(o.statut, o.entetes || {}); r.end(o.corps64 != null ? Buffer.from(o.corps64, 'base64') : o.corps || ''); } return {}; },
     cesser: () => { if (reseau.serveur) { reseau.serveur.closeAllConnections(); reseau.serveur.close(); reseau.serveur = null; } return {}; }, etat: () => reseau.etat(),
+    chercher: () => ({ services: globalThis.fauxServices || [] }),   // un parcours y met ses faux bions (tools/bion/faux-bion.mjs)
     suivre: (o) => { if (reseau.udp) reseau.udp.close(); const u = dgram.createSocket('udp4'); reseau.udp = u; let l = []; u.on('message', (m) => { l.push(m.toString('utf8')); }); const dire = () => { try { u.send(o.message || 'suivre', o.port || 8733, o.hote); } catch (e) { /* fermé */ } }; dire(); const t = setInterval(() => { if (reseau.udp !== u) { clearInterval(t); return; } if (l.length) { emettre('PloxiReseau', 'mesures', { paquets: l.slice(-20) }); l = []; } }, 50), d = setInterval(() => { if (reseau.udp !== u) { clearInterval(d); return; } dire(); }, 2000); return {}; },
     lacher: () => { if (reseau.udp) { reseau.udp.close(); reseau.udp = null; } return {}; },
   },
@@ -453,11 +454,17 @@ const t0 = Date.now();
 await page.goto(url, { waitUntil: 'load' });
 // la fin du démarrage : l'écran de chargement parti
 let demarre = false;
+const demarrer = async () => {
+  demarre = false;
 for (let i = 0; i < 100; i++) {
   demarre = await page.evaluate(() => { const b = document.getElementById('px-boot'); return !b || b.hidden || getComputedStyle(b).display === 'none' || b.classList.contains('fin'); }).catch(() => false);
   if (demarre) break;
   await page.waitForTimeout(100);
 }
+};
+await demarrer();
+// (22.12, RS-B) --depart accueil : l'app s'ouvre sur l'accueil, pas sur le xerminal (le réglage de l'app, puis un vrai redémarrage)
+if (opts.includes('--depart')) { await page.evaluate(async (d) => { const B = window.ploxi0n.boxion, p = (await B.get('reglages', 'app')) || {}; await B.put('reglages', 'app', { ...p, depart: d }); }, opts[opts.indexOf('--depart') + 1]); await page.reload({ waitUntil: 'load' }); await demarrer(); }
 const dureeBoot = Date.now() - t0;
 await page.waitForTimeout(800);
 await ecrire('01-accueil');

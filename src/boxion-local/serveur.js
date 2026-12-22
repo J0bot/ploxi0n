@@ -3,7 +3,7 @@
 // juste un dns qui pointe vers notre boxion portable »). Le natif (PloxiServeur : Swift, Java) ne fait que porter les octets ; TOUT ce qui décide
 // est ici, sans réseau, donc testé en entier (tests/serveur.test.mjs). Le contrat : docs/BOXION-V1.md, le même que n'importe quel boxion.
 //
-//   GET  /healthz                         sans clé : « ok »
+//   GET  /healthz                         sans clé : { ok, nom } (RS-B 22.12 : un boxion dit son nom)
 //   GET  /xion                            sans clé : qui je suis ({ nom, sorte, boxion }), rien de toi
 //   POST /apparier { code, nom }          un code à 6 chiffres, montré sur le téléphone, 2 minutes, un seul usage → { cle }
 //   /px/boxion/{save,load,list,del}       avec la clé de l'appareil
@@ -45,7 +45,7 @@ export function creerServeur({ boxion, donnees, pages = null, nom = () => 'ploxi
     const hote = String(entetes.host || '').toLowerCase(), origine = String(entetes.origin || '');
     if (origine && origine !== 'null' && origine !== 'http://' + hote) return non(403, 'cette page n\'est pas d\'ici');
     if (hote && !/^(\[[0-9a-f:.]+\]|\d+\.\d+\.\d+\.\d+|localhost|[a-z0-9-]+(\.(local|xion|internal|home\.arpa))?)(:\d+)?$/.test(hote) && !noms().includes(hote.replace(/:\d+$/, ''))) return non(421, 'ce nom n\'est pas le mien');
-    if (p === '/healthz' && lire) return { statut: 200, entetes: { 'Content-Type': 'text/plain' }, corps: 'ok' };
+    if (p === '/healthz' && lire) return { statut: 200, entetes: { 'Content-Type': 'application/json' }, corps: JSON.stringify({ ok: true, nom: String(nom()).slice(0, 40) }) };
     if (p === '/xion' && lire) return json(200, { nom: nom(), sorte, boxion: 1, apparier: !!codeVivant() });
     if (banni(de)) return non(429, 'trop d\'essais : attends cinq minutes');
     if (String(corps || '').length > TAILLE_MAX) return non(413, 'trop volumineux');

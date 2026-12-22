@@ -46,6 +46,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  *     repondre({ id, statut, entetes, corps | corps64 })   ·   cesser()   ·   etat()
  *
  *   L'ÉCOUTE (bion-1) : en UDP, il envoie « suivre » à un bion, qui répond ses mesures en direct ; elles arrivent au JS par paquets de 50 ms.
+ *     chercher({ type, duree })        → { services: [{ nom, hote, port }] }   qui s'annonce (Bonjour)
  *     suivre({ hote, port, message })  → événement « mesures » { paquets: [texte…] }   ·   lacher()
  *
  * Bornes : 32 Ko d'en-têtes, 8,5 Mo de corps, 12 demandes à la fois, 15 s pour écrire sa demande, 30 s pour la réponse.
@@ -266,6 +267,63 @@ public class PloxiReseau extends Plugin {
         if (n.startsWith("ap") || n.startsWith("swlan") || n.startsWith("rndis") || n.startsWith("ncm")) return "partage";
         if (n.startsWith("rmnet") || n.startsWith("ccmni")) return "mobile";
         return v4 ? "reseau" : "ipv6";
+    }
+
+    // ---- qui s'annonce ----
+    @PluginMethod
+    public void chercher(PluginCall call) {
+        String type = call.getString("type", "_xion._tcp");
+        long duree = Math.max(500, Math.min(10000, call.getInt("duree", 3000)));
+        NsdManager m = (NsdManager) getContext().getSystemService(Context.NSD_SERVICE);
+        Map<String, JSObject> vus = new ConcurrentHashMap<>();
+        java.util.concurrent.LinkedBlockingQueue<NsdServiceInfo> file = new java.util.concurrent.LinkedBlockingQueue<>();
+        NsdManager.DiscoveryListener l = new NsdManager.DiscoveryListener() {
+            @Override public void onServiceFound(NsdServiceInfo s) { file.offer(s); }
+            @Override public void onServiceLost(NsdServiceInfo s) { }
+            @Override public void onDiscoveryStarted(String t) { }
+            @Override public void onDiscoveryStopped(String t) { }
+            @Override public void onStartDiscoveryFailed(String t, int e) { }
+            @Override public void onStopDiscoveryFailed(String t, int e) { }
+        };
+        new Thread(() -> {
+            boolean parti = false;
+            try { m.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, l); parti = true; } catch (Exception e) { /* pas de Bonjour ici */ }
+            long fin = System.currentTimeMillis() + duree;
+            while (parti && System.currentTimeMillis() < fin) {
+                try {
+                    NsdServiceInfo s = file.poll(100, TimeUnit.MILLISECONDS);
+                    if (s != null) resoudre(m, s, vus);   // une à la fois : Android refuse deux résolutions en même temps
+                } catch (InterruptedException e) { break; }
+            }
+            if (parti) { try { m.stopServiceDiscovery(l); } catch (Exception e) { /* déjà arrêtée */ } }
+            JSObject o = new JSObject();
+            JSArray r = new JSArray();
+            for (JSObject x : vus.values()) r.put(x);
+            o.put("services", r);
+            call.resolve(o);
+        }, "ploxi-chercher").start();
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void resoudre(NsdManager m, NsdServiceInfo s, Map<String, JSObject> vus) throws InterruptedException {
+        java.util.concurrent.CountDownLatch fait = new java.util.concurrent.CountDownLatch(1);
+        try {
+            m.resolveService(s, new NsdManager.ResolveListener() {
+                @Override public void onResolveFailed(NsdServiceInfo i, int e) { fait.countDown(); }
+                @Override public void onServiceResolved(NsdServiceInfo i) {
+                    InetAddress a = i.getHost();
+                    if (a != null && a.getHostAddress() != null) {
+                        JSObject o = new JSObject();
+                        o.put("nom", i.getServiceName());
+                        o.put("hote", a.getHostAddress());
+                        o.put("port", i.getPort());
+                        vus.put(i.getServiceName(), o);
+                    }
+                    fait.countDown();
+                }
+            });
+            fait.await(2, TimeUnit.SECONDS);
+        } catch (IllegalArgumentException e) { /* déjà en cours */ }
     }
 
     // ---- l'écoute en UDP ----

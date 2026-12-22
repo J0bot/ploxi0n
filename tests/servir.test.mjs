@@ -30,7 +30,7 @@ function monter({ boxion = creerMemoire(), panne = false } = {}) {
   return { W, P, boxion, s: creerServir({ W, boxion, redondance: creerRedondance({ boxion }), plugin: P, lire: async () => ({ ok: false }) }) };
 }
 test('éteint de base ; allumé, il répond ; rallumé au retour à l\'écran et au lancement suivant ; éteint, il le reste', async () => {
-  const a = monter(); await a.s.pret; assert.equal(a.P.servis, 0); await a.s.allumer(); await a.P.ec({ id: '7', methode: 'GET', chemin: '/healthz', entetes: {}, corps: '', de: 'x' }); assert.deepEqual([a.P.rendus[0].id, a.P.rendus[0].statut, a.P.rendus[0].corps], ['7', 200, 'ok']);
+  const a = monter(); await a.s.pret; assert.equal(a.P.servis, 0); await a.s.allumer(); await a.P.ec({ id: '7', methode: 'GET', chemin: '/healthz', entetes: {}, corps: '', de: 'x' }); assert.deepEqual([a.P.rendus[0].id, a.P.rendus[0].statut, JSON.parse(a.P.rendus[0].corps)], ['7', 200, { ok: true, nom: 'ploxi0n' }]);
   a.P.actif = false; await a.s.verifier(); assert.equal(a.P.servis, 2, 'iOS l\'avait fermé'); const b = monter({ boxion: a.boxion }); await b.s.pret; assert.equal(b.P.servis, 1, 'le choix reste'); await b.s.eteindre(); const c = monter({ boxion: a.boxion }); await c.s.pret; assert.equal(c.P.servis, 0); await c.s.verifier(); assert.equal(c.P.servis, 0);
   const d = monter({ panne: true }); await assert.rejects(d.s.allumer(), /pris/); assert.match(d.s.etat().erreur, /pris/); for (const x of [a, b, c, d]) x.W.close();
 });
@@ -41,7 +41,7 @@ test('⚙ : allumer, montrer le code, inviter par QR (une clé neuve à chaque f
 });
 test('le Swift et le Java ont les mêmes méthodes, les mêmes événements, les mêmes bornes ; le bonjour est déclaré', () => {
   const sw = lire('ios/App/App/AppDelegate.swift'), S = sw.slice(sw.indexOf('@objc(PloxiReseau)')), J = lire('android/app/src/main/java/ch/j0bot/ploxi0n/PloxiReseau.java');
-  const ms = [...S.slice(0, S.indexOf(']\n')).matchAll(/name: "(\w+)"/g)].map(m => m[1]).sort(), mj = [...J.matchAll(/@PluginMethod\s+public (?:synchronized )?void (\w+)/g)].map(m => m[1]).sort(); assert.deepEqual(ms, ['cesser', 'etat', 'lacher', 'repondre', 'servir', 'suivre']); assert.deepEqual(mj, ms);
+  const ms = [...S.slice(0, S.indexOf(']\n')).matchAll(/name: "(\w+)"/g)].map(m => m[1]).sort(), mj = [...J.matchAll(/@PluginMethod\s+public (?:synchronized )?void (\w+)/g)].map(m => m[1]).sort(); assert.deepEqual(ms, ['cesser', 'chercher', 'etat', 'lacher', 'repondre', 'servir', 'suivre']); assert.deepEqual(mj, ms);
   for (const x of ['"requete"', '"mesures"', '_xion._tcp', '8_500_000', '32 * 1024']) { assert.ok(S.includes(x), 'Swift ' + x); assert.ok(J.includes(x), 'Java ' + x); }
   assert.match(sw, /registerPluginInstance\(PloxiReseau\(\)\)/); assert.match(lire('android/app/src/main/java/ch/j0bot/ploxi0n/MainActivity.java'), /registerPlugin\(PloxiReseau\.class\)/); assert.match(lire('ios/App/App/Info.plist'), /<string>_xion\._tcp<\/string>/); assert.doesNotMatch(S.slice(0, S.indexOf('class PloxionVC')), /[^.]NWEndpoint\./, 'toujours Network.NWEndpoint (NetworkExtension a le même nom)');
 });

@@ -18,7 +18,7 @@ function telephone({ boxions = () => [], pages = null } = {}) {
 
 test('sans clé : « ok » et qui je suis, rien de toi ; tout le reste demande la clé d\'un appareil', async () => {
   const { R, q, S } = telephone(); await R.enregistrer('notes', 'a', 'secret');
-  assert.equal((await q('GET', '/healthz')).corps, 'ok'); assert.deepEqual((await q('GET', '/xion')).j, { nom: 'mon téléphone', sorte: 'telephone', boxion: 1, apparier: false });
+  assert.equal(JSON.parse((await q('GET', '/healthz')).corps).ok, true); assert.deepEqual((await q('GET', '/xion')).j, { nom: 'mon téléphone', sorte: 'telephone', boxion: 1, apparier: false });
   for (const [m, c] of [['GET', '/px/boxion/list'], ['GET', '/px/boxion/load?ns=notes&key=a'], ['POST', '/px/boxion/save'], ['POST', '/px/boxion/del']]) { const r = await q(m, c, { corps: { ns: 'notes', key: 'a' } }); assert.equal(r.statut, 401); assert.doesNotMatch(r.corps, /secret/); }
   const a = await S.ajouterAppareil('le PC'); assert.equal((await q('GET', '/px/boxion/load?ns=notes&key=a', { cle: a.cle })).j.data, 'secret'); assert.equal((await q('GET', '/', { cle: a.cle })).statut, 404, 'les pages : seulement si tu l\'as permis');
   await S.retirerAppareil(a.id); assert.equal((await q('GET', '/px/boxion/list', { cle: a.cle })).statut, 401, 'retiré : sa clé ne vaut plus rien');

@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1797934542000,"2.0.4 : rien de personnel ne part au labo (RS-7 : « toutes les données […] personnelles restent sur l'app »)"],
+export const COMMITS = [[1797935397000,"2.0.5 : ton téléphone est un boxion (RS-7 : « avec ploxi0n, on a déjà un labo local qu'on peut serve »)"],
+  [1797934542000,"2.0.4 : rien de personnel ne part au labo (RS-7 : « toutes les données […] personnelles restent sur l'app »)"],
   [1797930545000,"2.0.3 : tes données dans plusieurs boxions (RS-7 : « terminer toute la partie boxion, pck on a plus le labo.j0bot.ch »)"],
   [1797930200000,"boxion : le cœur de redondance, plusieurs boxions à la fois, le téléphone d'abord (RS-7 : « des tests de redondance »)"],
   [1797929657000,"2.0.2 : le clavier du téléphone, et lui seul (RS-7 : « purement utiliser les claviers de base du téléphone »)"],

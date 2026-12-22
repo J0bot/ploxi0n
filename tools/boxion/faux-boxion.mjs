@@ -7,6 +7,7 @@ export function creerFauxBoxion({ id, nom = id, tout = true, style = 'rust', hor
     vider() { docs.clear(); }, sauvegarde() { return new Map(docs); }, restaurer(m) { docs.clear(); for (const [k, v] of m) docs.set(k, v); },
     contenu(ns, key) { const d = docs.get(nett(ns, 40) + '__' + nett(key, 80)); return d ? JSON.parse(d).data : undefined; },
     repondre(methode, chemin, corps, jeton = cle) {
+      if (chemin === '/healthz' && S.panne !== 'mort') return { status: 200, data: { ok: true, nom } };
       if (jeton !== S.cle) return { status: 401, data: { ok: false } };
       const u = new URL(chemin, 'http://b'), q = u.searchParams, iso = () => new Date(Math.floor((horloge() + S.decalage) / 1000) * 1000).toISOString().replace('.000Z', '+00:00');
       const k = (a, b) => nett(a, 40) + '__' + nett(b, 80);

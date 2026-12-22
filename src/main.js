@@ -66,6 +66,8 @@ import { creerReveil } from './lot/reveil.js';   // ☀ (0.99.96) le réveil
 import { creerAppels } from './lot/appel.js';   // ☏ ◉ (0.99.96) appel, appel vidéo
 import { creerWidgetsAccueil } from './natif/accueil-widgets.js';   // ✦ (0.99.97) l'écran d'accueil en widgets : soleil, météo, tempion
 import { creerVersDevin } from './natif/vers-devin.js';   // ◎ (0.99.97) tes tsoins, direct à l'akinator
+import { creerBionDirect } from './natif/bion-direct.js';   // ◇ (2.0.6) bion-1 en direct
+import { creerRosa } from './lot/rosa.js';   // ◈ (2.0.6) le système Rosa
 import { creerXerXerbot } from './lot/xer-xerbot.js';   // ◈ (0.99.98) le xer de xerbot
 import { creerXion } from './natif/xion-vpn.js';   // ⌁ (0.99.105) le VPN du xion
 import { creerMots, slugMot } from './lot/mots.js';   // ◇ (0.99.95) chaque mot est un ploxion   // ⇩ (0.99.95) la musique sur le téléphone, pour le labo sans réseau   // 🔔 (0.99.64) le ploxion Notifs
@@ -166,7 +168,7 @@ import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 import { filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.0.5';
+const VERSION = '2.0.6';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
 const mur = creerMur({ W: window });
 
@@ -770,6 +772,15 @@ async function demarrer() {
     // la console du cubion (le ploxion « cubion » du labo) lit window.jOSCubion : ses membres montés ensemble
     ouvrirCubion: (c) => { window.jOSCubion = { id: c.id, name: c.name || c.id, icon: '⬡', members: (c.members || []).slice(0, 12) }; routeurProxy.ouvrir('cubion', { c: c.id }); } });
   internes.push(xerXerbot.ploxion);
+  // ◇ (2.0.6, RS-7 : « mtn le bion-1 […] tout le ui de bion-1 ») le bion par le réseau local, son cerveau en Rust ; le cœur n'est chargé qu'à l'ouverture
+  let coeurRust = null;
+  const bionDirect = creerBionDirect({ W: window, boxion, requete: (q) => reseauLocal.requete(q), plugin: ploxiIci('PloxiReseau') ? PloxiReseau : null, vibrer: (x) => vibrer(x),
+    coeur: () => (coeurRust = coeurRust || import('./coeur/rust.js').then((m) => m.chargerCoeur('coeur/ploxi_coeur.wasm')).catch((e) => { coeurRust = null; throw e; })),
+    ouvrirNatif: (id) => import('./bions/natifs-rust.js').then((m) => m.ouvrirNatifs({ W: window, id })) });
+  internes.push(bionDirect.ploxion);
+  // ◈ (2.0.6, RS-7 : « aussi tout le système rosa ») ses écrans (les ploxions Rust de l'app), son état lu sur ton PC par le lien du bion
+  internes.push(creerRosa({ W: window, requete: (q) => reseauLocal.requete(q), vibrer: (x) => vibrer(x), ouvrir: (id) => routeurProxy.ouvrir(id), relier: () => import('./bions/iphone-bion.js').then((m) => m.ouvrirBion({ W: window })),
+    ouvrirNatif: (o) => import('./bions/natifs-rust.js').then((m) => m.ouvrirNatifs({ W: window, ...o })) }).ploxion);
   // ⌁ (0.99.105, la mission de RS-1 du 08.12) le VPN du xion : le tunnel natif (PloxiTunnel, l'extension PloxionTunnel : WireGuard en Rust), la
   // clé annoncée par l'agent xb, le hub lu dans tes appareils, le xion seul ou tout ; ce que le xion ouvre (src/natif/xion-vpn.js)
   const xion = creerXion({ W: window, plugin: natifLot && ploxiIci('PloxiTunnel') ? PloxiTunnel : null, requete: requeteLabo, agent: agentXb,

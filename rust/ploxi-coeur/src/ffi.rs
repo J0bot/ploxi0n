@@ -64,6 +64,20 @@ pub fn appeler(nom: &str, d: &Value) -> Result<Value, String> {
         "autour.lireVehiculesTexte" => json!(autour::lire_vehicules(&serde_json::from_str::<Value>(d.as_str().unwrap_or("{}")).unwrap_or(Value::Null))),
         "autour.lireTexte" => json!(autour::lire(&serde_json::from_str::<Value>(d.as_str().unwrap_or("{}")).unwrap_or(Value::Null))),
         "autour.plansLien" => json!(autour::plans_lien(d)),
+        "bion.etat" => crate::bion::etat(champ(d, "doc").unwrap_or(&Value::Null), nombre(champ(d, "an")) as i64),
+        // plusieurs messages d'un coup (le natif les rend par paquets de 50 ms) : { textes, e, t, pas, reglage } → { e, vue, gestes, nom, n }
+        "bion.paquets" => {
+            let (mut e, mut vue, mut gestes, mut nom, mut n) = (champ(d, "e").cloned().unwrap_or(Value::Null), Value::Null, vec![], Value::Null, 0);
+            let (t, pas, rien) = (nombre(champ(d, "t")), nombre(champ(d, "pas")), Value::Null);
+            for (k, x) in chaines(champ(d, "textes")).unwrap_or_default().iter().enumerate() {
+                let m = crate::bion::mesure(x);
+                if m.is_null() { continue; }
+                let r = crate::bion::suivre(&e, &m, t + k as f64 * pas, champ(d, "reglage").unwrap_or(&rien));
+                e = r["e"].clone(); vue = r["vue"].clone(); nom = m["nom"].clone(); n += 1;
+                gestes.extend(r["gestes"].as_array().cloned().unwrap_or_default());
+            }
+            json!({ "e": e, "vue": vue, "gestes": gestes, "nom": nom, "n": n })
+        }
         "dire.langueDe" => json!(crate::dire::langue_de(champ(d, "reglage").and_then(|x| x.as_str()), &chaines(champ(d, "preferees")).unwrap_or_default())),
         "dire.charger" => DICOS.with(|l| { let mut l = l.borrow_mut(); l.push(Dire::nouveau(d)); json!(l.len() - 1) }),
         "dire.dire" => {

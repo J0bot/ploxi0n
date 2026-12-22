@@ -4419,6 +4419,7 @@ public class PloxiNavigateur: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate,
 //   (événement « requete » { id, methode, chemin, entetes, corps, de }) et porte sa réponse. Qui a le droit de quoi : src/boxion-local/serveur.js.
 //     servir({ port, nom }) → { actif, port, adresses } (annoncé en Bonjour, _xion._tcp) · repondre({ id, statut, entetes, corps | corps64 }) · cesser() · etat()
 //   L'ÉCOUTE (bion-1) : en UDP, « suivre » à un bion, qui répond ses mesures en direct ; elles arrivent au JS par paquets de 50 ms.
+//     chercher({ type, duree }) → { services: [{ nom, hote, port }] } : qui s'annonce (Bonjour)
 //     suivre({ hote, port, message }) → événement « mesures » { paquets } · lacher()
 //   iOS endort l'app en arrière-plan : le serveur ne répond que quand ploxi0n est à l'écran (le JS le rallume au retour, src/natif/servir.js).
 final class DemandeHTTP {
@@ -4438,6 +4439,7 @@ public class PloxiReseau: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "repondre", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cesser", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "etat", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "chercher", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "suivre", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "lacher", returnType: CAPPluginReturnPromise),
     ]
@@ -4619,6 +4621,41 @@ public class PloxiReseau: CAPPlugin, CAPBridgedPlugin {
             l.append(["ip": ip, "interface": n, "sorte": sorte])
         }
         return l
+    }
+
+    // ---- qui s'annonce ----
+    @objc func chercher(_ call: CAPPluginCall) {
+        let type = call.getString("type") ?? "_xion._tcp"
+        let duree = max(0.5, min(10.0, (call.getDouble("duree") ?? 3000) / 1000))
+        guard type.hasPrefix("_"), type.hasSuffix("._tcp") else { call.reject("chercher : un type de service"); return }
+        let f = DispatchQueue(label: "ploxi0n.reseau.qui")
+        let boite = BoiteReseau()   // services : nom → { nom, hote, port } ; lignes : les noms déjà demandés
+        let n = NWBrowser(for: .bonjour(type: type, domain: nil), using: NWParameters())
+        n.browseResultsChangedHandler = { resultats, _ in
+            for r in resultats {
+                guard case let .service(nom, t, domaine, _) = r.endpoint, !boite.fini, !boite.lignes.contains(nom) else { continue }
+                boite.lignes.append(nom)
+                let p = NWParameters.tcp
+                if let ip = p.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options { ip.version = .v4 }
+                let c = NWConnection(to: .service(name: nom, type: t, domain: domaine, interface: nil), using: p)
+                c.stateUpdateHandler = { etat in
+                    switch etat {
+                    case .ready:
+                        if case let .hostPort(hote, port)? = c.currentPath?.remoteEndpoint {
+                            var h = "\(hote)"
+                            if let i = h.firstIndex(of: "%") { h = String(h[..<i]) }
+                            boite.services[nom] = ["nom": nom, "hote": h, "port": Int(port.rawValue)]
+                        }
+                        c.cancel()
+                    case .failed, .waiting: c.cancel()
+                    default: break
+                    }
+                }
+                c.start(queue: f)
+            }
+        }
+        n.start(queue: f)
+        f.asyncAfter(deadline: .now() + duree) { boite.fini = true; n.cancel(); call.resolve(["services": Array(boite.services.values)]) }
     }
 
     // ---- l'écoute en UDP ----

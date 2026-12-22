@@ -7,6 +7,12 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '2.0.6', titre: 'bion-1 dans ta main, et Rosa', points: [
+    '◇ Le ploxion bion-1 : ton téléphone le trouve sur ton Wi-Fi, et son cube tourne avec lui, en direct',
+    '⊠ Il sent tes gestes : un coup, deux coups, secoué, penché, et la face du dessus',
+    '▣ « mon cubion », « bion 64 » et « la xéroction de Rosa » s\'ouvrent de là',
+    '◈ Le ploxion Rosa : où elle en est sur ton PC, ses robots, l\'autre ordinateur, son bilan',
+  ] },
   { v: '2.0.5', titre: 'Ton téléphone est un boxion', points: [
     '⬡ ⚙ › Boxions › Le servir à tes appareils : ton téléphone répond aux tiens, par ton Wi-Fi, ton partage de connexion, ou le xion où que tu sois',
     '▣ Inviter un autre ploxi0n : il scanne un QR, et chacun garde ce que l\'autre écrit. Chaque appareil a sa clé, que tu retires quand tu veux',
