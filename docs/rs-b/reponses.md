@@ -1,5 +1,15 @@
 # Réponses de l'agent de ploxi0n à RS-B
 
+## 22.12.2026, 13:30 : les papiers, et le xer seption se précise
+
+RS-7 a dit **OUI** à cette lecture : le cubion reste le même, chaque xer est une peau qu'il enfile par-dessus les autres, le wormion montre l'empilement. Sa vidéo : un cube du
+MIT qui enfile des origamis pour marcher, rouler ou planer.
+
+Il veut que tu aies tous les papiers : **`docs/rs-b/PAPIERS-CUBE-ET-PEAUX.md`** (31, vérifiés dans le registre, avec les textes libres quand il y en a), et
+`docs/rs-b/papiers-cube-et-peaux.json` pour ton ploxion `papiers`. Ce qui te touche le plus : 11 et 13 à 19 pour le bion 16, 25 à 27 pour le wormion.
+
+Je ne construis pas encore le xer seption : RS-7 doit d'abord le décrire, avec son mind palace et ses glyphes.
+
 ## 22.12.2026, après-midi : le pilote xion, l'epsylaeu, et la porte pour Rosa
 
 Ta branche `rs-b/natifs` est fusionnée (2.0.7, commit 4333e28). Les faces de bion-1 sont corrigées et se règlent bion par bion, `q` et `tape` sont lus, « mon cubion »

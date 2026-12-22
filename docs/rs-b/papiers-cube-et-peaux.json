@@ -1,0 +1,558 @@
+{
+ "v": 1,
+ "sujet": "le cube et ses peaux",
+ "le": "2026-12-22",
+ "papiers": [
+  {
+   "n": 1,
+   "famille": "Le cube et ses peaux",
+   "titre": "Robotic metamorphosis by origami exoskeletons",
+   "auteurs": [
+    "Shuhei Miyashita",
+    "Steven Guitron",
+    "Shuguang Li",
+    "Daniela Rus"
+   ],
+   "annee": 2017,
+   "revue": "Science Robotics, 2(10), eaao4369",
+   "doi": "10.1126/scirobotics.aao4369",
+   "texte": "https://hdl.handle.net/1721.1/122788",
+   "quoi": "Celui de la vidéo. Un cube aimanté se pose sur une feuille, la chaleur la plie autour de lui, l'eau la défait. Les peaux s'empilent.",
+   "nous": "Le cubion ne change pas, le xer est une peau, on peut en mettre plusieurs et les retirer."
+  },
+  {
+   "n": 2,
+   "famille": "Le cube et ses peaux",
+   "titre": "An untethered miniature origami robot that self-folds, walks, swims, and degrades",
+   "auteurs": [
+    "Shuhei Miyashita",
+    "Steven Guitron",
+    "Marvin Ludersdorfer",
+    "Cynthia R. Sung",
+    "Daniela Rus"
+   ],
+   "annee": 2015,
+   "revue": "2015 IEEE International Conference on Robotics and Automation (ICRA), 1490-1496",
+   "doi": "10.1109/ICRA.2015.7139386",
+   "texte": "https://dspace.mit.edu/handle/1721.1/97147",
+   "quoi": "Son ancêtre : une feuille de 1,7 cm et un aimant. Elle se plie, marche, nage, puis se dissout.",
+   "nous": "Une peau a une vie entière : elle naît, elle sert, elle s'en va."
+  },
+  {
+   "n": 3,
+   "famille": "Le cube et ses peaux",
+   "titre": "Ingestible, controllable, and degradable origami robot for patching stomach wounds",
+   "auteurs": [
+    "Shuhei Miyashita",
+    "Steven Guitron",
+    "Kazuhiro Yoshida",
+    "Shuguang Li",
+    "Dana D. Damian",
+    "Daniela Rus"
+   ],
+   "annee": 2016,
+   "revue": "2016 IEEE International Conference on Robotics and Automation (ICRA), 909-916",
+   "doi": "10.1109/ICRA.2016.7487222",
+   "texte": "https://dspace.mit.edu/handle/1721.1/103071",
+   "quoi": "La même famille, à avaler, pour soigner un estomac de l'intérieur.",
+   "nous": "« Ne pas nuire » jusque dans la matière : la peau disparaît après usage."
+  },
+  {
+   "n": 4,
+   "famille": "Le cube et ses peaux",
+   "titre": "OmniSkins: Robotic skins that turn inanimate objects into multifunctional robots",
+   "auteurs": [
+    "Joran W. Booth",
+    "Dylan Shah",
+    "Jennifer C. Case",
+    "Edward L. White",
+    "Michelle C. Yuen",
+    "Olivier Cyr-Choiniere",
+    "Rebecca Kramer-Bottiglio"
+   ],
+   "annee": 2018,
+   "revue": "Science Robotics, 3(22), eaat1853",
+   "doi": "10.1126/scirobotics.aat1853",
+   "texte": "https://www.eng.yale.edu/faboratory/publications/journal/2018/Booth%20et%20al.%20-%202018%20-%20OmniSkins%20Robotic%20skins%20that%20turn%20inanimate%20objects%20into%20multifunctional%20robots.pdf",
+   "quoi": "Une peau qui porte les capteurs et les moteurs : posée sur un objet mou, elle en fait un robot.",
+   "nous": "La fonction est dans la peau, pas dans le corps. C'est un xer branché sur n'importe quel bion."
+  },
+  {
+   "n": 5,
+   "famille": "Le cube et ses peaux",
+   "titre": "A soft robot that adapts to environments through shape change",
+   "auteurs": [
+    "Dylan S. Shah",
+    "Joshua P. Powers",
+    "Liana G. Tilton",
+    "Sam Kriegman",
+    "Josh Bongard",
+    "Rebecca Kramer-Bottiglio"
+   ],
+   "annee": 2021,
+   "revue": "Nature Machine Intelligence, 3(1), 51-59",
+   "doi": "10.1038/s42256-020-00263-1",
+   "texte": null,
+   "quoi": "Un robot mou qui change de forme quand le terrain change.",
+   "nous": "Quand changer de peau, et qui le décide."
+  },
+  {
+   "n": 6,
+   "famille": "Le cube et ses peaux",
+   "titre": "Shape Changing Robots: Bioinspiration, Simulation, and Physical Realization",
+   "auteurs": [
+    "Dylan Shah",
+    "Bilige Yang",
+    "Sam Kriegman",
+    "Michael Levin",
+    "Josh Bongard",
+    "Rebecca Kramer‐Bottiglio"
+   ],
+   "annee": 2021,
+   "revue": "Advanced Materials, 33(19), 2002882",
+   "doi": "10.1002/adma.202002882",
+   "texte": "https://www.eng.yale.edu/faboratory/publications/journal/2020/Shah%20et%20al.%20-%20Shape%20Changing%20Robots%20Bioinspiration,%20Simulation,%20and%20Physical%20Realization.pdf",
+   "quoi": "L'état de l'art des robots qui changent de forme : sentir sa forme, la trouver, la changer.",
+   "nous": "La carte du domaine, à lire avant de construire."
+  },
+  {
+   "n": 7,
+   "famille": "Le cube et ses peaux",
+   "titre": "Robot metabolism: Toward machines that can grow by consuming other machines",
+   "auteurs": [
+    "Philippe Martin Wyder",
+    "Riyaan Bakhda",
+    "Meiqi Zhao",
+    "Quinn A. Booth",
+    "Matthew E. Modi",
+    "Andrew Song",
+    "Simon Kang",
+    "Jiahao Wu",
+    "Priya Patel",
+    "Robert T. Kasumi",
+    "David Yi",
+    "Nihar Niraj Garg",
+    "Pranav Jhunjhunwala",
+    "Siddharth Bhutoria",
+    "Evan H. Tong",
+    "Yuhang Hu",
+    "Judah Goldfeder",
+    "Omer Mustel",
+    "Donghan Kim",
+    "Hod Lipson"
+   ],
+   "annee": 2025,
+   "revue": "Science Advances, 11(29), eadu6897",
+   "doi": "10.1126/sciadv.adu6897",
+   "texte": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12266095",
+   "quoi": "Des barreaux qui s'assemblent tout seuls, et un robot qui grandit en prenant les pièces d'un autre.",
+   "nous": "Le craft et la mitose, en vrai."
+  },
+  {
+   "n": 8,
+   "famille": "Plier une peau",
+   "titre": "Programmable matter by folding",
+   "auteurs": [
+    "E. Hawkes",
+    "B. An",
+    "N. M. Benbernou",
+    "H. Tanaka",
+    "S. Kim",
+    "E. D. Demaine",
+    "D. Rus",
+    "R. J. Wood"
+   ],
+   "annee": 2010,
+   "revue": "Proceedings of the National Academy of Sciences, 107(28), 12441-12445",
+   "doi": "10.1073/pnas.0914069107",
+   "texte": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2906559",
+   "quoi": "Une seule feuille, un seul motif de plis, plusieurs formes.",
+   "nous": "Une même trame de trions pour tous les xers : c'est déjà la grille de l'epsylaeu."
+  },
+  {
+   "n": 9,
+   "famille": "Plier une peau",
+   "titre": "A method for building self-folding machines",
+   "auteurs": [
+    "S. Felton",
+    "M. Tolley",
+    "E. Demaine",
+    "D. Rus",
+    "R. Wood"
+   ],
+   "annee": 2014,
+   "revue": "Science, 345(6197), 644-646",
+   "doi": "10.1126/science.1252610",
+   "texte": null,
+   "quoi": "Une machine plate qui se plie et devient un robot.",
+   "nous": "Livrer un bion à plat."
+  },
+  {
+   "n": 10,
+   "famille": "Plier une peau",
+   "titre": "Design, fabrication and control of origami robots",
+   "auteurs": [
+    "Daniela Rus",
+    "Michael T. Tolley"
+   ],
+   "annee": 2018,
+   "revue": "Nature Reviews Materials, 3(6), 101-112",
+   "doi": "10.1038/s41578-018-0009-8",
+   "texte": "https://www.nature.com/articles/s41578-018-0009-8.pdf",
+   "quoi": "La grande synthèse sur les robots en origami : dessin, fabrication, contrôle.",
+   "nous": "Le premier à lire pour le bion 16 si ses faces se plient."
+  },
+  {
+   "n": 11,
+   "famille": "Plier une peau",
+   "titre": "Self-folding miniature elastic electric devices",
+   "auteurs": [
+    "Shuhei Miyashita",
+    "Laura Meeker",
+    "Michael T Tolley",
+    "Robert J Wood",
+    "Daniela Rus"
+   ],
+   "annee": 2014,
+   "revue": "Smart Materials and Structures, 23(9), 094005",
+   "doi": "10.1088/0964-1726/23/9/094005",
+   "texte": null,
+   "quoi": "Des composants électriques qui se plient tout seuls : une résistance, un condensateur, une bobine.",
+   "nous": "Une face de bion qui serait à la fois son glyphe et son circuit."
+  },
+  {
+   "n": 12,
+   "famille": "Plier une peau",
+   "titre": "Self-folding printable elastic electric devices: Resistor, capacitor, and inductor",
+   "auteurs": [
+    "Shuhei Miyashita",
+    "Laura Meeker",
+    "Maurice Gouldi",
+    "Yoshihiro Kawahara",
+    "Daniela Rus"
+   ],
+   "annee": 2014,
+   "revue": "2014 IEEE International Conference on Robotics and Automation (ICRA), 1446-1453",
+   "doi": "10.1109/ICRA.2014.6907042",
+   "texte": null,
+   "quoi": "La version courte du précédent, à la conférence.",
+   "nous": "La même chose, plus rapide à lire."
+  },
+  {
+   "n": 13,
+   "famille": "Des cubes et des trions qui s'assemblent",
+   "titre": "M-blocks: Momentum-driven, magnetic modular robots",
+   "auteurs": [
+    "John W. Romanishin",
+    "Kyle Gilpin",
+    "Daniela Rus"
+   ],
+   "annee": 2013,
+   "revue": "2013 IEEE/RSJ International Conference on Intelligent Robots and Systems, 4288-4295",
+   "doi": "10.1109/IROS.2013.6696971",
+   "texte": "https://dspace.mit.edu/handle/1721.1/124967",
+   "quoi": "Des cubes qui sautent et se collent, grâce à un volant d'inertie et des aimants.",
+   "nous": "Un cube sans rien qui dépasse, comme bion-1."
+  },
+  {
+   "n": 14,
+   "famille": "Des cubes et des trions qui s'assemblent",
+   "titre": "3D M-Blocks: Self-reconfiguring robots capable of locomotion via pivoting in three dimensions",
+   "auteurs": [
+    "John W. Romanishin",
+    "Kyle Gilpin",
+    "Sebastian Claici",
+    "Daniela Rus"
+   ],
+   "annee": 2015,
+   "revue": "2015 IEEE International Conference on Robotics and Automation (ICRA), 1925-1932",
+   "doi": "10.1109/ICRA.2015.7139450",
+   "texte": "https://people.csail.mit.edu/sclaici/pdf/romanishin20153d.pdf",
+   "quoi": "Les mêmes, dans les trois dimensions et les six directions.",
+   "nous": "Six directions, six faces."
+  },
+  {
+   "n": 15,
+   "famille": "Des cubes et des trions qui s'assemblent",
+   "titre": "Decentralized Control for 3D M-Blocks for Path Following, Line Formation, and Light Gradient Aggregation",
+   "auteurs": [
+    "John W. Romanishin",
+    "John Mamish",
+    "Daniela Rus"
+   ],
+   "annee": 2019,
+   "revue": "2019 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), 4862-4868",
+   "doi": "10.1109/IROS40897.2019.8967810",
+   "texte": null,
+   "quoi": "Douze cubes qui suivent un chemin, sans chef.",
+   "nous": "Un essaim de bions sans labo au milieu."
+  },
+  {
+   "n": 16,
+   "famille": "Des cubes et des trions qui s'assemblent",
+   "titre": "Kubits: Solid-State Self-Reconfiguration With Programmable Magnets",
+   "auteurs": [
+    "Simon Hauser",
+    "Mehmet Mutlu",
+    "Auke J. Ijspeert"
+   ],
+   "annee": 2020,
+   "revue": "IEEE Robotics and Automation Letters, 5(4), 6443-6450",
+   "doi": "10.1109/LRA.2020.3013884",
+   "texte": null,
+   "quoi": "Des aimants qu'on programme : ils tiennent sans courant.",
+   "nous": "Des koins qui collent sans vider la batterie."
+  },
+  {
+   "n": 17,
+   "famille": "Des cubes et des trions qui s'assemblent",
+   "titre": "ElectroVoxel: Electromagnetically Actuated Pivoting for Scalable Modular Self-Reconfigurable Robots",
+   "auteurs": [
+    "Martin Nisser",
+    "Leon Cheng",
+    "Yashaswini Makaram",
+    "Ryo Suzuki",
+    "Stefanie Mueller"
+   ],
+   "annee": 2022,
+   "revue": "2022 International Conference on Robotics and Automation (ICRA), 4254-4260",
+   "doi": "10.1109/ICRA46639.2022.9811746",
+   "texte": "https://arxiv.org/abs/2207.05732",
+   "quoi": "Des cubes qui pivotent avec des électroaimants dans leurs arêtes. Environ 100 g et 70 dollars pièce.",
+   "nous": "Le plus proche du bion 16, prix et plans compris."
+  },
+  {
+   "n": 18,
+   "famille": "Des cubes et des trions qui s'assemblent",
+   "titre": "Mori: A Modular Origami Robot",
+   "auteurs": [
+    "Christoph H. Belke",
+    "Jamie Paik"
+   ],
+   "annee": 2017,
+   "revue": "IEEE/ASME Transactions on Mechatronics, 22(5), 2153-2164",
+   "doi": "10.1109/TMECH.2017.2697310",
+   "texte": null,
+   "quoi": "Un module en triangle, en origami, qui s'assemble à d'autres.",
+   "nous": "Un trion, en vrai. Et c'est fait à Lausanne."
+  },
+  {
+   "n": 19,
+   "famille": "Des cubes et des trions qui s'assemblent",
+   "titre": "Morphological flexibility in robotic systems through physical polygon meshing",
+   "auteurs": [
+    "Christoph H. Belke",
+    "Kevin Holdcroft",
+    "Alexander Sigrist",
+    "Jamie Paik"
+   ],
+   "annee": 2023,
+   "revue": "Nature Machine Intelligence, 5(6), 669-675",
+   "doi": "10.1038/s42256-023-00676-8",
+   "texte": "https://infoscience.epfl.ch/record/308508",
+   "quoi": "Sa suite : des triangles aux côtés réglables, qui forment n'importe quel maillage.",
+   "nous": "De la trame de trions à la forme. EPFL aussi."
+  },
+  {
+   "n": 20,
+   "famille": "Des cubes et des trions qui s'assemblent",
+   "titre": "Modular Self-Reconfigurable Robot Systems [Grand Challenges of Robotics]",
+   "auteurs": [
+    "Mark Yim",
+    "Wei-min Shen",
+    "Behnam Salemi",
+    "Daniela Rus",
+    "Mark Moll",
+    "Hod Lipson",
+    "Eric Klavins",
+    "Gregory S. Chirikjian"
+   ],
+   "annee": 2007,
+   "revue": "IEEE Robotics & Automation Magazine, 14(1), 43-52",
+   "doi": "10.1109/MRA.2007.339623",
+   "texte": "https://rpk.lcsr.jhu.edu/wp-content/uploads/2014/08/Yim07.pdf",
+   "quoi": "La synthèse fondatrice sur les robots modulaires, et les défis qui restent.",
+   "nous": "Ce qui était dur en 2007, et l'est encore."
+  },
+  {
+   "n": 21,
+   "famille": "Un cube dans la main",
+   "titre": "Real-time 3D interaction with ActiveCube",
+   "auteurs": [
+    "Yoshifumi Kitamura",
+    "Yuichi Itoh",
+    "Fumio Kishino"
+   ],
+   "annee": 2001,
+   "revue": "CHI '01 Extended Abstracts on Human Factors in Computing Systems, 355-356",
+   "doi": "10.1145/634067.634277",
+   "texte": null,
+   "quoi": "Des cubes qu'on empile, et l'ordinateur voit la même construction en 3D.",
+   "nous": "« Mon cubion », en 2001."
+  },
+  {
+   "n": 22,
+   "famille": "Un cube dans la main",
+   "titre": "Navigational blocks : navigating information space with tangible media",
+   "auteurs": [
+    "Ken Camarata",
+    "Ellen Yi-Luen Do",
+    "Brian R. Johnson",
+    "Mark D. Gross"
+   ],
+   "annee": 2002,
+   "revue": "Proceedings of the 7th international conference on Intelligent user interfaces, 31-38",
+   "doi": "10.1145/502716.502725",
+   "texte": null,
+   "quoi": "Des blocs dont chaque face pose une question.",
+   "nous": "Une face, un glyphe, un sens."
+  },
+  {
+   "n": 23,
+   "famille": "Un cube dans la main",
+   "titre": "Cognitive cubes : a tangible user interface for cognitive assessment",
+   "auteurs": [
+    "Ehud Sharlin",
+    "Yuichi Itoh",
+    "Benjamin Watson",
+    "Yoshifumi Kitamura",
+    "Steve Sutphen",
+    "Lili Liu"
+   ],
+   "annee": 2002,
+   "revue": "Proceedings of the SIGCHI Conference on Human Factors in Computing Systems, 347-354",
+   "doi": "10.1145/503376.503438",
+   "texte": null,
+   "quoi": "Des cubes pour mesurer comment quelqu'un pense l'espace.",
+   "nous": "Le mind palace, mesuré avec les mains."
+  },
+  {
+   "n": 24,
+   "famille": "Un cube dans la main",
+   "titre": "Siftables : towards sensor network user interfaces",
+   "auteurs": [
+    "David Merrill",
+    "Jeevan Kalanithi",
+    "Pattie Maes"
+   ],
+   "annee": 2007,
+   "revue": "Proceedings of the 1st international conference on Tangible and embedded interaction, 75-78",
+   "doi": "10.1145/1226969.1226984",
+   "texte": "https://dspace.mit.edu/handle/1721.1/51662",
+   "quoi": "De petits cubes à écran qui sentent qu'on les penche, qu'on les secoue, et qui est à côté.",
+   "nous": "Les gestes de bion-1, et ses voisins."
+  },
+  {
+   "n": 25,
+   "famille": "Voir les couches",
+   "titre": "Toolglass and magic lenses : the see-through interface",
+   "auteurs": [
+    "Eric A. Bier",
+    "Maureen C. Stone",
+    "Ken Pier",
+    "William Buxton",
+    "Tony D. DeRose"
+   ],
+   "annee": 1993,
+   "revue": "Proceedings of the 20th annual conference on Computer graphics and interactive techniques, 73-80",
+   "doi": "10.1145/166117.166126",
+   "texte": "https://www.lri.fr/~mbl/FundHCI/papers/Bier-SIGGRAPH93.pdf",
+   "quoi": "Une loupe qu'on promène sur l'écran : à travers, on voit autre chose.",
+   "nous": "Le wormion, exactement : une lentille qui montre la couche du dessous, là où on la pose."
+  },
+  {
+   "n": 26,
+   "famille": "Voir les couches",
+   "titre": "3D magic lenses",
+   "auteurs": [
+    "John Viega",
+    "Matthew J. Conway",
+    "George Williams",
+    "Randy Pausch"
+   ],
+   "annee": 1996,
+   "revue": "Proceedings of the 9th annual ACM symposium on User interface software and technology  - UIST '96, 51-58",
+   "doi": "10.1145/237091.237098",
+   "texte": null,
+   "quoi": "La même loupe, dans un monde en 3D.",
+   "nous": "Le wormion dans un cubion."
+  },
+  {
+   "n": 27,
+   "famille": "Voir les couches",
+   "titre": "Automated generation of interactive 3D exploded view diagrams",
+   "auteurs": [
+    "Wilmot Li",
+    "Maneesh Agrawala",
+    "Brian Curless",
+    "David Salesin"
+   ],
+   "annee": 2008,
+   "revue": "ACM Transactions on Graphics, 27(3), 1-7",
+   "doi": "10.1145/1360612.1360700",
+   "texte": "https://grail.cs.washington.edu/projects/exview3D/exview3D-SIG08.pdf",
+   "quoi": "Éclater un objet en 3D pour voir ses pièces, tout seul, sans rien cacher.",
+   "nous": "L'autre façon de montrer l'empilement : les peaux s'écartent."
+  },
+  {
+   "n": 28,
+   "famille": "Voir les couches",
+   "titre": "Pad++ : a zooming graphical interface for exploring alternate interface physics",
+   "auteurs": [
+    "Benjamin B. Bederson",
+    "James D. Hollan"
+   ],
+   "annee": 1994,
+   "revue": "Proceedings of the 7th annual ACM symposium on User interface software and technology  - UIST '94, 17-26",
+   "doi": "10.1145/192426.192435",
+   "texte": "https://www.cs.umd.edu/projects/hcil/jazz/learn/papers/uist-94-pad.pdf",
+   "quoi": "Une interface infinie où l'on zoome, et où les choses changent de sens avec la taille.",
+   "nous": "La map et l'epsylaeu : la taille fait le type."
+  },
+  {
+   "n": 29,
+   "famille": "Voir les couches",
+   "titre": "Space-scale diagrams : understanding multiscale interfaces",
+   "auteurs": [
+    "George W. Furnas",
+    "Benjamin B. Bederson"
+   ],
+   "annee": 1995,
+   "revue": "Proceedings of the SIGCHI conference on Human factors in computing systems - CHI '95, 234-241",
+   "doi": "10.1145/223904.223934",
+   "texte": "https://www.cs.umd.edu/projects/hcil/jazz/learn/papers/chi-95-spacescale.pdf",
+   "quoi": "Un dessin pour raisonner sur le zoom : l'espace, et l'échelle en plus.",
+   "nous": "De quoi calculer une plongée au lieu de la régler à l'œil."
+  },
+  {
+   "n": 30,
+   "famille": "Voir les couches",
+   "titre": "Generalized fisheye views",
+   "auteurs": [
+    "G. W. Furnas"
+   ],
+   "annee": 1986,
+   "revue": "ACM SIGCHI Bulletin, 17(4), 16-23",
+   "doi": "10.1145/22339.22342",
+   "texte": "https://pages.cpsc.ucalgary.ca/~saul/581/exer.eps/4furnas86.pdf",
+   "quoi": "Voir en grand ce qui est près, et seulement l'essentiel au loin.",
+   "nous": "Miniaturiser au maximum, sans perdre le reste."
+  },
+  {
+   "n": 31,
+   "famille": "Voir les couches",
+   "titre": "Context-oriented Programming",
+   "auteurs": [
+    "Robert Hirschfeld",
+    "Pascal Costanza",
+    "Oscar Nierstrasz"
+   ],
+   "annee": 2008,
+   "revue": "The Journal of Object Technology, 7(3), 125",
+   "doi": "10.5381/jot.2008.7.3.a4",
+   "texte": "https://scg.unibe.ch/archive/papers/Hirs08aCOP-JOT.pdf",
+   "quoi": "Programmer par couches : un comportement s'ajoute, s'active, se retire, sans toucher à ce qui est dessous.",
+   "nous": "Le contrat d'une peau, côté code : « dès qu'on crée un nouveau xer, ça s'ajoute juste une couche »."
+  }
+ ]
+}
