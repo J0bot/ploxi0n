@@ -15,7 +15,7 @@ test('sans PC : elle propose de le relier ; avec : la clé dans l\'en-tête, jam
   try {
   await v.pret; assert.equal(vus.length, 0); z.querySelector('[data-ro="relier"]').click(); assert.equal(relies, 1); v.unmount();
   W.localStorage.setItem('ploxi.bion.lien', 'ploxi-bion:http://192.168.1.20:8755#k-123456789'); v = R.monter(z); await v.pret; assert.match(z.textContent, /elle travaille/); assert.equal(z.querySelector('[data-ro="relier"]'), null); assert.equal(vus[0].entetes['X-Xion-Cle'], 'k-123456789'); assert.ok(!vus[0].url.includes('k-123')); assert.equal(vus[0].methode, 'GET');
-  for (const b of z.querySelectorAll('[data-ro]')) b.click(); assert.deepEqual(ouverts, ['rosa-os', 'robots', 'tsoin-engine+tsoins', 'rs-b', 'ploxion:bion-1']);
+  for (const b of z.querySelectorAll('[data-ro]')) b.click(); assert.deepEqual(ouverts, ['xer-rosa', 'tsoins-rosa', 'rosa-os', 'robots', 'tsoin-engine+tsoins', 'rs-b', 'rosa-sim', 'mains', 'atelier-3d', 'ploxion:bion-1']);
   rep = { status: 403 }; assert.match((await R.lire()).dit, /rescanne/); rep = new Error('réseau'); assert.match((await R.lire()).dit, /ne répond pas/); assert.ok(vus.every((q) => q.methode === 'GET')); 
   } finally { v.unmount(); W.close(); }
 });

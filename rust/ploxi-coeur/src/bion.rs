@@ -1,7 +1,8 @@
 //! Le cerveau d'un bion dans ploxi0n (2.0.6, RS-7 : « mtn le bion-1 […] inclure tout le ui de bion-1 »). Pur : pas de réseau, pas d'horloge.
 //!
 //! - `etat`   : le document d'état d'un xion (J0bot/xion, spec/XION-v0.md § 4), lu avec indulgence (un champ inconnu est ignoré) ;
-//! - `mesure` : ce qu'il envoie en direct ({"nom","imu":[roulis,tangage,lacet] en degrés,"gyro":[…] en degrés par seconde}) ;
+//! - `mesure` : ce qu'il envoie en direct ({"nom","imu":[roulis,tangage,lacet] en degrés,"gyro":[…] en degrés par seconde,"q":[w,x,y,z] sa pose
+//!   entière (préférée : pas de saut près de la verticale),"tape":[combien,face,force] son dernier coup, compté depuis l'allumage}) (RS-B 22.12) ;
 //! - `suivre` : l'orientation, la face du dessus, la face tournée vers toi, les gestes (un coup, deux coups, secoué, tourné).
 //!
 //! Le repère de l'écran : X à droite, Y vers le fond, Z en haut. Au zéro (la pose calibrée), la face « avant » te regarde.
@@ -59,6 +60,19 @@ fn face_vers(q: Q, vers: [f64; 3]) -> (&'static str, f64) {
     m
 }
 
+/// l'axe d'un coup (±1 x, ±2 y, ±3 z, dans le repère du capteur) → la face du cube, comme il est monté (la pose du zéro, et le quart)
+fn face_du_capteur(axe: f64, zero: Option<Q>, quart: i64) -> Option<&'static str> {
+    let k = axe.abs() as usize;
+    if !(1..=3).contains(&k) { return None; }
+    let mut v = [0., 0., 0.];
+    v[k - 1] = axe.signum();
+    let z = zero.unwrap_or([1., 0., 0., 0.]);
+    // à l'écran, le cube au zéro n'est pas tourné : la face touchée est la direction de cet axe dans la pose du zéro
+    let x = tourner(z, [1., 0., 0.]);
+    let cap = if x[0].hypot(x[1]) < 1e-6 { 0. } else { x[1].atan2(x[0]).to_degrees() };
+    Some(face_vers([1., 0., 0., 0.], tourner(autour_de_z(-cap + 90. * quart as f64), tourner(z, v))).0)
+}
+
 fn trois(v: Option<&Value>) -> Option<[f64; 3]> {
     let a = v?.as_array()?;
     if a.len() < 3 { return None; }
@@ -66,12 +80,19 @@ fn trois(v: Option<&Value>) -> Option<[f64; 3]> {
     r.iter().all(|x| x.is_finite() && x.abs() < 1e6).then_some(r)
 }
 
-/// un message en direct → { nom, imu, gyro, coup } ; null si ce n'en est pas un
+fn quatre(v: Option<&Value>) -> Option<Q> {
+    let a = v?.as_array()?;
+    if a.len() != 4 { return None; }
+    let q = [a[0].as_f64()?, a[1].as_f64()?, a[2].as_f64()?, a[3].as_f64()?];
+    let n = q.iter().map(|x| x * x).sum::<f64>().sqrt();
+    (n.is_finite() && (0.5..2.).contains(&n)).then(|| norme(q))
+}
+
+/// un message en direct → { nom, imu, gyro, q, tape } ; null si ce n'en est pas un
 pub fn mesure(texte: &str) -> Value {
     let Ok(v) = serde_json::from_str::<Value>(texte.trim()) else { return Value::Null };
     let Some(i) = trois(champ(&v, "imu")) else { return Value::Null };
-    json!({ "nom": champ(&v, "nom").and_then(|x| x.as_str()).unwrap_or("").chars().take(40).collect::<String>(), "imu": i, "gyro": trois(champ(&v, "gyro")).unwrap_or([0., 0., 0.]),
-        "coup": champ(&v, "coup").map(|x| x.as_bool().unwrap_or(x.as_f64().unwrap_or(0.) > 0.)).unwrap_or(false) })
+    json!({ "nom": champ(&v, "nom").and_then(|x| x.as_str()).unwrap_or("").chars().take(40).collect::<String>(), "imu": i, "gyro": trois(champ(&v, "gyro")).unwrap_or([0., 0., 0.]), "q": quatre(champ(&v, "q")), "tape": trois(champ(&v, "tape")) })
 }
 
 /// le document d'état → ce que l'écran montre ; null si ce n'est pas un xion ; an = l'année d'ici
@@ -98,11 +119,11 @@ const COUP_FAIBLE: f64 = 35.;
 /// avance : e = l'état d'avant (null au début), m = une mesure, t = l'heure (ms), r = { zero, quart } → { e, vue, gestes }
 pub fn suivre(e: &Value, m: &Value, t: f64, reglage: &Value) -> Value {
     let f = |k: &str, d: f64| { let x = nombre(champ(e, k)); if champ(e, k).is_none() || champ(e, k) == Some(&Value::Null) || !x.is_finite() { d } else { x } };
-    let quat = |v: Option<&Value>| v.and_then(|x| x.as_array()).filter(|a| a.len() == 4).and_then(|a| Some([a[0].as_f64()?, a[1].as_f64()?, a[2].as_f64()?, a[3].as_f64()?]));
     let i = trois(champ(m, "imu")).unwrap_or([0., 0., 0.]);
     let g = trois(champ(m, "gyro")).unwrap_or([0., 0., 0.]);
-    let brut = des_angles(i[0], i[1], i[2]);
-    let q = a_l_ecran(brut, quat(champ(reglage, "zero")), champ(reglage, "quart").and_then(|x| x.as_i64()).unwrap_or(0));
+    let brut = quatre(champ(m, "q")).unwrap_or_else(|| des_angles(i[0], i[1], i[2]));
+    let (zero, quart) = (quatre(champ(reglage, "zero")), champ(reglage, "quart").and_then(|x| x.as_i64()).unwrap_or(0));
+    let q = a_l_ecran(brut, zero, quart);
     let force = g.iter().map(|x| x * x).sum::<f64>().sqrt();
     let mut gestes: Vec<Value> = vec![];
 
@@ -119,18 +140,25 @@ pub fn suivre(e: &Value, m: &Value, t: f64, reglage: &Value) -> Value {
 
     // un coup : une secousse brève (moins de 160 ms) après laquelle il n'a presque pas bougé ; deux en moins de 450 ms : deux coups
     let mut pic = f("pic", -1.);
-    let mut avant = quat(champ(e, "avant")).unwrap_or(q);
+    let mut avant = quatre(champ(e, "avant")).unwrap_or(q);
     let mut dernier = f("dernier_coup", -1e9);
     let mut attend = f("coup_attend", -1.);
-    let mut toc = champ(m, "coup").and_then(|x| x.as_bool()).unwrap_or(false);
-    if pic < 0. { if force > COUP_FORT { pic = t; } else { avant = q; } } else if force < COUP_FAIBLE {
+    let mut ou = champ(e, "ou").and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let mut toc = false;
+    let mut face_coup = vers_toi;
+    // il sent ses coups lui-même : on le croit, et le gyroscope ne devine plus (neuf quand le compte change ; le premier vu est un vieux)
+    let mut compte = f("compte", -1.);
+    if let Some(t3) = trois(champ(m, "tape")) {
+        if compte >= 0. && t3[0] != compte { toc = true; if let Some(x) = face_du_capteur(t3[1], zero, quart) { face_coup = x; } }
+        compte = t3[0];
+    } else if pic < 0. { if force > COUP_FORT { pic = t; } else { avant = q; } } else if force < COUP_FAIBLE {
         if t - pic <= 160. && angle(avant, q) < 12. { toc = true; }
         pic = -1.;
     }
     if toc && t - dernier > 90. {
-        if attend >= 0. && t - attend < 450. { gestes.push(json!({ "geste": "deux-coups", "face": vers_toi })); attend = -1.; } else { attend = t; }
+        if attend >= 0. && t - attend < 450. { gestes.push(json!({ "geste": "deux-coups", "face": face_coup })); attend = -1.; } else { attend = t; ou = face_coup.to_string(); }
         dernier = t;
-    } else if attend >= 0. && t - attend >= 450. { gestes.push(json!({ "geste": "coup", "face": vers_toi })); attend = -1.; }
+    } else if attend >= 0. && t - attend >= 450. { gestes.push(json!({ "geste": "coup", "face": ou })); attend = -1.; }
 
     // secoué : l'axe le plus vif change de sens au moins 4 fois en une seconde
     let axe = (0..3).max_by(|a, b| g[*a].abs().total_cmp(&g[*b].abs())).unwrap_or(0);
@@ -144,7 +172,7 @@ pub fn suivre(e: &Value, m: &Value, t: f64, reglage: &Value) -> Value {
     let penche = h[2].clamp(-1., 1.).acos().to_degrees();
     let vers = if penche < 15. || penche > 75. { Value::Null } else if h[0].abs() > h[1].abs() { json!(if h[0] > 0. { "droite" } else { "gauche" }) } else { json!(if h[1] > 0. { "fond" } else { "toi" }) };
     json!({
-        "e": { "candidate": haut, "depuis": depuis, "haut": tenue, "pic": pic, "avant": avant, "dernier_coup": dernier, "coup_attend": attend, "sens": sens, "retours": retours },
+        "e": { "candidate": haut, "depuis": depuis, "haut": tenue, "pic": pic, "avant": avant, "dernier_coup": dernier, "coup_attend": attend, "ou": ou, "compte": compte, "sens": sens, "retours": retours },
         "vue": { "matrice": matrice(q), "haut": if tenue.is_empty() { haut } else { &tenue }, "vers_toi": vers_toi, "penche": (penche * 10.).round() / 10., "vers": vers, "force": force.round(), "brut": brut },
         "gestes": gestes,
     })
@@ -195,7 +223,7 @@ mod tests {
         assert!(jouer(&[c(400.), (60., m(0., 0., 0., [200., 0., 0.])), (700., m(40., 0., 0., CALME))], &json!({})).0.is_empty(), "il a tourné : pas un coup");
         let mut s = vec![c(400.)]; for k in 0..8 { s.push((70., m(0., if k % 2 == 0 { 10. } else { -10. }, 0., [0., if k % 2 == 0 { 300. } else { -300. }, 0.]))); } s.push(c(700.));
         assert_eq!(jouer(&s, &json!({})).0, ["secoue"]);
-        let (mut e, mut l) = (Value::Null, vec![]); for k in 0..80 { let mut x = m(0., 0., 0., CALME); if k == 10 { x["coup"] = json!(true); } let r = suivre(&e, &x, k as f64 * 10., &json!({})); e = r["e"].clone(); l.extend(r["gestes"].as_array().unwrap().clone()); } assert_eq!(l.len(), 1, "un coup senti par le bion lui-même");
+        let (mut e, mut l) = (Value::Null, vec![]); for k in 0..80 { let mut x = m(0., 0., 0., CALME); x["tape"] = json!([if k < 10 { 4 } else { 5 }, 1, 2.1]); let r = suivre(&e, &x, k as f64 * 10., &json!({})); e = r["e"].clone(); l.extend(r["gestes"].as_array().unwrap().clone()); } assert_eq!(l, vec![json!({ "geste": "coup", "face": "droite" })], "un coup senti par le bion lui-même, sur la face de son axe x");
     }
     #[test]
     fn penche_d_un_cote() {
@@ -204,10 +232,19 @@ mod tests {
     }
     #[test]
     fn lire_avec_indulgence() {
-        assert_eq!(mesure(r#" {"nom":"bion-1","imu":[1,2.5,-3],"gyro":[0,0,9],"neuf":1} "#), json!({ "nom": "bion-1", "imu": [1., 2.5, -3.], "gyro": [0., 0., 9.], "coup": false }));
+        assert_eq!(mesure(r#" {"nom":"bion-1","imu":[1,2.5,-3],"gyro":[0,0,9],"neuf":1} "#), json!({ "nom": "bion-1", "imu": [1., 2.5, -3.], "gyro": [0., 0., 9.], "q": null, "tape": null }));
         for x in ["", "bonjour", "{}", r#"{"imu":[1,2]}"#, r#"{"imu":["a",2,3]}"#, r#"{"imu":[1e99,0,0]}"#, "[1,2,3]"] { assert_eq!(mesure(x), Value::Null, "{x}"); }
         let d = json!({ "nom": "xion-3", "puce": "ESP8266", "ip": "192.168.1.42", "rssi": -61, "uptime": 3600, "memoire": 41000, "cubionlink": { "version": 0, "pi_depth": 24, "annee": 2026, "uid": "ab" }, "voisins": [{ "uid": "cd", "pi_depth": 26 }], "futur": {} });
         let e = etat(&d, 2026); assert_eq!((e["barres"].clone(), e["pi"].clone(), e["dormi"].clone(), e["voisins"][0]["pi"].clone()), (json!(3), json!(24), json!(2), json!(26)));
         assert_eq!(etat(&json!({ "nom": "x" }), 2026), Value::Null); assert_eq!(etat(&json!([]), 2026), Value::Null); assert_eq!(etat(&json!({ "nom": "iPhone", "boxion": 1 }), 2026)["boxion"], true);
+    }
+    #[test]
+    fn la_pose_entiere_est_preferee_et_la_face_du_coup_suit_le_montage() {
+        let q = des_angles(10., 20., 30.);
+        let r = suivre(&Value::Null, &json!({ "imu": [99., 0., 0.], "gyro": CALME, "q": q }), 0., &json!({})); assert_eq!(r["vue"]["brut"], json!(q));
+        for mauvais in [json!([0, 0, 0, 0]), json!([1, 0, 0]), json!("x")] { assert_eq!(suivre(&Value::Null, &json!({ "imu": [0., 0., 0.], "gyro": CALME, "q": mauvais }), 0., &json!({}))["vue"]["brut"], json!([1., 0., 0., 0.])); }
+        assert_eq!(face_du_capteur(1., None, 0), Some("droite")); assert_eq!(face_du_capteur(-1., None, 1), Some("avant")); assert_eq!(face_du_capteur(3., None, 2), Some("dessus")); assert_eq!(face_du_capteur(0., None, 0), None); assert_eq!(face_du_capteur(9., None, 0), None);
+        let couche = des_angles(90., 0., 0.); assert_eq!(face_du_capteur(2., Some(couche), 0), Some("dessus"), "monté couché : son axe y est vers le haut");
+        for cap in [0., 45., 170., -90.] { assert_eq!(face_du_capteur(2., Some(des_angles(0., 0., cap)), 0), Some("arriere"), "le nord ne compte pas"); }
     }
 }

@@ -59,7 +59,7 @@ export function creerServeur({ boxion, donnees, pages = null, nom = () => 'ploxi
       if (!moi) { if (jeton) faute(de); return non(401, 'la clé de cet appareil est requise'); }
       fautes.delete(de); if (maintenant() - moi.vu > 60e3) { moi.vu = maintenant(); garder().catch(() => {}); surAppareil(); }
       if (m === 'GET' && p === '/px/boxion/load') { const ns = q.get('ns'), key = q.get('key'); if (!ns || !key) return non(422, 'ns et key requis'); const d = await retrouver(ns, key); return json(200, d || { item: null }); }
-      if (m === 'GET' && p === '/px/boxion/list') return json(200, { items: await lister(q.get('ns')) });
+      if (m === 'GET' && p === '/px/boxion/list') return json(200, { items: await lister(q.get('ns')), ...(q.get('effaces') === '1' ? { effaces: await effaces(q.get('ns')) } : {}) });
       if (m === 'POST' && (p === '/px/boxion/save' || p === '/px/boxion/del')) {
         let c; try { c = JSON.parse(corps || ''); } catch (e) { return non(422, 'corps JSON requis'); }
         if (!c || typeof c.ns !== 'string' || typeof c.key !== 'string' || !c.ns || !c.key) return non(422, 'ns et key requis'); if (c.ns.length > 40 || c.key.length > 80 || (c.name != null && String(c.name).length > 160)) return non(422, 'ns/key/name trop longs');
@@ -83,6 +83,8 @@ export function creerServeur({ boxion, donnees, pages = null, nom = () => 'ploxi
   }
   // seulement ce que CE téléphone garde : répondre par ce qu'un autre boxion dit ferait tourner les demandes en rond
   async function retrouver(ns, key) { if (nett(ns, 40) === 'ploxi0n' && nett(key, 80) === 'temoin') return boxion.get('redon', 'mon-temoin'); const [a, b] = await vraiNom(ns, key), d = await boxion.get(NS(a), b); return d ? publier(d, a, b) : null; }
+  /** ce qui a été effacé, et quand (le `?effaces=1` de RS-B : son boxion ne ressuscite pas un document) */
+  async function effaces(ns) { const l = await boxion.list('redon-effaces').catch(() => []), out = []; for (const x of l) { const d = x && x.data !== undefined ? x.data : await boxion.get('redon-effaces', x && (x.key || x.id || x)).catch(() => null); if (d && d.ns && d.key && (!ns || d.ns === ns)) out.push({ ns: d.ns, key: d.key, effaceLe: new Date(d.le || 0).toISOString() }); } return out; }
   async function lister(ns) {
     const out = []; for (const { key: e } of await boxion.list('box-index')) { if (ns && nett(e, 40) !== nett(ns, 40)) continue; for (const { key: c } of await boxion.list(NS(e))) { const d = await boxion.get(NS(e), c); if (d) out.push({ ns: nett(e, 40), key: nett(c, 80), name: d.name || c, size: JSON.stringify(d.data === undefined ? null : d.data).length, savedAt: d.savedAt || null }); } }
     return out.sort((x, y) => (String(x.savedAt) < String(y.savedAt) ? 1 : -1));
