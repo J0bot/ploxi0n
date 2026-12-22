@@ -7,6 +7,11 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '2.0.2', titre: 'Le clavier de ton téléphone, et lui seul', points: [
+    '⌨ Plus aucun clavier dessiné : aucun ploxion ne peut remplacer celui de ton téléphone (tes langues, ta dictée, tes suggestions)',
+    '⌨ Sur Android, l\'app sait enfin quand le clavier est ouvert : les barres du bas s\'effacent et te laissent la place',
+    '⌨ Sur Android, toucher un champ laisse faire le téléphone : le clavier ne se referme plus parce que la page a bougé',
+  ] },
   { v: '2.0.1', titre: 'Le build de l\'App Store, fermé à double tour', points: [
     '⬡ La version App Store n\'exécute rien qui vient du réseau : seulement les ploxions embarqués dans l\'app, mis à jour avec elle. Ici, sur TestFlight, rien ne change',
     '◆ Dans cette version-là, l\'accueil est rempli dès la première ouverture : les ploxions embarqués sont tous posés',

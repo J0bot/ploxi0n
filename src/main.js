@@ -41,6 +41,7 @@ import { installerLecteur } from './natif/lecteur.js';
 import { creerHaptique } from './natif/haptique.js';
 import { installerImages } from './natif/images.js';
 import { installerClavierIos, barreClavier, comprendre } from './natif/clavier-ios.js';
+import { clavierDuTelephone, focusAuToucher, suivreClavier } from './natif/clavier-natif.js';
 import { trouverPloxion } from './natif/vocabulaire.js';
 import { creerVocal } from './natif/vocal.js';
 import { creerGuide } from './app/guide.js';   // 🧭 (0.95) le guide remplace les neuf cartes (onboarding.js)
@@ -162,7 +163,7 @@ import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 import { filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.0.1';
+const VERSION = '2.0.2';
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -185,27 +186,6 @@ function garderViewport() {
   window.addEventListener('scroll', () => { if (window.scrollX) window.scrollTo(0, window.scrollY); }, { passive: true });
 }
 
-// le clavier : toucher un champ lui donne le focus PENDANT le geste (en capture, avant qu'un bion n'annule le toucher) ; iOS n'ouvre le
-// clavier que dans ce cas. Complète le correctif natif de Capacitor (setKeyboardShouldRequireUserInteraction(false), CAPBridgeViewController).
-// LE CLAVIER NATIF GAGNE (RS-7 12.10, le rapport du test : focus pris puis perdu, pas de clavier) : le bion du labo jOSKeyboard (le clavier
-// maison du xer) pose inputmode="none" sur tous les champs pour REMPLACER le clavier d'iOS — servi seul, sans sa partie HTML, il n'y a
-// plus aucun clavier. Dans ploxi0n : jOSKeyboard est fourni par l'app (même API, il laisse faire iOS ; la version web n'est jamais chargée)
-// et tout inputmode="none" posé par un bion est retiré aussitôt.
-function clavierNatif() {
-  window.jOSKeyboard = { v: 'ploxi0n', natif: true, attach() {}, show() {}, hide() { try { document.activeElement && document.activeElement.blur(); } catch (e) { /* */ } }, isMobile: () => true };
-  const nettoyer = (el) => { if (el && el.getAttribute && el.getAttribute('inputmode') === 'none' && !el.hasAttribute('data-inputmode-voulu')) el.removeAttribute('inputmode'); };
-  try {
-    new MutationObserver((l) => { for (const m of l) { if (m.type === 'attributes') nettoyer(m.target); else for (const n of m.addedNodes) { if (n.nodeType === 1) { nettoyer(n); if (n.querySelectorAll) n.querySelectorAll('[inputmode="none"]').forEach(nettoyer); } } } })
-      .observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['inputmode'] });
-  } catch (e) { /* */ }
-  document.querySelectorAll('[inputmode="none"]').forEach(nettoyer);
-}
-
-function clavierAuToucher() {
-  const champ = (t) => t && t.closest && t.closest('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([disabled]):not([readonly]),textarea:not([disabled]):not([readonly]),[contenteditable]:not([contenteditable=false])');
-  document.addEventListener('touchend', (e) => { const c = champ(e.target); if (c && document.activeElement !== c) { try { c.focus(); } catch (er) { /* */ } } }, { capture: true, passive: true });
-}
-
 const boot = (p, t) => { try { window.__boot && window.__boot(p, t); } catch (e) { /* */ } };
 const bootLog = (t) => { try { window.__bootLog && window.__bootLog(t); } catch (e) { /* */ } };
 // LE MODE SÛR DU DÉMARRAGE (RS-7 12.10 : « ça reste systématiquement bloqué ») : demandé par l'écran de chargement (bloqué 6 s → « mode sûr »)
@@ -220,8 +200,8 @@ async function demarrer() {
   try { document.getElementById('px-boot-v').textContent = 'v' + VERSION.replace(/\.0$/, ''); } catch (e) { /* */ }
   let compteRef = null;   // le compte (plus bas) : admin → les ploxions admin du marketplace ; connecté → jOSBoxion sur le boxion
   garderViewport();
-  clavierNatif();
-  clavierAuToucher();
+  clavierDuTelephone({ W: window });   // ⌨ (2.0.2) RS-7 : « purement utiliser les claviers de base du téléphone » (src/natif/clavier-natif.js)
+  focusAuToucher({ W: window, android: !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android') });
   installerClavierIos({ W: window });   // les bons attributs pour le clavier d'iOS (dictée, trousseau, codes SMS, Entrée)
   const racine = document.getElementById('ploxi0n');
   // ↗ (0.76) les liens qui sortent de l'app : jOSQR (le bion QR du labo, chargé plus tard) enveloppé dès maintenant ; les champs qui montrent un lien
@@ -1215,10 +1195,8 @@ async function demarrer() {
     // ▭ (0.99.60) le ploxion où tu es, pour la bande (◇ prend son glyphe)
     courant: () => { const id = routeur.courant(); if (!id) return null; const p = routeur.catalogue().find(x => x.id === id) || { id }; return { id, nom: p.nom || id, svg: glyphePloxion(p) }; } } });
   koins.poser(); prefs.surChangement(() => koins.poser());
-  // 🧹 (0.99.65) le clavier ouvert : html.px-clavier (la bande des koins s'efface) ; le plugin Keyboard sur l'iPhone, la hauteur visible ailleurs
-  { const cl = (on) => document.documentElement.classList.toggle('px-clavier', !!on);
-    if (natifLot) import('@capacitor/keyboard').then(({ Keyboard }) => { Keyboard.addListener('keyboardWillShow', () => cl(true)); Keyboard.addListener('keyboardWillHide', () => cl(false)); }).catch(() => {});
-    const vv = window.visualViewport; if (vv) { const h0 = () => window.innerHeight || 0; vv.addEventListener('resize', () => cl(vv.height < h0() - 140)); } }
+  // 🧹 (0.99.65) le clavier ouvert : html.px-clavier (la bande des koins s'efface) ; le plugin Keyboard dans l'app, la hauteur visible dans un navigateur
+  suivreClavier({ W: window, natif: natifLot });
   window.ploxi0n = { ...(window.ploxi0n || {}), boxion, shim, routeur, prefs, depot, compte, version: VERSION, modeConnecte: reglerModeConnecte, koins, langue: langueApp };   // (0.99.73) garde le septax posé avant
   // 👁 (0.99.46) piloter de la tête ou du regard (⚙ › Piloter de la tête) : notre suivi, PloxiRegard (ARKit) + src/bions/tete.js
   const regard = creerRegard({ W: window, boxion, vibrer: (x) => vibrer(x), routeur, signaler: (t) => routeur.signaler(t), inverse: () => !!prefs.lire().regardInverse,

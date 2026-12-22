@@ -133,5 +133,5 @@ test('🧹 (0.99.65) la bande s\'efface avec le clavier ou une feuille ouverte ;
   assert.match(css, /html\.px-clavier \.px-koins-r,body:has\(\.px-voile:not\(\[hidden\]\),\.px-feuille:not\(\[hidden\]\)\) \.px-koins-r\{display:none\}/);
   assert.match(css, /\.px-koins-r::before\{content:'';position:fixed;left:0;right:0;bottom:0;height:var\(--kbande\);background:var\(--bg,#07060c\)/);
   assert.match(css, /html\.px-koins #jos-aide-btn\{display:none !important\}/);
-  assert.match(m, /Keyboard\.addListener\('keyboardWillShow', \(\) => cl\(true\)\)/);
+  assert.match(m, /suivreClavier\(\{ W: window, natif: natifLot \}\);/);   // (2.0.2) le plugin seul dans l'app : tests/clavier-natif.test.mjs
 });

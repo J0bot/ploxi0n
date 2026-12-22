@@ -1927,6 +1927,7 @@ html.px-m-xerboxion .px-accueil:has(.px-xbx)>:is(.px-grille,.px-cat,h2,.px-plaqu
    - le « ? » flottant du labo (#jos-aide-btn) recouvrait les boutons des ploxions (l'envoi de coord, mappion) : en mode koin, ⓘ de la bande le remplace. */
 html.px-clavier .px-koins-r,body:has(.px-voile:not([hidden]),.px-feuille:not([hidden])) .px-koins-r{display:none}
 html.px-koins.px-clavier #ploxi0n.px-mode-accueil,html.px-koins.px-clavier #ploxi0n.px-mode-ploxion{padding-bottom:0}
+html.px-clavier .px-barre-xerion{display:none}   /* ⌨ (2.0.2) le xer simple aussi : pendant qu'on écrit, toute la place au-dessus du clavier est au ploxion */
 .px-koins-r::before{content:'';position:fixed;left:0;right:0;bottom:0;height:var(--kbande);background:var(--bg,#07060c);z-index:40;pointer-events:none}
 html.px-koins.px-koins-ouv .px-koins-r::before{background:transparent}
 html.px-koins #jos-aide-btn{display:none !important}

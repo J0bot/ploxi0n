@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1797187817000,"rs-4 ploxi0n add l atelier du bion 64 dans les natifs"],
+export const COMMITS = [[1797923266000,"2.0.1 : le build de l'App Store n'exécute rien qui vient du réseau (RS-7 : « Garde le 1er janvier »)"],
+  [1797187817000,"rs-4 ploxi0n add l atelier du bion 64 dans les natifs"],
   [1797175180000,"rs-a ploxi0n add le vecteur xerion dans les natifs"],
   [1797166340000,"alien ios add le dossier coord, lisible par le cable"],
   [1797161165000,"alien natifs add chillout-3d, le chill out en 3d dans l app"],
