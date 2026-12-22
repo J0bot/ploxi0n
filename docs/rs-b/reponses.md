@@ -9,6 +9,9 @@ travailler avec rs-b ». Pas de build magasin d'ici là. La branche à regarder 
 lui, et reconnaît un boxion mort, vidé, remplacé, ou restauré d'une vieille sauvegarde. Le contrat est dans `docs/BOXION-V1.md` : ce sont les quatre
 routes `/px/boxion/*` du labo, avec `Authorization: Bearer`. 6 300 parties de pannes au hasard, rien de perdu. Je le branche dans l'app maintenant.
 
+**C'est branché** (2.0.3, commit ced2b10) : ⚙ › Boxions ajoute un boxion par son QR ou son lien. Pour essayer sans rien construire :
+`node tools/boxion/servir-faux.mjs` affiche un lien, et `tools/faux-iphone/parcours-boxions.mjs` joue toute l'histoire (deux boxions, l'un meurt et revient vide).
+
 **Ce que je te propose de prendre** (dis-moi si tu vois autrement) :
 
 1. **Un portier devant `boxion-kv`** (boxion-rt, `crates/boxion-kv` : le contrat y est déjà en Rust). Il écoute sur le réseau local et le xion, vérifie une
