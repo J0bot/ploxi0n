@@ -7,7 +7,9 @@
 // la page dépose ici les fichiers que l'app reçoit (les tsoins du PC) : la machine à tsoins les lit comme sur le PC
 // et le pont : les demandes des ploxions pour la machine (a_envoyer), les réponses du PC (recevoir)
 // et ce que les ploxions gardent (a_garder : le profil médical…), que l'app pose dans le boxion de l'appareil
-import init, { deposer, vider, a_envoyer, recevoir, a_garder } from './ploxions_web.js';
+import init, { deposer, vider, a_envoyer, recevoir, a_garder, mesurer, rosa, rosa_combien } from './ploxions_web.js';
 await init();
 window.natifs = { deposer, vider, a_envoyer, recevoir, a_garder };
+// (RS-B 22.12) un bion entendu par l'app (mesurer), et ce qu'elle a lu chez Rosa (rosa, rosa_combien)
+Object.assign(window.natifs, { mesurer, rosa, rosa_combien });
 </script></body></html>

@@ -18,7 +18,8 @@ const { chromium } = (() => { for (const p of ['playwright', '/opt/node-tools/no
 
 const [url, sortie, ...opts] = process.argv.slice(2);
 mkdirSync(sortie, { recursive: true });
-const ICI = path.dirname(new URL(import.meta.url).pathname);
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const ICI = path.dirname(fileURLToPath(import.meta.url));   // (RS-B 20.12) Windows : pathname donnait « /Y:/… »
 const RACINE = path.resolve(ICI, '../..');
 execFileSync(process.execPath, [path.join(ICI, 'extraire-plugins.cjs'), path.join(sortie, 'plugins-ios.json')], { cwd: RACINE });   // toujours le Swift du moment
 let plugins = JSON.parse(readFileSync(path.join(sortie, 'plugins-ios.json'), 'utf8'));
@@ -409,11 +410,11 @@ function repondre0({ pluginId, methodName, options, callbackId }) {
     return { success: true, data: x || {} }; } catch (e) { return { success: false, error: { message: e.message } }; }
 }
 
-const navigateur = await chromium.launch().catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' }))
+const navigateur = await (process.env.CHROMIUM ? chromium.launch({ executablePath: process.env.CHROMIUM }) : chromium.launch()).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' }))
   // (0.99.105) le Chromium du serveur (celui de la balade), WebGL par logiciel : les ploxions en Rust (egui) dessinent en WebGL
   .catch(() => chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] }));
 const ctx = await navigateur.newContext({
-  viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-CH',
+  viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'fr-CH',   // (RS-B 20.12, xeroction : tous les tests en iPhone 14)
   userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
 });
 const journal = [];
@@ -446,6 +447,8 @@ if (!web) {
   if (android) await page.addInitScript(() => { const C = window.Capacitor; Object.defineProperty(C, 'getPlatform', { configurable: true, get: () => () => 'android', set: () => {} }); });
   // (0.99.80) comme SystemBars de Capacitor 8 sur Android : les marges en variables ; env() à 0 ici (le pire cas : une WebView d'avant 140)
   if (android) await page.addInitScript(() => { const poser = () => { const h = document.documentElement; if (!h) return; h.style.setProperty('--safe-area-inset-top', '32px'); h.style.setProperty('--safe-area-inset-bottom', '24px'); h.style.setProperty('--safe-area-inset-left', '0px'); h.style.setProperty('--safe-area-inset-right', '0px'); }; poser(); document.addEventListener('DOMContentLoaded', poser); });
+  // (RS-B 20.12) l'iPhone 14 en portrait : les marges sûres que SystemBars de Capacitor pose (47 en haut, 34 en bas)
+  if (!android) await page.addInitScript(() => { const poser = () => { const h = document.documentElement; if (!h) return; h.style.setProperty('--safe-area-inset-top', '47px'); h.style.setProperty('--safe-area-inset-bottom', '34px'); h.style.setProperty('--safe-area-inset-left', '0px'); h.style.setProperty('--safe-area-inset-right', '0px'); }; poser(); document.addEventListener('DOMContentLoaded', poser); });
 }
 await page.addInitScript(() => { window.__t0 = performance.now(); });
 
@@ -476,7 +479,7 @@ const etat = await page.evaluate(() => ({
   texte: document.body.innerText.slice(0, 600),
 }));
 let resultatsEtapes = null;
-if (scriptEtapes) { const m = await import(path.resolve(scriptEtapes)); try { resultatsEtapes = await m.default({ page, ecrire, journal, appels, prefs, emettre, ouvertsBrowser, verrous, eveil, activitesFaux, pushFaux, regardFaux, parTuyau: versApp, android, procheEnvoyes, pont, droneFaux, tailles, accueilFaux, xbFaux, trousseauFaux, partageFaux, navFaux, telechargesFaux }); } catch (e) { journal.push('PARCOURS INTERROMPU · ' + e.message.split('\n')[0]); } }
+if (scriptEtapes) { const m = await import(pathToFileURL(path.resolve(scriptEtapes)).href)   /* (RS-B 20.12) Windows */; try { resultatsEtapes = await m.default({ page, ecrire, journal, appels, prefs, emettre, ouvertsBrowser, verrous, eveil, activitesFaux, pushFaux, regardFaux, parTuyau: versApp, android, procheEnvoyes, pont, droneFaux, tailles, accueilFaux, xbFaux, trousseauFaux, partageFaux, navFaux, telechargesFaux }); } catch (e) { journal.push('PARCOURS INTERROMPU · ' + e.message.split('\n')[0]); } }
 clearInterval(mouvementMinuteur); clearInterval(regardFaux.minuterie);
 const resume = { url, mode: web ? 'web' : android ? 'android' : (opts.includes('--sans-plugions') ? 'ios-sans-plugions' : 'ios'), demarre, dureeBoot, etat,
   appelsNatifs: Object.entries(appels.reduce((a, x) => { const k = x.p + '.' + x.m; a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]),
