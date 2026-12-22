@@ -1,0 +1,56 @@
+# Boxion v1 : le contrat entre ploxi0n et un boxion
+
+*22.12.2026, 2.0.3. RS-7 : « je veux terminer toute la partie boxion, pck on a plus le labo.j0bot.ch, et je veux faire des tests de redondance ».*
+
+Un boxion garde tes documents. ploxi0n en connaît **plusieurs à la fois**, écrit dans tous, et marche sans aucun. N'importe quelle machine qui
+répond à ce contrat en est un. Le code du téléphone : `src/boxion-local/redondance.js`. Le magasin en Rust existe déjà : `boxion-kv` (boxion-rt).
+
+## Les routes (celles du labo, à l'identique)
+
+| route | réponse |
+| --- | --- |
+| `GET /healthz` | `200`, sans clé |
+| `POST /px/boxion/save` `{ns, key, name?, data?}` | `{ok:true, savedAt, item}` ; `413` trop gros (8 Mo) ; `422` noms absents ou trop longs |
+| `GET /px/boxion/load?ns=&key=` | le document `{ns, key, name, data, savedAt}` tel quel, ou `{item:null}` |
+| `GET /px/boxion/list[?ns=]` | `{items:[{ns, key, name, size, savedAt}]}` |
+| `POST /px/boxion/del` `{ns, key}` | `{ok:true}`, même s'il n'y était pas |
+
+Les noms sont nettoyés par le serveur : `[^a-z0-9_-]` devient `_`, 40 caractères pour `ns`, 80 pour `key`.
+
+**Une absence se dit `200 {item:null}`, jamais `404`.** Un 404, un 5xx, du HTML, un délai dépassé : pour le téléphone, c'est une panne, pas un « rien ».
+
+## La clé
+
+- `Authorization: Bearer <clé>` à chaque requête (sauf `/healthz`). Mauvaise clé : `401`. Une clé par appareil, qu'on peut retirer.
+- Jamais dans une adresse ni dans un journal. `X-Boxion-User` (l'identité de `boxion-kv`) ne vient **que** du portier, qui l'efface des requêtes reçues.
+- `http` seulement chez toi (réseau local, le xion) ; partout ailleurs, `https`. ploxi0n refuse le reste.
+
+## L'ajouter au téléphone
+
+Un QR, ou un texte à coller : `ploxi-boxion:http://10.77.3.4:8756#<clé>` (la clé derrière le `#`, comme `ploxi-bion:`). Puis ⚙ › Boxions › ajouter.
+
+## Ce que fait le téléphone
+
+1. Il écrit chez lui, puis copie dans chaque boxion ; ce qui n'a pas pu partir attend, boxion par boxion.
+2. Un boxion mort ne fait attendre qu'une fois ; ensuite 15 s, 30 s… 5 min sans lui parler.
+3. Il pose un **témoin** dans chaque boxion : `ploxi0n/temoin`, `{id, n}`. `id` absent ou changé : le boxion a été vidé ou remplacé. `n` plus petit qu'avant :
+   une vieille sauvegarde a été restaurée. Dans les deux cas, le téléphone lui rend tout ce qu'il devait avoir. **Une copie entre boxions ne doit pas
+   recopier ce document.**
+4. Il ne croit une suppression que si ce boxion avait bien sa version, et que son témoin a avancé depuis.
+5. Conflit : la version la plus récente gagne, l'autre va dans la corbeille. Une version remplacée est gardée aussi.
+
+## Ce qui manque aux serveurs d'aujourd'hui (facultatif, dans l'ordre d'utilité)
+
+- **`savedAt` à la milliseconde**, et qui ne recule jamais pour un même document. À la seconde, deux écritures dans la même seconde se confondent.
+- **Se copier entre eux.** Le téléphone ne garde que les documents qu'il a ouverts : une copie complète d'un boxion à l'autre se fait de serveur à serveur.
+- **Des traces de suppression** (`{ns, key, effaceLe}` dans `list?effaces=1`), pour que cette copie sache distinguer « effacé » de « pas encore reçu ».
+
+## Les tests
+
+- `node --test tests/redondance.test.mjs` : les pannes une par une, puis 300 parties au hasard (`PARTIES=301-6000` pour d'autres).
+- `node tools/boxion/essai-redondance.mjs '<lien 1>' '<lien 2>'` : les mêmes pannes contre de **vrais** boxions. Les coupures sont faites côté téléphone ; rien
+  à débrancher. Il écrit seulement sous `essai-…` et nettoie derrière lui.
+
+## Pas encore couvert
+
+Les fichiers (`/fs/write`, `/px/boxion/file…`), le compte, le marketplace et les mises à jour des ploxions passent encore par le labo.
