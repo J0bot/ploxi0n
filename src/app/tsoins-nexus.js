@@ -1,5 +1,11 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1797935397000,"2.0.5 : ton téléphone est un boxion (RS-7 : « avec ploxi0n, on a déjà un labo local qu'on peut serve »)"],
+export const COMMITS = [[1797940152000,"epsylaeu : tous les tsoins en un instant, un hexagone qu'on trie par tout et où l'on plonge, avec le lieu et le son de chaque moment"],
+  [1797939267000,"bion-1 : ses vraies faces (réglables, bion par bion), sa pose entière, ses vrais coups ; « mon cubion » le suit ; les écrans de Rosa"],
+  [1797936802000,"faux iPhone : il marche sous Windows, en iPhone 14, et prend un navigateur déjà installé (CHROMIUM)"],
+  [1797936801000,"natifs : bion-1 et Rosa par le pont (mesurer, rosa), dix écrans de plus ; le même Rust que xb labo"],
+  [1797936115000,"rosa : un commentaire plus court"],
+  [1797936079000,"2.0.6 : bion-1 en direct, et le système Rosa (RS-7 : « mtn le bion-1 […] inclure tout le ui de bion-1, et aussi tout le système rosa »)"],
+  [1797935397000,"2.0.5 : ton téléphone est un boxion (RS-7 : « avec ploxi0n, on a déjà un labo local qu'on peut serve »)"],
   [1797934542000,"2.0.4 : rien de personnel ne part au labo (RS-7 : « toutes les données […] personnelles restent sur l'app »)"],
   [1797930545000,"2.0.3 : tes données dans plusieurs boxions (RS-7 : « terminer toute la partie boxion, pck on a plus le labo.j0bot.ch »)"],
   [1797930200000,"boxion : le cœur de redondance, plusieurs boxions à la fois, le téléphone d'abord (RS-7 : « des tests de redondance »)"],

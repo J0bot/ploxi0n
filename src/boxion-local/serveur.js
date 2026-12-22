@@ -32,7 +32,7 @@ export function creerServeur({ boxion, donnees, pages = null, nom = () => 'ploxi
   function banni(de) { const f = fautes.get(de); return !!f && f.n >= ESSAIS && maintenant() < f.jusqua; }
   function faute(de) { const f = fautes.get(de) || { n: 0, jusqua: 0 }; if (f.jusqua && maintenant() > f.jusqua) f.n = 0; f.n++; f.jusqua = maintenant() + ATTENTE; fautes.set(de, f); if (fautes.size > 500) fautes.delete(fautes.keys().next().value); }
 
-  async function ajouterAppareil(n) { const a = { id: 'a' + maintenant().toString(36) + creerCle(alea).slice(0, 4), nom: String(n || 'un appareil').slice(0, 40), le: maintenant(), vu: 0 }, cle = creerCle(alea); appareils.push(a); cles.set(a.id, cle); await boxion.put('redon-cles', 'pour-' + a.id, cle); await garder(); surAppareil(); return { ...a, cle }; }
+  async function ajouterAppareil(n, { droit = '' } = {}) { const a = { ...(droit ? { droit } : {}), id: 'a' + maintenant().toString(36) + creerCle(alea).slice(0, 4), nom: String(n || 'un appareil').slice(0, 40), le: maintenant(), vu: 0 }, cle = creerCle(alea); appareils.push(a); cles.set(a.id, cle); await boxion.put('redon-cles', 'pour-' + a.id, cle); await garder(); surAppareil(); return { ...a, cle }; }
 
   /** une requête { methode, chemin, entetes (clés en minuscules), corps, de } → { statut, entetes, corps | corps64 } ; ne lève jamais */
   async function repondre(q) {
@@ -54,8 +54,14 @@ export function creerServeur({ boxion, donnees, pages = null, nom = () => 'ploxi
       const v = codeVivant(); if (!v || !pareil(c.code, v.code)) { faute(de); if (v && ++v.rates >= 5) code = null; return non(403, v ? 'ce n\'est pas le bon code' : 'aucun code en cours : demande-le sur le téléphone'); }
       code = null; const a = await ajouterAppareil(c.nom); fautes.delete(de); return json(200, { ok: true, cle: a.cle, nom: nom() });
     }
+    if (p === '/xer') {   // ◈ (2.0.7) le xer de xerxion 1 (src/natif/xerxion.js) : une clé à part, qui n'ouvre que lui
+      const jeton = (/^Bearer (\S+)$/.exec(entetes.authorization || '') || [])[1]; let moi = null; if (jeton) for (const a of appareils) if (a.droit === 'xerxion' && pareil(jeton, cles.get(a.id))) moi = a;
+      if (!moi || !xer) { if (jeton) faute(de); return non(401, 'la clé de xerxion 1 est requise'); } fautes.delete(de); if (maintenant() - moi.vu > 60e3) { moi.vu = maintenant(); garder().catch(() => {}); surAppareil(); }
+      if (lire) { const texte = q.get('texte') === '1', r = await xer({ methode: 'GET', texte }, moi.nom); return texte ? { statut: 200, entetes: { 'Content-Type': 'text/plain; charset=utf-8' }, corps: r } : json(200, r); }
+      if (m !== 'POST') return non(405, 'GET ou POST'); let c = null; try { c = JSON.parse(corps || '{}'); } catch (e) { return non(422, 'corps JSON requis'); } return json(200, await xer({ methode: 'POST', corps: c }, moi.nom));
+    }
     if (p.startsWith('/px/boxion/')) {
-      const jeton = (/^Bearer (\S+)$/.exec(entetes.authorization || '') || [])[1]; let moi = null; if (jeton) for (const a of appareils) if (pareil(jeton, cles.get(a.id))) moi = a;
+      const jeton = (/^Bearer (\S+)$/.exec(entetes.authorization || '') || [])[1]; let moi = null; if (jeton) for (const a of appareils) if (!a.droit && pareil(jeton, cles.get(a.id))) moi = a;
       if (!moi) { if (jeton) faute(de); return non(401, 'la clé de cet appareil est requise'); }
       fautes.delete(de); if (maintenant() - moi.vu > 60e3) { moi.vu = maintenant(); garder().catch(() => {}); surAppareil(); }
       if (m === 'GET' && p === '/px/boxion/load') { const ns = q.get('ns'), key = q.get('key'); if (!ns || !key) return non(422, 'ns et key requis'); const d = await retrouver(ns, key); return json(200, d || { item: null }); }
@@ -90,9 +96,10 @@ export function creerServeur({ boxion, donnees, pages = null, nom = () => 'ploxi
     return out.sort((x, y) => (String(x.savedAt) < String(y.savedAt) ? 1 : -1));
   }
   const codeVivant = () => (code && maintenant() < code.jusqua ? code : null);
-  let mesNoms = []; const noms = () => mesNoms;
+  let mesNoms = [], xer = null; const noms = () => mesNoms;
 
   return {
+    brancherXer(f) { xer = f; },
     pret, repondre, appareils: () => appareils.map((a) => ({ ...a })), ajouterAppareil,
     /** un code à 6 chiffres, 2 minutes, un seul usage, 5 essais */
     nouveauCode() { const u = alea(4), n = ((u[0] << 24) | (u[1] << 16) | (u[2] << 8) | u[3]) >>> 0; code = { code: String(n % 1000000).padStart(6, '0'), jusqua: maintenant() + VIE_CODE, rates: 0 }; return { code: code.code, jusqua: code.jusqua }; },

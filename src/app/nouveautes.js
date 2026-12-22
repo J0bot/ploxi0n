@@ -7,6 +7,13 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '2.0.7', titre: 'L\'epsylaeu, et xerxion 1', points: [
+    '⧗ L\'epsylaeu : tous les tsoins en un instant, un hexagone qu\'on trie par catégorie, RS, lignes, complexité, mois, lieu, son… et où l\'on plonge',
+    '◉ Chaque moment dit où tu étais (tes photos, tes tsoins) et ce que tu écoutais (ce que l\'app joue, ton historique Spotify)',
+    '◈ xerxion 1 : Rosa et l\'agent utilisent ploxi0n avec leur xer à eux. Tu leur ouvres, tu vois leur curseur, STOP les arrête',
+    '◇ bion-1 : ses vraies faces, réglables, ses vrais coups, et « mon cubion » le suit en direct',
+    '◈ Rosa : son xer, ses tsoins, sa simulation, ses mains et l\'atelier 3D sont dans l\'app',
+  ] },
   { v: '2.0.6', titre: 'bion-1 dans ta main, et Rosa', points: [
     '◇ Le ploxion bion-1 : ton téléphone le trouve sur ton Wi-Fi, et son cube tourne avec lui, en direct',
     '⊠ Il sent tes gestes : un coup, deux coups, secoué, penché, et la face du dessus',

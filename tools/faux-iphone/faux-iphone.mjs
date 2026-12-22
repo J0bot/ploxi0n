@@ -487,3 +487,4 @@ const resume = { url, mode: web ? 'web' : android ? 'android' : (opts.includes('
 writeFileSync(path.join(sortie, 'resume.json'), JSON.stringify(resume, null, 1));
 console.log(JSON.stringify({ ...resume, appelsNatifs: resume.appelsNatifs.slice(0, 40) }, null, 1).slice(0, 9000));
 await navigateur.close();
+if (reseau.serveur) { reseau.serveur.closeAllConnections(); reseau.serveur.close(); } if (reseau.udp) reseau.udp.close();   // (RS-B 22.12) un port encore ouvert gardait le programme en vie
