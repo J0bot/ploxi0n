@@ -55,6 +55,32 @@ fois), et les pages de l'app si tu l'as permis. Il refuse une page web d'ailleur
 (un simple enregistrement `A`), et tu le dis à ploxi0n (« ton nom »). En IPv6, à poser par le hub, proposition : `fd77:10:77::/48`, l'adresse =
 les 8 premiers octets de `sha256(clé publique en base64)`. Plus de collisions possibles, contrairement aux 64 000 adresses en `10.77`.
 
+## Plusieurs adresses (2.0.9)
+
+RS-7, 23.12 : « soit un boxion genre localement, ou soit on va utiliser un VPN pour se connecter à notre boxion, ou soit une adresse DNS publique ».
+
+- `GET /px/boxion/adresses` (avec la clé) → `{"adresses":["http://192.168.1.20:8730","http://10.77.0.9:8730","https://moi.exemple.ch"]}`. `http` chez toi et par le VPN, `https`
+  ailleurs ; six au plus. Le téléphone les garde, parle à celle qui répond, et redemande toutes les six heures.
+- `GET /healthz?qui=<q>&defi=<d>` (sans clé) → en plus de `ok` et `nom`, `preuve`. `192.168.1.20` existe dans toutes les maisons : avant d'envoyer la clé à une adresse
+  `http`, le téléphone vérifie que c'est bien ce boxion.
+  ```
+  q      = les 12 premiers chiffres hexa de sha256("ploxi-qui|" + clé)          d = 32 chiffres hexa au hasard
+  preuve = sha256( hexa( sha256("ploxi-chemin|" + clé + "|" + d + "|" + hote) ) )     hote = l'en-tête Host, tel quel
+  ```
+  Ne pas répondre `preuve` si `Host` n'est pas une adresse à soi : c'est ce qui arrête quelqu'un au milieu.
+- Facultatif. Un boxion sans ces deux réponses marche comme avant, avec une seule adresse.
+
+Le code : `src/natif/chemins.js` ; côté boxion, `src/boxion-local/serveur.js` ; les essais, `tests/chemins.test.mjs`.
+
+## Le Nexus : un boxion public qui partage et ne garde rien (2.0.9)
+
+RS-7, 23.12 : « xerboxion.org, c'est un boxion public […] un boxion Nexus, et du coup, tu peux pas stocker des informations, mais il peut partager du coup des informations, genre
+partager des boxions, etc. »
+
+- **Posé.** Il le dit : `GET /healthz` → `{"ok":true,"nom":"…","nexus":true}`. ploxi0n le demande avant d'envoyer quoi que ce soit : ni clé, ni donnée ne partent vers un Nexus, et
+  il ne se mélange pas aux boxions qui gardent tes copies. `save` et `del` doivent y répondre `405`.
+- **À décider avec RS-7.** Ce qu'il partage au juste (« des boxions, etc. ») et qui peut y poser quelque chose. xerboxion.org ne répond plus depuis que le labo est éteint.
+
 ## Les tests
 
 - `node --test tests/redondance.test.mjs` : les pannes une par une, puis 300 parties au hasard (`PARTIES=301-6000` pour d'autres).

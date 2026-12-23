@@ -7,6 +7,7 @@
 //   ses écrans   « mon cubion », « bion 64 », « la xéroction de Rosa » : les ploxions Rust de l'app, d'ici
 // Rien n'est envoyé ailleurs : ni ses mesures, ni son adresse.
 import { glyphe } from '../app/glyphes.js';
+import { MAGASIN } from '../app/magasin.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const PORT_DIRECT = 8733;
@@ -29,7 +30,7 @@ export function lireAdresse(texte) {
 const depuis = (s) => { if (s == null) return ''; const j = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60; return j ? j + ' j ' + h + ' h' : h ? h + ' h ' + m + ' min' : m + ' min'; };
 
 /** coeur() → Promise<{ appel }> ; requete({ methode, url, delai, essais }) ; plugin : PloxiReseau (null hors de l'app) ; ouvrirNatif(id) → Promise<{ pont, iframe }> */
-export function creerBionDirect({ W = globalThis.window, coeur, requete, plugin = null, boxion, ouvrirNatif = () => {}, vibrer = () => {}, maintenant = () => Date.now() }) {
+export function creerBionDirect({ W = globalThis.window, coeur, requete, plugin = null, boxion, ouvrirNatif = () => {}, vibrer = () => {}, maintenant = () => Date.now(), ecrans = MAGASIN ? [] : ECRANS }) {   // ⬡ (2.0.9) ses écrans sont des ploxions Rust qui ne partent pas dans la 1.0
   const D = W && W.document, CLE = 'bion-direct';
   let garde = null;   // { nom, hote, port, zero, quart, faces } ; les bions d'avant : reglages/bion-faces { nom: faces }
   const garder = (x) => { garde = { ...(garde || {}), ...x }; return boxion.put('reglages', CLE, garde).catch(() => {}); };
@@ -73,7 +74,7 @@ export function creerBionDirect({ W = globalThis.window, coeur, requete, plugin 
         if (x.dormi) v.push('<p class="px-sous">Il a dormi ' + x.dormi + ' Nouvel An' + (x.dormi > 1 ? 's' : '') + ' : il lui manque autant de chiffres de π.</p>');
         if (journal.length) v.push('<p class="px-bd-j">' + journal.map((j) => '<span>' + (j.face && FACES[j.face] ? glyphe(faces()[j.face]) : '') + GESTES[j.geste] + '</span>').join('') + '</p>');
         v.push('<div class="px-bd-l">' + b('regler', regle ? 'fini' : 'ses faces') + '</div>' + (regle ? '<div class="px-bd-i px-bd-f">' + Object.entries(FACES).map(([k, x]) => '<label><small>' + x[2] + '</small><select data-bd-face="' + k + '">' + Object.values(FACES).map((y) => '<option' + (faces()[k] === y[0] ? ' selected' : '') + '>' + y[0] + '</option>').join('') + '</select></label>').join('') + '</div>' : ''));
-        v.push('<div class="px-bd-l">' + ECRANS.map(([id, n]) => b('ecran', esc(n), ' data-id="' + id + '"')).join('') + '</div>');
+        if (ecrans.length) v.push('<div class="px-bd-l">' + ecrans.map(([id, n]) => b('ecran', esc(n), ' data-id="' + id + '"')).join('') + '</div>');
         if (x.voisins && x.voisins.length) v.push('<p class="px-sous">Ses voisins : ' + x.voisins.map((w) => esc(w.uid) + (w.pi == null ? '' : ' (π ' + w.pi + ')')).join(', ') + '</p>');
         v.push('<form class="px-bd-l" data-bd-cmd><input type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" placeholder="lui parler : ping"><button type="submit">dire</button></form>' + (reponse ? '<pre class="px-xxb-sortie">' + esc(reponse) + '</pre>' : '') + '<div class="px-bd-l">' + b('autre', 'un autre bion') + '</div>');
       }

@@ -1,4 +1,4 @@
-ploxi0n is a collection of 29 small tools ("ploxions") in one app. There is no account and no sign-in: every feature is available right after launch, and everything the user enters stays on the iPhone. The interface is in French.
+ploxi0n is a collection of 30 small tools ("ploxions") in one app. There is no account and no sign-in: every feature is available right after launch, and everything the user enters stays on the iPhone. The interface is in French.
 
 Where to start: tap "Scanner", allow the camera, and point at a mug, a book barcode or an appliance label. Then open "Tsoins" (moments journal) and "Epsylaeu" (all moments at once).
 
@@ -12,7 +12,9 @@ No code is downloaded: all tools are embedded in the app, and the page's content
 
 Proche (messages between nearby phones, no internet, no server): messages have a report button (it hides the message and blocks its author), people can be blocked, offensive words are masked by default, and the support page is linked from the same screen. To test it, two devices on the same Wi-Fi are needed.
 
-HealthKit: read only, on request, shown in "Santé iPhone". Nothing is sent.
+HealthKit: read only, on request, shown in "Santé iPhone". Nothing is sent to us; a user who owns a boxion can choose to keep a summary on it.
+
+Optional hardware, never needed to use the app: a "boxion" (the user's own small computer at home, which keeps a backup copy of their data, linked in Settings > Boxions by scanning the card in its box) and "bion-1" (a motion-sensing cube). Without them, those two screens simply say that nothing was found. Neither is sold in the app.
 
 Background modes:
 - audio: ambient sounds and voice notes keep going with the screen locked.

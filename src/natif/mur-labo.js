@@ -27,7 +27,8 @@ export function juger({ url, methode = 'GET', base = 'http://localhost/' }, { ou
   let u; try { u = new URL(String(url), base); } catch (e) { return 'passe'; }
   if (!estLabo(u.hostname) || !/^(https?|wss?):$/.test(u.protocol)) return 'passe';
   if (miens.some((m) => u.href === m || u.href.startsWith(m.replace(/\/+$/, '') + '/'))) return 'passe';
-  if (ferme) return 'non';   // ⬡ (2.0.9) le build de l'App Store : pas de labo du tout, même le code public
+  if (ferme) return /^(GET|HEAD)$/i.test(String(methode || 'GET')) && !u.search && u.pathname === '/healthz' ? 'nu' : 'non';   // … sauf « qui es-tu ? », sans rien dire de toi : xerboxion.org est un boxion Nexus (RS-7 23.12)
+    // ⬡ (2.0.9) le build de l'App Store : pas de labo du tout, même le code public
   if (ouvert) return 'passe';
   const p = u.pathname, m = String(methode || 'GET').toUpperCase();
   if (/^api\./i.test(u.hostname)) return social && /^\/api\/v1\//.test(p) ? 'passe' : /^\/api\/v1\/auth\//.test(p) ? 'passe' : 'non';   // le social : ton compte là-bas, tes messages à tes amis

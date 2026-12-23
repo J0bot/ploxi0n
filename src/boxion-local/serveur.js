@@ -11,6 +11,7 @@
 //
 // Éteint de base ; allumé par ton geste. Une mauvaise clé ou un mauvais code : 10 essais, puis cette adresse attend 5 minutes.
 
+import { preuveDe, quiDe } from '../natif/chemins.js';
 const NS = (n) => 'box:' + n;
 const TAILLE_MAX = 8.2e6, ESSAIS = 10, ATTENTE = 5 * 60e3, VIE_CODE = 2 * 60e3;
 const nett = (s, m) => { const x = String(s == null ? '' : s).replace(/[^a-z0-9_-]/gi, '_'); return (x === '' || x === '0' ? 'x' : x).slice(0, m); };
@@ -22,7 +23,7 @@ export const creerCle = (alea) => { const u = alea(24); let s = ''; for (const o
  * donnees = { charger(ns, key), enregistrer(ns, key, data, name), effacer(ns, key), lister(ns) } : la redondance du téléphone (ce qu'un autre appareil
  *   écrit ici repart aussi dans tes autres boxions) ; pages(chemin) → { type, corps | corps64 } | null : les fichiers de l'app ; alea(n) → octets.
  */
-export function creerServeur({ boxion, donnees, pages = null, nom = () => 'ploxi0n', sorte = 'telephone', alea = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n)), maintenant = () => Date.now(), surAppareil = () => {} }) {
+export function creerServeur({ boxion, donnees, pages = null, nom = () => 'ploxi0n', sorte = 'telephone', alea = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n)), maintenant = () => Date.now(), surAppareil = () => {}, adresses = () => [], miennes = () => true }) {
   let appareils = []; const cles = new Map(), fautes = new Map(); let code = null, servirPages = false;
   const pret = (async () => { const l = await boxion.get('redon', 'appareils').catch(() => null); for (const a of Array.isArray(l) ? l : []) { const c = await boxion.get('redon-cles', 'pour-' + a.id).catch(() => null); if (c) { appareils.push(a); cles.set(a.id, String(c)); } } servirPages = (await boxion.get('redon', 'servir-pages').catch(() => null)) === true; })();
   const garder = () => boxion.put('redon', 'appareils', appareils);
@@ -32,6 +33,8 @@ export function creerServeur({ boxion, donnees, pages = null, nom = () => 'ploxi
   function banni(de) { const f = fautes.get(de); return !!f && f.n >= ESSAIS && maintenant() < f.jusqua; }
   function faute(de) { const f = fautes.get(de) || { n: 0, jusqua: 0 }; if (f.jusqua && maintenant() > f.jusqua) f.n = 0; f.n++; f.jusqua = maintenant() + ATTENTE; fautes.set(de, f); if (fautes.size > 500) fautes.delete(fautes.keys().next().value); }
 
+  /** (2.0.9) « est-ce bien toi ? » : la preuve qu'on connaît la clé de qui demande, sans la dire (src/natif/chemins.js) ; seulement à une adresse à soi */
+  async function preuve(qui, defi, hote) { if (!/^[0-9a-f]{12}$/.test(qui || '') || !/^[0-9a-f]{16,64}$/.test(defi || '') || !miennes(hote)) return {}; for (const a of appareils) if (!a.droit && await quiDe(cles.get(a.id)) === qui) return { preuve: await preuveDe(cles.get(a.id), defi, hote) }; return {}; }
   async function ajouterAppareil(n, { droit = '' } = {}) { const a = { ...(droit ? { droit } : {}), id: 'a' + maintenant().toString(36) + creerCle(alea).slice(0, 4), nom: String(n || 'un appareil').slice(0, 40), le: maintenant(), vu: 0 }, cle = creerCle(alea); appareils.push(a); cles.set(a.id, cle); await boxion.put('redon-cles', 'pour-' + a.id, cle); await garder(); surAppareil(); return { ...a, cle }; }
 
   /** une requête { methode, chemin, entetes (clés en minuscules), corps, de } → { statut, entetes, corps | corps64 } ; ne lève jamais */
@@ -45,7 +48,7 @@ export function creerServeur({ boxion, donnees, pages = null, nom = () => 'ploxi
     const hote = String(entetes.host || '').toLowerCase(), origine = String(entetes.origin || '');
     if (origine && origine !== 'null' && origine !== 'http://' + hote) return non(403, 'cette page n\'est pas d\'ici');
     if (hote && !/^(\[[0-9a-f:.]+\]|\d+\.\d+\.\d+\.\d+|localhost|[a-z0-9-]+(\.(local|xion|internal|home\.arpa))?)(:\d+)?$/.test(hote) && !noms().includes(hote.replace(/:\d+$/, ''))) return non(421, 'ce nom n\'est pas le mien');
-    if (p === '/healthz' && lire) return { statut: 200, entetes: { 'Content-Type': 'application/json' }, corps: JSON.stringify({ ok: true, nom: String(nom()).slice(0, 40) }) };
+    if (p === '/healthz' && lire) return { statut: 200, entetes: { 'Content-Type': 'application/json' }, corps: JSON.stringify({ ok: true, nom: String(nom()).slice(0, 40), ...(await preuve(q.get('qui'), q.get('defi'), hote)) }) };
     if (p === '/xion' && lire) return json(200, { nom: nom(), sorte, boxion: 1, apparier: !!codeVivant() });
     if (banni(de)) return non(429, 'trop d\'essais : attends cinq minutes');
     if (String(corps || '').length > TAILLE_MAX) return non(413, 'trop volumineux');
@@ -64,6 +67,7 @@ export function creerServeur({ boxion, donnees, pages = null, nom = () => 'ploxi
       const jeton = (/^Bearer (\S+)$/.exec(entetes.authorization || '') || [])[1]; let moi = null; if (jeton) for (const a of appareils) if (!a.droit && pareil(jeton, cles.get(a.id))) moi = a;
       if (!moi) { if (jeton) faute(de); return non(401, 'la clé de cet appareil est requise'); }
       fautes.delete(de); if (maintenant() - moi.vu > 60e3) { moi.vu = maintenant(); garder().catch(() => {}); surAppareil(); }
+      if (m === 'GET' && p === '/px/boxion/adresses') return json(200, { adresses: adresses() });   // (2.0.9) où le joindre aussi : la maison, le VPN, son nom
       if (m === 'GET' && p === '/px/boxion/load') { const ns = q.get('ns'), key = q.get('key'); if (!ns || !key) return non(422, 'ns et key requis'); const d = await retrouver(ns, key); return json(200, d || { item: null }); }
       if (m === 'GET' && p === '/px/boxion/list') return json(200, { items: await lister(q.get('ns')), ...(q.get('effaces') === '1' ? { effaces: await effaces(q.get('ns')) } : {}) });
       if (m === 'POST' && (p === '/px/boxion/save' || p === '/px/boxion/del')) {

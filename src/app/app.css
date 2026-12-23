@@ -216,7 +216,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]
   -webkit-user-select:text !important;user-select:text !important;-webkit-touch-callout:default !important;pointer-events:auto}
 
 /* la bulle de message (Face ID…) */
-.px-bulle{position:fixed;left:16px;right:16px;top:calc(var(--safe-area-inset-top, env(safe-area-inset-top,0px)) + 64px);z-index:60;padding:12px 16px;border-radius:14px;background:var(--surface2) var(--grain);border:var(--trait) solid var(--bord2);color:var(--txt);font:600 13.5px var(--police);box-shadow:0 12px 30px -10px rgba(0,0,0,.8)}
+.px-bulle{position:fixed;left:16px;right:16px;bottom:auto;height:fit-content;top:calc(var(--safe-area-inset-top, env(safe-area-inset-top,0px)) + 64px);z-index:60;padding:12px 16px;border-radius:14px;background:var(--surface2) var(--grain);border:var(--trait) solid var(--bord2);color:var(--txt);font:600 13.5px var(--police);box-shadow:0 12px 30px -10px rgba(0,0,0,.8)}
 .px-bulle[hidden]{display:none}
 .px-hote{-webkit-touch-callout:none}
 

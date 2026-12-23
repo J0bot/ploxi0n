@@ -15,13 +15,14 @@ export const MAGASIN = typeof __PLOXI0N_MAGASIN__ !== 'undefined' && __PLOXI0N_M
 /**
  * LA 1.0 (2.0.9, RS-7 23.12 : « je te laisse tryhard le reste, on doit sortir le 1er janvier »). Une liste BLANCHE : ce qui n'est pas ici ne part pas. Le tri :
  *   · tout marche seul, sur le téléphone, sans compte et sans labo (il est éteint) : donc ni compte de démo, ni suppression de compte, ni données collectées ;
- *   · rien qui demande le PC ou les machines de RS-7 (Rosa, xerxion 1, les xerbots, le xion, bion-1, la blouse), que personne d'autre n'a encore ;
+ *   · rien qui demande le PC ou les machines de RS-7 (Rosa, xerxion 1, les xerbots, le xion, la blouse), que personne d'autre n'a encore ; un boxion et un bion,
+ *     si : « si tu veux avoir un boxion ou que tu achètes un bion, il faut que déjà ça marche » (RS-7 23.12) ;
  *   · pas de navigateur libre (il ferait passer l'app à 17 ans et plus), pas d'images satellite d'Esri (leurs droits), pas de musique mise en fichiers ;
  *   · pas d'écran d'essai ni de catalogue vide (chill-synth, langues, récits, la map, le marketplace).
  * En ajouter un : une ligne ici, puis `tools/faux-iphone/parcours-audit-magasin.mjs`.
  */
 export const DANS_MAGASIN = new Set(['scanner', 'epsylaeu', 'journal-tsoins', 'tsoins-gestes', 'passe', 'autour', 'sante', 'galerie', 'contacts', 'appel', 'appel-video', 'proche', 'reveil', 'minuteur', 'horloge', 'controleur',
-  'synthe', 'piano', 'ambiances', 'couleurs', 'clickion', 'xp', 'cube-interieur', 'atelier-peaux', 'mes-xers', 'systeme', 'notifs', 'gestion', 'reglages-app']);
+  'synthe', 'piano', 'ambiances', 'couleurs', 'clickion', 'xp', 'bion-1', 'cube-interieur', 'atelier-peaux', 'mes-xers', 'systeme', 'notifs', 'gestion', 'reglages-app']);
 /** une liste de ploxions (des { id }, ou des id) → ce qui part dans ce build */
 export const duBuild = (l, magasin = MAGASIN) => (magasin ? l.filter((p) => DANS_MAGASIN.has(typeof p === 'string' ? p : p && p.id)) : l);
 /** les xers de la 1.0 : ceux qui marchent sans le labo (organique et xerboxion montrent ses koins, xerbot ses robots) */
@@ -30,7 +31,7 @@ export const xersDuBuild = (l, cle = (x) => (Array.isArray(x) ? x[0] : x), magas
 /** l'accueil du xerion dans la 1.0 : six anneaux de quatre à six ploxions, le scanner devant. Rangés par le labo, il n'y en avait qu'un ou deux par anneau, et
  *  l'anneau qui boucle montrait cinq fois le même (la capture du 23.12) ; [id, nom, glyphe du donut, ploxions] */
 export const ANNEAUX = [['regarder', 'regarder', 'losange', ['scanner', 'epsylaeu', 'autour', 'galerie', 'couleurs']], ['temps', 'le temps', 'sablier', ['journal-tsoins', 'reveil', 'minuteur', 'horloge', 'sante', 'passe']], ['son', 'le son', 'wormion', ['synthe', 'ambiances', 'piano', 'tsoins-gestes']],
-  ['parler', 'parler', 'koins', ['proche', 'contacts', 'appel', 'appel-video']], ['jouer', 'jouer', 'ion', ['clickion', 'xp', 'cube-interieur', 'controleur']], ['regler', 'régler', 'trion', ['reglages-app', 'atelier-peaux', 'mes-xers', 'notifs', 'systeme', 'gestion']]];
+  ['parler', 'parler', 'koins', ['proche', 'contacts', 'appel', 'appel-video']], ['jouer', 'jouer', 'ion', ['clickion', 'xp', 'cube-interieur', 'controleur', 'bion-1']], ['regler', 'régler', 'trion', ['reglages-app', 'atelier-peaux', 'mes-xers', 'notifs', 'systeme', 'gestion']]];
 /** les pages de ⚙ qui n'existent pas dans la 1.0 : le compte, le labo ; et celles qui parlent à qui fabrique des ploxions, ou d'un lecteur vidéo que rien n'ouvre */
 export const HORS_REGLAGES = ['compte', 'reseau', 'lecteur', 'bions', 'natif'];
 /** ce que vite.config.js efface du dossier construit, et les fichiers de code qu'il vide : les ploxions en Rust (l'akinator médical, les robots, les écrans de
@@ -54,6 +55,8 @@ export const balisesMagasin = (actif) => (actif ? [{ tag: 'meta', attrs: { 'http
 export const CONFIDENTIALITE = 'https://xerboxion.org/confidentialite';
 /** … et l'assistance : la page de la fiche, et le lien de « signaler » dans Proche */
 export const ASSISTANCE = 'https://xerboxion.org/assistance';
+/** un boxion : en acheter un, faire le sien, la version TestFlight (site/boxion.html). Un lien, jamais un achat ici : la vente n'est pas ouverte, et un objet ne passe pas par Apple */
+export const PAGE_BOXION = 'https://xerboxion.org/boxion';
 
 /** les sujets de notification du build magasin : ni les builds, ni coord, ni bother */
 export const sujetsDuBuild = (l, magasin = MAGASIN) => (magasin ? l.filter(([k]) => !['build', 'coord', 'bother'].includes(k)) : l);

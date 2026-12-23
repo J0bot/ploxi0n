@@ -23,7 +23,7 @@ test('le build magasin : ni coord ni bother, une seule note', () => {
   assert.equal(sujetsDuBuild([['build', 'a']]).length, 1);
   assert.deepEqual(p.ploxions.map(x => typeof x === 'string' ? x : x.id), ['piano', 'xp']);
   // la liste blanche (2.0.9) : rien du labo, du PC, des machines de RS-7 ; et rien qui ferait changer l'âge ou les droits
-  for (const id of ['coord', 'bother', 'marketplace', 'compte', 'rosa', 'xerxion-1', 'xerbots', 'xion', 'appareil-xb', 'bion-1', 'navigateur', 'hors-ligne', 'terrax', 'map']) assert.ok(!DANS_MAGASIN.has(id), id);
+  for (const id of ['coord', 'bother', 'marketplace', 'compte', 'rosa', 'xerxion-1', 'xerbots', 'xion', 'appareil-xb', 'navigateur', 'hors-ligne', 'terrax', 'map']) assert.ok(!DANS_MAGASIN.has(id), id);
   assert.deepEqual(duBuild([{ id: 'scanner' }, { id: 'rosa' }, 'piano', 'coord'], true), [{ id: 'scanner' }, 'piano']); assert.equal(duBuild([{ id: 'rosa' }]).length, 1);
   assert.deepEqual([...new Set(ANNEAUX.flatMap((a) => a[3]))].sort(), [...DANS_MAGASIN].sort(), 'chaque ploxion de la 1.0 est sur un anneau, une fois'); assert.equal(ANNEAUX.flatMap((a) => a[3]).length, DANS_MAGASIN.size); assert.equal(ANNEAUX[0][3][0], 'scanner');
   const nv = readFileSync(new URL('../src/app/nouveautes.js', import.meta.url), 'utf8'), vide = HORS_CODE['src/app/nouveautes.js'](nv); assert.match(vide, /export const NOUVEAUTES = \[\];/); assert.ok(vide.length < nv.length / 5 && /export function creerNouveautes/.test(vide), 'le journal de fabrication est vidé, le code reste');

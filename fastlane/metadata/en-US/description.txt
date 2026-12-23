@@ -13,10 +13,10 @@ LOOK AROUND
 Drinking fountains, toilets, stops, shared bikes and more, nearest first. And Proche: messages between nearby phones, without internet, private ones encrypted.
 
 EVERY DAY
-Alarm, timer, world clock, contacts, calls, gallery, colours, your health data (read from Apple Health, never sent), an idle clicker game.
+Alarm, timer, world clock, contacts, calls, gallery, colours, your health data (read from Apple Health), an idle clicker game.
 
 YOURS
 Three looks, icons and colours to draw, widgets to adjust, Shortcuts and Siri, Face ID for each ploxion.
 
 AT HOME
-Your data lives on your iPhone. Export everything to a file and bring it back elsewhere whenever you want.
+Your data lives on your iPhone. Export everything to a file and bring it back elsewhere whenever you want. If one day you have a boxion, a small computer of your own, your phone gives it a copy.

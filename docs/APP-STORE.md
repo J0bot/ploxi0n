@@ -3,12 +3,13 @@
 ## La 1.0, où on en est (23.12.2026, 2.0.9)
 
 RS-7, 23.12 : « Pas encore de build […] je te laisse tryhard le reste, on doit sortir le 1er janvier » ; « version magasin on peut pas se connecter à un labo,
-il faut la version TestFlight pour avoir la connexion à un boxion, ou que l'iPhone lui-même soit un boxion ». **Cette partie remplace les tableaux plus bas**
+il faut la version TestFlight pour avoir la connexion à un boxion, ou que l'iPhone lui-même soit un boxion », puis, le même jour : « si tu veux avoir un boxion ou que tu achètes un
+bion, il faut que déjà ça marche […] dès qu'on a acheté un boxion, on peut le relier automatiquement avec notre iPhone ». Donc : le labo fermé, TES boxions ouverts (docs/BOITE.md). **Cette partie remplace les tableaux plus bas**
 (gardés pour l'histoire) : sans compte ni labo, le compte de démo, la suppression du compte et les données collectées n'ont plus d'objet.
 
 | quoi | état |
 | --- | --- |
-| le contenu | ✅ 29 ploxions (`DANS_MAGASIN`, src/app/magasin.js) ; le reste est effacé du dossier construit |
+| le contenu | ✅ 30 ploxions (`DANS_MAGASIN`, src/app/magasin.js) ; le reste est effacé du dossier construit |
 | vérifié | ✅ au faux iPhone : chaque ploxion, chaque page de ⚙, chaque xer, chaque bouton des koins ; aucune erreur, aucune requête au labo. ❌ jamais sur un vrai iPhone |
 | le Swift ajouté depuis la 2.0.4 (servir, l'œil) | ⚠ syntaxe et types vérifiés sans Mac (tools/swift/verifier.sh) ; ❌ jamais compilé par Xcode |
 | les textes, fr et en | ✅ `fastlane/metadata/` |

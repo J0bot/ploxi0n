@@ -173,7 +173,8 @@ import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 import { creerGarde } from './lot/proche-garde.js';
-import { ASSISTANCE, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
+import { creerBoite } from './natif/boite.js';
+import { ASSISTANCE, PAGE_BOXION, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
 const VERSION = '2.0.9';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
@@ -386,7 +387,11 @@ async function demarrer() {
   };
   // ⬡ (2.0.3, RS-7 : « on a plus le labo.j0bot.ch ») TES boxions, à plusieurs, puis le labo s'il est là ; httpNu : jamais le jeton du labo ailleurs
   const httpNu = creerHttp(window, async () => ({}));
-  const mesBoxions = creerMesBoxions({ W: window, boxion, requete: (q) => httpNu.requete(q, fetchOrigine), labo: MAGASIN ? null : distant, vibrer: (x) => vibrer(x), ferme: MAGASIN && plateforme() !== 'web' });   // la page qu'un téléphone sert à un navigateur, elle, se relie à lui
+  const mesBoxions = creerMesBoxions({ W: window, boxion, requete: (q) => httpNu.requete(q, fetchOrigine), labo: MAGASIN ? null : distant, vibrer: (x) => vibrer(x), boite: () => boite, savoir: () => window.jOSNatif.navigateur(PAGE_BOXION) });
+  // ⬡ (2.0.9, RS-7 : « dès qu'on a acheté un boxion, on peut le relier automatiquement ») la carte de la boîte, puis il est reconnu tout seul (docs/BOITE.md)
+  const boite = creerBoite({ W: window, boxion, chercher: () => (ploxiIci('PloxiReseau') ? PloxiReseau.chercher({ type: '_xion._tcp', duree: 3000 }).then((r) => (r && r.services) || []) : []), ajouter: (l, n) => mesBoxions.ajouter(l, n), nomIci: () => nomIci,
+    requete: async (q) => { const r = await httpNu.requete({ ...q, headers: { Accept: 'application/json', ...(q.corps ? { 'Content-Type': 'application/json' } : {}) }, corps: q.corps ? JSON.stringify(q.corps) : undefined }, fetchOrigine); let json = null; try { json = JSON.parse(r.texte || 'null'); } catch (e) { /* pas un boxion */ } return { status: r.status, json }; },
+    surRelie: ({ nom }) => { vibrer('succes'); if (routeur) routeur.signaler('◈ ' + nom + ' est relié : il garde maintenant une copie de ce que garde ce téléphone'); } });
   await mesBoxions.pret; mur.exempter(() => mesBoxions.adresses());
   // ⬡ (2.0.5, RS-7 : « on a déjà un labo local qu'on peut serve ») ce téléphone répond à tes autres appareils, si tu l'allumes (⚙ › Boxions)
   let nomIci = 'ploxi0n'; if (window.jOSNatif && window.jOSNatif.natif) window.jOSNatif.appareil().then((i) => { if (i && i.modele) nomIci = 'ploxi0n · ' + i.modele; }).catch(() => {});
