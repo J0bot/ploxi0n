@@ -53,5 +53,5 @@ puis migrent un par un quand un ploxion gagne vraiment à être en Rust (un jeu,
 - **Pas de Mac** : le Swift ne se compile pas ici. **Le Rust pour iOS, si** (0.99.17) : `cargo rustc --target aarch64-apple-ios --crate-type staticlib` donne la bibliothèque statique sans le SDK d'Apple ; seule l'édition des liens se fait dans Xcode (la CI). Le WASM, si (`cargo` est là). Les
   paliers 2 et 3 en WASM peuvent avancer et être testés ici ; les paliers 1 et 3 natif se vérifient sur TestFlight (Codemagic, `docs/TESTFLIGHT.md`).
 - Le faux iPhone (`tools/faux-iphone/`) teste le pont Capacitor : il ne verra pas un binaire natif.
-- La taille : un Bevy en WASM pèse plusieurs Mo, contre ~170 Ko pour le clicker JS. Il faut ne garder que les plugins de Bevy utiles,
+- La taille : un Bevy en WASM pèse plusieurs Mo, contre ~170 Ko pour le clicker JS. Il faut ne garder que les plugions de Bevy utiles,
   et le charger à la demande.

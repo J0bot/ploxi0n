@@ -39,7 +39,7 @@
   connectent ; celui dont le nom est le plus petit invite (pas de double invitation). Les paquets sont du texte, 16 Ko au plus.
   Info.plist : `_ploxi-proche._tcp` et `._udp` dans NSBonjourServices. **⚠ Pas compilé ici** (pas de Mac) : relu ligne par ligne, signatures des
   délégués d'après le SDK ; le premier build le confirmera.
-- **Le tuyau** (`src/natif/proche-natif.js`) : le plugin sur l'iPhone (par `surPromesse`), un BroadcastChannel ailleurs (deux onglets = deux
+- **Le tuyau** (`src/natif/proche-natif.js`) : le plugion sur l'iPhone (par `surPromesse`), un BroadcastChannel ailleurs (deux onglets = deux
   téléphones). Le nom d'un pair : 50 octets au plus + un suffixe unique (MCPeerID tombe au-delà de 63 octets ou sur un nom vide).
 - **Le bion pur** (`src/bions/proche.js`) : `paquet` / `lire` (ce qui vient d'à côté est suspect), l'horloge à la NTP (`ecart`, `meilleurEcart` :
   la médiane des 3 allers-retours les plus courts), la basse (`partition`, `MOTIFS` pulse / roule / tekk / marche / dub, `GAMMES`,
@@ -155,7 +155,7 @@ coupé, et iOS laisse un périphérique BLE annoncer en arrière-plan. Donc, der
 
 ## Une forme possible (proposition d'avant, gardée pour mémoire)
 
-- Un plugin natif minimal **PloxiProche** (Swift, MultipeerConnectivity : annoncer, chercher, envoyer des octets, recevoir), exposé en
+- Un plugion natif minimal **PloxiProche** (Swift, MultipeerConnectivity : annoncer, chercher, envoyer des octets, recevoir), exposé en
   `jOSNatif.proche`, et un bion **proche** côté JS : des pairs, des messages, une horloge partagée.
 - Trois usages composés dessus : **messages** (un tsoin envoyé de proche en proche), **basse partagée** (la partition → chill-synth),
   **son partagé** (un hôte, des répliques, l'horloge).

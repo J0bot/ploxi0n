@@ -327,9 +327,9 @@ xerboxion-umbrel-store/            (git.j0bot.ch + miroir GitHub)
 
 - Côté ploxi0n : un adaptateur `src/boxion-distant/umbrel.js` derrière la même interface que le mode connecté xerboxion.org, avec jetons au **Trousseau** et Face ID (jOSVerrou). Chaque app installée devient un ploxion-lien (icône = `icon` de `apps.list`, URL = `https://<hôte>:<port><path>`).
 - **Ouvrir une app** demande le cookie de la passerelle d'apps (posé par `user.login`, côté navigateur) : il faut une connexion dans la webview intégrée (une fois, puis cookie de 7 jours), ou que l'app ait coupé l'auth Umbrel.
-- **Réseau iOS** : `umbrel.local` (mDNS) demande `NSLocalNetworkUsageDescription` + `NSBonjourServices` ; le HTTPS 2.0 est signé par **leur CA locale**. Il faut la récupérer (`/lan-ingress/umbrel-local-ca.crt`) et l'épingler dans ploxi0n, en natif (délégué `URLSession`, petit plugin Capacitor), comme le fait leur app. Ou passer par Tailscale en HTTP.
+- **Réseau iOS** : `umbrel.local` (mDNS) demande `NSLocalNetworkUsageDescription` + `NSBonjourServices` ; le HTTPS 2.0 est signé par **leur CA locale**. Il faut la récupérer (`/lan-ingress/umbrel-local-ca.crt`) et l'épingler dans ploxi0n, en natif (délégué `URLSession`, petit plugion Capacitor), comme le fait leur app. Ou passer par Tailscale en HTTP.
 
-**Effort.** Client MCP en JS (JSON-RPC sur HTTP) + liste des apps : 1 à 2 jours. Plugin d'épinglage de CA + découverte Bonjour : 2 à 3 jours. tRPC natif en second : 1 à 2 jours.
+**Effort.** Client MCP en JS (JSON-RPC sur HTTP) + liste des apps : 1 à 2 jours. Plugion d'épinglage de CA + découverte Bonjour : 2 à 3 jours. tRPC natif en second : 1 à 2 jours.
 
 **Risques.** Un jeton MCP avec le droit d'installer = contrôle de la boîte : commencer en **lecture seule**, et confirmer chaque action d'écriture avec Face ID. Ne jamais stocker le mot de passe Umbrel (seulement le `deviceToken`). La CA locale ne doit être de confiance que **pour cet hôte**.
 

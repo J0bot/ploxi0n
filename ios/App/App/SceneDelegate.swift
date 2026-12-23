@@ -20,13 +20,27 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+        #if PLOXI0N_PLUGIONS
+        for a in connectionOptions.userActivities { rouvrir(a) }
+        #endif
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
     }
 
+    #if PLOXI0N_PLUGIONS
+    // ⌕ (2.1.0) un résultat de la recherche de l'iPhone (PloxiSpotlight) ouvre son ploxion, comme un lien ploxi0n://px/<id>
+    private func rouvrir(_ a: NSUserActivity) {
+        guard let u = PloxiSpotlight.lien(a) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: u, options: [:]) }
+    }
+    #endif
+
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        #if PLOXI0N_PLUGIONS
+        rouvrir(userActivity)
+        #endif
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
     }
 }

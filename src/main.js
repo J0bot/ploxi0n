@@ -111,7 +111,10 @@ import { creerVueXers } from './app/vue-xers.js';
 import { creerApercus } from './natif/apercus.js';
 import { SOCIAUX, surveillerSocial, invitationDuLien, sessionSocial, supprimerCompteSocial } from './natif/social-apple.js';
 import { creerIconeApp } from './natif/icone-app.js';   // ◆ (0.99.68) l'icône de l'app : le logo du xeroction en violet
-import { PloxiTunnel, PloxiReseau, PloxiOeil, PloxiReveil, PloxiNavigateur, PloxiPartage, PloxiGalerie, PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
+import { brancherPlugionsNatifs, choses } from './natif/plugions-natifs.js';   // ◈ (2.1.0) agenda, langue, papier, capteurs…
+import { creerMaj } from './natif/maj.js';
+import { creerPlugionsPage } from './lot/plugions-page.js';
+import { PloxiMaj, PloxiTunnel, PloxiReseau, PloxiOeil, PloxiReveil, PloxiNavigateur, PloxiPartage, PloxiGalerie, PloxiContacts, PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes, PloxiCarPlay, PloxiAccueil, PloxiRegard, ploxiIci, plateforme } from './natif/plugins-app.js';
 import { creerRegardNatif } from './natif/regard-natif.js';
 import { creerRegard } from './app/regard.js';
 import { creerAccueil, brancherRetourAndroid } from './natif/accueil-natif.js';
@@ -180,7 +183,7 @@ import { envoyerSauvegarde } from './boxion-local/sauvegarde.js';
 import { creerModeBion } from './lot/mode-bion.js';
 import { ASSISTANCE, PAGE_BOXION, VERS_MAGASIN, versionDite, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.0.13';
+const VERSION = '2.1.0';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
 const mur = creerMur({ W: window, ferme: MAGASIN }); if (MAGASIN) window.PLOXI0N_MAGASIN = true;   // pour les ploxions du pack (Jeu)
 
@@ -261,7 +264,7 @@ async function demarrer() {
   }
   pleinEcran(prefs.lire()); prefs.surChangement(pleinEcran);
   barreClavier(prefs.lire().barreClavier !== false); prefs.surChangement((p) => barreClavier(p.barreClavier !== false));
-  installerJosNatif(window); boot(23, 'jOSNatif · ' + (window.jOSNatif.natif ? 'iPhone' : 'navigateur'));   // ⚡ le bion natif : toutes les capacités de l'iPhone, pour tous les ploxions
+  installerJosNatif(window); const plugionsNatifs = MAGASIN ? [] : brancherPlugionsNatifs({ W: window }); boot(23, 'jOSNatif · ' + (window.jOSNatif.natif ? 'iPhone' : 'navigateur'));   // ⚡ le bion natif : toutes les capacités de l'iPhone, pour tous les ploxions
   try { brancherMajAndroid({ W: window, version: VERSION, avant: () => (window.jOSBoxion && window.jOSBoxion.pousser ? window.jOSBoxion.pousser() : null), ouvrir: (u) => (window.jOSNatif && window.jOSNatif.ouvrirLien ? window.jOSNatif.ouvrirLien(u) : window.open(u, '_blank')) }); } catch (e) { /* jamais bloquant */ }   // ⬆ (28.11) Android : l'APK plus récent du labo, en un toucher
   // l'haptique de l'app (ouvrir, revenir, minimiser, les bords, les pages…) : par jOSNatif, coupée dans ⚙ › Apparence
   // 🎞 le lecteur natif : chaque <video>/<audio>/<iframe YouTube> des ploxions (écran verrouillé, AirPlay, PiP, YouTube par https, haptique du son)
@@ -621,6 +624,9 @@ async function demarrer() {
   internes.push(creerPasse({ W: window, boxion, vibrer: (x) => vibrer(x), ouvrir: (id) => routeurProxy.ouvrir(id), catalogue: () => (routeur ? routeur.catalogue() : []), glyphe: (p) => glyphePloxion(p),
     revenir: (etat) => prefs.regler(etat),   // § revenir à un instant du xer
     xerboxion: async () => { const r = await httpRelais.requete({ methode: 'GET', url: SOURCE + '/api/app/tsoins?portee=xerboxion', headers: { Accept: 'application/json' } }, fetchOrigine); if (r.status !== 200) return []; const d = JSON.parse(r.texte || '{}'); return Array.isArray(d.tsoins) ? d.tsoins : []; } }).ploxion);
+  // ◈ ⟳ (2.1.0) les plugions du téléphone, et la partie web prise chez ton boxion ; jamais dans la version App Store
+  const majWeb = MAGASIN ? null : creerMaj({ plugin: natifLot && ploxiIci('PloxiMaj') ? PloxiMaj : null, boxions: () => mesBoxions.liste(), version: VERSION });
+  if (!MAGASIN) internes.push(creerPlugionsPage({ W: window, liste: plugionsNatifs, maj: majWeb, version: VERSION, vibrer: (x) => vibrer(x), ploxions: () => (routeur ? routeur.catalogue() : []), apercu: natifLot ? (o) => PloxiApple.apercu(o) : null }).ploxion);
   internes.push(creerSysteme({ W: window,
     systeme: appleIci ? () => PloxiApple.systeme() : null,
     appareil: natifLot ? async () => { const { Device } = await import('@capacitor/device'); const i = await Device.getInfo(); return { model: i.model, operatingSystem: i.operatingSystem, osVersion: i.osVersion, memUsed: i.memUsed }; } : null,
@@ -1370,7 +1376,11 @@ async function demarrer() {
   // « ok » pour la boîte noire seulement APRÈS la reprise de la session : un ploxion qui plante en se rouvrant compte comme un plantage
   // au lancement, et la fois suivante il restera endormi
   let plantesAvant = 0;
-  const lancementOk = async () => { boot(100, 'prêt'); try { const j = window.__bootJournal && window.__bootJournal(); if (j) boxion.put('reglages', 'demarrage', { ...j, version: VERSION, le: new Date().toISOString() }).catch(() => {}); } catch (e) { /* */ } try { window.__bootFin && window.__bootFin(); } catch (e) { /* */ } try { const { Preferences } = await import('@capacitor/preferences'); await Preferences.set({ key: 'ploxi0n.lancement', value: 'ok' }); } catch (e) { /* hors iPhone */ } };
+  const lancementOk = async () => { boot(100, 'prêt');
+    // ⟳ (2.1.0) l'accueil est là : la version venue de ton boxion reste ; ⌕ et la recherche de l'iPhone connaît les ploxions (leurs noms, rien d'autre), quand la liste change
+    if (majWeb) majWeb.confirmer().catch(() => {});
+    if (plugionsNatifs.some((d) => d.id === 'recherche' && !d.raison())) { const l = choses(routeur.catalogue()), n = l.map((x) => x.id).join(' '); boxion.get('reglages', 'recherche-ios').then((d) => (d === n ? null : window.jOSNatif.recherche.indexer({ choses: l }).then(() => boxion.put('reglages', 'recherche-ios', n)))).catch(() => {}); }
+    try { const j = window.__bootJournal && window.__bootJournal(); if (j) boxion.put('reglages', 'demarrage', { ...j, version: VERSION, le: new Date().toISOString() }).catch(() => {}); } catch (e) { /* */ } try { window.__bootFin && window.__bootFin(); } catch (e) { /* */ } try { const { Preferences } = await import('@capacitor/preferences'); await Preferences.set({ key: 'ploxi0n.lancement', value: 'ok' }); } catch (e) { /* hors iPhone */ } };
   // la boîte noire (AppDelegate) : la page a fini de démarrer → « ok » ; un lancement planté avant est signalé (et le mode sûr)
   try {
     const { Preferences } = await import('@capacitor/preferences');

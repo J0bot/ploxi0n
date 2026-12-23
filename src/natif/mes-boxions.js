@@ -4,6 +4,7 @@
 // qu'un compte y est connecté (un serveur partagé : seulement ce qui vient de ce compte). Chaque clé ne part qu'à SON boxion.
 // boxion_local : redon/boxions [{ id, nom, url }] · redon-cles/<id> la clé (à part : jamais avec la liste qu'on affiche ou qu'on partage).
 import { motDeBoite } from './boite.js';
+import { sha256 } from '../boxion-local/sha256.js';
 import { creerChemins, nettoyerAdresses, sorteDe } from './chemins.js';
 import { creerRedondance, adresseBoxion } from '../boxion-local/redondance.js';
 
@@ -31,7 +32,7 @@ export function creerMesBoxions({ W = globalThis.window, boxion, requete, labo =
   }
   const idLabo = () => 'labo-' + (String((labo.compte && labo.compte()) || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 30) || 'moi');
   const liste = () => [
-    ...miens.map((b) => ({ id: b.id, nom: b.nom, tout: true, pret: enLigne, appel: (m, c, x, o) => { const cle = cles.get(b.id); return chemins.parler(b, cle, (u) => appel(u, cle, m, c, x, o), () => { garder().catch(() => {}); prevenir(); }); } })),
+    ...miens.map((b) => ({ id: b.id, nom: b.nom, tout: true, pret: enLigne, empreinte: () => sha256(cles.get(b.id)), appel: (m, c, x, o) => { const cle = cles.get(b.id); return chemins.parler(b, cle, (u) => appel(u, cle, m, c, x, o), () => { garder().catch(() => {}); prevenir(); }); } })),
     ...(labo && labo.connecte() ? [{ id: idLabo(), nom: 'le labo', tout: false, pret: labo.actif, connecte: labo.connecte, appel: labo.appel }] : []),
   ];
   const redondance = creerRedondance({ boxion, boxions: liste, maintenant, surEtat: () => prevenir() });

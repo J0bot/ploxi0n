@@ -32,11 +32,14 @@ reglages). Le JS : `src/natif/accueil-natif.js` (le bion jOSAccueil, le bouton r
 | | |
 |---|---|
 | ✅ | Tout le JS de l'app : le xer, les ploxions, le labo, le boxion local (SQLite), les réglages, le banc |
-| ✅ | Les plugins Capacitor (26) : position, caméra, NFC, Wi-Fi, Bluetooth (bluetooth-le), Santé (Health Connect), notifications locales, biométrie, partage… |
+| ✅ | Les plugions Capacitor (26) : position, caméra, NFC, Wi-Fi, Bluetooth (bluetooth-le), Santé (Health Connect), notifications locales, biométrie, partage… |
 | ⚠ | Le push : il faut un projet **Firebase** et son `google-services.json` dans `android/app/` (à créer par RS-7) ; d'ici là il est coupé sur Android |
-| ✗ | Ce qui est en Swift : Proche (MultipeerConnectivity), le maillage BLE, la veille, les ondes, l'AR, le lecteur natif, le vocal natif, CarPlay, les widgets, les Live Activities. Les ploxions s'ouvrent quand même (Proche retombe sur son tuyau du navigateur) ; leurs équivalents Android sont à écrire en Kotlin/Java (Nearby Connections pour Proche) |
+| ✅ | **(2.1.0) Les plugions de l'iPhone, en Java, avec le même contrat** : contacts, galerie (et le lieu des photos), vocal et transcription (Android 13), ondes Bluetooth, réveil (une vraie alarme, elle survit au redémarrage), « partager avec ploxi0n », l'œil du scanner (texte et codes), la veille et la balade (une notification toujours visible), les pas, le lecteur (MKV, HLS, sous-titres, petite fenêtre), la lampe, le QR, la capture d'un xer, l'écran verrouillé, les activités en direct (une notification), l'icône du xeroction |
+| ✅ | **(2.1.0) Les nouveaux, des deux côtés** : agenda, langue (reconnaître, traduire), papier (scanner, PDF, imprimer, détourer, garder), capteurs, dictée mot après mot, haptique fine, MIDI, filmer l'écran, lieux |
+| ✅ | **(2.1.0) Ce qu'Android a en plus** : le câble USB (bion-1, les cartes), l'infrarouge, ploxi0n en petite fenêtre, le temps par app, quatre tuiles de réglages rapides (tsoin, vocal, scanner, balade), deux widgets (ploxions épinglés, valeurs) |
+| ✗ | Seulement sur l'iPhone : HomeKit, Shazam, Apple Music, la météo d'Apple, Game Center, l'AR native (ARKit, RoomPlan), le suivi du regard, la distance UWB, le crayon d'Apple, nommer les sons, le modèle du téléphone (Apple Intelligence), CarPlay. L'app le dit en clair |
 
-Garde-fou : un plugin de l'app ne s'appelle qu'après `ploxiIci('Ploxi…')`. Vérifier avec le faux iPhone :
+Garde-fou : un plugion de l'app ne s'appelle qu'après `ploxiIci('Ploxi…')`. Vérifier avec le faux iPhone :
 `node tools/faux-iphone/faux-iphone.mjs http://localhost:4173/ build/fa --android --script tools/faux-iphone/parcours-android.mjs`.
 
 ## Plus loin

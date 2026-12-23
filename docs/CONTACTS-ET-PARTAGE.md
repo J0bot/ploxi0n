@@ -7,13 +7,13 @@ parce que les ploxions doivent servir à importer le téléphone en entier, pour
 xerboxion des amis peut voir son coord ou le mien pour y écrire ; je peux choisir de montrer des ploxions à moi avec mes données (partagés), ou
 garder seulement mes propres données ». Statut : plan.*
 
-**0.99.73 (27.11) : le ploxion Contacts est construit** (§ 2.1 à 2.3) : les Contacts de l'iPhone par PloxiContacts (lecture seule), les .vcf, l'export de Telegram, celui d'Instagram ; une fiche par personne, fusionnée ; écrire par le meilleur chemin ; lier à un xerion ou à un pote de Proche (`src/lot/contacts.js`, `src/bions/contacts.js`). Décisions prises par RS-7 (« tu peux tout implémenter ») : d'abord le ploxion, un plugin maison. Restent : l'extension de partage (§ 3), la route du labo (§ 5.3), le partage au rang xerboxion (§ 4).
+**0.99.73 (27.11) : le ploxion Contacts est construit** (§ 2.1 à 2.3) : les Contacts de l'iPhone par PloxiContacts (lecture seule), les .vcf, l'export de Telegram, celui d'Instagram ; une fiche par personne, fusionnée ; écrire par le meilleur chemin ; lier à un xerion ou à un pote de Proche (`src/lot/contacts.js`, `src/bions/contacts.js`). Décisions prises par RS-7 (« tu peux tout implémenter ») : d'abord le ploxion, un plugion maison. Restent : l'extension de partage (§ 3), la route du labo (§ 5.3), le partage au rang xerboxion (§ 4).
 
 ## 1. Ce qu'on peut vraiment importer (sans contourner personne)
 
 | source | comment | ce qu'on obtient |
 |---|---|---|
-| **Contacts d'iOS** | l'API Contacts (CNContactStore), avec la permission ; un plugin natif à ajouter | noms, numéros, e-mails, adresses, anniversaires, photos, **et les profils sociaux que la fiche contient déjà** (Instagram, Telegram, WhatsApp… quand ils y ont été mis) |
+| **Contacts d'iOS** | l'API Contacts (CNContactStore), avec la permission ; un plugion natif à ajouter | noms, numéros, e-mails, adresses, anniversaires, photos, **et les profils sociaux que la fiche contient déjà** (Instagram, Telegram, WhatsApp… quand ils y ont été mis) |
 | **Fichiers vCard (.vcf)** | n'importe quelle app les exporte (Contacts, Google, Outlook, Proton) ; la feuille de partage les donne à ploxi0n | les mêmes champs |
 | **Google** | Google Takeout (contacts en .vcf ou .csv) | idem |
 | **Instagram, Facebook** | « Télécharger tes informations » (JSON) : abonnés, abonnements | des pseudos, sans numéro |
@@ -28,7 +28,7 @@ autres ne deviennent jamais des données partagées.
 
 ## 2. Le ploxion Contacts (à construire, dans l'ordre)
 
-1. **Importer** : les Contacts d'iOS (le plugin natif), puis les .vcf, puis les exports JSON (Instagram, Telegram, Discord) ; une fiche par
+1. **Importer** : les Contacts d'iOS (le plugion natif), puis les .vcf, puis les exports JSON (Instagram, Telegram, Discord) ; une fiche par
    personne, **fusionnée** (même numéro, même e-mail, même pseudo → une seule fiche, ses sources gardées).
 2. **Lier** : chaque fiche se lie à un compte du xerboxion (un xerion : `RS-3`, ou un pseudo du labo), à une clé de Proche (un pote ✦ du
    maillage), à des zions (des groupes, des lieux). Le lien se propose quand un numéro ou un e-mail correspond à un compte qui l'a rendu
@@ -61,7 +61,7 @@ Les rangs d'amis existent au labo ; le rang **xerboxion** est le plus haut avant
 ## 5. Ce qu'il faut décider (RS-7, avec xerxion1 pour le labo)
 
 1. L'ordre : d'abord le ploxion Contacts (import iOS + vCard), ou d'abord l'extension de partage ?
-2. Le plugin natif des Contacts : un plugin de la communauté Capacitor, ou un petit plugin maison (`PloxiContacts`, lecture seule) ? Le
+2. Le plugion natif des Contacts : un plugion de la communauté Capacitor, ou un petit plugion maison (`PloxiContacts`, lecture seule) ? Le
    second est plus sûr ici (Swift minimal, relu ligne par ligne).
 3. Au labo : la route « trouver un compte par un numéro ou un e-mail haché » (opt-in), les droits par rang sur le coord et sur les données
    d'un ploxion : xerxion1 ?

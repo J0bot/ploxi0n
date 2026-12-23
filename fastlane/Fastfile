@@ -440,6 +440,45 @@ def ajouter_ble
   UI.success("le maillage BLE compilé (PLOXI0N_BLE), en arrière-plan : #{info["UIBackgroundModes"].join(', ')}")
 end
 
+# ◈ (2.1.0) LES PLUGIONS (ios/App/App/Plugions.swift, option PLOXI0N_PLUGIONS, « [plugions] » dans le message) : l'agenda, la langue, le papier, les capteurs, les sons,
+# l'haptique fine, le MIDI, la distance, le crayon, Spotlight, l'écran, les lieux, et la partie web sans nouveau build. Le fichier rejoint la cible App ICI, avec sa
+# condition de compilation et les phrases des autorisations ; sans l'option, le build est exactement celui d'avant. Jamais dans la version App Store (2.5.2).
+PLUGIONS = ENV["PLOXI0N_PLUGIONS"] == "1" && !HORS_1_0
+PHRASES_PLUGIONS = {
+  "NSCalendarsFullAccessUsageDescription" => "Pour montrer ton agenda dans ploxi0n et y ajouter ce que tu demandes. Il reste sur ton téléphone.",
+  "NSCalendarsUsageDescription" => "Pour montrer ton agenda dans ploxi0n et y ajouter ce que tu demandes. Il reste sur ton téléphone.",
+  "NSRemindersFullAccessUsageDescription" => "Pour montrer tes rappels dans ploxi0n, en ajouter et les cocher.",
+  "NSRemindersUsageDescription" => "Pour montrer tes rappels dans ploxi0n, en ajouter et les cocher.",
+  "NSFocusStatusUsageDescription" => "Pour savoir si un mode Concentration est allumé, et te laisser tranquille.",
+  "NSNearbyInteractionUsageDescription" => "Pour mesurer la distance jusqu'à un ami qui l'a accepté aussi, dans Proche.",
+}
+def ajouter_plugions
+  require "xcodeproj"
+  projet = Xcodeproj::Project.open(File.expand_path("../#{PROJET}", __dir__))
+  app = projet.targets.find { |t| t.name == "App" }
+  unless app.source_build_phase.files_references.any? { |r| r && r.path.to_s.end_with?("Plugions.swift") }
+    groupe = projet.main_group.children.find { |g| g.respond_to?(:path) && g.path == "App" } || projet.main_group
+    app.add_file_references([groupe.files.find { |r| r.path == "Plugions.swift" } || groupe.new_reference("Plugions.swift")])
+  end
+  app.build_configurations.each do |c|
+    v = c.build_settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"]
+    l = v.is_a?(Array) ? v : v.to_s.split(" ")
+    l = ["$(inherited)"] if l.empty?
+    c.build_settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = (l + ["PLOXI0N_PLUGIONS"]).uniq.join(" ")
+    # les modules plus récents que le plus vieil iPhone accepté : l'app démarre quand même s'ils manquent
+    d = c.build_settings["OTHER_LDFLAGS"]
+    d = d.is_a?(Array) ? d : d.to_s.split(" ")
+    d = ["$(inherited)"] if d.empty?
+    c.build_settings["OTHER_LDFLAGS"] = d + %w[-weak_framework Translation -weak_framework FoundationModels]
+  end
+  projet.save
+  plist = File.expand_path("../ios/App/App/Info.plist", __dir__)
+  info = Xcodeproj::Plist.read_from_path(plist)
+  PHRASES_PLUGIONS.each { |k, t| info[k] ||= t }
+  Xcodeproj::Plist.write_to_path(info, plist)
+  UI.success("les plugions compilés (PLOXI0N_PLUGIONS), #{PHRASES_PLUGIONS.size} autorisations déclarées")
+end
+
 # ⬡ (2.0.1) LE BUILD MAGASIN (« [magasin] », PLOXI0N_MAGASIN=1) : Info.plist ne déclare que les modes d'arrière-plan dont le code est là. Le
 # Bluetooth en arrière-plan n'a de code qu'avec PLOXI0N_BLE (ajouter_ble) : sans lui, Apple refuse un mode déclaré pour rien (2.5.4).
 MAGASIN = ENV["PLOXI0N_MAGASIN"] == "1"
@@ -557,6 +596,7 @@ platform :ios do
     autorisations_magasin if MAGASIN
     ajouter_ble if BLE
     ajouter_carplay if CARPLAY
+    ajouter_plugions if PLUGIONS
     if WIDGETS
       ajouter_widgets
       identifiant_widgets

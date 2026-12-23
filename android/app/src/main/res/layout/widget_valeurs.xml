@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/fond" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_fond" android:orientation="vertical" android:padding="12dp">
+    <TextView android:id="@+id/titre" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:textColor="#6EFFB4" />
+    <TextView android:id="@+id/grand" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="30sp" android:maxLines="1" android:ellipsize="end" android:textColor="#F2F7FB" />
+    <TextView android:id="@+id/suite" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:textSize="11sp" android:textColor="#C9D6E2" />
+    <TextView android:id="@+id/noter" android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center" android:text="@string/widget_noter" android:textColor="#6EFFB4" />
+</LinearLayout>

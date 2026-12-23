@@ -12,4 +12,9 @@ for m in Network Capacitor UIKit Vision; do cp "$D/tools/swift/$m.swift.txt" "$T
 } | sed -E 's/@objc(\([A-Za-z]+\))? ?//; s/a\.pointee\.sa_len/UInt8(16)/; s/\(f & IFF_UP\)/(f \& Int32(IFF_UP.rawValue))/; s/\(f & IFF_LOOPBACK\)/(f \& Int32(IFF_LOOPBACK.rawValue))/' > "$T/a.swift"
 sed -i 's/Int32(IFF_UP.rawValue)/Int32(1)/; s/Int32(IFF_LOOPBACK.rawValue)/Int32(8)/' "$T/a.swift"
 "$SWIFT/swiftc" -typecheck -swift-version 5 -I "$T" "$T/a.swift" && echo "✓ la syntaxe de tout, les types de PloxiReseau et PloxiOeil"
+# ◈ (2.1.0) les plugions, contre une seule copie minimale (la traduction et le modèle du téléphone, eux, ne sont vus que par Xcode)
+cp "$D/tools/swift/Plugions.swift.txt" "$T/Apple.swift"; "$SWIFT/swiftc" -suppress-warnings -emit-module -parse-as-library -module-name Apple -o "$T/Apple.swiftmodule" "$T/Apple.swift"
+{ echo 'import Foundation'; echo 'import Apple'; grep -v '^import ' "$D/ios/App/App/Plugions.swift"; } | sed -E 's/@objc(\([A-Za-z]+\))? ?//; s/Unmanaged<CFString>\?/Nom?/; s/ as CFString//' > "$T/p.swift"
+echo 'struct Nom { func takeRetainedValue() -> String { "" } }; func MIDIObjectGetStringProperty(_ o: UInt32, _ p: String, _ v: UnsafeMutablePointer<Nom?>) {}; typealias CGFloat = Double; typealias CGRect = Apple.CGRect; typealias CGSize = Apple.CGSize; typealias CGPoint = Apple.CGPoint; typealias NSUserActivity = Apple.NSUserActivity' >> "$T/p.swift"
+"$SWIFT/swiftc" -typecheck -swift-version 5 -D PLOXI0N_PLUGIONS -I "$T" "$T/p.swift" && echo "✓ les types des plugions"
 rm -r "$T"

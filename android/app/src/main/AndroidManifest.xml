@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="false"
@@ -17,14 +17,11 @@
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
             android:stateNotNeeded="true"
             android:windowSoftInputMode="adjustResize"
             android:exported="true">
-
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
 
             <!-- ploxi0n://… (comme sur l'iPhone, src/natif/liens.js) -->
             <intent-filter>
@@ -50,6 +47,63 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity-alias>
+
+        <!-- ◆ (2.1.0) l'icône au choix (⚙ › l'icône de l'app) : deux entrées, une seule allumée (PloxiAppareil.icone) -->
+        <activity-alias android:name=".IconeBase" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:label="@string/app_name" android:enabled="true" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconeXeroction" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_xeroction" android:roundIcon="@mipmap/ic_xeroction" android:label="@string/app_name" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 🎞 (2.1.0) le lecteur (PloxiLecteur.java) -->
+        <activity android:name=".PloxiLecteur$Ecran" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" android:launchMode="singleTask" android:taskAffinity="ch.j0bot.ploxi0n.lecteur" android:excludeFromRecents="true" android:supportsPictureInPicture="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:exported="false" />
+
+        <!-- ⇪ (2.1.0) « partager avec ploxi0n » : un lien, un texte, des photos, n'importe quel fichier (PloxiPartage.java) -->
+        <activity android:name=".PloxiPartage$Reception" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:label="@string/app_name" android:taskAffinity="" android:excludeFromRecents="true" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- ☀ (2.1.0) le réveil : il sonne app fermée, et se repose après un redémarrage (ReveilSonne.java) -->
+        <receiver android:name=".ReveilSonne" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ◷ (2.1.0) la veille et la balade : au premier plan, avec leur notification (VeilleService.java) -->
+        <service android:name=".VeilleService" android:foregroundServiceType="location" android:exported="false" />
+
+        <!-- ◎ (2.1.0) prévenir en arrivant ou en partant (PloxiLieux.java) ; ▣ filmer l'écran (FilmService.java) -->
+        <receiver android:name=".PloxiLieux$Arrivee" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>
+        <service android:name=".FilmService" android:foregroundServiceType="mediaProjection|microphone" android:exported="false" />
+
+        <!-- ⊞ (2.1.0) les tuiles des réglages rapides et les widgets de l'écran d'accueil -->
+        <service android:name=".Tuile$Tsoin" android:label="@string/tuile_tsoin" android:icon="@drawable/tuile_tsoin" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter></service>
+        <service android:name=".Tuile$Vocal" android:label="@string/tuile_vocal" android:icon="@drawable/tuile_vocal" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter></service>
+        <service android:name=".Tuile$Scanner" android:label="@string/tuile_scanner" android:icon="@drawable/tuile_scanner" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter></service>
+        <service android:name=".Tuile$Balade" android:label="@string/tuile_balade" android:icon="@drawable/tuile_balade" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter></service>
+        <receiver android:name=".Widgets$Ploxions" android:label="@string/widget_ploxions" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ploxions" /></receiver>
+        <receiver android:name=".Widgets$Valeurs" android:label="@string/widget_valeurs" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_valeurs" /></receiver>
+
+        <!-- ◎ ML Kit (PloxiOeil, PloxiLangue) : ses modèles sont dans l'app ; son service de statistiques d'usage vers Google est retiré (ne pas nuire) -->
+        <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" tools:node="remove" />
+        <service android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService" tools:node="remove" />
+        <receiver android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver" tools:node="remove" />
 
         <!-- ⌁ (0.99.106) le VPN du xion : WireGuard (le cœur Rust, libploxiwg.so) vers le hub ; Android seul s'y lie (BIND_VPN_SERVICE).
              SUPPORTS_ALWAYS_ON : il peut être le VPN permanent (Réglages › Réseau › VPN) ; il relit alors sa configuration (TunnelXion.java). -->
@@ -84,6 +138,7 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
         </intent>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
     </queries>
 
     <!-- Permissions (les plugins ajoutent les leurs : Bluetooth, NFC, Wi-Fi, notifications, Santé) ; chacune n'est demandée qu'au moment
@@ -101,6 +156,32 @@
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <!-- (2.1.0) les plugions d'Android : contacts, galerie, réveil, veille ; chacune demandée au moment où on s'en sert -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <uses-permission android:name="android.permission.TRANSMIT_IR" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <uses-feature android:name="android.hardware.consumerir" android:required="false" />
+    <uses-feature android:name="android.software.midi" android:required="false" />
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />

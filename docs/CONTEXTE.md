@@ -69,11 +69,11 @@ Pièges nouveaux :
 - (0.99.39) le **HUD du labo** (jOSHud : `#xhud-layer` plein écran, le bouton de secours `#xhe-secours`) peut être chargé par un ploxion du
   labo et rester sur toute l'app : masqué par `app.css`. Un truc qui flotte et qu'on ne connaît pas : À propos › relever ici (« ce qui flotte »)
   donne son sélecteur ; le chercher dans les pages du labo, pas dans `src/` ;
-- (0.99.32) **Android existe** (`android/`, docs/ANDROID.md) : un plugin de l'app (PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes…)
+- (0.99.32) **Android existe** (`android/`, docs/ANDROID.md) : un plugion de l'app (PloxiApple, PloxiProche, PloxiBLE, PloxiVeille, PloxiOndes…)
   ne s'appelle qu'après `ploxiIci('Ploxi…')` (`src/natif/plugins-app.js`) : Android n'en a AUCUN (seulement PloxiAccueil, en Java). `natifLot`
   (isNativePlatform) est vrai sur Android aussi. Le push : seulement `plateforme() === 'ios'` tant qu'il n'y a pas de `google-services.json`
   (sans Firebase, `register()` tue l'app Android). Vérifier : faux iPhone `--android` + `parcours-android.mjs`, et `--sans-ploxi` (0 exception) ;
-- (0.99.32) après un `npm i` d'un plugin Capacitor : `npx cap sync android` (régénère `android/capacitor.settings.gradle` et
+- (0.99.32) après un `npm i` d'un plugion Capacitor : `npx cap sync android` (régénère `android/capacitor.settings.gradle` et
   `android/app/capacitor.build.gradle`, versionnés) ; `android/app/src/main/assets/public` est ignoré (la CI le recopie) ;
 
 ## 1. Où en est tout
@@ -160,6 +160,9 @@ sur tous les ploxions publics (`tools/diagnostic-iphone.mjs` existe aussi, en js
 - **0.60.1 — les bords ne sélectionnent plus.** RS-7 sur l'iPhone (0.59) : « quand on tire sur les bords, ça sélectionne le texte et ça
   bug de malade ». Le touchstart ET le touchmove des bords sont refusés à iOS (preventDefault, passive: false), la sélection en cours
   effacée, `px-tire-bord` coupe la sélection dans toute l'app tant qu'un doigt est sur un bord ; pareil sur la fractale (`px-fx`).
+  (2.1.0) Le build complet : `[build] [plugions] [widgets] [notifs] [coffre] [xeroction] [tunnel]`. « [plugions] » ajoute `ios/App/App/Plugions.swift` (fastlane `ajouter_plugions`) ; si un jour
+  Xcode refuse ce fichier, le même message sans « [plugions] » donne le build d'avant. Vérifié sur Linux : `tools/swift/verifier.sh`. Android : `./gradlew connectedDebugAndroidTest` appelle chaque
+  plugion sur un vrai téléphone ou un émulateur (`PlugionsTest.java`).
   CI : un commit « [build] » sur une branche glob/** lance le build TestFlight (« [widgets] » : avec) — la session ne peut ni pousser
   de tag ni lancer un workflow à la main (403).
 - **0.61 — des pages de côté, la salle du cube.** RS-7 : « des pages à gauche et à droite », « quand on tient longtemps n'importe quoi,
@@ -530,7 +533,7 @@ déclaration exacte, plateformes, membres) ; chaque API Swift ajoutée y a été
 jumelle `async` → `withName: nil` explicite ; `ARQuickLookPreviewItem` est dans QuickLook). Faux iPhone : `parcours-ar.mjs` (capture comprise).
 
 **0.73 (15.10)** — 👁 l'AR native, RS-7 : « le plus important de tout, c'est l'AR ; utiliser au max les fonctions natives ; et AR Quick Look ».
-`AppDelegate.swift` : le plugin **`PloxiAR`** (disponible, ouvrir, fermer, scannerPiece ; événement « ar » : pose, touche, chambre-neuve,
+`AppDelegate.swift` : le plugion **`PloxiAR`** (disponible, ouvrir, fermer, scannerPiece ; événement « ar » : pose, touche, chambre-neuve,
 ferme), **`TerraxVC`** (ARView de RealityKit sans configuration automatique, `ARCoachingOverlayView` ; terre = `.gravityAndHeading`, x est,
 z sud ; chambre = `.gravity` + `initialWorldMap` gardée dans Documents/terrax/chambre ; LiDAR : `sceneReconstruction = .mesh` +
 occlusion, `.personSegmentationWithDepth` ; les objets = une image emoji + texte sur un plan qui pivote vers la caméra à chaque image ;

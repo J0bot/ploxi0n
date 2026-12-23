@@ -4728,7 +4728,14 @@ public class PloxiReseau: CAPPlugin, CAPBridgedPlugin {
 }
 
 class PloxionVC: CAPBridgeViewController {
+    #if PLOXI0N_PLUGIONS
+    // ⟳ (2.1.0) une version reçue de ton boxion qui ne démarre pas s'en va avant que la page se charge (Plugions.swift, PloxiMaj)
+    override func instanceDescriptor() -> InstanceDescriptor { PloxiMaj.garde(); return super.instanceDescriptor() }
+    #endif
     override func capacitorDidLoad() {
+        #if PLOXI0N_PLUGIONS
+        for p in ploxiPlugions() { bridge?.registerPluginInstance(p) }   // ◈ (2.1.0) Plugions.swift
+        #endif
         bridge?.registerPluginInstance(PloxiVocal())
         bridge?.registerPluginInstance(PloxiApple())
         bridge?.registerPluginInstance(PloxiLecteur())

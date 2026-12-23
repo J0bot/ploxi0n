@@ -8,6 +8,12 @@
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 import { versionDite } from './magasin.js';
 export const NOUVEAUTES = [
+  { v: '2.1.0', titre: 'Tout ce que le téléphone sait faire', points: [
+    '◈ Plugions : ton agenda, le papier scanné, la traduction, la dictée, les capteurs, le MIDI, l\'écran filmé, les lieux ; chacun s\'essaie d\'un geste',
+    '🤖 Android a maintenant ce que l\'iPhone avait : contacts, galerie, réveil, vocal, veille, lecteur, partage, widgets, tuiles, et le câble vers bion-1',
+    '⟳ Une nouvelle version peut venir de ton boxion, sans nouveau build ; si elle ne démarre pas, l\'app revient toute seule à la sienne',
+    '⌕ Tes ploxions se trouvent dans la recherche de l\'iPhone',
+  ] },
   { v: '2.0.13', titre: 'Chaque bouton', points: [
     '◈ Clickion dit comment il s\'ouvre, et « jouer » mène droit dans la partie',
     '⬡ La version App Store : 744 boutons pressés un par un ; ce qui menait au labo ou au PC n\'y est plus',

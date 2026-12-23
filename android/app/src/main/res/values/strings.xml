@@ -6,4 +6,12 @@
     <string name="custom_url_scheme">ch.j0bot.ploxi0n</string>
     <!-- Health Connect exige une politique de confidentialité (la même que l'App Store, docs/CONFIDENTIALITE.md) -->
     <string name="health_connect_privacy_policy_url">https://xerboxion.org/confidentialite</string>
+    <string name="widget_vide">épingle des ploxions dans ploxi0n</string>
+    <string name="widget_noter">⧗ noter un tsoin</string>
+    <string name="widget_ploxions">Ploxions épinglés</string>
+    <string name="widget_valeurs">Valeurs</string>
+    <string name="tuile_tsoin">Tsoin</string>
+    <string name="tuile_vocal">Vocal</string>
+    <string name="tuile_scanner">Scanner</string>
+    <string name="tuile_balade">Balade</string>
 </resources>

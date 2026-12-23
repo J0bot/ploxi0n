@@ -156,6 +156,14 @@ const natif = {
   // (0.91) les notifications push : la permission, puis le jeton (l'événement « registration », comme iOS)
   PushNotifications: { requestPermissions: () => ({ receive: 'granted' }), checkPermissions: () => ({ receive: 'granted' }),
     register: () => { setTimeout(() => emettre('PushNotifications', 'registration', { value: 'faux-jeton-apns-0123' }), 60); return {}; }, unregister: () => ({}) },
+  // ◈ (2.1.0) les plugions (Plugions.swift) : des réponses de la même forme que le Swift
+  PloxiAgenda: { evenements: () => ({ evenements: [{ id: '1', titre: 'le lac', debut: Date.now() + 36e5, fin: Date.now() + 72e5, lieu: '', journee: false, agenda: 'moi', ploxi0n: false }] }) },
+  PloxiLangue: { capacites: () => ({ detecter: true, analyser: true, traduire: true, demander: 'oui' }), detecter: () => ({ langue: 'fr', hypotheses: [{ langue: 'fr', sur: 0.99 }] }), traduire: () => ({ textes: ['Tomorrow, we build a map where each place has its music.'] }) },
+  PloxiDocument: { scanner: () => ({ pages: [], annule: true }) },
+  PloxiCapteurs: { disponibles: () => ({ capteurs: ['barometre', 'proximite'] }), debut: () => { emettre('PloxiCapteurs', 'mesure', { quoi: 'barometre', hPa: 965.4, monte: 0 }); return {}; }, fin: () => ({}) },
+  PloxiEcoute: { debut: () => { emettre('PloxiEcoute', 'son', { n: 'bird_vocalization', s: 0.8 }); return {}; }, fin: () => ({}) },
+  PloxiToucher: { disponible: () => ({ disponible: true }), jouer: () => ({}) }, PloxiMidi: { appareils: () => ({ entrees: [{ id: 1, nom: 'un clavier' }], sorties: [] }) }, PloxiDistance: { disponible: () => ({ disponible: true }) },
+  PloxiSpotlight: { indexer: (o) => ({ n: o.choses.length }) }, PloxiLieux: { chercher: () => ({ lieux: [{ nom: 'La gare', lat: 46.8, lng: 7.1 }] }) }, PloxiMaj: { etat: () => ({ natif: 1, id: '', confirme: true, ratee: '' }) },
   PloxiApple: {
     // (0.91) les Live Activities
     assistance: () => ({ voiceOver: false, selection: false, assistiveTouch: !!globalThis.__fauxAssistiveTouch, texteGras: false, mouvementReduit: false, grandTexte: false }),   // ♿ (0.99.44)

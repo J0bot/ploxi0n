@@ -93,3 +93,20 @@ partager des boxions, etc. »
 ## Pas encore couvert
 
 Les fichiers (`/fs/write`, `/px/boxion/file…`), le compte, le marketplace et les mises à jour des ploxions passent encore par le labo.
+
+## La partie web de ploxi0n (2.1.0, facultatif)
+
+RS-7, 23.12 : « comme ça le build xeroction, on aura plus besoin d'en faire ». Le natif reste celui du build ; ses pages changent à chaque version. Un boxion peut en garder une copie et la
+donner au téléphone, **quand la personne le demande** (ploxion « Plugions » › chercher › prendre). Jamais dans la version App Store.
+
+| route | réponse |
+| --- | --- |
+| `GET /px/boxion/ploxi0n?defi=<hexa>` | `{version, preuve}` ; `404` s'il n'en a pas. Avec la clé, comme les autres |
+| `GET /px/boxion/ploxi0n/<sha256>` | `{base64}` : le fichier qui a cette empreinte ; `404` sinon |
+
+- `version` est un **texte**, rendu à l'octet près : `{"v":"2.1.3","natif":1,"le":…,"notes":[…],"fichiers":{"index.html":["<sha256>",<taille>],…}}`. `node tools/boxion/version-web.mjs` l'écrit
+  à côté de `dist` (`dist-version.json`), après `npm run build`.
+- `preuve = sha256(sha256("ploxi-maj|" + E + "|" + defi + "|" + sha256(version)))`, en hexa, `E` = l'empreinte de la clé de **cet** appareil (`sha256(clé)`, comme pour les adresses). La preuve
+  couvre la liste, la liste couvre les fichiers : sur un Wi-Fi sans https, personne ne peut en glisser un autre.
+- Le téléphone refuse une version plus ancienne, une version qui demande un natif qu'il n'a pas (`natif`), et celle qui vient de rater. Il recopie ce qui n'a pas changé : seuls les fichiers
+  neufs voyagent. Si elle ne démarre pas deux fois de suite, il revient seul à celle du build. Un nouveau build la remplace toujours.

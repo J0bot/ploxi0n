@@ -179,7 +179,7 @@ Guidelines à jour avant de soumettre.*
 | Sous-titres | ✅ si la vidéo compte | le lecteur natif (AVPlayer) affiche les pistes de sous-titres (`sousTitres`, `src/natif/lecteur-natif.js`) |
 | Contraste suffisant | ⚠ | ⚙ › Apparence › Contraste « fort » existe ; vérifier 4,5:1 sur les gris (`--muted`) avant de cocher |
 | VoiceOver | ❌ pas encore | la fractale, les bords, le cube sont des gestes sans équivalent ; à faire : actions personnalisées (le rotor) et un mode liste |
-| Police plus grande | ❌ pas encore | les tailles sont en px ; `@capacitor/text-zoom` suivrait la taille de texte d'iOS (un plugin : à ajouter avec un build) |
+| Police plus grande | ❌ pas encore | les tailles sont en px ; `@capacitor/text-zoom` suivrait la taille de texte d'iOS (un plugion : à ajouter avec un build) |
 | Contrôle vocal | ❌ non testé | il faut un nom (aria-label) à chaque bouton |
 | Descriptions audio | — | pas de contenu vidéo propre |
 

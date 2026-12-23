@@ -110,7 +110,7 @@ Ce qui est posé est **à toi par défaut**, gardé dans boxion_local (« terrax
 
 RS-7 (15.10) : « le plus important de tout, c'est l'AR ; utiliser au max les fonctions natives ; et AR Quick Look ».
 
-- **Les yeux du terrax** : sur l'iPhone, « ouvrir les yeux » ouvre l'AR d'iOS (ARKit + RealityKit, le plugin `PloxiAR`). Le monde est
+- **Les yeux du terrax** : sur l'iPhone, « ouvrir les yeux » ouvre l'AR d'iOS (ARKit + RealityKit, le plugion `PloxiAR`). Le monde est
   aligné sur la gravité et le nord : chaque objet est à sa vraie direction et à sa distance (au-delà de 150 m, il est rapproché et grandi,
   sa direction reste vraie, son texte dit la vraie distance). Il te fait toujours face.
 - **Le LiDAR** (iPhone Pro) : le maillage du réel cache ce qui est derrière un mur, un meuble ; une personne passe devant les objets.

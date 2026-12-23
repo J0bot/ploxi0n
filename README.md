@@ -1,7 +1,7 @@
 # ploxi0n
 
 **Le xerboxion dans ta poche.** ploxi0n est l'app iPhone (et Android) qui fait tourner les ploxions du xerboxion en natif, hors ligne d'abord :
-tes données vivent sur le téléphone, le labo (labo.j0bot.ch) s'ajoute quand tu es connecté. Version : voir `package.json` (2.0.13 au 23.12.2026).
+tes données vivent sur le téléphone, le labo (labo.j0bot.ch) s'ajoute quand tu es connecté. Version : voir `package.json` (2.1.0 au 23.12.2026).
 
 Ce fichier est la carte. Le détail de chaque chantier vit dans `docs/` ; l'historique, dans `docs/FEUILLE-DE-ROUTE.md` (une entrée par
 version) et dans les commits (chaque commit est un tsoin du nexus).
@@ -33,7 +33,7 @@ iPhone / Android · Capacitor 8 · une WebView
   │                                  ses appels serveur partent au labo par le relais HTTP natif (src/marketplace/depot.js)
   ├── boxion_local (src/boxion-local/) get / put / del / list / append : SQLite chiffré sur l'iPhone, IndexedDB en dev, mémoire en test
   └── le natif (src/natif/ + ios/App/App/AppDelegate.swift)
-        plugins maison : PloxiApple (Live Activities, Siri…), PloxiVeille (position, pas, capteurs), PloxiProche / PloxiBLE (maillage),
+        plugions maison : PloxiApple (Live Activities, Siri…), PloxiVeille (position, pas, capteurs), PloxiProche / PloxiBLE (maillage),
         PloxiRegard (suivi de la tête), PloxiOndes… ; extensions : PloxionWidgets (widgets, Live Activities, Centre de contrôle),
         PloxionNotifs (notifications riches)
 ```
@@ -50,11 +50,11 @@ labo (le marketplace, gardés sur le téléphone).
 | `src/app/` | l'interface : routeur, koins, modes (les xers), xer xerboxion natif, vue des xers (le dézoom 3 × 3), carte, glyphes, nouveautés, CSS (`app.css`) |
 | `src/lot/` | les ploxions internes : Proche, Autour, Notifs, synthé, banc des animations, système, ambiances… |
 | `src/bions/` | les bions purs et testés : maille (le protocole), carte des nœuds, zones de la veille, glyphe à graine (jOSGlyphe), potes, autour… |
-| `src/natif/` | les ponts vers le natif : veille, activités, notifications, push, raccourcis, widgets… (un plugin Capacitor est un Proxy : `surPromesse`) |
+| `src/natif/` | les ponts vers le natif : veille, activités, notifications, push, raccourcis, widgets… (un plugion Capacitor est un Proxy : `surPromesse`) |
 | `src/shim/` | le shim jOS et le relais (fetch, XHR, fichiers) |
 | `src/marketplace/` | le dépôt : catalogue du labo, installation, HTTP natif |
 | `public/` | les ploxions embarqués et les bions du labo servis tels quels |
-| `ios/` | le projet Xcode : `App/App/AppDelegate.swift` (tous les plugins), `PloxionWidgets/`, `PloxionNotifs/`, `Raccourcis.swift` (Siri) |
+| `ios/` | le projet Xcode : `App/App/AppDelegate.swift` (tous les plugions), `PloxionWidgets/`, `PloxionNotifs/`, `Raccourcis.swift` (Siri) |
 | `android/` | le projet Android (PloxiBLE.java pour le maillage) |
 | `ref/c/` | l'implémentation C de référence du maillage (et un nœud ESP32) |
 | `tests/` | ~490 tests (node --test, jsdom) |
@@ -72,7 +72,7 @@ npx vite preview --port 4173 &
 node tools/faux-iphone/faux-iphone.mjs http://localhost:4173/ build/fi --script tools/faux-iphone/parcours-koins.mjs
 ```
 
-- **Le faux iPhone** charge l'app avec le vrai `native-bridge.js` de Capacitor et les plugins tels que le Swift les déclare : il voit les bugs
+- **Le faux iPhone** charge l'app avec le vrai `native-bridge.js` de Capacitor et les plugions tels que le Swift les déclare : il voit les bugs
   du pont natif que le navigateur ne voit pas. Un parcours par chantier (`tools/faux-iphone/parcours-*.mjs`), `--android` pour Android.
 - **Une version** : `package.json` (+ le lock), `VERSION` dans `src/main.js`, une entrée dans `src/app/nouveautes.js`, la ligne « Dernière mise
   à jour » de `docs/FEUILLE-DE-ROUTE.md`, puis `node tools/tsoins-nexus.mjs`.

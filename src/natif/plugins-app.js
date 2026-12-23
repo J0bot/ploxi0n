@@ -14,6 +14,7 @@ export const PloxiGalerie = registerPlugin('PloxiGalerie');     // ▦ (0.99.74)
 export const PloxiPartage = registerPlugin('PloxiPartage');
 export const PloxiTunnel = registerPlugin('PloxiTunnel');   // ⌁ (0.99.105) le VPN du xion (src/natif/xion-vpn.js)
 export const PloxiReseau = registerPlugin('PloxiReseau');   // ⬡ (2.0.5) servir ce téléphone, et écouter un bion (src/natif/servir.js, src/natif/bion-direct.js) ; aussi sur Android
+export const PloxiMaj = registerPlugin('PloxiMaj');   // ⟳ (2.1.0) la partie web sans nouveau build (src/natif/maj.js)
 export const PloxiReveil = registerPlugin('PloxiReveil');   // ☀ (0.99.96) le réveil : AlarmKit (src/lot/reveil.js)
 export const PloxiNavigateur = registerPlugin('PloxiNavigateur');   // ◎ (0.99.93) le navigateur intégré (src/lot/navigateur.js)   // ⇪ (0.99.83) ce que « partager avec ploxi0n » a reçu (src/natif/partage-recu.js)
 export const PloxiContacts = registerPlugin('PloxiContacts');   // ◍ (0.99.73) les Contacts de l'iPhone, en lecture seule (src/lot/contacts.js)
