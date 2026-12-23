@@ -174,10 +174,12 @@ import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 import { creerGarde } from './lot/proche-garde.js';
 import { creerBoite } from './natif/boite.js';
+import { creerEdition } from './app/edition.js';
+import { envoyerSauvegarde } from './boxion-local/sauvegarde.js';
 import { creerModeBion } from './lot/mode-bion.js';
 import { ASSISTANCE, PAGE_BOXION, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.0.9';
+const VERSION = '2.0.10';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
 const mur = creerMur({ W: window, ferme: MAGASIN });
 
@@ -1355,7 +1357,11 @@ async function demarrer() {
   // ✦ après une mise à jour : ce qui a changé (pas au tout premier lancement : le tuto)
   const nouveautes = creerNouveautes({ liste: nouveautesDuBuild(NOUVEAUTES), boxion, version: VERSION, vibrer: (x) => vibrer(x), essayer: (nom) => demo.jouer(nom) });
   window.ploxi0nNouveautes = nouveautes;
-  tuto.auDemarrage().then((premier) => nouveautes.auDemarrage({ premierLancement: premier })).catch(() => {});
+  // ⬡ (2.0.10, RS-7 : « j'ai plus rien, vraiment rien ») quelle version est là, et rien n'est perdu
+  const edition = creerEdition({ W: window, boxion, magasin: MAGASIN, version: VERSION, vibrer: (x) => vibrer(x), sauver: () => envoyerSauvegarde({ boxion, version: VERSION }), compte: () => !!(compteRef && compteRef.etat().connecte),
+    compter: async () => ({ caches: await depot.caches(), ploxions: ((await boxion.get('marketplace', 'installes').catch(() => null)) || []).length, tsoins: (await tsoinNatif.liste(5000).catch(() => [])).length }),
+    labo: async () => { if (navigator.onLine === false) return true; const x = await httpRelais.requete({ methode: 'GET', url: SOURCE + '/healthz', headers: {}, delai: 8000 }, fetchOrigine).catch(() => null); return !!(x && x.status > 0 && x.status < 500); } });
+  tuto.auDemarrage().then((premier) => nouveautes.auDemarrage({ premierLancement: premier })).catch(() => {}).then(() => edition.auDemarrage()).catch(() => {});
   // « ok » pour la boîte noire seulement APRÈS la reprise de la session : un ploxion qui plante en se rouvrant compte comme un plantage
   // au lancement, et la fois suivante il restera endormi
   let plantesAvant = 0;

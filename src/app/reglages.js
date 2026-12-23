@@ -5,7 +5,7 @@
 // et des sous-pages pour ce qui est long (les gestes des bords ; l'haptique : motifs, événements, signatures). La recherche fouille tout.
 // Les bions : chacun avec sa taille et les ploxions qui l'utilisent ; le couper (plus chargé), le mettre à jour, le retirer s'il ne sert plus.
 import { VARIANTES } from '../bions/membrane.js';
-import { exporter, lireSauvegarde, reprendre } from '../boxion-local/sauvegarde.js';   // ⬡ (2.0.9)
+import { envoyerSauvegarde, lireSauvegarde, reprendre } from '../boxion-local/sauvegarde.js';   // ⬡ (2.0.9)
 import { MAGASIN, xersDuBuild, sujetsDuBuild, CONFIDENTIALITE, HORS_REGLAGES } from './magasin.js';   // ⬡ (2.0.1) le build de l'App Store : rien ne se télécharge, les lignes « mettre à jour » s'en vont
 import { ECRITURES, POLICES } from './prefs.js';   // (0.95) les peaux de l'organique
 import { SUJETS as SUJETS_PUSH } from '../natif/push.js';
@@ -238,10 +238,10 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
           + '<div class="l"><span>jOSNatif, les plugions<small>dans › Natif</small></span><button data-rg-aller="natif">voir</button></div>'
           + '<div class="l"><span>Fournis par l\'app<small>' + FOURNIS_APP.join(' · ') + ' · jOSNatif</small></span></div></div>')
         + section('faceid', 'Face ID', '<div class="bloc">' + (verrous.length ? verrous.map(id => { const p = cat.find(x => x.id === id) || { id, nom: id }; return '<div class="l"><span class="ic ic-x">' + icone(p) + '</span><span>' + esc(p.nom || id) + '</span><button data-deverrou="' + esc(id) + '">retirer le verrou</button></div>'; }).join('') : '<div class="l"><span>Aucun ploxion verrouillé<small>appui long sur un ploxion › verrouiller</small></span></div>') + '</div>')
-        + section('donnees', 'Données', '<div class="bloc"><div class="l"><span>Tout sauvegarder<small>un fichier avec tes tsoins, tes réglages, ce que tes ploxions gardent (sans tes clés ni tes mots de passe ; les vocaux sont déjà dans Fichiers › ploxi0n) : range-le ailleurs que sur ce téléphone</small></span><button class="p" data-a="sauver">exporter</button></div>'
+        + section('donnees', 'Données', '<div class="bloc"><div class="l"><span>Tout sauvegarder<small>un fichier avec tes tsoins, tes réglages, ce que tes ploxions gardent (sans tes clés ni tes mots de passe ; les vocaux sont déjà dans Fichiers › ploxi0n) : range-le ailleurs que sur ce téléphone' + (/Android/.test(W.navigator.userAgent) ? '. Sur Android, fais-le avant chaque nouvelle version : elle oblige parfois à désinstaller l\'ancienne' : '') + '</small></span><button class="p" data-a="sauver">exporter</button></div>'
           + '<div class="l"><span>Reprendre une sauvegarde<small>rien n\'est effacé ici : ce qui manque revient, le plus récent gagne</small></span><button data-a="reprendre-tout">choisir</button></div></div><div class="bloc"><div class="l"><span>Réponses gardées pour le mode avion<small>' + nRoutes + ' route' + (nRoutes > 1 ? 's' : '') + '</small></span><button data-a="routes">vider</button></div>'
           + '<div class="l"><span>Réinitialiser les réglages<small>accueil, HUD, apparence, verrous… (tes ploxions, tes tsoins et ton compte restent)</small></span><button class="danger" data-a="reset">réinitialiser</button></div></div>')
-        + section('apropos', 'À propos', '<div class="bloc"><div class="l"><span>ploxi0n ' + esc(version) + '<small>' + esc(W.navigator.onLine !== false ? 'en ligne' : 'hors ligne') + ' · cycle ' + (new Date().getFullYear() + 5000) + '</small></span></div>'
+        + section('apropos', 'À propos', '<div class="bloc"><div class="l"><span>ploxi0n ' + esc(version) + '<small>' + (MAGASIN ? 'version App Store' : 'version complète') + ' · ' + esc(W.navigator.onLine !== false ? 'en ligne' : 'hors ligne') + ' · cycle ' + (new Date().getFullYear() + 5000) + '</small></span></div>'
           + '<div class="l ls"><span>◎ Diagnostic de l\'écran<small>ce qui flotte par-dessus, ce qui est incliné en 3D, ce qui déborde : à copier et à envoyer quand quelque chose cloche</small></span><div class="seg"><button data-rg-diag>relever ici</button><button data-rg-diag-plus-tard>dans 5 s (va sur l\'écran qui cloche)</button><button data-rg-diag-copier hidden>copier</button></div><pre data-rg-diag-sortie hidden style="white-space:pre-wrap;font:10.5px/1.35 var(--mono,monospace);max-height:320px;overflow:auto;margin:8px 0 0;color:var(--muted,#8aa0c0)"></pre></div>'
           + '<div class="l ls"><span>◇ Dernier démarrage<small data-demarrage>…</small></span></div>'
           + '<div class="l"><span>Dossier dans Fichiers<small data-dossier>Sur mon iPhone › ploxi0n : tsoins, vocaux, fond, Dépôt</small></span><button data-a="dossier">mettre à jour</button></div>'
@@ -386,8 +386,7 @@ export function enregistrerReglages({ W = globalThis.window, compte, social = nu
         else if (a === 'bions-maj') { let n = 0; for (const x of await depot.bions()) { try { if ((await depot.majBion(x.nom)) === 'mis-a-jour') n++; } catch (er) { /* un bion introuvable n'arrête pas les autres */ } } msg('✓ ' + n + ' bion' + (n > 1 ? 's' : '') + ' mis à jour'); }
         else if (a === 'ajour') { const r = await depot.aJour(); msg(r.length ? r.map(x => x.id + ' : ' + ({ 'a-jour': 'à jour', 'mis-a-jour': 'mis à jour ✓', erreur: 'erreur' }[x.etat])).join(' · ') : 'rien à vérifier'); }
         else if (a === 'sauver') {
-          const d = await exporter(boxion, { version }), nom = 'ploxi0n-' + d.le.slice(0, 10) + '.json', t = JSON.stringify(d);
-          await W.jOSNatif.envoyer(new W.File([t], nom, { type: 'application/json' }), { titre: nom }); msg('✓ ' + d.kv.length + ' fiches, ' + d.logs.length + ' moments');
+          msg('✓ ' + await envoyerSauvegarde({ W, boxion, version }));
         } else if (a === 'reprendre-tout') {
           const f = (await W.jOSNatif.choisirFichiers({ types: '.json,application/json', plusieurs: false }))[0]; if (!f) return;
           const r = await reprendre(boxion, lireSauvegarde(await f.text())); msg('✓ ' + r.fiches + ' fiches et ' + r.moments + ' moments sont revenus' + (r.fiches || r.moments ? ' ; ferme et rouvre ploxi0n pour tout voir' : ' : tout était déjà là')); vibrer('succes');

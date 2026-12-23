@@ -1,0 +1,25 @@
+// ⬡ (2.0.10) CHANGER DE VERSION SANS RIEN PERDRE : le même téléphone (la même base, la même adresse), d'une version à l'autre, le labo éteint.
+//   VERSIONS="avant=<dossier>,market=<dossier>,complet=<dossier>" … faux-iphone.mjs <n'importe quelle page> <sortie> --script tools/faux-iphone/parcours-versions.mjs
+import http from 'node:http';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import path from 'node:path';
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2' };
+export default async function ({ page, ecrire }) {
+  const r = {}, V = String(process.env.VERSIONS || '').split(',').map((x) => x.split('=')); let racine = '', erreurs = []; page.setDefaultTimeout(9000); page.on('pageerror', (e) => erreurs.push(e.message.slice(0, 160)));
+  const s = http.createServer((q, a) => { let f = path.join(racine, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(racine) || !existsSync(f) || statSync(f).isDirectory()) { if (/\.[a-z0-9]+$/i.test(f)) { a.writeHead(404); return a.end(); } f = path.join(racine, 'index.html'); } a.writeHead(200, { 'Content-Type': T[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); a.end(readFileSync(f)); });
+  await new Promise((f) => s.listen(0, '127.0.0.1', f)); const url = 'http://localhost:' + s.address().port + '/';
+  const etat = () => page.evaluate(async () => { const B = window.ploxi0n.boxion, n = async (ns) => (await B.list(ns)).length, l = window.ploxi0n.routeur.listeCarte ? window.ploxi0n.routeur.listeCarte() : []; return { version: window.ploxi0n.version, accueil: document.body.innerText.replace(/\s+/g, ' ').slice(0, 330), ploxionsMontres: l.length, installes: ((await B.get('marketplace', 'installes')) || []).length, codes: await n('ploxions'), tsoins: (await B.lire('tsoins', { limite: 5000 })).filter((x) => x.entry && x.entry.kind === 'tsoin').length, notes: await n('box:notes'), compte: !!(await B.get('compte', 'courant')), mode: ((await B.get('reglages', 'app')) || {}).mode, dossiers: (((await B.get('reglages', 'accueil')) || {}).dossiers || []).length }; });
+  try {
+    for (const [i, [nom, dossier]] of V.entries()) {
+      racine = path.resolve(dossier); erreurs = []; globalThis.fauxLaboMort = i > 0; await page.goto(url, { waitUntil: 'load' }); await page.waitForFunction(() => window.ploxi0n && window.ploxi0n.routeur && window.ploxi0n.boxion && !document.querySelector('#px-boot, .px-boot'), null, { timeout: 25000 }).catch(() => {}); await page.waitForTimeout(2600);
+      if (!i) {   // un téléphone qui a vécu : des ploxions du labo, un dossier, un compte, des tsoins, des notes
+        await page.evaluate(async () => { const B = window.ploxi0n.boxion, ids = ['spotify', 'mappion', 'trip', 'cubion', 'daron', 'chill', 'zbeul', 'agenda', 'notes', 'meteo', 'habits', 'wiki', 'nexus-map', 'ultimate-social', 'quetes', 'karlion', 'bion-lab', 'galaxion'], inst = (await B.get('marketplace', 'installes')) || [], idx = (await B.get('marketplace', 'installes-index')) || {};
+          for (const id of ids) { const d = { id, nom: id[0].toUpperCase() + id.slice(1), icone: '◇', js: 'window.jOSApps=window.jOSApps||{};window.jOSApps["' + id + '"]={manifest:{id:"' + id + '",name:"' + id + '"},mount(h){h.innerHTML="<p>' + id + ' est là</p>"}};', hash: 'h' + id, origine: 'https://labo.j0bot.ch', installe: new Date().toISOString(), bions: [], manquants: [] }; await B.put('ploxions', id, d); const { js, ...x } = d; idx[id] = x; }
+          await B.put('marketplace', 'installes', [...new Set([...inst, ...ids])]); await B.put('marketplace', 'installes-index', idx); await B.put('compte', 'courant', { nom: 'essai', jeton: 'jeton-essai', palier: 'xeroction', admin: true }); const a = (await B.get('reglages', 'accueil')) || {}; await B.put('reglages', 'accueil', { ...a, dossiers: [{ nom: 'à moi', ids: ['spotify', 'trip'] }], pages: a.pages || [] });
+          for (let k = 0; k < 40; k++) await B.append('tsoins', { kind: 'tsoin', id: 'v' + k, genre: 'fait', d: 'un moment ' + k, le: new Date(Date.now() - k * 864e5).toISOString() }); for (let k = 0; k < 6; k++) await B.put('box:notes', 'n' + k, { ns: 'notes', key: 'n' + k, name: 'n' + k, data: 'texte ' + k, savedAt: new Date().toISOString() }); });
+        await page.goto(url, { waitUntil: 'load' }); await page.waitForTimeout(4200);
+      }
+      await page.evaluate(() => { const y = [...document.querySelectorAll('button')].find((z) => z.textContent.trim() === 'ok'); if (y) y.click(); }); await page.waitForTimeout(1600); r[nom] = { ...(await etat()), dit: await page.evaluate(() => (document.querySelector('.px-edition') || {}).innerText), erreurs: erreurs.slice(0, 5) }; await ecrire('v' + i + '-' + nom);
+    }
+  } catch (e) { r.arret = e.message.split('\n')[0]; await ecrire('v-arret'); } finally { s.closeAllConnections(); s.close(); } return r;
+}

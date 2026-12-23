@@ -449,6 +449,19 @@ def modes_magasin
   Xcodeproj::Plist.write_to_path(info, plist)
   UI.success("build magasin, en arrière-plan : #{info["UIBackgroundModes"].join(', ')}")
 end
+# ⬡ (2.0.10) LE NUMÉRO DIT LAQUELLE : 1.0 = l'App Store, la version de package.json (2.0.x) = la complète. Avant, les deux étaient « 1.0 » dans TestFlight, et RS-7 a reçu
+# celle de l'App Store à la place de la sienne (« j'ai plus rien, vraiment rien »). Une 1.0 ne remplace pas une 2.0, et une 2.0 ne peut pas être soumise pour la 1.0.
+# Avant d'ajouter les extensions : elles prennent le numéro de l'app.
+VERSION_MAGASIN = "1.0"
+def version_du_build
+  require "xcodeproj"
+  require "json"
+  v = MAGASIN ? VERSION_MAGASIN : JSON.parse(File.read(File.expand_path("../package.json", __dir__), encoding: "UTF-8"))["version"]
+  projet = Xcodeproj::Project.open(File.expand_path("../#{PROJET}", __dir__))
+  projet.targets.each { |t| t.build_configurations.each { |c| c.build_settings["MARKETING_VERSION"] = v } }
+  projet.save
+  UI.success("version #{v} (#{MAGASIN ? "App Store" : "complète"})")
+end
 # ⬡ (2.0.9) la 1.0 n'a ni compte, ni labo, ni push : les autorisations qui n'y servent à rien s'en vont (le profil peut en avoir plus que l'app). Lancé même
 # avec PLOXI0N_BLE. Restent : Santé, Wi-Fi, HomeKit (le contrôleur), la météo, Game Center (Clickion), la mémoire, le groupe des widgets.
 HORS_MAGASIN = %w[com.apple.developer.applesignin com.apple.developer.associated-domains aps-environment com.apple.developer.usernotifications.communication]
@@ -528,6 +541,7 @@ platform :ios do
     end
     numero = [dernier + 1, (ENV["GITHUB_RUN_NUMBER"] || ENV["BUILD_NUMBER"] || 0).to_i].max
     increment_build_number(xcodeproj: PROJET, build_number: numero.to_s)
+    version_du_build
     begin
       ajouter_confidentialite
       ajouter_langues

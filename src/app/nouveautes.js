@@ -7,6 +7,11 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '2.0.10', titre: 'Laquelle est là', points: [
+    '⬡ Chaque version dit son nom : « App Store » ou « complète » (⚙ › À propos). Dans TestFlight, 1.0 est celle de l\'App Store, 2.0.10 la complète',
+    '◌ Passer de l\'une à l\'autre ne perd rien, et l\'app te le dit : combien de ploxions sont cachés, et qu\'ils reviennent',
+    '⚠ Quand le labo ne répond pas, elle le dit aussi, avec le bouton pour tout sauvegarder',
+  ] },
   { v: '2.0.9', titre: 'Prêt pour l\'App Store', points: [
     '⬡ La version App Store : 31 ploxions qui marchent seuls sur le téléphone, ni compte ni labo. Celle-ci, TestFlight, garde tout',
     '◈ Le mode bion : couche ton téléphone. À gauche tu tournes pour t\'approcher, à droite tu glisses, les deux ensemble c\'est le trion ; ton bion s\'ouvre un trou au milieu',

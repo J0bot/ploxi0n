@@ -208,8 +208,10 @@ const natif = {
   // 🤖 (0.75) le réseau local du contrôleur XERB0T : un WLED (10.0.0.7) et un Home Assistant (10.0.0.9:8123, jeton « bon ») simulés
   // (0.80) les mises à jour : le labo répond « 304, pas changé » pour un app.js
   // (0.81) le labo simulé pour les ploxions composés (le vrai ultimate-social, ses onglets) et le wiki (le vrai article « xerboxion »)
-  CapacitorHttp: { get: (o) => laboFaux(o.url),
+  // (2.0.10) globalThis.fauxLaboMort = true : le labo éteint, comme depuis le 22.12 (503)
+  CapacitorHttp: { get: (o) => (globalThis.fauxLaboMort && /j0bot\.ch|xerboxion\.org/.test(o.url) ? { status: 503, data: '<html>Service Unavailable</html>', headers: {}, url: o.url } : laboFaux(o.url)),
     request: (o) => { const u = new URL(o.url);
+    if (globalThis.fauxLaboMort && /(^|\.)(j0bot\.ch|xerboxion\.org)$/.test(u.hostname)) return { status: 503, data: '<html>Service Unavailable</html>', headers: {}, url: o.url };
     // ⬡ (2.0.3) un boxion servi pour de vrai sur cette machine (tools/boxion/servir-faux.mjs, ou un vrai boxion-kv) : une vraie requête, avec son délai
     if (u.hostname === '127.0.0.1') return fetch(o.url, { method: o.method, headers: o.headers, body: o.data == null ? undefined : JSON.stringify(o.data), signal: AbortSignal.timeout(o.readTimeout || 8000) }).then(async (r) => ({ status: r.status, data: await r.text(), headers: Object.fromEntries(r.headers), url: o.url }));
     const j = (status, data) => ({ status, data: JSON.stringify(data), headers: { 'Content-Type': 'application/json' }, url: o.url });

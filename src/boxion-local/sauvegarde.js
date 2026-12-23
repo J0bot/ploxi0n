@@ -11,6 +11,10 @@ export async function exporter(boxion, { version = '', le = new Date().toISOStri
   const { kv, logs } = await boxion.tout();
   return { ploxi0n: 'sauvegarde', v: 1, le, version, kv: kv.filter((x) => dedans(x.ns, x.key)).map((x) => [x.ns, x.key, x.valeur, x.maj]), logs: logs.map((x) => [x.log, x.t, x.entry]) };
 }
+/** l'écrire et ouvrir la feuille de partage ; → une phrase */
+export async function envoyerSauvegarde({ W = globalThis.window, boxion, version = '' }) {
+  const d = await exporter(boxion, { version }), nom = 'ploxi0n-' + d.le.slice(0, 10) + '.json'; await W.jOSNatif.envoyer(new W.File([JSON.stringify(d)], nom, { type: 'application/json' }), { titre: nom }); return d.kv.length + ' fiches, ' + d.logs.length + ' moments';
+}
 /** le texte d'un fichier → la sauvegarde, ou une erreur qui dit quoi */
 export function lireSauvegarde(texte) {
   let d = null; try { d = JSON.parse(texte); } catch (e) { throw new Error('ce fichier n\'est pas une sauvegarde de ploxi0n'); }

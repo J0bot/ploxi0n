@@ -176,6 +176,8 @@ export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLoc
       const c = await boxion.get(META, 'catalogue');
       return c ? { ...c, horsLigne: true } : { maj: null, items: [], horsLigne: true };
     },
+    /** (2.0.10) combien de ploxions installés avant sont cachés par la version App Store ; leur code reste là */
+    caches: async () => { await liste(); return magasin ? memoListe.filter((id) => !auPack(id)).length : 0; },
     packLocal: () => packLocal.slice(),
     // (12.10, RS-7 : « c'est ultra lent à ouvrir ») installes() relisait CHAQUE ploxion EN ENTIER (son bundle : jusqu'à 2 Mo) pour son nom et
     // son icône, deux fois par lancement : un index léger (META « installes ») suffit ; reconstruit une fois s'il manque ou s'il diverge

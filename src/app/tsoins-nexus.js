@@ -1,5 +1,9 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1797990650000,"Un boxion acheté se relie tout seul ; plusieurs adresses pour le même ; un Nexus ne reçoit rien ; bion-1 dans la version App Store"],
+export const COMMITS = [[1797992897000,"Les deux builds du 23.12 : 347 pour l'App Store, 348 pour tous les jours"],
+  [1797991948000,"2.0.9 : le build de tous les jours, avec le mode bion, la boîte et la sauvegarde [widgets] [notifs] [coffre] [xeroction] [tunnel]"],
+  [1797991287000,"2.0.9, la version App Store : 31 ploxions, ni compte ni labo, tes boxions et ton bion s'y relient [magasin] [widgets]"],
+  [1797991102000,"Le mode bion : le téléphone couché, le wormion à gauche, le portion à droite, le trou au milieu quand le bion est là"],
+  [1797990650000,"Un boxion acheté se relie tout seul ; plusieurs adresses pour le même ; un Nexus ne reçoit rien ; bion-1 dans la version App Store"],
   [1797990100000,"La fiche App Store : 32 captures, les réponses à Apple, l'accueil de la 1.0 ; un tsoin se range par ce qu'il raconte"],
   [1797989677000,"2.0.9 : la version App Store, sans compte ni labo ; la sauvegarde en un fichier ; le style des ploxions du pack"],
   [1797967139000,"2.0.8 : le scanner (RS-7 : « un appareil scanner qui détecte les objets et trouve les instructions pour n'importe quoi »)"],
