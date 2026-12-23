@@ -40,7 +40,7 @@ jobs:
       - run: npm test
       # ⌁ (0.99.105) le tunnel du xion : la poignée de main WireGuard et un paquet aller-retour (Rust, sur Linux, avant les minutes macOS)
       - name: Le tunnel (le test Rust)
-        if: ${{ contains(github.event.head_commit.message, '[tunnel]') || vars.PLOXI0N_TUNNEL == '1' }}
+        if: ${{ contains(github.event.head_commit.message, '[tunnel]') || vars.PLOXI0N_TUNNEL == '1' || !(contains(github.event.head_commit.message, '[magasin]') || contains(github.event.head_commit.message, '[nu]') || contains(github.event.head_commit.message, '[sans tunnel]')) }}
         run: cargo test --release --manifest-path ios/App/PloxionTunnel/wg/Cargo.toml
       - run: npm run build
   testflight:
@@ -61,7 +61,7 @@ jobs:
           # △ (0.99.103) le préréglage de départ : « [xerion] » ou « [xeroction] » dans le message (src/app/prefs.js, PRESETS)
           # ⬡ (0.99.106) le build de l'App Store : « [magasin] » dans le message (src/app/magasin.js)
           PLOXI0N_MAGASIN: ${{ contains(github.event.head_commit.message, '[magasin]') && '1' || '' }}
-          PLOXI0N_PRESET: ${{ contains(github.event.head_commit.message, '[xeroction]') && 'xeroction' || (contains(github.event.head_commit.message, '[xerion]') && 'xerion' || '') }}
+          PLOXI0N_PRESET: ${{ contains(github.event.head_commit.message, '[xeroction]') && 'xeroction' || (contains(github.event.head_commit.message, '[xerion]') && 'xerion' || (contains(github.event.head_commit.message, '[magasin]') && '' || 'xeroction')) }}
       - run: npx cap sync ios
       - uses: ruby/setup-ruby@v1
         with: { ruby-version: '3.3', bundler-cache: true }
@@ -79,7 +79,7 @@ jobs:
       # ⌁ (0.99.105) le VPN du xion : WireGuard en Rust (boringtun) compilé pour l'iPhone, avant fastlane (ajouter_tunnel l'attend) ; seulement
       # dans un build « [tunnel] » (ou la variable du dépôt PLOXI0N_TUNNEL=1)
       - name: Le tunnel (Rust pour l'iPhone)
-        if: ${{ contains(github.event.head_commit.message, '[tunnel]') || vars.PLOXI0N_TUNNEL == '1' }}
+        if: ${{ contains(github.event.head_commit.message, '[tunnel]') || vars.PLOXI0N_TUNNEL == '1' || !(contains(github.event.head_commit.message, '[magasin]') || contains(github.event.head_commit.message, '[nu]') || contains(github.event.head_commit.message, '[sans tunnel]')) }}
         env:
           IPHONEOS_DEPLOYMENT_TARGET: '17.0'
         run: |
@@ -99,6 +99,10 @@ jobs:
           MATCH_FORCE: ${{ inputs.regenerer_profil }}
           # ⬡ (2.0.1) le build de l'App Store : fastlane retire les modes d'arrière-plan sans code (modes_magasin)
           PLOXI0N_MAGASIN: ${{ contains(github.event.head_commit.message, '[magasin]') && '1' || '' }}
+          # ◈ (2.2.0, RS-7 23.12 : « juste on met tout ») tout build qui n'est pas « [magasin] » est COMPLET : toutes les options ci-dessous, sans étiquette. « [sans vlc carplay] »
+          # en laisse dehors, « [nu] » revient aux étiquettes. Ce qu'Apple n'a pas accordé sort tout seul (fastlane, assouplir)
+          PLOXI0N_COMPLET: ${{ !contains(github.event.head_commit.message, '[magasin]') && !contains(github.event.head_commit.message, '[nu]') && '1' || '' }}
+          PLOXI0N_MESSAGE: ${{ github.event.head_commit.message }}
           # les widgets : l'entrée du lancement manuel, ou la variable du dépôt PLOXI0N_WIDGETS=1 (Settings › Variables) pour chaque push
           PLOXI0N_WIDGETS: ${{ (inputs.widgets || contains(github.event.head_commit.message, '[widgets]')) && '1' || vars.PLOXI0N_WIDGETS }}
           # (0.99.45) les notifications riches : l'entrée du lancement manuel, « [notifs] » dans le message, ou la variable du dépôt PLOXI0N_NOTIFS=1

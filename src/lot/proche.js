@@ -32,7 +32,7 @@ export const PAGES = [['autour', '◉', 'autour'], ['messages', '≡', 'messages
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const httpsSeul = (u) => { try { const x = new URL(String(u)); return x.protocol === 'https:' ? x.href : null; } catch (e) { return null; } };
 
-export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () => {}, Contexte = W && (W.AudioContext || W.webkitAudioContext), maintenant = () => Date.now(), position = null, ouvrirLien = null, activite = null, garde = creerGarde(), assistance = '' }) {
+export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () => {}, Contexte = W && (W.AudioContext || W.webkitAudioContext), maintenant = () => Date.now(), position = null, ouvrirLien = null, activite = null, garde = creerGarde(), assistance = '', surEnsemble = () => {} }) {
   const e = { nom: '', salle: 'xerboxion', actif: false, moi: null, pairs: new Map(), messages: [],
     basse: null, basseHote: null, son: null, sonHote: null, ecoute: { basse: false, son: false }, erreur: '', salon: PUBLIC, info: '',
     page: null, nonLus: 0, carteEnAttente: null, scan: null };   // (0.99.35) la page ouverte (null : autour si éteint, messages sinon), ce qui est arrivé ailleurs, une carte reçue par un lien
@@ -313,6 +313,8 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
     peindre();
   }
   tuyau.surMessage(surPaquet); tuyau.surPair(surPair);
+  // ◈ (2.2.0) un ami lance « ensemble » pendant l'appel : Apple a déjà demandé, et on a dit oui. Proche s'ouvre ; il ne démarre qu'au toucher (il annoncerait aussi ce téléphone autour)
+  if (tuyau.ensemble) tuyau.ensemble.sur((x) => { if (x.actif && !e.actif) { e.info = '◈ on t\'attend dans l\'appel : touche « démarrer »'; e.page = 'autour'; try { surEnsemble(); } catch (er) { /* */ } } peindre(); });
 
   function ajouterMessage(m) { e.messages.push(m); if (e.messages.length > 80) e.messages.shift(); boxion.put('reglages', 'proche-messages', e.messages.slice(-40)).catch(() => {}); peindre('messages'); }
   boxion.get('reglages', 'proche-messages').then(l => { if (Array.isArray(l) && !e.messages.length) e.messages = l.slice(-40); }).catch(() => {});
@@ -653,7 +655,7 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
       + '<nav class="px-pr-onglets" role="tablist" data-pr-onglets></nav>'
       + '<p class="px-pr-err" data-pr-err hidden></p><p class="px-pr-info" data-pr-info hidden></p>'
       // ◉ autour : qui je suis, démarrer, qui est là
-      + '<section data-pr-section="autour"><div class="px-pr-id" data-neurone><input type="text" maxlength="24" placeholder="ton nom" data-pr-nom><input type="text" maxlength="40" placeholder="la salle" data-pr-salle><button type="button" data-pr="allumer"></button></div>'
+      + '<section data-pr-section="autour"><div class="px-pr-id" data-neurone><input type="text" maxlength="24" placeholder="ton nom" data-pr-nom><input type="text" maxlength="40" placeholder="la salle" data-pr-salle><button type="button" data-pr="allumer"></button></div>' + (tuyau.ensemble ? '<button type="button" class="px-pr-b px-pr-ens" data-pr="ensemble"></button>' : '')
       + '<p class="px-sous">les téléphones autour, sans internet : chacun relaie les messages des autres, aussi loin que le maillage va ; les privés sont chiffrés de bout en bout. Rien n\'est annoncé avant « démarrer ».</p>'
       + '<h3 class="px-pr-t">qui est là</h3><div class="px-pr-pairs" data-pr-pairs></div><h3 class="px-pr-t">◈ la carte du maillage</h3><div data-pr-carte-maille><p class="px-sous">elle se dessine dès qu\'un voisin est relié</p></div><h3 class="px-pr-t">⌖ les nœuds sur la carte</h3><div data-pr-noeuds></div></section>'
       // ≡ messages
@@ -695,6 +697,7 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
         dm.hidden = false; dm.innerHTML = '◈ <span data-pr-code>…</span> ' + (pr.verifie ? '<b>✓ vérifié</b>' : '<button type="button" data-pr-verif="' + fp + '">✓ c\'est le même code</button>') + ' <button type="button" data-pr-fav="' + fp + '">' + (pr.favori || maille.favoris().some(x => x.fp === fp) ? '✦' : '✧') + '</button>';
         maille.codeSecurite(fp).then(cd => { const x = $('[data-pr-code]'); if (x) x.textContent = cd ? 'le code avec lui : ' + cd + ' (compare-le en vrai)' : 'pas encore sa clé'; }); maille.lire(e.salon); } else dm.hidden = true; }
       const b = $('[data-pr="allumer"]'); b.textContent = e.actif ? '■ éteindre' : '◉ démarrer'; b.classList.toggle('on', e.actif);
+      const en = $('[data-pr="ensemble"]'); if (en) { const x = tuyau.ensemble.etat(); en.innerHTML = x.actif ? '◈ ensemble dans l\'appel · ' + (x.monde || 'personne encore') + '<small>toucher pour en sortir</small>' : '◈ ensemble, de loin<small>pendant un appel FaceTime : ce qui se dit et se joue ici leur arrive aussi</small>'; en.classList.toggle('on', x.actif); }
       const et = $('[data-pr-etat]'); et.textContent = e.actif ? '● ' + (e.nom || 'ploxion') + ' · ' + e.salle + ' · ' + ((maille ? maille.pairs().length : 0) || e.pairs.size) + ' autour' : '○ éteint'; et.classList.toggle('on', e.actif);
       montrerPage();
       for (const s of ['[data-pr-nom]', '[data-pr-salle]']) $(s).disabled = e.actif;
@@ -758,6 +761,7 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
       const to = ev.target.closest('[data-pr-ton]'); if (to) { hebergerBasse({ tonique: +to.getAttribute('data-pr-ton') }); vibrer('selection'); return; }
       const b = ev.target.closest('[data-pr]'); if (!b) return; const a = b.getAttribute('data-pr');
       if (a === 'allumer') { if (e.actif) arreter(); else demarrer({ nom: $('[data-pr-nom]').value, salle: $('[data-pr-salle]').value }); }
+      else if (a === 'ensemble') { const x = tuyau.ensemble.etat(); vibrer('selection'); if (x.actif) tuyau.ensemble.quitter().catch(() => {}); else (e.actif ? Promise.resolve(true) : demarrer({ nom: $('[data-pr-nom]').value, salle: $('[data-pr-salle]').value })).then((ok) => (ok === false ? null : tuyau.ensemble.commencer('ploxi0n · ' + e.salle))).catch((er) => { e.info = '◈ ' + ((er && er.message) || er); peindre(); }); }
       else if (a === 'envoyer') { const i = $('[data-pr-msg]'); if (envoyerMessage(i.value)) i.value = ''; }
       else if (a === 'basse-heberger') hebergerBasse({});
       else if (a === 'basse-stop') arreterBasse();

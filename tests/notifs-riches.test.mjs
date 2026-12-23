@@ -16,7 +16,7 @@ test('🔔 l\'extension : une personne → INSendMessageIntent + INPerson ; une 
 
 test('🔔 fastlane : la cible et l\'identifiant derrière PLOXI0N_NOTIFS, signés avec l\'app ; le workflow a l\'option', () => {
   const f = lire('fastlane/Fastfile');
-  assert.ok(f.includes('NOTIFS = ENV["PLOXI0N_NOTIFS"] == "1"') && f.includes('def ajouter_notifs') && f.includes('def identifiant_notifs'));
+  assert.ok(f.includes('NOTIFS = voulu("NOTIFS")') && f.includes('def ajouter_notifs') && f.includes('def identifiant_notifs'));
   assert.ok(f.includes('(NOTIFS ? [NOT_ID] : [])') && f.includes('targets: ["PloxionNotifs"]'));
   const w = lire('.github/workflows/ios.yml'); assert.ok(w.includes('PLOXI0N_NOTIFS:') && w.includes('notifs: { description:'));
   const app = lire('ios/App/App/App.entitlements'); assert.ok(app.includes('com.apple.developer.usernotifications.communication'));

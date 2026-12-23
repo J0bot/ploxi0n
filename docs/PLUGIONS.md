@@ -2,13 +2,17 @@
 
 RS-7, 23.12 : « j'aimerais que tu me dises tout ce qui me manque pour réussir à avoir la fin de tous les plugions », puis : « active tout […] lance pas de build maintenant […] branche tout et montre-moi ».
 
-## 1. Écrits, pas dans le 355, prêts pour le prochain build
-| plugion | étiquette | reste |
-| --- | --- | --- |
-| Proche en Bluetooth, iPhone ↔ Android et PC (`PloxiBLE`) | `[ble]` | rien |
-| le lecteur VLC (MKV, DTS, sous-titres) | `[vlc]` | rien |
-| « partager avec ploxi0n » depuis les autres apps | `[partage]` | le groupe est coché (RS-7, 23.12) |
-| CarPlay (la musique dans la voiture) | `[carplay]` | la case « CarPlay Audio App » sur `ch.j0bot.ploxi0n` : RS-7 |
+## 1. Le prochain build les a tous
+`[build]` suffit (2.2.0) : tout est allumé d'office dans la version complète. Ces cinq-là n'étaient pas dans le 355 :
+| plugion | reste |
+| --- | --- |
+| Proche en Bluetooth, iPhone ↔ Android et PC (`PloxiBLE`) | rien |
+| le lecteur VLC (MKV, DTS, sous-titres) | rien |
+| « partager avec ploxi0n » depuis les autres apps | rien : le groupe est coché (RS-7, 23.12) |
+| CarPlay (la musique dans la voiture) | le build demande la capacité à Apple lui-même ; s'il refuse, la case « CarPlay Audio App » |
+| SharePlay (`PloxiEnsemble`), les moments du Journal (`PloxiJournal`) | pareil : « Group Activities », « Journaling Suggestions » |
+
+Une case qui manque ne casse plus le build : le plugion sort, le reste part, et le journal du build dit laquelle cocher.
 
 ## 2. Branchés dans leurs ploxions (2.2.0)
 | plugion | où |
@@ -22,12 +26,14 @@ RS-7, 23.12 : « j'aimerais que tu me dises tout ce qui me manque pour réussir 
 | lieux | Autour : chercher, prévenir en arrivant |
 | distance | Proche, une fois acceptée des deux côtés |
 | dessin | un tsoin |
+| ensemble (SharePlay) | Proche : les mêmes messages, la même basse, avec des amis loin, pendant un appel FaceTime |
+| journal | un tsoin : un moment que l'iPhone propose (lieu, musique, photo, l'heure où il a eu lieu) |
 | écran | filmer avec les gestes ; les Ambiances sur une enceinte |
 | câble | bion-1 (Android) |
 | recherche | les ploxions dans la recherche de l'iPhone (2.1.0) |
 
 ## 3. À écrire (décidé par RS-7 le 23.12)
-SharePlay · les suggestions du Journal · les notifications et les appels app fermée, par le boxion · l'app Apple Watch · la couche Image Playground, l'AR d'Android (ARCore), Android Auto.
+Les notifications et les appels app fermée, par le boxion · l'app Apple Watch · la couche Image Playground, l'AR d'Android (ARCore), Android Auto.
 
 ## Jamais (RS-7, 23.12)
 Un clavier ploxi0n : toujours le clavier du téléphone. Firebase. Le temps d'écran.

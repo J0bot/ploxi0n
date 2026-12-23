@@ -29,16 +29,23 @@ WID_ID = "#{APP_ID}.widgets"
 # ⬡ (2.0.9) la version App Store : ni notifications riches (le push du labo), ni coffre, ni VPN (son chiffrement à lui changerait la réponse donnée à Apple), même si
 # une variable du dépôt les allume
 HORS_1_0 = ENV["PLOXI0N_MAGASIN"] == "1"
-WIDGETS = ENV["PLOXI0N_WIDGETS"] == "1"
+# ◈ (2.2.0) LA VERSION COMPLÈTE (RS-7, 23.12 : « dans le TestFlight on s'en fout, juste on met tout ») : tout build qui n'est pas « [magasin] » a toutes ses options, sans
+# étiquette. « [sans vlc carplay] » dans le message en laisse dehors ; « [nu] » revient aux étiquettes une par une. Ce qu'Apple n'a pas encore accordé sort tout seul (assouplir).
+COMPLET = ENV["PLOXI0N_COMPLET"] == "1" && !HORS_1_0
+SANS = (ENV["PLOXI0N_MESSAGE"].to_s[/\[sans ([^\]]+)\]/, 1] || "").downcase.split(/[\s,]+/)
+def voulu(nom)
+  !SANS.include?(nom.downcase) && (ENV["PLOXI0N_#{nom}"] == "1" || COMPLET)
+end
+WIDGETS = voulu("WIDGETS")
 NOT_ID = "#{APP_ID}.notifs"
-NOTIFS = ENV["PLOXI0N_NOTIFS"] == "1" && !HORS_1_0   # (0.99.45) les notifications riches (l'avatar, le glyphe) : sans lui, le build est celui d'avant
+NOTIFS = voulu("NOTIFS") && !HORS_1_0   # (0.99.45) les notifications riches (l'avatar, le glyphe) : sans lui, le build est celui d'avant
 PAR_ID = "#{APP_ID}.partage"
-PARTAGE = ENV["PLOXI0N_PARTAGE"] == "1"   # (0.99.83) « partager avec ploxi0n » (la feuille de partage d'iOS) : sans lui, le build est celui d'avant
+PARTAGE = voulu("PARTAGE")   # (0.99.83) « partager avec ploxi0n » (la feuille de partage d'iOS) : sans lui, le build est celui d'avant
 COF_ID = "#{APP_ID}.coffre"
-COFFRE = ENV["PLOXI0N_COFFRE"] == "1" && !HORS_1_0   # (02.12) le coffre dans le remplissage automatique d'iOS : sans lui, le build est celui d'avant
+COFFRE = voulu("COFFRE") && !HORS_1_0   # (02.12) le coffre dans le remplissage automatique d'iOS : sans lui, le build est celui d'avant
 TUN_ID = "#{APP_ID}.tunnel"
-TUNNEL = ENV["PLOXI0N_TUNNEL"] == "1" && !HORS_1_0   # ⌁ (0.99.105) le VPN du xion (l'extension PloxionTunnel, WireGuard en Rust) : sans lui, le build est celui d'avant
-VLC = ENV["PLOXI0N_VLC"] == "1"   # le lecteur VLC (0.49) : sans lui, le lecteur intégré n'a que le moteur d'Apple   # l'interrupteur des widgets : sans lui, le build est exactement celui d'avant
+TUNNEL = voulu("TUNNEL") && !HORS_1_0   # ⌁ (0.99.105) le VPN du xion (l'extension PloxionTunnel, WireGuard en Rust) : sans lui, le build est celui d'avant
+VLC = voulu("VLC")   # le lecteur VLC (0.49) : sans lui, le lecteur intégré n'a que le moteur d'Apple   # l'interrupteur des widgets : sans lui, le build est exactement celui d'avant
 
 # Les WIDGETS (ios/App/PloxionWidgets) : la cible d'extension est ajoutée au projet ICI, sur le Mac de la CI (gem xcodeproj, livrée avec
 # fastlane), jamais à la main dans le .pbxproj ; idempotent. Elle est embarquée dans l'app (PlugIns), même version et même build.
@@ -421,7 +428,7 @@ end
 # (0.99.24) LE MAILLAGE EN BLUETOOTH BASSE CONSOMMATION (PloxiBLE dans AppDelegate.swift, derrière #if PLOXI0N_BLE) : PLOXI0N_BLE=1 → la
 # condition de compilation sur la cible App, et le mode d'arrière-plan bluetooth-peripheral dans Info.plist (gem xcodeproj, sur le Mac de
 # la CI). Sans l'option, le build est exactement celui d'avant : le Swift du BLE n'est même pas compilé.
-BLE = ENV["PLOXI0N_BLE"] == "1"
+BLE = voulu("BLE")
 def ajouter_ble
   require "xcodeproj"
   projet = Xcodeproj::Project.open(File.expand_path("../#{PROJET}", __dir__))
@@ -443,7 +450,7 @@ end
 # ◈ (2.1.0) LES PLUGIONS (ios/App/App/Plugions.swift, option PLOXI0N_PLUGIONS, « [plugions] » dans le message) : l'agenda, la langue, le papier, les capteurs, les sons,
 # l'haptique fine, le MIDI, la distance, le crayon, Spotlight, l'écran, les lieux, et la partie web sans nouveau build. Le fichier rejoint la cible App ICI, avec sa
 # condition de compilation et les phrases des autorisations ; sans l'option, le build est exactement celui d'avant. Jamais dans la version App Store (2.5.2).
-PLUGIONS = ENV["PLOXI0N_PLUGIONS"] == "1" && !HORS_1_0
+PLUGIONS = voulu("PLUGIONS") && !HORS_1_0
 PHRASES_PLUGIONS = {
   "NSCalendarsFullAccessUsageDescription" => "Pour montrer ton agenda dans ploxi0n et y ajouter ce que tu demandes. Il reste sur ton téléphone.",
   "NSCalendarsUsageDescription" => "Pour montrer ton agenda dans ploxi0n et y ajouter ce que tu demandes. Il reste sur ton téléphone.",
@@ -524,7 +531,7 @@ end
 # l'autorisation dans App.entitlements (com.apple.developer.carplay-<type> ; PLOXI0N_CARPLAY_TYPE = audio, le défaut, ou driving-task), la scène
 # CarPlay dans Info.plist. L'autorisation doit d'abord être ACCORDÉE par Apple sur l'identifiant de l'app (docs/CARPLAY.md), puis le profil
 # régénéré (le workflow : regenerer_profil) : sans elle, la signature échoue.
-CARPLAY = ENV["PLOXI0N_CARPLAY"] == "1"
+CARPLAY = voulu("CARPLAY")
 CARPLAY_TYPE = %w[audio driving-task].include?(ENV["PLOXI0N_CARPLAY_TYPE"].to_s) ? ENV["PLOXI0N_CARPLAY_TYPE"] : "audio"
 def ajouter_carplay
   require "xcodeproj"
@@ -552,6 +559,128 @@ def ajouter_carplay
                                                                 "UISceneDelegateClassName" => "$(PRODUCT_MODULE_NAME).PloxiCarPlayScene" }]
   Xcodeproj::Plist.write_to_path(info, plist)
   UI.success("CarPlay compilé (PLOXI0N_CARPLAY), autorisation com.apple.developer.carplay-#{CARPLAY_TYPE}, scène CarPlay déclarée")
+end
+
+# une condition de compilation de l'app, posée ou retirée
+def condition_app(nom, oui = true)
+  require "xcodeproj"
+  projet = Xcodeproj::Project.open(File.expand_path("../#{PROJET}", __dir__))
+  projet.targets.find { |t| t.name == "App" }.build_configurations.each do |c|
+    v = c.build_settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"]
+    l = v.is_a?(Array) ? v : v.to_s.split(" ")
+    l = ["$(inherited)"] if l.empty?
+    c.build_settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = (oui ? (l + [nom]).uniq : l - [nom]).join(" ")
+  end
+  projet.save
+end
+# un module d'Apple plus récent que le plus vieil iPhone accepté : relié sans être exigé (l'app démarre s'il manque)
+def cadre_souple(nom, oui = true)
+  require "xcodeproj"
+  projet = Xcodeproj::Project.open(File.expand_path("../#{PROJET}", __dir__))
+  projet.targets.find { |t| t.name == "App" }.build_configurations.each do |c|
+    v = c.build_settings["OTHER_LDFLAGS"]
+    v = v.is_a?(Array) ? v : v.to_s.split(" ")
+    v = ["$(inherited)"] if v.empty?
+    i = v.each_cons(2).find_index { |a, b| a == "-weak_framework" && b == nom }
+    v = v[0...i] + v[(i + 2)..] if i && !oui
+    c.build_settings["OTHER_LDFLAGS"] = oui && !i ? v + ["-weak_framework", nom] : v
+  end
+  projet.save
+end
+# un droit dans App.entitlements (valeur nil : il s'en va)
+def droit_app(cle, valeur)
+  require "xcodeproj"
+  f = File.expand_path("../ios/App/App/App.entitlements", __dir__)
+  e = Xcodeproj::Plist.read_from_path(f)
+  valeur.nil? ? e.delete(cle) : e[cle] = valeur
+  Xcodeproj::Plist.write_to_path(e, f)
+end
+# une capacité demandée à Apple par la clé API ; true si elle vient d'être ajoutée (le profil doit suivre) ; jamais bloquant
+def capacite_app(type)
+  bid = bundle_exact(APP_ID)
+  return false unless bid
+  asc(:post, "bundleIdCapabilities", { data: { type: "bundleIdCapabilities", attributes: { capabilityType: type }, relationships: { bundleId: { data: { type: "bundleIds", id: bid["id"] } } } } })
+  UI.success("#{type} ajoutée sur #{APP_ID} : le profil sera régénéré")
+  true
+rescue => e
+  UI.message("#{type} sur #{APP_ID} : #{e.message} (déjà là, ou à cocher chez Apple)")
+  false
+end
+
+# ◈ (2.2.0) CE QUI DÉPEND D'UNE CASE CHEZ APPLE : le droit, la condition du Swift, la capacité que la clé API sait demander. Après la signature, le profil est lu : un droit
+# qu'il ne porte pas fait échouer tout le build. Dans la version complète, il sort (le Swift aussi) et le journal dit quelle case cocher ; le reste part quand même.
+ENSEMBLE = voulu("ENSEMBLE") && PLUGIONS   # SharePlay
+JOURNAL = voulu("JOURNAL") && PLUGIONS     # les suggestions du Journal
+SOUPLES = [
+  (CARPLAY ? { nom: "CarPlay", droit: "com.apple.developer.carplay-#{CARPLAY_TYPE}", condition: "PLOXI0N_CARPLAY", capacite: "CARPLAY_PLAYABLE_CONTENT", case: "CarPlay Audio App (Additional Capabilities)" } : nil),
+  (ENSEMBLE ? { nom: "SharePlay", droit: "com.apple.developer.group-session", condition: "PLOXI0N_ENSEMBLE", capacite: "GROUP_ACTIVITIES", case: "Group Activities" } : nil),
+  (JOURNAL ? { nom: "les suggestions du Journal", droit: "com.apple.developer.journal.allow", valeur: ["suggestions"], cadre: "JournalingSuggestions", condition: "PLOXI0N_JOURNAL", capacite: "JOURNALING_SUGGESTIONS", case: "Journaling Suggestions" } : nil),
+].compact
+def ajouter_souples
+  SOUPLES.each do |s|
+    next if s[:nom] == "CarPlay"   # ajouter_carplay a déjà posé le sien, et sa scène
+    condition_app(s[:condition])
+    droit_app(s[:droit], s[:valeur] || true)
+    cadre_souple(s[:cadre]) if s[:cadre]
+  end
+end
+def retirer_souple(s)
+  condition_app(s[:condition], false)
+  droit_app(s[:droit], nil)
+  cadre_souple(s[:cadre], false) if s[:cadre]
+  if s[:nom] == "CarPlay"
+    plist = File.expand_path("../ios/App/App/Info.plist", __dir__)
+    info = Xcodeproj::Plist.read_from_path(plist)
+    man = info["UIApplicationSceneManifest"] || {}
+    (man["UISceneConfigurations"] || {}).delete("CPTemplateApplicationSceneSessionRoleApplication")
+    man["UIApplicationSupportsMultipleScenes"] = false
+    Xcodeproj::Plist.write_to_path(info, plist)
+  end
+  UI.important("⚠ #{s[:nom]} n'est PAS dans ce build : Apple n'a pas encore « #{s[:case]} » sur #{APP_ID}. Coche la case (Certificates, Identifiers & Profiles), le prochain build l'aura")
+end
+# une extension retirée du build : sa cible, son embarquement, sa dépendance (l'app part sans elle)
+def retirer_extension(nom)
+  require "xcodeproj"
+  projet = Xcodeproj::Project.open(File.expand_path("../#{PROJET}", __dir__))
+  cible = projet.targets.find { |t| t.name == nom }
+  return unless cible
+  app = projet.targets.find { |t| t.name == "App" }
+  app.copy_files_build_phases.each { |ph| ph.files.select { |f| f.file_ref == cible.product_reference }.each { |f| ph.remove_build_file(f) } }
+  app.dependencies.select { |d| d.target == cible }.each { |d| d.target_proxy&.remove_from_project; d.remove_from_project }
+  produit = cible.product_reference
+  cible.build_configuration_list&.remove_from_project
+  cible.remove_from_project
+  produit&.remove_from_project
+  projet.save
+end
+# les droits que porte un profil d'Apple (après match) ; nil s'il ne se lit pas
+def droits_du_profil(ident)
+  c = ENV["sigh_#{ident}_appstore_profile-path"].to_s
+  return nil if c.empty?
+  x = `security cms -D -i "#{c}" 2>/dev/null`
+  return nil if x.empty?
+  require "xcodeproj"
+  require "tmpdir"
+  f = File.join(Dir.mktmpdir, "profil.plist")
+  File.write(f, x)
+  Xcodeproj::Plist.read_from_path(f)["Entitlements"]
+rescue => e
+  UI.message("le profil de #{ident} ne se lit pas : #{e.message}")
+  nil
+end
+# après la signature : ce que le profil ne porte pas sort. resigner : régénérer les profils (une seule fois) ; → les extensions laissées dehors
+def assouplir(deja, resigner)
+  manque = lambda { d = droits_du_profil(APP_ID); d ? SOUPLES.reject { |s| d.key?(s[:droit]) } : [] }
+  sans_groupe = lambda { d = PARTAGE ? droits_du_profil(PAR_ID) : nil; !d.nil? && !(d["com.apple.security.application-groups"] || []).include?("group.#{APP_ID}") }
+  if (manque.call.any? || sans_groupe.call) && !deja
+    UI.important("un profil n'a pas encore tout (#{(manque.call.map { |s| s[:nom] } + (sans_groupe.call ? ['le groupe du partage'] : [])).join(', ')}) : je les régénère")
+    resigner.call
+  end
+  manque.call.each { |s| retirer_souple(s) }
+  return [] unless sans_groupe.call
+  retirer_extension("PloxionPartage")
+  UI.important("⚠ « partager avec ploxi0n » n'est PAS dans ce build : #{PAR_ID} n'a pas le groupe group.#{APP_ID}")
+  ["PloxionPartage"]
 end
 
 # l'identifiant des widgets sur le compte développeur, avec App Groups (le GROUPE lui-même s'assigne dans le portail : l'API ne le permet pas)
@@ -597,6 +726,7 @@ platform :ios do
     ajouter_ble if BLE
     ajouter_carplay if CARPLAY
     ajouter_plugions if PLUGIONS
+    ajouter_souples
     if WIDGETS
       ajouter_widgets
       identifiant_widgets
@@ -621,6 +751,10 @@ platform :ios do
       identifiant_tunnel
       droit_tunnel_app
       regenerer = true if capacite_tunnel_app
+    end
+    if SOUPLES.map { |s| capacite_app(s[:capacite]) }.any?
+      regenerer = true
+      sleep(45)   # Apple propage une capacité neuve : un profil régénéré tout de suite ne l'aurait pas (le coffre, 02.12)
     end
     ids = [APP_ID] + (WIDGETS ? [WID_ID] : []) + (NOTIFS ? [NOT_ID] : []) + (PARTAGE ? [PAR_ID] : []) + (COFFRE ? [COF_ID] : []) + (TUNNEL ? [TUN_ID] : [])
     cibles = ["App"] + (WIDGETS ? ["PloxionWidgets"] : []) + (NOTIFS ? ["PloxionNotifs"] : []) + (PARTAGE ? ["PloxionPartage"] : []) + (COFFRE ? ["PloxionCoffre"] : []) + (TUNNEL ? ["PloxionTunnel"] : [])
@@ -659,9 +793,10 @@ platform :ios do
         UI.user_error!("le profil de #{APP_ID} n'a toujours pas #{DROIT_AUTOFILL} : la capacité AutoFill Credential Provider n'est pas active sur l'identifiant chez Apple") if !contenu.empty? && !contenu.include?(DROIT_AUTOFILL)
         UI.success("le profil de #{APP_ID} porte le remplissage automatique") if contenu.include?(DROIT_AUTOFILL)
       end
+      dehors = COMPLET ? assouplir(regenerer, -> { signer.call(true) }) : []   # ◈ (2.2.0) la version complète : ce qu'Apple n'a pas accordé sort, le build part
       # 🚗 (0.99.103) un build CarPlay : le profil de l'app DOIT porter com.apple.developer.carplay-<type> (sinon la signature échoue). La
       # capacité « CarPlay Audio App » cochée sur l'identifiant chez Apple (Additional Capabilities), le profil est régénéré une fois s'il ne l'a pas
-      if CARPLAY
+      if CARPLAY && !COMPLET
         droit_carplay = "com.apple.developer.carplay-#{CARPLAY_TYPE}"
         lire_profil = lambda { c = ENV["sigh_#{APP_ID}_appstore_profile-path"].to_s; c.empty? ? "" : `security cms -D -i "#{c}" 2>/dev/null` }
         contenu = lire_profil.call
@@ -699,7 +834,7 @@ platform :ios do
         update_code_signing_settings(path: PROJET, use_automatic_signing: false, team_id: ENV["APPLE_TEAM_ID"], targets: ["PloxionNotifs"],
                                      code_sign_identity: "Apple Distribution", profile_name: profils[NOT_ID], build_configurations: ["Release"])
       end
-      if PARTAGE
+      if PARTAGE && !dehors.include?("PloxionPartage")
         profils[PAR_ID] = ENV["sigh_#{PAR_ID}_appstore_profile-name"]
         update_code_signing_settings(path: PROJET, use_automatic_signing: false, team_id: ENV["APPLE_TEAM_ID"], targets: ["PloxionPartage"],
                                      code_sign_identity: "Apple Distribution", profile_name: profils[PAR_ID], build_configurations: ["Release"])

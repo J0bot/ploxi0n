@@ -8,6 +8,7 @@
 //   PloxiDessin     le crayon                               PloxiSpotlight  la recherche de l'iPhone
 //   PloxiMaj        une nouvelle version de la partie web, sans nouveau build
 //   PloxiEcran      filmer l'écran, AirPlay                 PloxiLieux      chercher, un chemin, prévenir en arrivant
+//   PloxiEnsemble   SharePlay (option PLOXI0N_ENSEMBLE)     PloxiJournal    les suggestions du Journal (option PLOXI0N_JOURNAL)
 #if PLOXI0N_PLUGIONS
 import UIKit
 import SwiftUI
@@ -41,6 +42,13 @@ import Translation
 #if canImport(FoundationModels)
 import FoundationModels
 #endif
+#if PLOXI0N_ENSEMBLE
+import GroupActivities
+import Combine
+#endif
+#if PLOXI0N_JOURNAL && canImport(JournalingSuggestions)
+import JournalingSuggestions
+#endif
 
 private func methodes(_ noms: String...) -> [CAPPluginMethod] { noms.map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) } }
 private func date(_ call: CAPPluginCall, _ cle: String) -> Date? { call.getDouble(cle).map { Date(timeIntervalSince1970: $0 / 1000) } }
@@ -53,7 +61,14 @@ private func nouveauFichier(_ dossier: String, _ ext: String) -> URL {
 }
 /// tous les plugions, pour PloxionVC.capacitorDidLoad
 func ploxiPlugions() -> [CAPPlugin & CAPBridgedPlugin] {
-    [PloxiAgenda(), PloxiLangue(), PloxiDocument(), PloxiCapteurs(), PloxiEcoute(), PloxiToucher(), PloxiMidi(), PloxiDistance(), PloxiDessin(), PloxiSpotlight(), PloxiEcran(), PloxiLieux(), PloxiMaj()]
+    var l: [CAPPlugin & CAPBridgedPlugin] = [PloxiAgenda(), PloxiLangue(), PloxiDocument(), PloxiCapteurs(), PloxiEcoute(), PloxiToucher(), PloxiMidi(), PloxiDistance(), PloxiDessin(), PloxiSpotlight(), PloxiEcran(), PloxiLieux(), PloxiMaj()]
+    #if PLOXI0N_ENSEMBLE
+    l.append(PloxiEnsemble())
+    #endif
+    #if PLOXI0N_JOURNAL && canImport(JournalingSuggestions)
+    if #available(iOS 17.2, *) { l.append(PloxiJournal()) }
+    #endif
+    return l
 }
 
 // ---- ▦ L'AGENDA ET LES RAPPELS ----
@@ -618,6 +633,139 @@ public class PloxiDistance: CAPPlugin, CAPBridgedPlugin, NISessionDelegate {
     public func session(_ session: NISession, didRemove nearbyObjects: [NINearbyObject], reason: NINearbyObject.RemovalReason) { if let q = nom(session) { notifyListeners("perdu", data: ["qui": q]) } }
     public func session(_ session: NISession, didInvalidateWith error: Error) { if let q = nom(session) { sessions[q] = nil; notifyListeners("perdu", data: ["qui": q, "raison": error.localizedDescription]) } }
 }
+
+// ---- ◈ ENSEMBLE (2.2.0) : SharePlay. Le même tuyau que Proche, mais pour des amis loin : un appel FaceTime, et les paquets passent (chiffrés par Apple, de bout en bout).
+// commencer({ titre }) : en appel, il propose l'activité ; sinon, la feuille d'Apple pour appeler quelqu'un. « pair », « message », comme PloxiProche ; « etat » { actif, monde }.
+#if PLOXI0N_ENSEMBLE
+struct EnsembleXerboxion: GroupActivity {
+    static let activityIdentifier = "ch.j0bot.ploxi0n.ensemble"
+    let titre: String
+    var metadata: GroupActivityMetadata { var m = GroupActivityMetadata(); m.title = titre; m.subtitle = "ploxi0n"; m.type = .generic; return m }
+}
+struct PaquetEnsemble: Codable { let d: String }
+@objc(PloxiEnsemble)
+public class PloxiEnsemble: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "PloxiEnsemble", jsName = "PloxiEnsemble"
+    public let pluginMethods: [CAPPluginMethod] = methodes("etat", "commencer", "envoyer", "quitter")
+    private var session: GroupSession<EnsembleXerboxion>?, messager: GroupSessionMessenger?, abos: Set<AnyCancellable> = [], taches: [Task<Void, Never>] = [], la: [String: Participant] = [:]
+    private let observateur = GroupStateObserver()
+    override public func load() {
+        Task { @MainActor [weak self] in for await s in EnsembleXerboxion.sessions() { self?.entrer(s) } }   // un ami lance l'activité : Apple a déjà demandé « rejoindre ? »
+    }
+    private func nom(_ p: Participant) -> String { "s:" + p.id.uuidString.lowercased() }
+    @MainActor private func dire() { notifyListeners("etat", data: ["actif": session != nil, "monde": la.count, "titre": session?.activity.titre ?? ""], retainUntilConsumed: true) }
+    @MainActor private func entrer(_ s: GroupSession<EnsembleXerboxion>) {
+        sortir(); session = s
+        let m = GroupSessionMessenger(session: s); messager = m
+        s.$activeParticipants.sink { [weak self] l in Task { @MainActor in self?.monde(l, moi: s.localParticipant) } }.store(in: &abos)
+        s.$state.sink { [weak self] e in if case .invalidated = e { Task { @MainActor in if self?.session?.id == s.id { self?.sortir(); self?.dire() } } } }.store(in: &abos)
+        taches.append(Task { @MainActor [weak self] in for await (p, c) in m.messages(of: PaquetEnsemble.self) { if let ici = self { ici.notifyListeners("message", data: ["de": ici.nom(c.source), "donnees": p.d]) } } })
+        s.join(); dire()
+    }
+    @MainActor private func monde(_ l: Set<Participant>, moi: Participant) {
+        var n: [String: Participant] = [:]
+        for p in l where p != moi { n[nom(p)] = p }
+        for k in la.keys where n[k] == nil { notifyListeners("pair", data: ["id": k, "etat": "perdu"]) }
+        for k in n.keys where la[k] == nil { notifyListeners("pair", data: ["id": k, "etat": "connecte"]) }
+        la = n; dire()
+    }
+    @MainActor private func sortir() {
+        for t in taches { t.cancel() }
+        taches = []; abos = []; messager = nil
+        for k in la.keys { notifyListeners("pair", data: ["id": k, "etat": "perdu"]) }
+        la = [:]; session?.leave(); session = nil
+    }
+    @objc func etat(_ call: CAPPluginCall) { Task { @MainActor in call.resolve(["actif": session != nil, "monde": la.count, "enAppel": observateur.isEligibleForGroupSession]) } }
+    @objc func commencer(_ call: CAPPluginCall) {
+        let a = EnsembleXerboxion(titre: call.getString("titre") ?? "ploxi0n, ensemble")
+        Task { @MainActor in
+            if session != nil { call.resolve(["commence": true]); return }
+            do {
+                if observateur.isEligibleForGroupSession {
+                    switch await a.prepareForActivation() {
+                    case .activationPreferred: call.resolve(["commence": try await a.activate()])
+                    case .activationDisabled: call.reject("SharePlay est coupé pour cet appel (dans FaceTime, touche SharePlay)")
+                    default: call.resolve(["commence": false, "annule": true])
+                    }
+                } else if #available(iOS 15.4, *) {
+                    self.bridge?.viewController?.present(try GroupActivitySharingController(a), animated: true); call.resolve(["commence": false, "invite": true])
+                } else { call.reject("appelle quelqu'un en FaceTime d'abord") }
+            } catch { call.reject("SharePlay : " + error.localizedDescription) }
+        }
+    }
+    @objc func envoyer(_ call: CAPPluginCall) {
+        guard let d = call.getString("donnees"), d.utf8.count < 60_000 else { call.reject("ensemble : un paquet, plus petit"); return }
+        let a = call.getArray("a", String.self)
+        Task { @MainActor in
+            guard let m = messager else { call.resolve(["envoyes": 0]); return }
+            let vers = a.map { l in Set(l.compactMap { la[$0] }) }
+            if let v = vers, v.isEmpty { call.resolve(["envoyes": 0]); return }
+            do { try await m.send(PaquetEnsemble(d: d), to: vers.map { .only($0) } ?? .all); call.resolve(["envoyes": vers?.count ?? la.count]) } catch { call.reject("ensemble : " + error.localizedDescription) }
+        }
+    }
+    @objc func quitter(_ call: CAPPluginCall) { Task { @MainActor in sortir(); dire(); call.resolve() } }
+}
+#endif
+
+// ---- ◉ UN MOMENT (2.2.0) : les suggestions du Journal d'Apple. choisir() → { titre, debut, fin, lieux, chansons, photos, episodes, question, seance } ou { annule }. Apple n'ouvre sa
+// liste que sur un vrai toucher de SON bouton : une petite feuille le porte. L'app ne voit que le moment choisi, jamais la liste.
+#if PLOXI0N_JOURNAL && canImport(JournalingSuggestions)
+@available(iOS 17.2, *)
+struct FeuilleMoment: View {
+    let rendre: (JournalingSuggestion?) async -> Void
+    var body: some View {
+        VStack(spacing: 20) {
+            Text("un moment").font(.title2.bold())
+            Text("L'iPhone te propose les tiens : un lieu, une musique, des photos. ploxi0n ne voit que celui que tu choisis.").multilineTextAlignment(.center).foregroundStyle(.secondary)
+            JournalingSuggestionsPicker { Text("choisir un moment").font(.headline).padding() } onCompletion: { s in await rendre(s) }
+            Button("annuler") { Task { await rendre(nil) } }
+        }.padding(28)
+    }
+}
+@available(iOS 17.2, *)
+@objc(PloxiJournal)
+public class PloxiJournal: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "PloxiJournal", jsName = "PloxiJournal"
+    public let pluginMethods: [CAPPluginMethod] = methodes("choisir")
+    private func copie(_ u: URL) -> String? { let v = nouveauFichier("moments", u.pathExtension.isEmpty ? "jpg" : u.pathExtension); return (try? FileManager.default.copyItem(at: u, to: v)) == nil ? nil : v.path }
+    private func lieu(_ l: JournalingSuggestion.Location) -> [String: Any] {
+        var o: [String: Any] = ["nom": l.place ?? "", "ville": l.city ?? ""]
+        if let c = l.location { o["lat"] = c.coordinate.latitude; o["lng"] = c.coordinate.longitude }
+        if let d = ms(l.date) { o["quand"] = d }
+        return o
+    }
+    private func lire(_ s: JournalingSuggestion) async -> [String: Any] {
+        var o: [String: Any] = ["titre": s.title]
+        if let d = s.date { o["debut"] = d.start.timeIntervalSince1970 * 1000; o["fin"] = d.end.timeIntervalSince1970 * 1000 }
+        let seuls = await s.content(forType: JournalingSuggestion.Location.self), groupes = await s.content(forType: JournalingSuggestion.LocationGroup.self)
+        o["lieux"] = (seuls + groupes.flatMap { $0.locations }).prefix(20).map { lieu($0) }
+        let photos = await s.content(forType: JournalingSuggestion.Photo.self), vivantes = await s.content(forType: JournalingSuggestion.LivePhoto.self)
+        o["photos"] = (photos.map { $0.photo } + vivantes.map { $0.image }).prefix(6).compactMap { copie($0) }
+        o["chansons"] = (await s.content(forType: JournalingSuggestion.Song.self)).prefix(12).map { ["titre": $0.song ?? "", "artiste": $0.artist ?? "", "album": $0.album ?? ""] }
+        o["episodes"] = (await s.content(forType: JournalingSuggestion.Podcast.self)).prefix(6).map { ["titre": $0.episode ?? "", "emission": $0.show ?? ""] }
+        o["avec"] = (await s.content(forType: JournalingSuggestion.Contact.self)).prefix(12).map { $0.name }
+        o["seance"] = (await s.content(forType: JournalingSuggestion.Workout.self)).compactMap { $0.details?.localizedName }.first ?? ""
+        if #available(iOS 18.0, *) { o["question"] = (await s.content(forType: JournalingSuggestion.Reflection.self)).first?.prompt ?? "" }
+        return o
+    }
+    @objc func choisir(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let hote = self.bridge?.viewController else { call.reject("le Journal : pas d'écran"); return }
+            var fait = false
+            let feuille = UIHostingController(rootView: FeuilleMoment { s in
+                if fait { return }
+                fait = true
+                let o: [String: Any]
+                if let s = s { o = await self.lire(s) } else { o = ["annule": true] }
+                await MainActor.run { hote.dismiss(animated: true) { call.resolve(o) } }
+            })
+            feuille.isModalInPresentation = true   // pas de glissé pour fermer : « annuler » répond, la page n'attend jamais pour rien
+            feuille.sheetPresentationController?.detents = [.medium()]
+            hote.present(feuille, animated: true)
+        }
+    }
+}
+#endif
 
 // ---- ✎ LE CRAYON : ouvrir({ dessin? }) → { image (PNG base64), dessin (à redonner pour continuer) } ----
 private final class PageDessin: UIViewController {

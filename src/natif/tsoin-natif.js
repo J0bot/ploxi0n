@@ -8,6 +8,7 @@
 //     et jOSNatif.tsoin({ texte, genre }) pour les ploxions.
 import { MAGASIN } from '../app/magasin.js';
 import { plugion, dicterDans, imageDe } from './plugion.js';
+import { momentVersTsoin } from '../bions/moment.js';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const GENRES = [['fait', '⧗ fait'], ['idee', '💡 idée'], ['note', '📝 note'], ['humeur', '🌡 humeur'], ['but', '🎯 but'], ['dodo', '☾ dodo'], ['reveil', '☀ réveil']];
 // ☾ (0.64, RS-7 : « un moyen facile de dire quand je vais me coucher : dans le bouton tsoin, la santé, le sommeil, et là : dodo ; et on pourra
@@ -18,13 +19,13 @@ const MAX_PHOTO = 1.5e6;
 
 export function creerTsoinNatif({ W = globalThis.window, boxion, vibrer = () => {}, contexte = () => null, vocal = null, distant = () => null, surTsoin = () => {} }) {
   const D = W.document, nj = () => W.jOSNatif || {};
-  async function enregistrer({ texte = '', genre = 'fait', ploxion = null, lieu = null, photo = null, vocalId = null } = {}) {
+  async function enregistrer({ texte = '', genre = 'fait', ploxion = null, lieu = null, photo = null, vocalId = null, quand = null } = {}) {
     const d = String(texte || '').trim();
     if (!d && !photo && !vocalId) throw new Error('un tsoin vide');
     const id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), le = new Date().toISOString();
     if (photo) await boxion.put('tsoins-medias', id, { photo }).catch(() => {});
     const e = { kind: 'tsoin', id, genre: GENRES.some(g => g[0] === genre) ? genre : 'fait', d: d.slice(0, 2000), source: 'natif', le };
-    if (ploxion) e.ploxion = ploxion; if (lieu) e.lieu = lieu; if (photo) e.photo = true; if (vocalId) e.vocal = vocalId;
+    if (ploxion) e.ploxion = ploxion; if (lieu) e.lieu = lieu; if (photo) e.photo = true; if (vocalId) e.vocal = vocalId; if (quand) e.quand = new Date(quand).toISOString();   // ◉ (2.2.0) un moment d'avant : quand il a eu lieu, pas quand il est noté
     await boxion.append('tsoins', e);
     // au boxion (connecté) : la même API que le xer ; jOSBoxion connecté file l'écriture hors ligne
     const jb = distant(); if (jb && jb.set) { try { await jb.set('tsoins-natifs', id, e, d.slice(0, 80) || genre); } catch (er) { /* la copie locale fait foi */ } }
@@ -41,7 +42,7 @@ export function creerTsoinNatif({ W = globalThis.window, boxion, vibrer = () => 
   function ouvrir(pre = {}) {
     return new Promise((fin) => {
       const ici = contexte();
-      const st = { genre: pre.genre || 'fait', photo: null, lieu: null, vocalId: null, ploxion: ici, enreg: false };
+      const st = { genre: pre.genre || 'fait', photo: null, lieu: null, vocalId: null, ploxion: ici, enreg: false, quand: null };
       const f = D.createElement('div'); f.className = 'px-voile px-tsoin';
       const dictee = dicterDans(() => f.querySelector('[data-texte]'), { W, surEtat: () => { if (f.isConnected) peindre(); } });   // 〰 (2.2.0) mot après mot, sans clavier
       const peindre = () => {
@@ -56,6 +57,7 @@ export function creerTsoinNatif({ W = globalThis.window, boxion, vibrer = () => 
           + '<button data-j="lieu" class="px-puce' + (st.lieu ? ' on' : '') + '">📍 ' + (st.lieu ? 'lieu ✓' : 'lieu') + '</button>'
           + (vocal ? '<button data-j="vocal" class="px-puce' + (st.enreg ? ' px-rec on' : st.vocalId ? ' on' : '') + '">' + (st.enreg ? '■ arrêter' : st.vocalId ? '🎙 vocal ✓' : '🎙 vocal') + '</button>' : '')
           + (dictee ? '<button data-j="dicter" class="px-puce' + (dictee.enCours() ? ' px-rec on' : '') + '">' + (dictee.enCours() ? '■ fini' : '〰 dicter') + '</button>' : '')
+          + (plugion('journal', W) ? '<button data-j="moment" class="px-puce' + (st.quand ? ' on' : '') + '">◉ ' + (st.quand ? new Date(st.quand).toLocaleString('fr-CH', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'un moment') + '</button>' : '')
           + (plugion('dessin', W) ? '<button data-j="dessin" class="px-puce">✎ dessiner</button>' : '') + (plugion('papier', W) ? '<button data-j="papier" class="px-puce">▤ une feuille</button>' : '')
           + (ici ? '<button data-j="ploxion" class="px-puce' + (st.ploxion ? ' on' : '') + '">⧉ ' + esc(ici) + '</button>' : '')
           + '</div><p class="px-sous" data-msg></p>'
@@ -84,6 +86,7 @@ export function creerTsoinNatif({ W = globalThis.window, boxion, vibrer = () => 
           if (j === 'annuler') return fermer(null);
           if (j === 'photo') { if (st.photo) st.photo = null; else { const p = await nj().photo({ source: 'galerie' }); if (p && p.length > MAX_PHOTO) throw new Error('photo trop lourde'); st.photo = p || null; } return peindre(); }
           if (j === 'dicter') { await dictee.basculer(); return; }
+          if (j === 'moment') { if (st.quand) { st.quand = null; return peindre(); } const m = momentVersTsoin(await plugion('journal', W).choisir()); if (!m) return; const ta = f.querySelector('[data-texte]'); ta.value = (ta.value ? ta.value + '\n' : '') + m.texte; st.lieu = m.lieu || st.lieu; st.quand = m.quand; if (m.photo) st.photo = await imageDe(m.photo, { W, max: 1200 }).catch(() => st.photo); return peindre(); }
           if (j === 'dessin') { const r = await plugion('dessin', W).ouvrir({}); if (r && !r.annule) st.photo = await imageDe(r.image, { W, max: 1200 }); return peindre(); }
           if (j === 'papier') { const r = await plugion('papier', W).scanner({}); if (!r || r.annule || !r.pages.length) return; const ta = f.querySelector('[data-texte]'), t = r.pages.map((x) => x.texte).filter(Boolean).join('\n').trim(); if (t) ta.value = (ta.value ? ta.value + '\n' : '') + t.slice(0, 1800); st.photo = await imageDe(r.pages[0].chemin, { W, max: 1200 }).catch(() => null); return peindre(); }
           if (j === 'lieu') { st.lieu = st.lieu ? null : await nj().position(); return peindre(); }
@@ -96,7 +99,7 @@ export function creerTsoinNatif({ W = globalThis.window, boxion, vibrer = () => 
           }
           if (j === 'ok') {
             if (st.enreg) { const v = await vocal.arreter(); st.enreg = false; st.vocalId = v.id; }
-            const e2 = await enregistrer({ texte: f.querySelector('[data-texte]').value, genre: st.genre, ploxion: st.ploxion, lieu: st.lieu && { lat: +(+st.lieu.lat).toFixed(4), lng: +(+st.lieu.lng).toFixed(4) }, photo: st.photo, vocalId: st.vocalId });
+            const e2 = await enregistrer({ texte: f.querySelector('[data-texte]').value, genre: st.genre, ploxion: st.ploxion, lieu: st.lieu && { lat: +(+st.lieu.lat).toFixed(4), lng: +(+st.lieu.lng).toFixed(4) }, photo: st.photo, vocalId: st.vocalId, quand: st.quand });
             return fermer(e2);
           }
         } catch (er) { vibrer('erreur'); st.enreg = false; msg('⚠ ' + (er.message || er)); }

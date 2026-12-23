@@ -8,6 +8,8 @@ import { parJour, premierDemain } from '../src/lot/agenda.js';
 import { creerAgenda } from '../src/natif/agenda.js';
 import { lignesDe } from '../src/natif/serie.js';
 import { paquet, lire } from '../src/bions/proche.js';
+import { creerTuyauProche, estLoin } from '../src/natif/proche-natif.js';
+import { momentVersTsoin } from '../src/bions/moment.js';
 
 const tic = () => new Promise((ok) => setTimeout(ok, 0));
 /** un faux natif : chaque geste noté, les événements à la main */
@@ -58,4 +60,16 @@ test('le widget Agenda : le téléphone seul suffit, et un rendez-vous présent 
 });
 test('le câble : les morceaux deviennent des lignes, sans les couleurs du terminal', () => {
   let r = lignesDe('', '\x1b[0;32mI (31) boot\x1b[0m\r\nbio'); assert.deepEqual(r, { lignes: ['I (31) boot'], reste: 'bio' }); r = lignesDe(r.reste, 'n-1 prêt\n\n'); assert.deepEqual(r, { lignes: ['bion-1 prêt'], reste: '' }); assert.equal(lignesDe('', 'x'.repeat(900)).lignes[0].length, 400);
+});
+test('SharePlay : le troisième tuyau de Proche ; rien ne passe tant que Proche est éteint, puis ceux de l\'appel sont là, et un message va au bon endroit', async () => {
+  const F = faux('ios', { 'PloxiEnsemble.envoyer': (o) => ({ envoyes: o.a ? o.a.length : 2 }), 'PloxiEnsemble.commencer': () => ({ commence: true }) }), envois = [], ev = {}, plugin = { addListener: (n, f) => { ev[n] = f; return Promise.resolve({ remove() {} }); }, demarrer: async () => ({}), arreter: async () => ({}), envoyer: async (o) => { envois.push(o); return { envoyes: 1 }; }, pairs: async () => ({ pairs: ['RS-3·aaaa'] }) };
+  const t = creerTuyauProche({ W: F.W, plugin, ensemble: F.W.jOSNatif.ensemble }), pairs = [], recus = [], etats = []; t.surPair((p) => pairs.push(p.id + ' ' + p.etat)); t.surMessage((m) => recus.push(m.de)); t.ensemble.sur((e) => etats.push(e));
+  F.dire('PloxiEnsemble.pair', { id: 's:un', etat: 'connecte' }); F.dire('PloxiEnsemble.etat', { actif: true, monde: 1 }); F.dire('PloxiEnsemble.message', { de: 's:un', donnees: 'x' }); assert.deepEqual([pairs, recus], [[], []]); assert.deepEqual(etats, [{ actif: true, monde: 1 }]);
+  await t.demarrer({ nom: 'RS-7' }); assert.deepEqual(pairs, ['s:un connecte']); F.dire('PloxiEnsemble.pair', { id: 's:deux', etat: 'connecte' }); F.dire('PloxiEnsemble.message', { de: 's:un', donnees: 'x' }); assert.deepEqual(recus, ['s:un']); assert.deepEqual(await t.pairs(), ['RS-3·aaaa', 's:un', 's:deux']);
+  assert.deepEqual(await t.envoyer('a tous'), { envoyes: 3 }); envois.length = 0; assert.deepEqual(await t.envoyer('a un', ['s:un']), { envoyes: 1 }); assert.equal(envois.length, 0, 'pas au voisin d\'à côté'); assert.deepEqual(F.dits.at(-1), ['PloxiEnsemble', 'envoyer', { donnees: 'a un', a: ['s:un'] }]); await t.envoyer('a cote', ['RS-3·aaaa']); assert.equal(F.dits.at(-1)[2].donnees, 'a un', 'pas dans l\'appel');
+  await t.arreter(); assert.equal(F.dits.at(-1)[1], 'quitter'); assert.equal(estLoin('RS-3·aaaa'), false); assert.equal(creerTuyauProche({ W: {}, plugin }).ensemble, null);
+});
+test('un moment du Journal devient un tsoin : ses mots, son lieu, son heure ; annulé, rien', () => {
+  assert.equal(momentVersTsoin({ annule: true }), null); const m = momentVersTsoin({ titre: 'Au lac', debut: 1e12, lieux: [{ nom: 'Au lac', ville: '' }, { nom: 'Les Prés', ville: 'Fribourg', lat: 46.8, lng: 7.1 }], chansons: [{ titre: 'Spastik', artiste: 'Plastikman' }, { titre: 'Spastik', artiste: 'Plastikman' }], avec: ['RS-3'], photos: ['/tmp/a.jpg'], question: '', seance: '' });
+  assert.deepEqual(m, { texte: 'Au lac\n◎ Au lac · Les Prés, Fribourg\n♫ Spastik, Plastikman\navec RS-3', lieu: { lat: 46.8, lng: 7.1 }, quand: 1e12, photo: '/tmp/a.jpg' }); assert.deepEqual(momentVersTsoin({}), { texte: '', lieu: null, quand: null, photo: null });
 });

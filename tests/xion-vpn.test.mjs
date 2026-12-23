@@ -113,7 +113,7 @@ test('⌁ la plomberie : PloxiTunnel (la clé au trousseau, sur cet iPhone seule
   assert.doesNotMatch(bloc, /kSecAttrAccessGroup|GROUPE/, 'l\'app pose la clé dans son groupe par défaut, celui que l\'extension lit');
   assert.doesNotMatch(lire('ios/App/App/App.entitlements'), /networkextension/, 'l\'app n\'a le droit que dans un build tunnel (fastlane droit_tunnel_app)');
   const f = lire('fastlane/Fastfile');
-  assert.match(f, /TUNNEL = ENV\["PLOXI0N_TUNNEL"\] == "1"/);
+  assert.match(f, /TUNNEL = voulu\("TUNNEL"\) && !HORS_1_0/);
   for (const x of ['def ajouter_tunnel', 'def identifiant_tunnel', 'def droit_tunnel_app', 'def capacite_tunnel_app', '"SWIFT_OBJC_BRIDGING_HEADER" => "PloxionTunnel/ploxiwg.h"', '"-lploxiwg"', '%w[NETWORK_EXTENSIONS]', '(TUNNEL ? [TUN_ID] : [])', '(TUNNEL ? ["PloxionTunnel"] : [])', 'targets: ["PloxionTunnel"]']) assert.ok(f.includes(x), x);
   const w = lire('.github/workflows/ios.yml');
   assert.match(w, /PLOXI0N_TUNNEL: \$\{\{ contains\(github\.event\.head_commit\.message, '\[tunnel\]'\)/);

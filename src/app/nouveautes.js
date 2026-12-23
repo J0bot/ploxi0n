@@ -15,6 +15,8 @@ export const NOUVEAUTES = [
     '♪ Un vrai clavier MIDI joue le Synthé et le Piano ; le rythme se sent dans la main, et la tête tord le son',
     '⌖ Autour cherche un endroit, te prévient en arrivant, dit la pression de l\'air et nomme les sons',
     '⟷ Proche mesure la distance au centimètre quand l\'autre dit oui, et traduit un message',
+    '◈ Proche avec des amis loin : pendant un appel FaceTime, les mêmes messages et la même basse',
+    '◉ Un moment que l\'iPhone te propose devient un tsoin',
     '⎓ Sur Android, bion-1 parle par le câble',
   ] },
   { v: '2.1.0', titre: 'Tout ce que le téléphone sait faire', points: [

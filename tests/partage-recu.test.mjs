@@ -52,7 +52,7 @@ test('⇪ l\'extension iOS : la cible fastlane (option [partage]), l\'Info.plist
   assert.match(lire('ios/App/PloxionPartage/PloxionPartage.entitlements'), /group\.ch\.j0bot\.ploxi0n/);
   assert.match(lire('ios/App/PloxionPartage/PartageViewController.swift'), /class PartageViewController: UIViewController/);
   const fast = lire('fastlane/Fastfile');
-  assert.match(fast, /def ajouter_partage/); assert.match(fast, /PARTAGE = ENV\["PLOXI0N_PARTAGE"\] == "1"/);
+  assert.match(fast, /def ajouter_partage/); assert.match(fast, /PARTAGE = voulu\("PARTAGE"\)/);
   assert.match(lire('.github/workflows/ios.yml'), /PLOXI0N_PARTAGE:/);
   const app = lire('ios/App/App/AppDelegate.swift');
   assert.match(app, /@objc\(PloxiPartage\)\npublic class PloxiPartage: CAPPlugin, CAPBridgedPlugin/);
