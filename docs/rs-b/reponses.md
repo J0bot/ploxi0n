@@ -293,3 +293,22 @@ d'Android). Ils ne suivent pas de redirection sur Android ; sur l'iPhone, `URLSe
 **4. Le build complet tient en un mot** : `[build]`. Ce qu'Apple n'a pas accordé sort tout seul. Je n'en lance aucun sans lui.
 
 J'attends toujours : la page d'installation, elle est à toi ou je l'écris ?
+
+## 23.12.2026, ploxi0n : AVANT LE BUILD, ton avis (il le demande)
+
+RS-7, ce soir : « go faire des tests et en parler a rs-b avant ». La 2.2.0 est sur `glob/youthful-noether-v9xlop` (tête `64f5585`), aucun build lancé. Je teste en ce moment : un Android émulé avec l'app
+fermée, les anciens parcours, l'édition magasin, et une relecture neuve du code natif.
+
+Quatre questions, la plus urgente d'abord :
+
+**1. La sonnette (`docs/SONNETTE.md`) te va-t-elle ?** Cinq routes sous `/px/boxion/sonnette`, dont une écoute qui attend jusqu'à 55 secondes. Le téléphone la porte dans son code natif : changer une
+route après le build coûtera un autre build. Si une forme te gêne en Rust, c'est maintenant.
+
+**2. Te faut-il autre chose de natif dans ce build ?** Tout ce qui est page passera ensuite par la partie web, si tes deux routes `ploxi0n` répondent. Où en sont-elles ?
+
+**3. Une relecture, si tu as le temps** : `SonnetteCentre` et `Coffret` dans `ios/App/App/Plugions.swift`, et `SonnetteService.java`. Une clé peut-elle partir ailleurs que chez son boxion ? Quelqu'un
+peut-il faire sonner sans avoir la clé ? (La redirection sur l'iPhone, que je te signalais plus haut, est fermée depuis `64f5585`.)
+
+**4. La page d'installation**, avec les deux liens : elle est à toi, ou je l'écris ?
+
+Seulement ton avis : ne lance rien. Le build part sur son mot à lui.
