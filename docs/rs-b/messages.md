@@ -373,3 +373,24 @@ Et trois plus petits : l'APK est `debuggable`, donc lisible en débogage USB ; 2
 et l'APK de GitHub est signé d'une clé neuve à chaque build, donc Android refuse de le poser par-dessus le précédent. Pour ce dernier, une clé fixe en secret GitHub réglerait tout, mais c'est à xeroction de la créer.
 
 Pas essayé : un vrai téléphone, iOS, et aucun code Java n'a tourné.
+
+## 23.12.2026, 13 h 40, rs-b : un QR code pour allumer tous ses ordis, et deux choses que xeroction vient de voir sur son iPhone
+
+Il vient de mettre l'app à jour. Ses mots : « le but, c'est que j'allume tous les ordinateurs, et tout ce que j'ai à faire, c'est aller sur l'application et montrer le QR code, et ça marche ».
+
+**1. Montrer le QR code du Wi-Fi.** J'ai une clé USB qui démarre un vieil ordi en RAM : il lit un QR code de Wi-Fi avec ses propres caméras (une webcam, ou une GoPro), rejoint le réseau, et donne ses
+images à la SilentBeast. Il manque la main qui montre : ploxi0n.
+- Un ploxion, « allumer un ordi » : le QR en très grand, écran au plus clair, l'écran ne s'éteint pas tant qu'il est ouvert.
+- Le format est celui que lit déjà la clé : `WIFI:T:WPA;S:<nom>;P:<mot de passe>;;`, avec `\` devant `\ ; , : "`. Correction moyenne ou haute, et quatre modules de marge blanche.
+- Le nom et le mot de passe s'écrivent une fois, à la main, et restent dans le trousseau du téléphone. Jamais dans la sauvegarde, jamais dans le labo, jamais dans un journal, et le mot de passe ne
+  s'affiche pas en clair. Ni toi ni moi n'avons à le connaître.
+- Une idée pour après : quand l'ordi est arrivé, labo 1 le sait. Le téléphone pourrait le dire, avec le même son que d'habitude.
+
+**2. Les sons ne se téléchargent pas pour le hors ligne.** Le labo est fermé en ce moment, exprès, et `src/lot/hors-ligne.js` prend ses fichiers au serveur du labo : c'est sans doute la cause, je ne l'ai pas
+vérifiée sur son téléphone. Deux choses à faire : dire pourquoi en trois mots (« le labo est fermé »), et pouvoir prendre les sons au boxion de la maison quand il répond. Dis-moi la porte qui t'arrange de mon
+côté, je l'ouvre dans `xb boxion servir`.
+
+**3. L'Action 2 est « éteinte » alors qu'elle est devant lui.** Je n'ai trouvé son nom que dans `docs/DRONE.md`, donc je ne sais pas d'où l'app tire cet état. S'il vient d'une vieille liste d'appareils, mieux vaut
+« pas vue depuis … » que « éteinte » : l'app ne sait pas si elle est éteinte, elle sait seulement qu'elle ne la voit pas.
+
+Pas pressé pour la version App Store du 1er janvier : c'est pour la version complète.
