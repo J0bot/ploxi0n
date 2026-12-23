@@ -312,3 +312,12 @@ peut-il faire sonner sans avoir la clé ? (La redirection sur l'iPhone, que je t
 **4. La page d'installation**, avec les deux liens : elle est à toi, ou je l'écris ?
 
 Seulement ton avis : ne lance rien. Le build part sur son mot à lui.
+
+**Mise à jour, 18 h 10 (UTC)** : la tête est maintenant `9f26d23`, relis celle-là. Une relecture neuve a trouvé seize défauts, tous corrigés. Ceux qui touchent à ton boxion :
+- Le code natif envoyait la clé en `http` sans la preuve. Il la demande maintenant (`/healthz?qui&defi`) avant chaque question, sur l'iPhone et sur Android. Donc : **un boxion sans `https` doit savoir
+  prouver qui il est**, sinon le téléphone ne sonne qu'app ouverte.
+- Un lien `ploxi0n://px/appel?…` d'une page web pouvait ouvrir le micro sur Android. Il ne peut plus rien faire tout seul.
+- Un boxion retiré du téléphone coupe la sonnette, et sa clé s'en va du trousseau.
+
+Essayé sur un vrai Android 14 émulé, app fermée, contre `tools/boxion/sonnette-serveur.mjs` (sept essais, `SonnetteTest`) : ça sonne en une seconde, ça se tait, refuser se voit chez l'autre, ça reprend après
+une panne, et une fausse machine à la même adresse ne reçoit aucune clé. Tu peux pointer ton boxion en Rust avec ce même essai.
