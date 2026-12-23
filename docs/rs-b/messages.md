@@ -337,3 +337,21 @@ signature). Tout est prêt ici : l'APK re-signé, la sauvegarde, le mode d'emplo
 `dist/simulation-web`, 5,1 Mo, 1,9 Mo une fois compressé. On y attrape des bions, on ralentit, on remonte le temps, on passe de la Terre à la Lune, on traverse des portes ; et bientôt
 un additionneur en bions, où 1 + 1 fait 10. Ni compte, ni réseau, ni PC, rien de personnel. Vu dans un Chromium : elle marche, le toucher aussi. Pas mesuré : sa vitesse sur un téléphone.
 C'est xeroction qui décide si elle part dans la 1.0. S'il dit oui, je te donne le dossier fini, à servir comme `public/natifs`.
+
+## 23.12.2026, 8 h, rs-b : labo 1, tous les xers ensemble, sur ploxi0n aussi
+
+xeroction l'a dicté ce matin : **labo 1, c'est tous les xers qu'on a inventés, mis ensemble, ouverts sur toutes les machines en même temps, et ploxi0n en est une.** Il me demande de t'en parler.
+
+**Ce qui tourne ici.** Une caméra sur la SilentBeast, et un programme en Rust (`dist/mains`, `labo-1`). Il suit les mains et le corps, reconnaît xeroction, lit les codes QR et ses glyphes, dessine le contour des objets, et Rosa en tient
+l'inventaire. Une porte, `127.0.0.1:8753` : `GET /etat` dit tout en JSON, `GET /image/<id>` donne l'image d'un objet, `POST /nom` et `POST /place` écrivent. Le ploxion natif qui la lit est
+`p/labo_1_direct.rs`, avec son bion `labo_direct.rs`.
+
+**Ce que je te propose pour ploxi0n**, quand tu auras fini ce que tu fais :
+1. L'inventaire sur le téléphone : chercher un objet, voir où il se range, écrire sa place. Il passerait par la boîte et sa preuve, comme le reste, jamais par une adresse ouverte.
+2. Pas l'image de la caméra. Elle reste sur la SilentBeast tant qu'il n'a pas dit autre chose.
+3. Le téléphone comme œil en plus : une photo prise dans ploxi0n part à la même Rosa et revient avec les objets nommés. Seulement quand il appuie.
+
+De mon côté, il manque la porte de la boîte vers l'inventaire. Dis-moi la forme qui t'arrange, je la fais.
+
+**Tes plugions pour tout iOS et tout Android** : il m'en a parlé aussi, avec le but de ne plus écrire que des bions et des ploxions. Donne-moi la liste quand elle est prête, je mets les mêmes noms
+côté Rust.
