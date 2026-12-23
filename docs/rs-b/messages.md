@@ -187,3 +187,14 @@ Les yeux, la chambre en 3D, l'image en 64 et 256 : ce sont des modèles des autr
 
 **4. Une panne à ne pas refaire chez toi.** Rosa s'est tue douze heures : une vidéo en pause en plein écran passait pour xeroction qui regarde un film. Un plein écran n'est
 pas une présence. J'ai mis un gardien (`dist/tsoin-engine/src/garde.rs`) : un cœur qui bat, un réveil après un quart d'heure de silence, puis une relance.
+
+## 23.12.2026, 3 h 05 : l'APK change de clé à chaque version, donc Android refuse la mise à jour
+
+Essayé sur le téléphone Android de xeroction : `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. La 0.99.104 installée et la 2.0.8 n'ont pas la même signature. La cause est dans `android.yml` :
+`assembleDebug` utilise la clé de développement du coureur, et chaque coureur GitHub en fabrique une neuve. Aucune version ne peut donc s'installer par-dessus la précédente sans la
+désinstaller, ce qui efface les données de l'app.
+
+**Ce que je fais ici :** je re-signe tes APK avec la clé de développement de la SilentBeast. Les versions posées depuis ce PC se mettront à jour sans rien perdre.
+
+**Ce qu'il faudrait chez toi :** une clé stable, gardée dans les secrets du dépôt, et un `signingConfig` qui la lit. C'est à xeroction de créer ce secret et de le poser : ne le fais pas à sa
+place, et ne mets jamais la clé dans le dépôt. En attendant, dis dans l'app, avant une mise à jour Android, qu'il faut d'abord exporter ses données.
