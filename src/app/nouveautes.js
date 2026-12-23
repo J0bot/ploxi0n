@@ -8,7 +8,8 @@
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
   { v: '2.0.9', titre: 'Prêt pour l\'App Store', points: [
-    '⬡ La version App Store : 30 ploxions qui marchent seuls sur le téléphone, ni compte ni labo. Celle-ci, TestFlight, garde tout',
+    '⬡ La version App Store : 31 ploxions qui marchent seuls sur le téléphone, ni compte ni labo. Celle-ci, TestFlight, garde tout',
+    '◈ Le mode bion : couche ton téléphone. À gauche tu tournes pour t\'approcher, à droite tu glisses, les deux ensemble c\'est le trion ; ton bion s\'ouvre un trou au milieu',
     '◈ Un boxion acheté se relie tout seul : scanne la carte de sa boîte (⚙ › Boxions), allume-le, c\'est fait. Hors de chez toi, il répond par le VPN ou par son nom public',
     '▤ ⚙ › Données : tout sauvegarder dans un fichier à toi, et le reprendre sur un autre téléphone',
     '♫ Piano, Horloge et Couleurs ont retrouvé leur allure : ils s\'ouvraient sans leur feuille de style',

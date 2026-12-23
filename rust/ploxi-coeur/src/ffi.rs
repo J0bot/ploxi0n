@@ -80,6 +80,8 @@ pub fn appeler(nom: &str, d: &Value) -> Result<Value, String> {
             }
             json!({ "e": e, "vue": vue, "gestes": gestes, "nom": nom, "n": n })
         }
+        "duo.poser" => json!(crate::duo::spirale(nombre(champ(d, "n")).clamp(1., 2000.) as usize)),
+        "duo.pas" => crate::duo::pas(d),
         "epsylaeu.charger" => EPSYLAEU.with(|e| { *e.borrow_mut() = crate::epsylaeu::charger(d); let e = e.borrow(); json!({ "bilan": e.bilan(), "table": e.table() }) }),
         "epsylaeu.voir" => EPSYLAEU.with(|e| e.borrow().voir(d)),
         "epsylaeu.moment" => EPSYLAEU.with(|e| { let i = nombre(champ(d, "i")); if i >= 0. { e.borrow().moment(i as usize) } else { Value::Null } }),

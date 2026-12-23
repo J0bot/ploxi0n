@@ -11,6 +11,7 @@
 pub mod autour;
 pub mod bion;
 pub mod dire;
+pub mod duo;
 pub mod epsylaeu;
 pub mod ffi;
 pub mod js;

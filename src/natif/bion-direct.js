@@ -122,7 +122,18 @@ export function creerBionDirect({ W = globalThis.window, coeur, requete, plugin 
     const pret = (async () => { garde = garde || (await boxion.get('reglages', CLE).catch(() => null)) || {}; C = await coeur(); if (vivant) await trouver(); })().catch((er) => { cherche = false; dit = '⚠ ' + String((er && er.message) || er); peindre(); });
     return { pret, unmount() { vivant = false; lacher(); if (ecoute && ecoute.remove) ecoute.remove(); for (const m of minuteurs) W.clearInterval(m); D.removeEventListener('visibilitychange', surVue); h.removeEventListener('click', agir); h.removeEventListener('submit', envoyer); h.removeEventListener('change', changer); } };
   }
+  /** ◈ (2.0.9) l'écouter sans son écran (le mode bion) : { vue(v, nom), geste(quoi), faces(f), perdu() } → arrêter ; cherché tant qu'il n'est pas là */
+  function ecouter({ vue = () => {}, geste = () => {}, faces = () => {}, perdu = () => {} }) {
+    let vivant = true, ecoute = null, b = null, e = null, dernier = 0, C = null, tic = 0, occupe = false; if (!plugin) return () => {};
+    const mesures = ({ paquets }) => { if (!vivant || !b || !C || !paquets || !paquets.length) return; const t = maintenant(), pas = Math.min(20, 50 / paquets.length), r = C.appel('bion.paquets', { textes: paquets, e, t: t - pas * (paquets.length - 1), pas, reglage: { zero: garde && garde.zero, quart: (garde && garde.quart) || 0 } }); if (!r.n) return; e = r.e; dernier = t; vue(r.vue, b.nom); for (const g of r.gestes) geste(g.geste); };
+    const tour = async () => {
+      if (!vivant || occupe || D.hidden) return; if (b && maintenant() - dernier < 2500) return; occupe = true;
+      try { if (b && dernier) { dernier = 0; b = null; perdu(); } garde = garde || (await boxion.get('reglages', CLE).catch(() => null)) || {}; C = C || await coeur(); const l = await chercher({ duree: 2000 }); if (!vivant || !l.length) return; b = l[0]; const f = (await boxion.get('reglages', 'bion-faces').catch(() => null)) || {}; faces(facesDe((garde.nom === b.nom && garde.faces) || f[b.nom])); if (!ecoute) ecoute = await plugin.addListener('mesures', mesures); await plugin.suivre({ hote: b.hote, port: PORT_DIRECT, message: 'suivre' }); } catch (er) { b = null; } finally { occupe = false; if (!vivant) fin(); }
+    };
+    const fin = () => { vivant = false; W.clearInterval(tic); if (ecoute && ecoute.remove) ecoute.remove(); ecoute = null; if (b) plugin.lacher().catch(() => {}); b = null; };
+    tic = W.setInterval(tour, 4000); tour(); return fin;
+  }
   const ploxion = { id: 'bion-1', nom: 'bion-1', icone: '◇', interne: true, cat: 'maison', description: 'Ton bion en direct : son cube qui tourne avec lui, ses gestes, son état, ses écrans' };
   if (W) { W.jOSApps = W.jOSApps || {}; W.jOSApps[ploxion.id] = { manifest: { id: ploxion.id, name: ploxion.nom, icon: '◇' }, mount: (h) => monter(h) }; }
-  return { monter, chercher, lireEtat, ploxion };
+  return { monter, chercher, ecouter, lireEtat, ploxion };
 }

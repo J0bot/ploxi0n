@@ -9,7 +9,7 @@ bion, il faut que déjà ça marche […] dès qu'on a acheté un boxion, on peu
 
 | quoi | état |
 | --- | --- |
-| le contenu | ✅ 30 ploxions (`DANS_MAGASIN`, src/app/magasin.js) ; le reste est effacé du dossier construit |
+| le contenu | ✅ 31 ploxions (`DANS_MAGASIN`, src/app/magasin.js) ; le reste est effacé du dossier construit |
 | vérifié | ✅ au faux iPhone : chaque ploxion, chaque page de ⚙, chaque xer, chaque bouton des koins ; aucune erreur, aucune requête au labo. ❌ jamais sur un vrai iPhone |
 | le Swift ajouté depuis la 2.0.4 (servir, l'œil) | ⚠ syntaxe et types vérifiés sans Mac (tools/swift/verifier.sh) ; ❌ jamais compilé par Xcode |
 | les textes, fr et en | ✅ `fastlane/metadata/` |

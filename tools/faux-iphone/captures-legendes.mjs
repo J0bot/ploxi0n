@@ -8,7 +8,7 @@ const [source, sortie = 'fastlane/screenshots'] = process.argv.slice(2);
 const ECRANS = [['1-scanner', 'Pointe un objet', 'Ce que c\'est, sa notice, comment le réparer', 'Point at an object', 'What it is, its manual, how to repair it'],
   ['3-epsylaeu', 'Toute ton année d\'un coup', 'Chaque point est un moment que tu as noté', 'Your whole year at once', 'Each dot is a moment you noted'],
   ['8-journal', 'Garde ce que tu vis', 'Une phrase, une humeur, un vocal, un lieu', 'Keep what you live', 'A line, a mood, a voice note, a place'],
-  ['2-accueil', 'Trente petites apps en une', 'Sans compte. Tout reste sur ton téléphone', 'Thirty small apps in one', 'No account. Everything stays on your phone'],
+  ['2-accueil', '31 petites apps en une', 'Sans compte. Tout reste sur ton téléphone', '31 small apps in one', 'No account. Everything stays on your phone'],
   ['5-autour', 'Autour de toi', 'Eau, toilettes, vélos, cafés, du plus proche au plus loin', 'Around you', 'Water, toilets, bikes, cafés, nearest first'],
   ['4-synthe', 'Un synthé dans la poche', 'Filtre, enveloppe, boucles : tout se tourne au doigt', 'A synth in your pocket', 'Filter, envelope, loops: turn it all by touch'],
   ['6-ambiances', 'Dors dans la pluie', 'Mélange les sons, écran éteint, avec un minuteur', 'Sleep in the rain', 'Mix the sounds, screen off, with a timer'],

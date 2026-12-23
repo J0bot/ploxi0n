@@ -1,4 +1,4 @@
-ploxi0n is a collection of 30 small tools ("ploxions") in one app. There is no account and no sign-in: every feature is available right after launch, and everything the user enters stays on the iPhone. The interface is in French.
+ploxi0n is a collection of 31 small tools ("ploxions") in one app. There is no account and no sign-in: every feature is available right after launch, and everything the user enters stays on the iPhone. The interface is in French.
 
 Where to start: tap "Scanner", allow the camera, and point at a mug, a book barcode or an appliance label. Then open "Tsoins" (moments journal) and "Epsylaeu" (all moments at once).
 

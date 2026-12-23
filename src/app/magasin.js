@@ -22,7 +22,7 @@ export const MAGASIN = typeof __PLOXI0N_MAGASIN__ !== 'undefined' && __PLOXI0N_M
  * En ajouter un : une ligne ici, puis `tools/faux-iphone/parcours-audit-magasin.mjs`.
  */
 export const DANS_MAGASIN = new Set(['scanner', 'epsylaeu', 'journal-tsoins', 'tsoins-gestes', 'passe', 'autour', 'sante', 'galerie', 'contacts', 'appel', 'appel-video', 'proche', 'reveil', 'minuteur', 'horloge', 'controleur',
-  'synthe', 'piano', 'ambiances', 'couleurs', 'clickion', 'xp', 'bion-1', 'cube-interieur', 'atelier-peaux', 'mes-xers', 'systeme', 'notifs', 'gestion', 'reglages-app']);
+  'synthe', 'piano', 'ambiances', 'couleurs', 'clickion', 'xp', 'bion-1', 'mode-bion', 'cube-interieur', 'atelier-peaux', 'mes-xers', 'systeme', 'notifs', 'gestion', 'reglages-app']);
 /** une liste de ploxions (des { id }, ou des id) → ce qui part dans ce build */
 export const duBuild = (l, magasin = MAGASIN) => (magasin ? l.filter((p) => DANS_MAGASIN.has(typeof p === 'string' ? p : p && p.id)) : l);
 /** les xers de la 1.0 : ceux qui marchent sans le labo (organique et xerboxion montrent ses koins, xerbot ses robots) */
@@ -31,7 +31,7 @@ export const xersDuBuild = (l, cle = (x) => (Array.isArray(x) ? x[0] : x), magas
 /** l'accueil du xerion dans la 1.0 : six anneaux de quatre à six ploxions, le scanner devant. Rangés par le labo, il n'y en avait qu'un ou deux par anneau, et
  *  l'anneau qui boucle montrait cinq fois le même (la capture du 23.12) ; [id, nom, glyphe du donut, ploxions] */
 export const ANNEAUX = [['regarder', 'regarder', 'losange', ['scanner', 'epsylaeu', 'autour', 'galerie', 'couleurs']], ['temps', 'le temps', 'sablier', ['journal-tsoins', 'reveil', 'minuteur', 'horloge', 'sante', 'passe']], ['son', 'le son', 'wormion', ['synthe', 'ambiances', 'piano', 'tsoins-gestes']],
-  ['parler', 'parler', 'koins', ['proche', 'contacts', 'appel', 'appel-video']], ['jouer', 'jouer', 'ion', ['clickion', 'xp', 'cube-interieur', 'controleur', 'bion-1']], ['regler', 'régler', 'trion', ['reglages-app', 'atelier-peaux', 'mes-xers', 'notifs', 'systeme', 'gestion']]];
+  ['parler', 'parler', 'koins', ['proche', 'contacts', 'appel', 'appel-video']], ['jouer', 'jouer', 'ion', ['clickion', 'xp', 'cube-interieur', 'controleur', 'bion-1', 'mode-bion']], ['regler', 'régler', 'trion', ['reglages-app', 'atelier-peaux', 'mes-xers', 'notifs', 'systeme', 'gestion']]];
 /** les pages de ⚙ qui n'existent pas dans la 1.0 : le compte, le labo ; et celles qui parlent à qui fabrique des ploxions, ou d'un lecteur vidéo que rien n'ouvre */
 export const HORS_REGLAGES = ['compte', 'reseau', 'lecteur', 'bions', 'natif'];
 /** ce que vite.config.js efface du dossier construit, et les fichiers de code qu'il vide : les ploxions en Rust (l'akinator médical, les robots, les écrans de

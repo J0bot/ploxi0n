@@ -174,6 +174,7 @@ import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 import { creerGarde } from './lot/proche-garde.js';
 import { creerBoite } from './natif/boite.js';
+import { creerModeBion } from './lot/mode-bion.js';
 import { ASSISTANCE, PAGE_BOXION, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
 const VERSION = '2.0.9';
@@ -790,6 +791,8 @@ async function demarrer() {
     coeur: chargerRust,
     ouvrirNatif: (id) => import('./bions/natifs-rust.js').then((m) => m.ouvrirNatifs({ W: window, id })) });
   internes.push(bionDirect.ploxion);
+  // ◈ (2.0.9, RS-7 relayé par RS-B) le téléphone couché : le wormion à gauche, le portion à droite, le bion au milieu
+  internes.push(creerModeBion({ W: window, coeur: chargerRust, bion: bionDirect, ploxions: () => (routeur ? routeur.catalogue() : []), ouvrir: (id) => routeurProxy.ouvrir(id), quitter: () => routeur && routeur.accueil(), vibrer: (x) => vibrer(x) }).ploxion);
   // ⧗ (2.0.7, RS-7 : « trier tout, partout […] les endroits de ce moment-là, le son qui a été écouté ») l'epsylaeu : ses sources restent sur ce téléphone
   const sourcesEp = creerSources({ boxion, lire: (c) => fetchOrigine(c), tsoins: () => tsoinNatif.liste(5000), veille: () => window.jOSVeille || null, galerie: natifLot && ploxiIci('PloxiGalerie') ? PloxiGalerie : null });
   maintenant.api.ecouter((x) => { sourcesEp.noter(x).catch(() => {}); });
