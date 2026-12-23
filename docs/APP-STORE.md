@@ -11,12 +11,12 @@ bion, il faut que déjà ça marche […] dès qu'on a acheté un boxion, on peu
 | --- | --- |
 | le contenu | ✅ 31 ploxions (`DANS_MAGASIN`, src/app/magasin.js) ; le reste est effacé du dossier construit |
 | vérifié | ✅ au faux iPhone : chaque ploxion, chaque page de ⚙, chaque xer, chaque bouton des koins ; aucune erreur, aucune requête au labo. ❌ jamais sur un vrai iPhone |
-| le Swift ajouté depuis la 2.0.4 (servir, l'œil) | ⚠ syntaxe et types vérifiés sans Mac (tools/swift/verifier.sh) ; ❌ jamais compilé par Xcode |
+| le Swift ajouté depuis la 2.0.4 (servir, l'œil) | ✅ compilé par Xcode (23.12) ; ❌ jamais essayé sur un vrai iPhone |
 | les textes, fr et en | ✅ `fastlane/metadata/` |
 | les captures | ✅ `fastlane/screenshots/` : 8 écrans, iPhone 6,9" et iPad 13", fr et en ; refaire : captures-magasin.mjs puis captures-legendes.mjs |
 | les notes pour le vérificateur | ✅ `fastlane/metadata/review_information/notes.txt` (pas de compte : cocher « connexion non requise ») |
 | les pages web (confidentialité, assistance) | ⚠ écrites dans `site/` ; ❌ à héberger, avec une adresse de contact : RS-7 |
-| le build market (les étiquettes build, magasin, widgets) | ⏳ « go pour les deux build » (RS-7, 23.12) : lancé en premier, celui de tous les jours juste après |
+| le build market (les étiquettes build, magasin, widgets) | ✅ compilé du premier coup et envoyé à Apple le 23.12 ; ❌ à essayer sur un vrai iPhone |
 
 ### Ce que RS-7 seul peut faire
 1. **Essayer** le build market sur son iPhone (TestFlight, le numéro le plus bas des deux du 23.12). Apple n'a rien annoncé qu'on ait trouvé pour décembre 2026, mais ses revues
