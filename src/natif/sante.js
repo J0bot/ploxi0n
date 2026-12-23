@@ -10,6 +10,7 @@
 // connecté, un RÉSUMÉ (pas, sommeil, cœur, entraînements ; jamais les mesures brutes) part sur TON boxion (jOSBoxion « sante/resume » et
 // « sante/jour-AAAA-MM-JJ ») : le hub 🌸 Santé du xerkion et tes autres appareils le lisent ; hors ligne, la file l'envoie au retour.
 // jOSNatif.sante = jOSSante (le bion) pour les autres ploxions, dont le hub 🌸 Santé ouvert dans l'app : chaque ploxion demande une fois.
+import { estRefus } from '../app/refus.js';
 import { surPromesse } from './plugin-sur.js';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const LECTURE = ['steps', 'distance', 'calories', 'flightsClimbed', 'exerciseTime', 'heartRate', 'restingHeartRate', 'heartRateVariability', 'oxygenSaturation',
@@ -187,7 +188,7 @@ export function creerSante({ W = globalThis.window, boxion, vibrer = () => {}, p
       if (!(await dejaDemande())) {
         hote.innerHTML = '<div class="px-page px-sante"><p class="px-grave">❤ santé</p><h2>Tes données de santé, ici</h2><p>Pas, sommeil, cœur, entraînements… tout ce que ton iPhone, ta montre et tes appareils écrivent dans Santé. Lu sur le téléphone ; rien n\'en part sans ton accord.</p><p class="px-sous">iOS te demande quoi partager ; tu pourras changer d\'avis dans Réglages › Santé › Accès aux données › ploxi0n.</p></div>'
           + '<div class="px-journal-bas"><button class="p" data-autoriser>autoriser l\'accès à Santé</button></div>';
-        hote.querySelector('[data-autoriser]').onclick = async (e) => { e.target.disabled = true; try { await autoriser(); } catch (er) { e.target.textContent = '⚠ ' + (er.message || er); return; } dessiner(); };
+        hote.querySelector('[data-autoriser]').onclick = async (e) => { e.target.disabled = true; try { await autoriser(); } catch (er) { e.target.disabled = false; e.target.textContent = estRefus(er) ? 'iOS a dit non : Réglages › Santé › Accès aux données › ploxi0n' : '⚠ ' + (er.message || er); return; } dessiner(); };
         return;
       }
       hote.innerHTML = '<div class="px-page px-sante"><p class="px-grave">❤ santé · lecture…</p></div>';

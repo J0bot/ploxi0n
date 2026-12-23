@@ -6,7 +6,13 @@
 // (0.63, RS-7 : « au lieu de texte, un aperçu de la feature et son utilisation, directement montrée sur l'UI ; les changelogs c'est des
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
+import { versionDite } from './magasin.js';
 export const NOUVEAUTES = [
+  { v: '2.0.11', titre: 'Pour un inconnu', points: [
+    '◎ Le guide commence par le scanner : le doigt montrait l\'engrenage',
+    '◌ Quand tu dis non à iOS (tes photos, ta position…), l\'app le dit en français, et par où changer d\'avis',
+    '⬡ La version App Store : plus de widget qui reste vide, plus de lien qui ne mène nulle part',
+  ] },
   { v: '2.0.10', titre: 'Laquelle est là', points: [
     '⬡ Chaque version dit son nom : « App Store » ou « complète » (⚙ › À propos). Dans TestFlight, 1.0 est celle de l\'App Store, 2.0.10 la complète',
     '◌ Passer de l\'une à l\'autre ne perd rien, et l\'app te le dit : combien de ploxions sont cachés, et qu\'ils reviennent',
@@ -1023,7 +1029,7 @@ export function creerNouveautes({ W = globalThis.window, boxion, version, vibrer
   function montrer(entrees, { tout = false } = {}) {
     if (!entrees.length) return null;
     const f = D.createElement('div'); f.className = 'px-voile px-nouveautes';
-    f.innerHTML = '<div class="px-tiroir"><p class="px-ft">✦ ' + (tout ? 'toutes les nouveautés' : 'quoi de neuf · ploxi0n ' + esc(version.replace(/\.0$/, ''))) + '</p>'
+    f.innerHTML = '<div class="px-tiroir"><p class="px-ft">✦ ' + (tout ? 'toutes les nouveautés' : 'quoi de neuf · ploxi0n ' + esc(versionDite(version).replace(/\.0$/, ''))) + '</p>'
       + '<div class="px-nv-liste">' + entrees.map(n => '<section><h3>' + esc(n.v.replace(/\.0$/, '')) + ' · ' + esc(n.titre) + '</h3><ul>'
         + n.points.map(point).map(p => '<li>' + esc(p.t) + (p.essayer && essayer ? ' <button type="button" class="px-nv-essai" data-essayer="' + esc(p.essayer) + '">▶ essayer</button>' : '') + '</li>').join('') + '</ul></section>').join('') + '</div>'
       + '<button class="p" data-nv>ok</button></div>';

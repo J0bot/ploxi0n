@@ -5,6 +5,7 @@
 // Ne pas nuire : seule la case part sur le réseau (son centre), jamais ta position ; « suivre » s'arrête quand on quitte le ploxion.
 // (0.99.15) la boussole : les flèches tournent avec toi (deviceorientation, la boussole de CoreMotion via web-natif) ; les trottinettes et les
 // vélos en direct en Suisse (sharedmobility.ch, la même case ; une minute de fraîcheur, gardés en mémoire seulement).
+import { direRefus, estRefus } from '../app/refus.js';
 import { CATEGORIES, cellule, requete, lire, trier, proposer, fleche, metres, plansLien, distance, capBoussole, enSuisse, requeteVehicules, lireVehicules, resumeAutour } from '../bions/autour.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -86,7 +87,7 @@ export function creerAutour({ W = globalThis.window, boxion, http, position, ouv
       if (!avant || distance(avant, pos) > 40) { etat = ''; peindre(); for (const c of cellules(pos)) { await charger(c); peindre(); } }
       await chargerVehicules();
       etat = etat.startsWith('où') ? '' : etat; peindre(); return pos;
-    } catch (e) { etat = 'la position n\'est pas là : ' + (e.message || e) + ' (Réglages iOS › ploxi0n › Position)'; peindre(); return null; }
+    } catch (e) { etat = direRefus(e, 'ta position', 'Position', 'la position n\'est pas là') + (estRefus(e) ? '. Sans elle : ＋ poser ici, ou cherche un endroit' : ''); peindre(); return null; }
   }
   function suivre(oui) {
     W.clearInterval(suivi); suivi = 0;

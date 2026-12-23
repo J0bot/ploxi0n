@@ -1,6 +1,6 @@
 # Publier ploxi0n sur l'App Store (la sortie du 1er janvier 2027)
 
-## La 1.0, où on en est (23.12.2026, 2.0.9)
+## La 1.0, où on en est (23.12.2026, 2.0.11)
 
 RS-7, 23.12 : « Pas encore de build […] je te laisse tryhard le reste, on doit sortir le 1er janvier » ; « version magasin on peut pas se connecter à un labo,
 il faut la version TestFlight pour avoir la connexion à un boxion, ou que l'iPhone lui-même soit un boxion », puis, le même jour : « si tu veux avoir un boxion ou que tu achètes un
@@ -10,7 +10,7 @@ bion, il faut que déjà ça marche […] dès qu'on a acheté un boxion, on peu
 | quoi | état |
 | --- | --- |
 | le contenu | ✅ 31 ploxions (`DANS_MAGASIN`, src/app/magasin.js) ; le reste est effacé du dossier construit |
-| vérifié | ✅ au faux iPhone : chaque ploxion, chaque page de ⚙, chaque xer, chaque bouton des koins ; aucune erreur, aucune requête au labo. ❌ jamais sur un vrai iPhone |
+| vérifié | ✅ au faux iPhone : chaque ploxion, chaque page de ⚙, chaque xer, chaque bouton des koins, le premier lancement, tout refusé, les liens des widgets et de Siri ; aucune erreur, aucune requête au labo. ❌ jamais sur un vrai iPhone |
 | le Swift ajouté depuis la 2.0.4 (servir, l'œil) | ✅ compilé par Xcode (23.12) ; ❌ jamais essayé sur un vrai iPhone |
 | les textes, fr et en | ✅ `fastlane/metadata/` |
 | les captures | ✅ `fastlane/screenshots/` : 8 écrans, iPhone 6,9" et iPad 13", fr et en ; refaire : captures-magasin.mjs puis captures-legendes.mjs |
@@ -18,11 +18,25 @@ bion, il faut que déjà ça marche […] dès qu'on a acheté un boxion, on peu
 | les pages web (confidentialité, assistance) | ⚠ écrites dans `site/` ; ❌ à héberger, avec une adresse de contact : RS-7 |
 | le build market (les étiquettes build, magasin, widgets) | ✅ compilé du premier coup et envoyé à Apple le 23.12 ; ❌ à essayer sur un vrai iPhone |
 
-### Ce que RS-7 seul peut faire
-1. **Essayer** le build market sur son iPhone (TestFlight, build 347 ; le 348 est celui de tous les jours). Apple n'a rien annoncé qu'on ait trouvé pour décembre 2026, mais ses revues
-   ralentissent d'habitude du 23 au 27.12 : soumettre le 27 au plus tard, le 26 pour garder un aller-retour.
-2. Une **adresse de contact** pour la page d'assistance (Apple l'exige), et héberger `site/` : les deux adresses de la fiche sont sur xerboxion.org, qui ne répond plus.
-3. Dans App Store Connect : le **prix** (2 CHF, donc le contrat « Apps payantes », la banque et les impôts signés), les réponses ci-dessous, « soumettre ».
+### Ce que RS-7 seul peut faire (dans l'ordre : le premier peut tout bloquer)
+1. **Le contrat des apps payantes** (App Store Connect › Business). Sans contrat actif, Apple ne laisse pas soumettre une app payante. Il faut le signer, remplir le formulaire fiscal
+   américain (obligatoire pour tout le monde), puis la banque, dans cet ordre. Apple dit 24 h pour la banque ; des développeurs racontent des jours, parfois des semaines. Le nom du compte
+   en banque doit être celui du compte développeur. **À faire aujourd'hui.**
+   **Le plan B, à décider** : si le contrat n'est pas actif le 26.12, sortir **gratuite** le 1er janvier, et passer à 2 CHF quand il l'est. Le prix se change sans nouvelle revue.
+2. **« Commerçant » dans l'Union européenne** (App Information › Digital Services Act). Une app payante en fait un commerçant, et Apple affiche alors **son adresse (ou une case postale), son
+   téléphone et son e-mail** sur la fiche, dans les 27 pays de l'UE. Trois choix : une case postale et un numéro à part ; ne pas vendre dans l'UE au début (la Suisse n'en est pas) ; ou
+   accepter. Il faut répondre à la question même sans vendre dans l'UE.
+3. **Une adresse de contact** pour la page d'assistance, et mettre `site/` en ligne : les adresses de la fiche sont sur xerboxion.org, qui ne répond plus.
+4. **Essayer** le build market sur son iPhone, dire ce qui cloche, puis « go » pour le dernier build.
+5. Dans App Store Connect : choisir ce build, le prix, les réponses ci-dessous, « sortie manuelle » ou « pas avant le 1er janvier », et **soumettre le 26** (le 27 au plus tard).
+
+| jour | quoi |
+| --- | --- |
+| 23 et 24.12 | le contrat, le formulaire fiscal, la banque ; la case postale ou « pas dans l'UE » ; l'adresse de contact, les pages en ligne ; essayer le market |
+| 25.12 | le dernier build market, avec ce qui aura cloché |
+| 26.12 | soumettre (gratuite si le contrat n'est pas actif) ; 27 au plus tard |
+| 28 au 31.12 | répondre à un refus, resoumettre |
+| 1.1.2027 | la sortie |
 
 ### Les réponses à donner dans App Store Connect
 - **Confidentialité de l'app** : « Nous ne collectons aucune donnée » (le manifeste du build magasin dit la même chose, fastlane `autorisations_magasin`).

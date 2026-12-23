@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1797992897000,"Les deux builds du 23.12 : 347 pour l'App Store, 348 pour tous les jours"],
+export const COMMITS = [[1797993766000,"2.0.10 : chaque version dit son nom, et rien n'est perdu en passant de l'une à l'autre [widgets] [notifs] [coffre] [xeroction] [tunnel]"],
+  [1797992897000,"Les deux builds du 23.12 : 347 pour l'App Store, 348 pour tous les jours"],
   [1797991948000,"2.0.9 : le build de tous les jours, avec le mode bion, la boîte et la sauvegarde [widgets] [notifs] [coffre] [xeroction] [tunnel]"],
   [1797991287000,"2.0.9, la version App Store : 31 ploxions, ni compte ni labo, tes boxions et ton bion s'y relient [magasin] [widgets]"],
   [1797991102000,"Le mode bion : le téléphone couché, le wormion à gauche, le portion à droite, le trou au milieu quand le bion est là"],

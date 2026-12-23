@@ -1865,7 +1865,9 @@ struct PloxionWidgetsAccueil: WidgetBundle {
         WidgetSoleil()
         WidgetMeteo()
         WidgetTempion()
+        #if !PLOXI0N_MAGASIN
         WidgetMappion()
+        #endif
         WidgetTableau()
     }
 }
@@ -1878,7 +1880,10 @@ struct PloxionWidgets: WidgetBundle {
         WidgetCube()
         WidgetLecture()
         WidgetMaintenant()   // ◌ (0.99.75) le widget du présent
+        // ⬡ (2.0.11) la version App Store n'a ni le calendrier du labo, ni la veille : ces widgets y resteraient vides
+        #if !PLOXI0N_MAGASIN
         WidgetAgenda()       // ▦ (0.99.78) l'agenda
+        #endif
         WidgetUnPloxion()
         ActivitePloxi0n()
         PloxionWidgetsAccueil().body   // ✦ (0.99.97) horloge, soleil, météo, tempion, mappion, tableau
@@ -1888,8 +1893,10 @@ struct PloxionWidgets: WidgetBundle {
             ControleLampe()
             ControlePloxi0n()
             ControleProche()
+            #if !PLOXI0N_MAGASIN
             ControleBalade()
             ControleVeille()
+            #endif
             ControleToilettes()
         }
     }

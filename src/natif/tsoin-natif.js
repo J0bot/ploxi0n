@@ -6,6 +6,7 @@
 //   - le journal ⧗ : un ploxion interne, les tsoins par jour, et le bouton « + tsoin » en bas.
 //   - les portes : ⧗ dans le dock (HUD), un geste de bord (« les deux · bas » par défaut), Siri (« Tell ploxi0n note … »),
 //     et jOSNatif.tsoin({ texte, genre }) pour les ploxions.
+import { MAGASIN } from '../app/magasin.js';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const GENRES = [['fait', '⧗ fait'], ['idee', '💡 idée'], ['note', '📝 note'], ['humeur', '🌡 humeur'], ['but', '🎯 but'], ['dodo', '☾ dodo'], ['reveil', '☀ réveil']];
 // ☾ (0.64, RS-7 : « un moyen facile de dire quand je vais me coucher : dans le bouton tsoin, la santé, le sommeil, et là : dodo ; et on pourra
@@ -112,7 +113,7 @@ export function creerTsoinNatif({ W = globalThis.window, boxion, vibrer = () => 
       for (const t of l) { const j = new Date(t.t || t.le).toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long' }); if (!jours.has(j)) jours.set(j, []); jours.get(j).push(t); }
       const g = (k) => (GENRES.find(x => x[0] === k) || GENRES[0])[1].split(' ')[0];
       hote.innerHTML = '<div class="px-page px-journal"><p class="px-grave">⧗ journal des tsoins · ' + l.length + '</p>'
-        + (l.length ? '' : '<p class="px-sous">Aucun tsoin natif pour l\'instant. Note le premier : ce que tu fais, une idée, ton humeur. Ils se rejouent dans la machine à tsoins.</p>')
+        + (l.length ? '' : '<p class="px-sous">Aucun tsoin pour l\'instant. Note le premier : ce que tu fais, une idée, ton humeur. ' + (MAGASIN ? 'L\'epsylaeu les montre tous d\'un coup.' : 'Ils se rejouent dans la machine à tsoins.') + '</p>')
         + [...jours].map(([j, ts]) => '<h3>' + esc(j) + '</h3>' + ts.map(t => '<div class="px-ligne-tsoin"><span class="g">' + g(t.genre) + '</span><div><b>' + esc(new Date(t.t || t.le).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' })) + '</b> ' + esc(t.d)
           + '<small>' + [t.ploxion ? '⧉ ' + esc(t.ploxion) : '', t.lieu ? '📍' : '', t.photo ? '📷' : '', t.vocal ? '🎙' : ''].filter(Boolean).join(' · ') + '</small></div></div>').join('')).join('')
         + '</div><div class="px-journal-bas"><button class="p" data-plus>+ tsoin</button></div>';

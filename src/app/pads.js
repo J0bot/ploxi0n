@@ -9,12 +9,13 @@
 // lent, le cœur vite : un tunnel du temps), une onde part du centre à chaque cran, et il revient en place au lâcher. Le portion suit le doigt
 // en profondeur : les carrés emboîtés glissent d'autant plus qu'ils sont loin (un couloir de cadres, le carnet page 2), ↑ les écarte (on
 // dézoome vers la map), ↓ les fait plonger. Au repos, les deux respirent doucement (rien en mode calme). Le CSS lit --rot, --dx, --dy, --z.
+import { MAGASIN } from './magasin.js';
 import { creerTexture } from '../banc/trackpad.js';
 /** une onde depuis le centre (relancée à chaque cran : on retire la classe, on force le recalcul, on la remet) */
 function onde(el) { const o = el.querySelector('[data-pad-onde]'); if (!o) return; o.classList.remove('px-onde'); void o.offsetWidth; o.classList.add('px-onde'); }
 
 export const CRAN_ANGLE = Math.PI / 6;   // 30°
-export const DIRECTIONS_PORTION = { gauche: ['←', 'l\'app d\'avant'], droite: ['→', 'l\'app d\'après'], haut: ['↑', 'dézoomer : la map'], bas: ['↓', 'l\'accueil'] };
+export const DIRECTIONS_PORTION = { gauche: ['←', 'l\'app d\'avant'], droite: ['→', 'l\'app d\'après'], haut: ['↑', MAGASIN ? 'la carte de tes ploxions' : 'dézoomer : la map'], bas: ['↓', 'l\'accueil'] };
 /** l'écart d'angle, ramené dans ]-π, π] */
 export const ecartAngle = (a0, a1) => { let d = a1 - a0; while (d > Math.PI) d -= 2 * Math.PI; while (d <= -Math.PI) d += 2 * Math.PI; return d; };
 /** la direction d'un glisser (null en deçà du seuil) */

@@ -177,9 +177,9 @@ import { creerBoite } from './natif/boite.js';
 import { creerEdition } from './app/edition.js';
 import { envoyerSauvegarde } from './boxion-local/sauvegarde.js';
 import { creerModeBion } from './lot/mode-bion.js';
-import { ASSISTANCE, PAGE_BOXION, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
+import { ASSISTANCE, PAGE_BOXION, VERS_MAGASIN, versionDite, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.0.10';
+const VERSION = '2.0.11';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
 const mur = creerMur({ W: window, ferme: MAGASIN });
 
@@ -215,7 +215,7 @@ try { modeSurJs = localStorage.getItem('ploxi0n.mode-sur-js') === '1'; localStor
 async function demarrer() {
   if (modeSurJs) bootLog('🛟 mode sûr : sans fond photo, thème vivant, session, barre du haut, dossier, notifications');
   boot(8, 'le clavier, l\'écran');
-  try { document.getElementById('px-boot-v').textContent = 'v' + VERSION.replace(/\.0$/, ''); } catch (e) { /* */ }
+  try { document.getElementById('px-boot-v').textContent = 'v' + versionDite(VERSION).replace(/\.0$/, ''); } catch (e) { /* */ }
   let compteRef = null;   // le compte (plus bas) : admin → les ploxions admin du marketplace ; connecté → jOSBoxion sur le boxion
   garderViewport();
   clavierDuTelephone({ W: window });   // ⌨ (2.0.2) RS-7 : « purement utiliser les claviers de base du téléphone » (src/natif/clavier-natif.js)
@@ -350,6 +350,8 @@ async function demarrer() {
   }
   const routeurProxy = {
     async ouvrir(id, params) {
+      // ⬡ (2.0.11) la version App Store : un ploxion absent ne se cherche pas au labo et ne naît pas d'un mot ; le plus proche s'ouvre, ou l'accueil
+      if (MAGASIN && !routeur.connait(id)) { const s = slugMot(id) || id, v = routeur.connait(s) ? s : VERS_MAGASIN[s]; if (v && routeur.connait(v)) return routeur.ouvrir(v, params); routeur.accueil(); return false; }
       // (0.99.3) un BION n'est pas un ploxion (« le chemin » ouvre ses étapes jOSChemin, jOSForge… par jOS.openPloxion) : on ne l'installe pas
       // (« le serveur refuse jOSChemin »), on descend dans son neurone, le palier « bion » de la map
       if (estBion(id) && !routeur.connait(id)) return routeur.ouvrir('map', { palier: 'bion', bion: id });
@@ -531,7 +533,7 @@ async function demarrer() {
     // ⬡ (0.82) le registre, puis les retouches du labo pour tous, puis les tiennes au labo, puis celles de l'atelier de l'app (src/app/icones-labo.js)
     const xk = (id) => { const o = Object.assign({}, (cat.get(id) || {}).xerkion, iconesLabo.tous(id), specPerso(iconesLabo.mien(id)), specPerso(perso[id])); return Object.keys(o).length ? o : null; };
     const liste = [...installes.map(p => ({ id: p.id, nom: p.nom, icone: p.icone, categorie: (cat.get(p.id) || {}).categorie || 'Autres', cat_icone: (cat.get(p.id) || {}).cat_icone || '📦', bions: p.bions || [], cat: (cat.get(p.id) || {}).cat || null, type: (cat.get(p.id) || {}).type || null, koins: (cat.get(p.id) || {}).koins, centre: (cat.get(p.id) || {}).centre || null, xerkion: xk(p.id) })),
-      ...duBuild(internes).map(p => ({ categorie: 'ploxi0n', cat_icone: '◇', ...p })), ...(motsRef ? motsRef.ploxions() : [])];   // ◇ (0.99.95) les mots devenus ploxions
+      ...duBuild(internes).map(p => ({ categorie: 'ploxi0n', cat_icone: '◇', ...p })), ...(motsRef && !MAGASIN ? motsRef.ploxions() : [])];   // ◇ (0.99.95) les mots devenus ploxions
     routeur.majCatalogue(liste, o);
     if (raccourcis) raccourcis.publier(liste).catch(() => {});   // l'app Raccourcis et Siri proposent les ploxions installés
   }
@@ -1312,7 +1314,7 @@ async function demarrer() {
       // ◈ (0.99.59) ploxi0n://xer/<mode> : le widget d'un xer t'y amène
       xer: (u) => { const m = modeNormal(decodeURIComponent(String(u.pathname || '').replace(/^\/+/, '').split('/')[0])); if (MODES.some(x => x[0] === m)) prefs.regler({ mode: m }).then(() => routeur.accueil()).catch(() => {}); else routeur.accueil(); },
       // 👣 (0.99.58) la veille de mappion depuis le Centre de contrôle : elle te suit (lieux, pas, vitesse, allure, capteurs) ou s'arrête
-      veille: () => { const V = window.jOSVeille; if (!V) return routeur.signaler('◷ la veille : sur l\'iPhone seulement');
+      veille: () => { if (MAGASIN) return routeur.accueil(); const V = window.jOSVeille; if (!V) return routeur.signaler('◷ la veille : sur l\'iPhone seulement');
         V.etat().then(r => (r && r.actif
           ? V.arreter().then(() => routeur.signaler('◷ veille éteinte'))
           : V.demarrer({ fine: true, capteurs: true }).then(() => routeur.signaler('◷ la veille te suit : tes lieux, tes pas, ta vitesse'))))
@@ -1374,9 +1376,9 @@ async function demarrer() {
     if (n > 0) {
       await boxion.append('tsoins', { kind: 'app', action: 'plantage-au-lancement', n, sur }).catch(() => {});
       const b = document.createElement('div'); b.className = 'px-bulle';
-      b.innerHTML = '⚠ ploxi0n a planté ' + n + ' fois au lancement' + (sur ? ' — <b>mode sûr</b> (clavier et widgets en pause)' : '') + '. <u data-rapport>envoyer à bother me</u>';
+      b.innerHTML = '⚠ ploxi0n a planté ' + n + ' fois au lancement' + (sur ? ' — <b>mode sûr</b> (clavier et widgets en pause)' : '') + '. ' + (MAGASIN ? 'Tes données sont là. <u data-rapport>écrire à l\'assistance</u>' : '<u data-rapport>envoyer à bother me</u>');
       racine.appendChild(b); setTimeout(() => b.remove(), 9000);
-      b.addEventListener('click', () => { b.remove(); routeurProxy.ouvrir('bother', { texte: 'ploxi0n ' + VERSION + ' : ' + n + ' plantage(s) au lancement' + (sur ? ', mode sûr' : '') + ' — ' + navigator.userAgent }); });
+      b.addEventListener('click', () => { b.remove(); if (MAGASIN) return window.jOSNatif.navigateur(ASSISTANCE); routeurProxy.ouvrir('bother', { texte: 'ploxi0n ' + VERSION + ' : ' + n + ' plantage(s) au lancement' + (sur ? ', mode sûr' : '') + ' — ' + navigator.userAgent }); });
     }
   } catch (e) { /* hors iPhone */ }
   // un ploxion a navigué la page vers /px/<id>?… (labo) : l'app s'est rechargée là — on rouvre CE ploxion, avec ses paramètres
@@ -1430,7 +1432,7 @@ async function demarrer() {
     if (m && m.webkitSupportsPresentationMode && m.webkitSupportsPresentationMode('picture-in-picture') && m.webkitPresentationMode !== 'picture-in-picture') m.webkitSetPresentationMode('picture-in-picture'); } catch (e) { /* refusé : elle s'arrête */ } }
   function couperVideosArrierePlan() { lecteurNatif.garde.arrierePlan(); pipAuto(); try { for (const m of document.querySelectorAll('video')) { if (!m.paused && document.pictureInPictureElement !== m && !m.webkitPresentationMode?.startsWith?.('picture')) m.pause(); } } catch (e) { /* */ } }
   if (!modeSurJs) { notifs.demarrer(); push.demarrer().catch(() => {}); widgetsPx.rafraichir(); }
-  else { const b = document.createElement('div'); b.className = 'px-bulle'; b.textContent = '🛟 mode sûr pour ce lancement (le prochain réessaie tout). S\'il s\'est ouvert : le coupable est le fond photo, le thème vivant ou la session — dis-le à bother me.'; racine.appendChild(b); setTimeout(() => b.remove(), 9000); }
+  else { const b = document.createElement('div'); b.className = 'px-bulle'; b.textContent = MAGASIN ? '🛟 mode sûr pour ce lancement : le fond photo et le thème vivant sont en pause. Le prochain réessaie tout.' : '🛟 mode sûr pour ce lancement (le prochain réessaie tout). S\'il s\'est ouvert : le coupable est le fond photo, le thème vivant ou la session — dis-le à bother me.'; racine.appendChild(b); setTimeout(() => b.remove(), 9000); }
   // ⌂ (0.99.32) le bouton retour d'Android : ce qui flotte, puis le ploxion, puis rien si ploxion est l'écran d'accueil ; le bouton maison → l'accueil
   if (plateforme() === 'android') import('@capacitor/app').then(({ App }) => { window.ploxi0n_retour = brancherRetourAndroid({ W: window, app: App, routeur, accueil: accueilAndroid,
     flottant: () => { const l = document.querySelectorAll('.px-feuille,.px-voile'); return l.length ? l[l.length - 1] : null; } }); }).catch(() => {});

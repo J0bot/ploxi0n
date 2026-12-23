@@ -408,6 +408,8 @@ function repondre0({ pluginId, methodName, options, callbackId }) {
   if (methodName === 'addListener') { auditeurs.push({ plugin: pluginId, evenement: options.eventName, callbackId }); return { garder: true }; }
   if (methodName === 'removeListener' || methodName === 'removeAllListeners') return { success: true, data: {} };
   if (!plugins[pluginId]) return { success: false, error: { message: `"${pluginId}" plugin is not implemented on ios`, code: 'UNIMPLEMENTED' } };
+  // (2.0.11) REFUS=1 : une personne qui dit non à tout ce qu'iOS demande (comme un vérificateur d'Apple)
+  if (process.env.REFUS && (/^(PloxiContacts|PloxiGalerie|PloxiReveil|Health|Geolocation|Camera|BluetoothLe|PloxiVeille|PloxiVocal)$/.test(pluginId) && !/^(isAvailable|etat|dispo)$/.test(methodName) || /^(position|contacts|galerie|photo|dicter|ecouter|sante)/i.test(methodName) || (/Permissions?$/.test(methodName)))) return /Permissions?$/.test(methodName) ? { success: true, data: { display: 'denied', location: 'denied', camera: 'denied', photos: 'denied', state: 'denied' } } : { success: false, error: { message: 'User denied access', code: 'DENIED' } };
   const f = natif[pluginId] && natif[pluginId][methodName];
   if (!f) { const k = pluginId + '.' + methodName; nonSimules.set(k, (nonSimules.get(k) || 0) + 1); return { success: true, data: {} }; }
   try { const x = f(options || {}); if (x && typeof x.then === 'function') return x.then((data) => ({ success: true, data: data || {} }), (e) => ({ success: false, error: { message: e.message } }));   // (2.0.3) une vraie requête
@@ -425,6 +427,8 @@ const ctx = await navigateur.newContext({
 });
 const journal = [];
 page = await ctx.newPage();
+if (process.env.HUMAIN) await page.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); } catch (e) { /* */ } });   // (2.0.11) le guide et les astuces, comme pour quelqu'un
+if (process.env.REFUS) await page.addInitScript(() => { const non = async () => { throw new DOMException('Permission denied', 'NotAllowedError'); }; try { Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: non, enumerateDevices: async () => [] } }); navigator.geolocation.getCurrentPosition = (a, b) => b && b({ code: 1, message: 'User denied Geolocation' }); navigator.geolocation.watchPosition = (a, b) => { b && b({ code: 1, message: 'User denied Geolocation' }); return 1; }; } catch (e) { /* */ } });
 // (0.99.105) comme Safari sur l'iPhone : pas de devicePixelContentBoxSize (Chromium émule la densité 2 en y rendant des pixels CSS : le canvas
 // des ploxions en Rust, egui, sortait flou et deux fois trop gros) ; eframe prend alors la taille CSS × devicePixelRatio, comme sur l'iPhone
 await page.addInitScript(() => { try { delete ResizeObserverEntry.prototype.devicePixelContentBoxSize; } catch (e) { /* */ } });

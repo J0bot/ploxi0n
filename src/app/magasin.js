@@ -32,6 +32,10 @@ export const xersDuBuild = (l, cle = (x) => (Array.isArray(x) ? x[0] : x), magas
  *  l'anneau qui boucle montrait cinq fois le même (la capture du 23.12) ; [id, nom, glyphe du donut, ploxions] */
 export const ANNEAUX = [['regarder', 'regarder', 'losange', ['scanner', 'epsylaeu', 'autour', 'galerie', 'couleurs']], ['temps', 'le temps', 'sablier', ['journal-tsoins', 'reveil', 'minuteur', 'horloge', 'sante', 'passe']], ['son', 'le son', 'wormion', ['synthe', 'ambiances', 'piano', 'tsoins-gestes']],
   ['parler', 'parler', 'koins', ['proche', 'contacts', 'appel', 'appel-video']], ['jouer', 'jouer', 'ion', ['clickion', 'xp', 'cube-interieur', 'controleur', 'bion-1', 'mode-bion']], ['regler', 'régler', 'trion', ['reglages-app', 'atelier-peaux', 'mes-xers', 'notifs', 'systeme', 'gestion']]];
+/** un lien (un widget, Siri, une icône d'écran d'accueil) vers un ploxion qui ne part pas : où l'on va à la place ; sinon, l'accueil */
+export const VERS_MAGASIN = { tempion: 'horloge', pomodoro: 'minuteur', calendrier: 'reveil', mappion: 'epsylaeu', notes: 'journal-tsoins', vocaux: 'journal-tsoins' };
+/** le numéro que la personne lit : celui de la fiche (fastlane VERSION_MAGASIN) ; dedans, tout suit package.json */
+export const versionDite = (v, magasin = MAGASIN) => (magasin ? '1.0' : v);
 /** les pages de ⚙ qui n'existent pas dans la 1.0 : le compte, le labo ; et celles qui parlent à qui fabrique des ploxions, ou d'un lecteur vidéo que rien n'ouvre */
 export const HORS_REGLAGES = ['compte', 'reseau', 'lecteur', 'bions', 'natif'];
 /** ce que vite.config.js efface du dossier construit, et les fichiers de code qu'il vide : les ploxions en Rust (l'akinator médical, les robots, les écrans de

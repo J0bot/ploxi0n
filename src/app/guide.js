@@ -17,9 +17,12 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '
 
 /** les étapes : cible (un sélecteur, la première visible), la phrase, et quand c'est fait (r = le routeur) */
 export const ETAPES = [
-  { id: 'ouvrir', cible: '.px-accueil [data-id]', texte: 'Touche un ploxion : il s\'ouvre.', fait: (r) => !!(r && r.courant && r.courant()) },
+  // (2.0.11) dans l'accueil du xerion, la case de devant de l'anneau (le scanner) ; avant, le doigt montrait l'engrenage : on commençait par les réglages
+  { id: 'ouvrir', cible: ['.px-xr-portion .b3__c.on', '.px-accueil .px-tuile[data-id]', '.px-accueil [data-id]'], texte: 'Touche un ploxion : il s\'ouvre.', fait: (r) => !!(r && r.courant && r.courant()) },
   { id: 'revenir', cible: '.px-retour, .px-koin-gauche', texte: '‹ te ramène à l\'accueil. Ton ploxion reste vivant.', sous: 'ou glisse depuis le bord gauche', fait: (r) => !!(r && r.courant && !r.courant()) },
-  { id: 'xer', cible: '.px-modes', texte: 'Ton xer : la même app, une autre allure. ' + (MAGASIN ? 'Xerion, le plus simple ; xeroction, tout à portée.' : 'Chill-tekk, le plus simple pour commencer ; organique, le vivant.'), sous: 'touche « suivant » quand tu as vu', fait: null },
+  MAGASIN
+    ? { id: 'xer', cible: '.px-xr-reglages', texte: 'Là : l\'allure de l\'app, tes données, et le reste.', sous: 'touche « suivant » quand tu as vu', fait: null }
+    : { id: 'xer', cible: '.px-modes', texte: 'Ton xer : la même app, une autre allure. Chill-tekk, le plus simple pour commencer ; organique, le vivant.', sous: 'touche « suivant » quand tu as vu', fait: null },
   { id: 'fin', cible: null, texte: 'C\'est tout. Le reste, l\'app te le montre quand tu le croises.', sous: 'perdu ? ⓘ « c\'est quoi ça ? » : touche n\'importe quoi, l\'app te dit ce que c\'est', fait: null },
 ];
 
@@ -27,7 +30,7 @@ export const ETAPES = [
 export const ASTUCES = [
   { id: 'koins', cible: '.px-koin-gauche', texte: 'Tes koins : touche un coin pour qu\'il grandisse ; glisse vers le haut, tout s\'ouvre.' },
   { id: 'wormion', cible: '[data-pad="wormion"]', texte: 'Le temps : tourne ton doigt dessus, tu remontes ce que tu avais ouvert. Lâche pour y aller.' },
-  { id: 'portion', cible: '[data-pad="portion"]', texte: 'Glisse dessus : ← → tes apps, ↑ la map, ↓ l\'accueil.' },
+  { id: 'portion', cible: '[data-pad="portion"]', texte: 'Glisse dessus : ← → tes apps, ↑ ' + (MAGASIN ? 'la carte de tes ploxions' : 'la map') + ', ↓ l\'accueil.' },
   { id: 'map', cible: '.px-map-ici', texte: 'La map : glisse pour aller au hub d\'à côté ; touche un koin pour l\'ouvrir ; ＋ crée le tien.' },
   { id: 'modes', cible: '.px-modes', texte: MAGASIN ? 'Ton xer : xerion (simple), chill-tekk (la grille), xeroction (tout à portée).' : 'Ton xer : chill-tekk (le plus simple), organique (vivant), xerboxion (le labo), xeroction (le monde physique).' },
   { id: 'bande', cible: '.px-bande-suite', texte: 'La bande : l\'app suivante dépasse à droite ; touche-la pour y aller.' },
@@ -41,7 +44,7 @@ export function creerGuide({ W = globalThis.window, boxion, routeur = () => null
   const pret = boxion.get('reglages', 'guide').then(v => { if (v && typeof v === 'object') etat = { vu: +v.vu || 0, astuces: Array.isArray(v.astuces) ? v.astuces : [] }; }).catch(() => {});
   const garder = () => boxion.put('reglages', 'guide', { ...etat, le: new Date().toISOString() }).catch(() => {});
   const visible = (el) => { if (!el || !el.isConnected) return null; const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.bottom > 0 && r.top < (W.innerHeight || 9999) ? r : null; };
-  const premier = (sel) => { if (!sel) return null; for (const el of D.querySelectorAll(sel)) { const r = visible(el); if (r) return { el, r }; } return null; };
+  const premier = (sel) => { if (Array.isArray(sel)) { for (const x of sel) { const c = premier(x); if (c) return c; } return null; } if (!sel) return null; for (const el of D.querySelectorAll(sel)) { const r = visible(el); if (r) return { el, r }; } return null; };
 
   // ---- le projecteur : tout s'assombrit sauf la cible ; la bulle au-dessus ou en dessous ----
   function fermer() { if (couche) { couche.remove(); couche = null; } if (tic) { W.clearInterval(tic); tic = null; } }
@@ -62,7 +65,7 @@ export function creerGuide({ W = globalThis.window, boxion, routeur = () => null
     const peindre = () => {
       const e = ETAPES[i]; if (!e) return fin();
       const c = premier(e.cible), dernier = i === ETAPES.length - 1;
-      if (e.cible && !c && e.fait) { i++; return peindre(); }   // rien à toucher ici (déjà fait, ou pas sur cet écran) : la suivante
+      if (e.cible && !c) { i++; return peindre(); }   // rien à montrer ici (déjà fait, ou pas sur cet écran) : la suivante
       projeter(c, { texte: e.texte, sous: e.sous,
         boutons: '<button type="button" data-g="passer">passer</button>'
           + (dernier ? '<button type="button" data-g="quoi">ⓘ essayer « c\'est quoi ça ? »</button>' + (connecter ? '<button type="button" data-g="connecter">se connecter</button>' : '') : '')

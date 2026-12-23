@@ -9,6 +9,7 @@
 // récentes d'abord, DANS le téléphone (le bion jOSCahier3D du labo : un dessin au stylo sur papier, là où les traits s'emboîtent) et ne garde que
 // celles où il y a des glyphes ; en grand, « ◭ 3d » lève le glyphe de la photo. Ce qui a été regardé reste noté (localStorage) : rien n'est revu.
 
+import { direRefus } from '../app/refus.js';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const PUCES = [['tout', '▦', 'tout'], ['videos', '▷', 'vidéos'], ['favoris', '♥', 'favoris'], ['lieux', '⌖', 'avec un lieu'], ['cejour', '◷', 'ce jour-là'], ['glyphes', '◈', 'glyphes']];
 const PAGE = 1500, PAR_DESSIN = 240, PAQUET = 60;
@@ -85,7 +86,7 @@ export function creerGalerie({ W = globalThis.window, plugin = null, convertir =
         const l = (r && r.items) || []; items = items.concat(l); debut += l.length; peindre(true);
         if (!l.length || debut >= total) break;
       }
-    } catch (e) { erreur = (e && e.message) || 'Photos ne répond pas'; peindre(true); }
+    } catch (e) { erreur = direRefus(e, 'tes photos', 'Photos'); peindre(true); }
   }
   // les vignettes : une file, des paquets de 60, seulement celles à l'écran
   let file = [], enCours = false;
@@ -119,7 +120,7 @@ export function creerGalerie({ W = globalThis.window, plugin = null, convertir =
       if (!vivant) return;
       $('[data-gl-puces]').innerHTML = PUCES.map(([k, g, n]) => '<button type="button" data-gl-puce="' + k + '"' + (k === puce ? ' class="on"' : '') + '>' + g + ' ' + esc(n) + '</button>').join('');
       const nVus = Object.keys(vusG).length, nImg = items.filter(x => x.type !== 'video').length;
-      $('[data-gl-info]').textContent = puce === 'glyphes' && plugin ? '◈ ' + avecGlyphes().size + ' photo' + (avecGlyphes().size > 1 ? 's' : '') + ' avec des glyphes · ' + Math.min(nVus, nImg) + ' / ' + nImg + ' regardées' + (chercheG ? ' · je regarde…' : '') + ' (dans le téléphone, rien ne part)' : !plugin ? 'la galerie de l\'iPhone : dans l\'app sur l\'iPhone' : erreur ? erreur + ' (Réglages › ploxi0n › Photos)'
+      $('[data-gl-info]').textContent = puce === 'glyphes' && plugin ? '◈ ' + avecGlyphes().size + ' photo' + (avecGlyphes().size > 1 ? 's' : '') + ' avec des glyphes · ' + Math.min(nVus, nImg) + ' / ' + nImg + ' regardées' + (chercheG ? ' · je regarde…' : '') + ' (dans le téléphone, rien ne part)' : !plugin ? 'la galerie de l\'iPhone : dans l\'app sur l\'iPhone' : erreur ? erreur
         : !items.length && !total ? (charge ? 'je lis Photos…' : '') : (filtrer(items, puce, maintenant()).length + ' / ' + total + (limite ? ' · accès limité : Réglages › ploxi0n › Photos › Toutes les photos' : '') + (items.length < total ? ' · je lis encore…' : ''));
       if (tout === 'glyphes' && puce === 'glyphes') { const avant = vus.length; vus = filtrer(items, puce, maintenant(), avecGlyphes()); if (vus.length !== avant) { $('[data-gl-corps]').innerHTML = ''; montres = 0; ajouter(); } }
       if (tout === true || tout === 'puce') { vus = filtrer(items, puce, maintenant(), avecGlyphes()); if (tout === 'puce' || montres === 0 || montres < PAR_DESSIN) { $('[data-gl-corps]').innerHTML = ''; montres = 0; ajouter(); } }

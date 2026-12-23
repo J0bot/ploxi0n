@@ -5,6 +5,7 @@
 //   - lier : une fiche → un xerion (RS-3, un pseudo du labo), une clé de Proche (un pote du maillage) ;
 //   - écrire : le meilleur chemin d'abord (Proche s'il est autour, le xerboxion s'il est lié, puis Messages, WhatsApp, Signal, Telegram, e-mail).
 // Tout reste sur le téléphone (boxion_local « contacts/fiches ») ; rien ne part au labo.
+import { direRefus } from '../app/refus.js';
 import { lireFichier, depuisIos, fusionner, ecrire, fiche as ficheVide } from '../bions/contacts.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,7 +25,7 @@ export function creerContacts({ W = globalThis.window, boxion, plugin = null, fi
   async function importerIphone() {
     if (!plugin) { info = 'les Contacts de l\'iPhone : dans l\'app sur l\'iPhone'; peindre(); return null; }
     try { const r = await plugin.lister(); return ajouter(((r && r.contacts) || []).map(depuisIos), 'Contacts de l\'iPhone'); }
-    catch (e) { info = 'les Contacts : ' + (e && e.message ? e.message : 'refusé') + ' (Réglages › ploxi0n › Contacts)'; peindre(); return null; }
+    catch (e) { info = direRefus(e, 'tes contacts', 'Contacts', 'les Contacts'); peindre(); return null; }
   }
   async function importerFichier(f) {
     const t = await f.text(); const l = lireFichier(f.name, t);

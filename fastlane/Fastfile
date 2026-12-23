@@ -63,6 +63,8 @@ def ajouter_widgets
       "GENERATE_INFOPLIST_FILE" => "NO", "SKIP_INSTALL" => "YES", "DEVELOPMENT_TEAM" => ENV["APPLE_TEAM_ID"],
       "LD_RUNPATH_SEARCH_PATHS" => ["$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks"]
     )
+    # ⬡ (2.0.11) la version App Store : sans les widgets que le labo ou la veille remplissent (PloxionWidgets.swift)
+    c.build_settings["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = "$(inherited) PLOXI0N_MAGASIN" if HORS_1_0
   end
   app.add_dependency(cible)
   embarquer = app.new_copy_files_build_phase("Embed Foundation Extensions")

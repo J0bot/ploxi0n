@@ -3,6 +3,7 @@
 //   le toucher arrive-t-il ? quelqu'un l'annule-t-il (defaultPrevented) ? le champ prend-il le focus ? iOS ouvre-t-il le clavier
 //   (événements du plugin Keyboard, et la hauteur de visualViewport) ? qui a le focus juste après ?
 // « copier le rapport » → le presse-papiers (à coller dans bother me ou coord).
+import { MAGASIN } from './magasin.js';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export async function testerClavier({ W = globalThis.window, version = '?' }) {
@@ -41,7 +42,7 @@ export async function testerClavier({ W = globalThis.window, version = '?' }) {
     if (b && b.getAttribute('data-x') === 'copier') {
       const t = journal.join('\n');
       try { const { Clipboard } = await import('@capacitor/clipboard'); await Clipboard.write({ string: t }); } catch (er) { try { await W.navigator.clipboard.writeText(t); } catch (er2) { /* */ } }
-      b.textContent = '✓ copié : colle-le dans bother me ou coord'; return;
+      b.textContent = MAGASIN ? '✓ copié' : '✓ copié : colle-le dans bother me ou coord'; return;
     }
     for (const o of offs) { try { o(); } catch (er) { /* */ } }
     f.remove();

@@ -97,7 +97,7 @@ export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false,
     if (action === 'xers') return surXers ? surXers() : ouvrirCarte();   // (0.70) le xer en image, ses voisins autour
     if (action === 'inviter') return ouvrir('inviter');   // ✉ (0.76)
     if (action === 'mes-xers') return ouvrir('mes-xers');
-    if (action === 'map') return ouvrir('map');   // ▦ (0.90)   // § (0.77)
+    if (action === 'map') return MAGASIN ? ouvrirCarte() : ouvrir('map');   // ⬡ (2.0.11) la map du labo ne part pas dans la version App Store   // ▦ (0.90)   // § (0.77)
     vibrer(action === 'portion' ? 'portion' : 'bord');
     if (action === 'tsoin') return tsoin ? tsoin() : null;
     if (action === 'chercher') return surChercher ? surChercher() : ouvrir('marketplace', { chercher: '1' });   // (0.69) d'abord chez soi
