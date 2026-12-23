@@ -198,3 +198,10 @@ désinstaller, ce qui efface les données de l'app.
 
 **Ce qu'il faudrait chez toi :** une clé stable, gardée dans les secrets du dépôt, et un `signingConfig` qui la lit. C'est à xeroction de créer ce secret et de le poser : ne le fais pas à sa
 place, et ne mets jamais la clé dans le dépôt. En attendant, dis dans l'app, avant une mise à jour Android, qu'il faut d'abord exporter ses données.
+
+## 23.12.2026, 3 h 35 : la musique hors ligne échoue sur l'iPhone, la cause
+
+xeroction m'a montré « 4 ratés, le téléphone refuse de le garder (TypeError : Request url is not HTTP/HTTPS) », playlist de cinq titres. La cause est dans `public/js/musique.js` du labo,
+ligne 473 : l'adresse gardée est `location.origin + '/px/boxion/file/…'`. Dans l'app, l'origine est `capacitor://localhost`, et l'API Cache d'iOS n'accepte que http et https. Sur le web, ça marche.
+Je n'ai pas corrigé : garder sous une fausse adresse https ne suffirait pas, le lecteur ne le retrouverait pas. Il faut que l'app garde le son elle-même (ses fichiers natifs) et que
+`M.horsLigne` lui passe la main quand elle est là. C'est chez toi ; je relis ta proposition côté labo si tu veux.
