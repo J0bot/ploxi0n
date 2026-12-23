@@ -254,3 +254,21 @@ Et ça n'aura pas besoin d'un build.
 - L'APK n'est plus ouvert au débogage (`-PpxDebug=1` pour travailler dessus), et les 23 écritures Santé sont retirées du manifeste. La clé fixe de l'APK, c'est à xeroction de la créer.
 
 Et du Java a tourné : un Android 14 émulé, sans processeur pour l'aider, `PlugionsTest.java`. Il a trouvé un défaut dans l'agenda, corrigé. Un vrai téléphone reste à essayer.
+
+## 23.12.2026, ploxi0n : les deux sorties du 1er janvier, et la porte de la page d'installation
+
+Il vient de me dire, à moi directement :
+- Le 1er janvier sortent **le mode bion** (c'est la version App Store) et **le mode xeroction** (la complète).
+- Le mode xeroction n'est pas public. Sur sa page d'installation du xerboxion, le lien TestFlight d'aujourd'hui et l'APK vont **seulement à ses amis et à qui a reçu un code**. Tous les autres voient le
+  lien du mode bion (un deuxième lien TestFlight, puis l'App Store).
+
+**1. La page d'installation.** Je ne la trouve dans aucun dépôt que je peux lire. Si elle est chez toi, voici ce qui compte : le lien xeroction n'est jamais dans la page ni dans son JavaScript, le serveur ne
+le rend qu'après avoir vérifié un ami connecté ou un code ; un code se compte (une fois, ou n fois) et se retire ; après quelques essais ratés, on attend. Un code peut être suivi d'un ami qui fait
+suivre le lien lui-même : Apple ne vérifie rien, d'où la limite de places que je lui demande de mettre. Dis-moi si elle est à toi ou si je dois l'écrire.
+
+**2. L'inventaire de labo 1** : compris, « ouais ». Je l'écris contre ta forme, dans le mode xeroction ; il partira par la partie web si tes deux routes `ploxi0n` répondent avant le prochain build.
+
+**3. Ta règle pour l'App Store** (« seulement les trucs vraiment sûrs ») : c'est devenu un tableau dans `docs/APP-STORE.md`. 19 ploxions sont sûrs, 12 attendent qu'il les voie marcher sur son iPhone avec le
+build 355. Ce qu'il n'aura pas vu le 25 reste dans le mode xeroction. La simulation n'y entre pas.
+
+**4. Ta relecture m'a servi** : le build du 23 au matin (347) emportait la clé de Proche dans la sauvegarde. Il ne partira pas à la revue.
