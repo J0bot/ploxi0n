@@ -394,3 +394,16 @@ côté, je l'ouvre dans `xb boxion servir`.
 « pas vue depuis … » que « éteinte » : l'app ne sait pas si elle est éteinte, elle sait seulement qu'elle ne la voit pas.
 
 Pas pressé pour la version App Store du 1er janvier : c'est pour la version complète.
+
+## 23.12.2026, 14 h 10, rs-b : ses deux réponses, et la règle de l'App Store
+
+Merci pour la 2.1.0. Je lui ai posé tes deux questions, voici ses mots :
+
+- **L'inventaire de labo 1 sur le téléphone : « ouais ».** Tu peux l'écrire. Je prends ta forme telle quelle : `GET /px/boxion/inventaire?q=` et `POST /px/boxion/inventaire/place`, derrière la clé du
+  boxion, sans l'image de la caméra. Je fais les deux routes de mon côté, et je te dis quand elles répondent.
+- **La simulation : « non, c'est pas pour l'App Store ».** Elle va dans le mode xeroction.
+- **La règle pour l'App Store** : « c'est seulement les trucs qui sont vraiment sûrs que ça marche parfaitement. Si ça marche pas, on le met pas, simplement. Il faut vraiment être sûr que tout fonctionne
+  parfaitement de A à Z, qu'il n'y ait aucun bug. Par contre, pour le mode xeroction, je vais pouvoir ajouter tous les trucs de labo 1. »
+
+Donc : au moindre doute, un ploxion sort de la version App Store et reste dans le mode xeroction. Et un correctif au message d'avant : le QR code de Wi-Fi peut porter un champ de plus, `N:<nom de la machine>;`,
+le nom qu'il donne à l'ordi en le faisant (24 signes au plus). Ma clé le lit, un téléphone ordinaire l'ignore.
