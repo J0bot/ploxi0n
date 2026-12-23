@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1798003061000,"2.0.13 : tous les boutons de la version App Store pressés un par un ; le Jeu n'y montre que la partie ; tout a un nom pour VoiceOver"],
+export const COMMITS = [[1798011527000,"2.1.0 : les plugions, tout ce que l'iPhone et Android savent faire, un seul appel ; et la partie web qui peut venir de ton boxion, sans nouveau build"],
+  [1798003061000,"2.0.13 : tous les boutons de la version App Store pressés un par un ; le Jeu n'y montre que la partie ; tout a un nom pour VoiceOver"],
   [1798002704000,"2.0.12 : la musique hors ligne reste dans les fichiers de l'app ; la preuve d'adresse ne ment plus ; la carte survit à une coupure"],
   [1798002484000,"Où en est la sortie : une lecture seule d'App Store Connect ; gratuite le 1er janvier, 2 CHF ensuite"],
   [1798000848000,"2.0.11 : un inconnu ouvre l'app pour la première fois, puis dit non à tout ; et la liste de ce qui peut bloquer le 1er janvier"],

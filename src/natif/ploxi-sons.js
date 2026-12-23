@@ -14,17 +14,20 @@ const dire = (e) => { const m = String((e && e.message) || e || ''); return new 
 /** fs() → Promise<{ Filesystem, Directory }> ; convertir(uri) → l'adresse que <audio> sait lire (Capacitor.convertFileSrc) ; boxion garde la liste */
 export function creerPloxiSons({ fs, convertir, boxion }) {
   const gardes = new Map();   // url → { nom, octets, type, le }
-  let racine = '', file = Promise.resolve(); const ecrireListe = () => boxion.put('hors-ligne', 'sons', Object.fromEntries(gardes)).catch(() => {});
+  let racine = '', file = Promise.resolve(), sur = false; const ecrireListe = () => (sur ? boxion.put('hors-ligne', 'sons', Object.fromEntries(gardes)).catch(() => {}) : null);
   const F = async () => { const { Filesystem, Directory } = await fs(); return { S: Filesystem, directory: Directory.LibraryNoCloud }; };
-  const pret = (async () => {
+  // (2.1.0, RS-B 23.12) la liste illisible n'est pas une liste vide : avant, une lecture ratée au démarrage effaçait toute la musique. Sans liste sûre, rien n'est effacé ni réécrit
+  // ce jour-là ; et sans liste du tout, seuls les « .part » s'en vont.
+  const relire = async () => {
     const { S, directory } = await F(); await S.mkdir({ path: DOSSIER, directory, recursive: true }).catch(() => {}); racine = String((await S.getUri({ path: DOSSIER, directory })).uri || '').replace(/\/+$/, '');
-    const l = (await boxion.get('hors-ligne', 'sons').catch(() => null)) || {}, la = new Map(((await S.readdir({ path: DOSSIER, directory })).files || []).map((f) => [typeof f === 'string' ? f : f.name, f && f.size]));
+    const brut = await boxion.get('hors-ligne', 'sons'), l = brut && typeof brut === 'object' ? brut : {}, la = new Map(((await S.readdir({ path: DOSSIER, directory })).files || []).map((f) => [typeof f === 'string' ? f : f.name, f && f.size]));
     let change = false; for (const [url, x] of Object.entries(l)) { const t = x && la.has(x.nom) ? la.get(x.nom) : null; if (t !== null && (t === undefined || t === x.octets)) gardes.set(url, x); else change = true; }
-    const connus = new Set([...gardes.values()].map((x) => x.nom)); for (const n of la.keys()) if (!connus.has(n)) await S.deleteFile({ path: DOSSIER + '/' + n, directory }).catch(() => {});   // les « .part » d'une coupure, et ce que la liste a oublié
-    if (change) await ecrireListe();
-  })().catch(() => {});
+    const connus = new Set([...gardes.values()].map((x) => x.nom)); for (const n of la.keys()) if (n.endsWith('.part') || (brut && !connus.has(n))) await S.deleteFile({ path: DOSSIER + '/' + n, directory }).catch(() => {});   // les « .part » d'une coupure, et ce que la liste a oublié
+    sur = true; if (change) await ecrireListe();
+  };
+  const pret = relire().catch(() => {});
   async function poser(url, blob) {
-    await pret; if (gardes.has(url)) return; if (!blob || !(blob.size > 0)) throw new Error('le son est vide'); const { S, directory } = await F(), type = String(blob.type || '').split(';')[0].toLowerCase(), nom = nomDe(url) + '.' + (EXT[type] || 'mp3'), part = DOSSIER + '/' + nom + '.part';
+    await pret; if (!sur) await relire().catch(() => { throw new Error('le téléphone n\'arrive pas à relire sa musique : réessaie'); }); if (gardes.has(url)) return; if (!blob || !(blob.size > 0)) throw new Error('le son est vide'); const { S, directory } = await F(), type = String(blob.type || '').split(';')[0].toLowerCase(), nom = nomDe(url) + '.' + (EXT[type] || 'mp3'), part = DOSSIER + '/' + nom + '.part';
     try {
       for (let i = 0; i < blob.size; i += MORCEAU) { const data = b64(new Uint8Array(await blob.slice(i, i + MORCEAU).arrayBuffer())); if (i === 0) await S.writeFile({ path: part, data, directory, recursive: true }); else await S.appendFile({ path: part, data, directory }); }
       const t = await S.stat({ path: part, directory }); if (t && t.size != null && +t.size !== blob.size) throw new Error('le son n\'est pas arrivé en entier'); await S.deleteFile({ path: DOSSIER + '/' + nom, directory }).catch(() => {}); await S.rename({ from: part, to: DOSSIER + '/' + nom, directory, toDirectory: directory });

@@ -24,4 +24,10 @@ test('une coupure au milieu : le morceau est jeté au démarrage ; oublier, vide
   const d = disque(); d.f.set('sons/abc.mp3.part', Buffer.alloc(5)); const S = creerPloxiSons({ fs: d.fs, convertir: conv, boxion: creerMemoire() }); await S.pret; assert.equal(d.f.size, 0);
   await Promise.all([S.garder('u1', son(5)), S.garder('u2', son(6)), S.garder('u3', son(7))]); assert.equal(S.etat().n, 3); assert.ok(await S.oublier('u2')); assert.equal(await S.oublier('u2'), false); assert.equal(await S.vider(), 2); assert.equal(d.f.size, 0);
 });
+test('une liste illisible n\'est pas une liste vide : rien n\'est effacé, et ça revient (RS-B 23.12)', async () => {
+  const d = disque(), boxion = creerMemoire(), S = creerPloxiSons({ fs: d.fs, convertir: conv, boxion }); await S.garder('u1', son(5)); await S.garder('u2', son(6)); d.f.set('sons/x.mp3.part', Buffer.alloc(2));
+  let ko = true; const casse = { ...boxion, get: async (...a) => { if (ko) throw new Error('la base est occupée'); return boxion.get(...a); }, put: (...a) => boxion.put(...a) }, T = creerPloxiSons({ fs: d.fs, convertir: conv, boxion: casse }); await T.pret; assert.equal([...d.f.keys()].filter((k) => !k.endsWith('.part')).length, 2, 'la musique est toujours là');
+  await assert.rejects(T.garder('u3', son(7)), /relire sa musique/); assert.equal(Object.keys(await boxion.get('hors-ligne', 'sons')).length, 2, 'la liste n\'est pas réécrite'); ko = false; await T.garder('u3', son(7)); assert.equal(T.etat().n, 3); assert.ok(T.adresse('u1'));
+  const vide = creerPloxiSons({ fs: d.fs, convertir: conv, boxion: creerMemoire() }); d.f.set('sons/y.mp3.part', Buffer.alloc(2)); await vide.pret; assert.equal(d.f.size, 3, 'sans liste du tout : seuls les morceaux coupés partent');
+});
 test('sans fichiers (le web) : rien ne casse, adresse rend null', async () => { const S = creerPloxiSons({ fs: async () => { throw new Error('non'); }, convertir: conv, boxion: creerMemoire() }); await S.pret; assert.equal(S.adresse(U), null); await assert.rejects(S.garder(U, son(3))); });

@@ -13,6 +13,7 @@ export const NOUVEAUTES = [
     '🤖 Android a maintenant ce que l\'iPhone avait : contacts, galerie, réveil, vocal, veille, lecteur, partage, widgets, tuiles, et le câble vers bion-1',
     '⟳ Une nouvelle version peut venir de ton boxion, sans nouveau build ; si elle ne démarre pas, l\'app revient toute seule à la sienne',
     '⌕ Tes ploxions se trouvent dans la recherche de l\'iPhone',
+    '⚿ La sauvegarde n\'emporte plus la clé de Proche ; et une lecture ratée n\'efface plus la musique hors ligne',
   ] },
   { v: '2.0.13', titre: 'Chaque bouton', points: [
     '◈ Clickion dit comment il s\'ouvre, et « jouer » mène droit dans la partie',

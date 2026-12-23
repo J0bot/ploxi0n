@@ -30,14 +30,15 @@ public class PloxiOeil extends Plugin {
     @PluginMethod
     public void regarder(PluginCall call) {
         String b64 = call.getString("image", ""); if (b64.isEmpty() || b64.length() > 12_000_000) { call.reject("regarder : une image"); return; }
-        execute(() -> {
-            JSArray classes = new JSArray(), textes = new JSArray(), codes = new JSArray(); InputImage im;
-            try { byte[] o = Base64.decode(b64, Base64.DEFAULT); Bitmap b = BitmapFactory.decodeByteArray(o, 0, o.length); if (b == null) throw new Exception("illisible"); im = InputImage.fromBitmap(b, 0); } catch (Exception e) { call.reject("regarder : une image"); return; }
-            // chacun à part : si l'un échoue, les autres répondent quand même
-            try { int k = 0; for (ImageLabel l : Tasks.await(ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS).process(im), 8, TimeUnit.SECONDS)) if (k++ < 8) { JSObject c = new JSObject(); c.put("n", l.getText().toLowerCase()); c.put("s", (double) l.getConfidence()); classes.put(c); } } catch (Exception e) { /* */ }
-            try { int k = 0; for (Text.TextBlock t : Tasks.await(TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(im), 8, TimeUnit.SECONDS).getTextBlocks()) for (Text.Line l : t.getLines()) if (k++ < 60) textes.put(l.getText()); } catch (Exception e) { /* */ }
-            try { for (Barcode c : Tasks.await(BarcodeScanning.getClient().process(im), 8, TimeUnit.SECONDS)) if (c.getRawValue() != null) codes.put(c.getRawValue()); } catch (Exception e) { /* */ }
-            JSObject r = new JSObject(); r.put("classes", classes); r.put("textes", textes); r.put("codes", codes); call.resolve(r);
-        });
+        execute(() -> { Bitmap b; try { byte[] o = Base64.decode(b64, Base64.DEFAULT); b = BitmapFactory.decodeByteArray(o, 0, o.length); } catch (Exception e) { b = null; } if (b == null) call.reject("regarder : une image"); else call.resolve(voir(b, 8)); });
+    }
+    /** ce qu'on voit, ce qui est écrit, les codes ; delai : secondes pour chacun */
+    static JSObject voir(Bitmap b, int delai) {
+        JSArray classes = new JSArray(), textes = new JSArray(), codes = new JSArray(); InputImage im = InputImage.fromBitmap(b, 0);
+        // chacun à part : si l'un échoue, les autres répondent quand même
+        try { int k = 0; for (ImageLabel l : Tasks.await(ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS).process(im), delai, TimeUnit.SECONDS)) if (k++ < 8) { JSObject c = new JSObject(); c.put("n", l.getText().toLowerCase()); c.put("s", (double) l.getConfidence()); classes.put(c); } } catch (Exception e) { /* */ }
+        try { int k = 0; for (Text.TextBlock t : Tasks.await(TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(im), delai, TimeUnit.SECONDS).getTextBlocks()) for (Text.Line l : t.getLines()) if (k++ < 60) textes.put(l.getText()); } catch (Exception e) { /* */ }
+        try { for (Barcode c : Tasks.await(BarcodeScanning.getClient().process(im), delai, TimeUnit.SECONDS)) if (c.getRawValue() != null) codes.put(c.getRawValue()); } catch (Exception e) { /* */ }
+        JSObject r = new JSObject(); r.put("classes", classes); r.put("textes", textes); r.put("codes", codes); return r;
     }
 }

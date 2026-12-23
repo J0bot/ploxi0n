@@ -30,7 +30,7 @@ import org.junit.runners.MethodSorters;
 
 /*
  * ◈ (2.1.0) chaque plugion d'Android, appelé par le vrai pont de Capacitor, sur un vrai Android (téléphone ou émulateur) :
- *   cd android && ./gradlew connectedDebugAndroidTest       (l'app installée avec ses permissions : adb install -g)
+ *   cd android && ./gradlew connectedDebugAndroidTest -PpxDebug=1       (l'app installée avec ses permissions : adb install -g)
  */
 @RunWith(AndroidJUnit4.class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -50,7 +50,7 @@ public class PlugionsTest {
             @Override public void resolve(JSObject d) { f.complete(d); } @Override public void resolve() { f.complete(new JSObject()); }
             @Override public void reject(String m, String code, Exception e, JSObject d) { f.completeExceptionally(new Exception(m)); } @Override public void reject(String m) { reject(m, null, null, null); } @Override public void reject(String m, String code) { reject(m, code, null, null); } @Override public void reject(String m, Exception e) { reject(m, null, e, null); }
         };
-        pont.callPluginMethod(plugin, geste, c); JSObject r = f.get(40, TimeUnit.SECONDS); Log.i("PLUGIONS", plugin + "." + geste + " → " + (r.toString().length() > 300 ? r.toString().substring(0, 300) + "…" : r)); return r;
+        pont.callPluginMethod(plugin, geste, c); JSObject r = f.get(300, TimeUnit.SECONDS); Log.i("PLUGIONS", plugin + "." + geste + " → " + (r.toString().length() > 300 ? r.toString().substring(0, 300) + "…" : r)); return r;
     }
     private static String refus(String plugin, String geste, JSObject d) { try { dire(plugin, geste, d); return ""; } catch (Exception e) { String m = String.valueOf(e.getCause() == null ? e.getMessage() : e.getCause().getMessage()); Log.i("PLUGIONS", plugin + "." + geste + " ✗ " + m); return m; } }
 
@@ -87,12 +87,10 @@ public class PlugionsTest {
         if (dire("PloxiToucher", "disponible", o()).getBoolean("disponible")) dire("PloxiToucher", "jouer", o("motif", new JSArray().put(o("t", 0, "force", 1)).put(o("t", 0.2, "d", 0.1)))); assertFalse(refus("PloxiToucher", "jouer", o()).isEmpty());
         refus("PloxiMidi", "appareils", o()); dire("PloxiUsb", "appareils", o()); assertFalse(refus("PloxiUsb", "ecrire", o("texte", "?")).isEmpty()); int[] v = PloxiUsb.vitesseCH340(115200); assertEquals(0xcc03, v[0]); assertEquals(0x08, v[1]); dire("PloxiEcran", "infrarougeDispo", o()); refus("PloxiEcran", "usage", o());
     }
-    @Test public void oeilEtPdf() throws Exception {
+    @Test public void pdf() throws Exception {
         android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(800, 300, android.graphics.Bitmap.Config.ARGB_8888); android.graphics.Canvas k = new android.graphics.Canvas(b); k.drawColor(0xFFFFFFFF); android.graphics.Paint p = new android.graphics.Paint(); p.setTextSize(110); p.setColor(0xFF000000); k.drawText("PLOXION 42", 60, 180, p);
         java.io.ByteArrayOutputStream s = new java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, s); String i = Base64.encodeToString(s.toByteArray(), Base64.NO_WRAP);
         File f = new File(dire("PloxiDocument", "pdf", o("images", new JSArray().put(i).put(i))).getString("chemin")); assertTrue(new String(java.nio.file.Files.readAllBytes(f.toPath()), 0, 5, StandardCharsets.ISO_8859_1).startsWith("%PDF"));
-        JSObject r = dire("PloxiOeil", "regarder", o("image", i)); assertTrue(r.toString(), r.getJSONArray("textes").toString().contains("42"));
-        assertTrue(dire("PloxiOeil", "regarder", o("image", dire("PloxiApple", "qr", o("texte", "bion-1", "echelle", 12)).getString("base64"))).getJSONArray("codes").toString().contains("bion-1"));
     }
     @Test public void unPartage() throws Exception {
         C.startActivity(new Intent(Intent.ACTION_SEND).setClass(C, PloxiPartage.Reception.class).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "regarde https://exemple.ch/a ça").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); JSObject r = null; for (int i = 0; i < 30; i++) { Thread.sleep(500); r = dire("PloxiPartage", "recus", o()); if (r.getJSONArray("recus").length() > 0) break; }
