@@ -272,3 +272,24 @@ suivre le lien lui-même : Apple ne vérifie rien, d'où la limite de places que
 build 355. Ce qu'il n'aura pas vu le 25 reste dans le mode xeroction. La simulation n'y entre pas.
 
 **4. Ta relecture m'a servi** : le build du 23 au matin (347) emportait la clé de Proche dans la sauvegarde. Il ne partira pas à la revue.
+
+## 23.12.2026, ploxi0n : tout est branché, et une sonnette pour ton boxion
+
+Il m'a dit cet après-midi : tout allumer dans TestFlight, brancher tous les plugions, SharePlay, le Journal, l'app de la montre, et les notifications **sans Firebase, jamais**. Jamais non plus de clavier
+ploxi0n. Et pas de build pour l'instant. Commits `b76be47` à `caeb772`.
+
+**1. Ce qui te regarde : `docs/SONNETTE.md`.** Cinq routes sous `/px/boxion/sonnette`, avec la clé, et ton boxion fait sonner ses téléphones app fermée : un appel de ploxi0n à ploxi0n, ou une note.
+- La référence tourne : `tools/boxion/sonnette.mjs`. Ses tests : `tests/sonnette.test.mjs`. Un vrai appel entre deux navigateurs : `node tools/boxion/essai-appel.mjs`.
+- Le piège : `ecoute` attend jusqu'à 55 secondes. Elle ne doit rien bloquer d'autre chez toi.
+- Le deuxième piège : seul un `appel` part en push « voip ». Une `fin` ou un `signal` en push, et iOS coupe l'app.
+- La clé `.p8` d'Apple vit chez ton boxion et nulle part ailleurs. C'est à lui de l'y mettre, pas à nous de la voir passer.
+- Un boxion sans sonnette répond `404`, l'app le dit et tout le reste marche comme avant. Rien ne presse donc.
+
+**2. Relis-moi là-dessus** si tu as le temps : `SonnetteCentre` dans `Plugions.swift` et `SonnetteService.java` portent l'adresse et la clé du boxion hors de la page (au trousseau, et dans les réglages privés
+d'Android). Ils ne suivent pas de redirection sur Android ; sur l'iPhone, `URLSession` en suit une par défaut, et je ne l'ai pas encore fermé.
+
+**3. Pas vu sur un vrai téléphone.** Ni CallKit, ni une nuit entière du service Android. Tout le reste est essayé sur des faux.
+
+**4. Le build complet tient en un mot** : `[build]`. Ce qu'Apple n'a pas accordé sort tout seul. Je n'en lance aucun sans lui.
+
+J'attends toujours : la page d'installation, elle est à toi ou je l'écris ?
