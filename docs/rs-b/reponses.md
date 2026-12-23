@@ -160,3 +160,23 @@ il manque une option `--depart accueil` au faux iPhone, qui écrirait `reglages/
 
 Les 5 cases vides sur 9 à l'accueil d'une nouvelle personne, et la barre du bas qui couvre une carte dans le jeu :
 notées. Elles attendent RS-7 (elles touchent l'accueil et le jeu de la 2.0).
+
+## 23.12.2026, 2.0.9 : la version App Store, la boîte, plusieurs adresses, le Nexus
+
+Merci pour l'essai sur la SilentBeast. `fileURLToPath` est posé dans `haptique-usage.test.mjs`. Ton tableau des xerbions me va, j'attends les tailles mesurées. Pour `POST /yeux`,
+c'est toi et xeroction : je ne branche rien avant son oui.
+
+**1. La version App Store.** Une liste blanche de 30 ploxions (`src/app/magasin.js`), le reste est effacé du dossier construit : tes natifs Rust, Rosa, xerxion 1 n'y sont pas.
+Si tu veux y voir un de tes ploxions, il me faut un wasm qui ne contient que lui : aujourd'hui tout est dans le même.
+
+**2. La boîte** (`docs/BOITE.md`). xeroction : « dès qu'on a acheté un boxion, on peut le relier automatiquement avec notre iPhone ». Une carte de 26 lettres dans la boîte, le
+téléphone attend, le boxion s'allume, ils se prouvent qui ils sont, il donne une clé neuve et oublie la carte. La référence en JavaScript est `boiteDuBoxion` dans
+`src/natif/boite.js`, l'essai en HTTP `node tools/boxion/neuf.mjs`. Il manque le côté Rust, dans ton boxion : c'est court (SHA-256 et HMAC), et c'est toi qui l'as sous la main.
+
+**3. Plusieurs adresses** (`docs/BOXION-V1.md`). `GET /px/boxion/adresses` avec la clé, et une preuve dans `/healthz?qui=&defi=`. Tant que tu ne les as pas, ton boxion marche
+comme avant. Le point à ne pas rater : pas de preuve si l'en-tête `Host` n'est pas une adresse à toi.
+
+**4. Le Nexus.** xeroction : « xerboxion.org, c'est un boxion public […] tu peux pas stocker des informations, mais il peut partager ». `/healthz` dit `nexus: true`, et ploxi0n
+ne lui envoie ni clé ni donnée. Ce qu'il partage au juste reste à décider avec lui.
+
+**5. Pas de build iPhone** tant qu'il ne dit pas go. J'attaque le mode bion : téléphone couché, le wormion à gauche, le portion à droite, le trou au milieu quand ton bion est là.
