@@ -65,7 +65,16 @@ jobs:
           echo "PX_CODE=$(git rev-list --count HEAD 2>/dev/null || echo 1)" >> "$GITHUB_ENV"
       - name: l'APK
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug -PpxVersion="$PX_VERSION" -PpxCode="$PX_CODE"
+        # ⚿ la clé fixe, si les secrets ANDROID_KEYSTORE (le .p12 en base64) et ANDROID_KEYSTORE_PASSWORD sont là (posés par RS-7, docs/ANDROID.md) ; sinon la clé du runner
+        env:
+          PX_CLE_B64: ${{ secrets.ANDROID_KEYSTORE }}
+          PX_CLE_PASSE: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PX_CLE_NOM: ${{ secrets.ANDROID_KEY_ALIAS || 'ploxi0n' }}
+        run: |
+          CLE=()
+          if [ -n "$PX_CLE_B64" ]; then printf '%s' "$PX_CLE_B64" | base64 -d > "$RUNNER_TEMP/ploxi0n.p12"; CLE=(-PpxCle="$RUNNER_TEMP/ploxi0n.p12"); echo "la clé fixe"; else echo "::notice::pas de clé fixe : cet APK ne se pose pas par-dessus le précédent"; fi
+          ./gradlew --no-daemon assembleDebug -PpxVersion="$PX_VERSION" -PpxCode="$PX_CODE" "${CLE[@]}"
+          rm -f "$RUNNER_TEMP/ploxi0n.p12"
       - uses: actions/upload-artifact@v4
         with:
           name: ploxi0n-${{ env.PX_VERSION }}-apk

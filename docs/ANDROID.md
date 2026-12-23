@@ -10,8 +10,20 @@ que le xerboxion sur ton android, tu peux avoir un android sans rien et juste l'
 2. L'artefact `ploxi0n-<version>-apk` (en bas de la page du run) : un zip qui contient `app-debug.apk`.
 3. Sur le téléphone : ouvrir l'APK, autoriser « installer des applis inconnues » pour le navigateur ou les fichiers.
 
-C'est un APK de **debug** (signé par la clé de debug d'Android) : il s'installe directement, pas sur le Play Store. Pour le Play Store il faudra
-une clé de signature (un keystore) posée par RS-7 en secret du dépôt, et un `bundleRelease`.
+Sans clé fixe, chaque APK est signé d'une clé neuve : Android refuse de le poser par-dessus le précédent (il faut désinstaller, donc faire une sauvegarde avant).
+
+### La clé fixe (RS-7 seul la crée ; à faire une fois, avant de donner l'APK à quelqu'un)
+Dans un terminal qui a `openssl` (Git Bash sur Windows, ou n'importe quel Linux) :
+
+```sh
+openssl req -x509 -newkey rsa:4096 -sha256 -days 18250 -nodes -subj "/CN=ploxi0n" -keyout ploxi0n.pem -out ploxi0n.crt
+openssl pkcs12 -export -name ploxi0n -inkey ploxi0n.pem -in ploxi0n.crt -out ploxi0n.p12     # il demande un mot de passe : le garder
+base64 -w0 ploxi0n.p12 > ploxi0n.txt
+```
+
+Puis GitHub › le dépôt › Settings › Secrets and variables › Actions › New repository secret, deux fois : `ANDROID_KEYSTORE` (le contenu de `ploxi0n.txt`) et `ANDROID_KEYSTORE_PASSWORD` (le mot de passe).
+**Garder `ploxi0n.p12` et son mot de passe en deux endroits sûrs** : perdue, plus aucune mise à jour ne se pose sur les téléphones déjà servis. Puis effacer `ploxi0n.pem` et `ploxi0n.txt`. Jamais dans le
+dépôt, jamais dans une conversation. L'APK suivant la prend tout seul ; le Play Store voudra la même.
 
 ## ploxion comme écran d'accueil (launcher)
 

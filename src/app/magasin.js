@@ -23,6 +23,10 @@ export const MAGASIN = typeof __PLOXI0N_MAGASIN__ !== 'undefined' && __PLOXI0N_M
  */
 export const DANS_MAGASIN = new Set(['scanner', 'epsylaeu', 'journal-tsoins', 'tsoins-gestes', 'passe', 'autour', 'sante', 'galerie', 'contacts', 'appel', 'appel-video', 'proche', 'reveil', 'minuteur', 'horloge', 'controleur',
   'synthe', 'piano', 'ambiances', 'couleurs', 'clickion', 'xp', 'bion-1', 'mode-bion', 'cube-interieur', 'atelier-peaux', 'mes-xers', 'systeme', 'notifs', 'gestion', 'reglages-app']);
+/** LE NOM DES DEUX VERSIONS (RS-7 23.12 : « sorti le 1er janvier pour le mode xeroction et pour le mode bion aussi […] le mode App Store, ce sera le mode bion ») :
+ *  le mode bion = l'App Store, ce dont on est sûr ; le mode xeroction = la complète (TestFlight, l'APK), où l'on essaie,
+ *  sur invitation : ses amis, ou un code. La version App Store ne dit jamais où la trouver */
+export const nomEdition = (magasin = MAGASIN) => (magasin ? 'mode bion' : 'mode xeroction');
 /** une liste de ploxions (des { id }, ou des id) → ce qui part dans ce build */
 export const duBuild = (l, magasin = MAGASIN) => (magasin ? l.filter((p) => DANS_MAGASIN.has(typeof p === 'string' ? p : p && p.id)) : l);
 /** les xers de la 1.0 : ceux qui marchent sans le labo (organique et xerboxion montrent ses koins, xerbot ses robots) */
@@ -59,7 +63,7 @@ export const balisesMagasin = (actif) => (actif ? [{ tag: 'meta', attrs: { 'http
 export const CONFIDENTIALITE = 'https://xerboxion.org/confidentialite';
 /** … et l'assistance : la page de la fiche, et le lien de « signaler » dans Proche */
 export const ASSISTANCE = 'https://xerboxion.org/assistance';
-/** un boxion : en acheter un, faire le sien, la version TestFlight (site/boxion.html). Un lien, jamais un achat ici : la vente n'est pas ouverte, et un objet ne passe pas par Apple */
+/** un boxion : en acheter un, faire le sien (site/boxion.html). Un lien, jamais un achat ici : la vente n'est pas ouverte, et un objet ne passe pas par Apple */
 export const PAGE_BOXION = 'https://xerboxion.org/boxion';
 
 /** les sujets de notification du build magasin : ni les builds, ni coord, ni bother */

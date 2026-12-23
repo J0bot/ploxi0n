@@ -1,6 +1,55 @@
 # Publier ploxi0n sur l'App Store (la sortie du 1er janvier 2027)
 
-## La 1.0, où on en est (23.12.2026, 2.0.11)
+## Les deux sorties du 1er janvier 2027 (RS-7, 23.12)
+
+RS-7 : « quand je dis sorti le 1er janvier, c'est sorti le 1er janvier pour le mode xeroction et pour le mode bion aussi […] le mode App Store, ce sera le mode bion ».
+
+Puis, le même jour : « je vais pas le sortir publiquement le mode xeroction, ça sera juste dans ma page d'installation du xerboxion […] uniquement les gens que j'ai invités pourront avoir le lien pour la
+version xeroction […] la version publique actuelle de TestFlight, c'est censé être xeroction pour ceux qui sont amis ou qui ont reçu un code d'invitation, et sinon c'est le lien pour le TestFlight du mode bion ».
+
+| | **le mode bion** | **le mode xeroction** |
+| --- | --- | --- |
+| c'est quoi | ce dont on est sûr : 31 ploxions qui marchent seuls | tout, et ce qu'on essaie |
+| pour qui | tout le monde | **sur invitation** : les amis de RS-7, ou qui a reçu un code |
+| où, iPhone | l'App Store, 1.0 ; avant, son lien TestFlight | TestFlight, 2.x : le lien public d'aujourd'hui |
+| où, Android | plus tard | l'APK, derrière la même porte |
+| le prix | gratuit le 1er janvier, 2 CHF dès le 2 | gratuit : TestFlight ne vend rien |
+| ça dure | tant qu'il est en vente | **90 jours par build** : le 355 s'éteint vers le 23 mars, il faut en renvoyer un avant |
+
+**Deux groupes dans TestFlight, un lien chacun** (App Store Connect › TestFlight ; c'est RS-7 qui le fait) :
+1. Le groupe externe d'aujourd'hui devient « mode xeroction » : il ne reçoit que les 2.x (le 355). Lui mettre une limite de places (« Tester Limit ») : un lien TestFlight marche pour toute personne qui l'a, un
+   ami peut le faire suivre, et Apple ne sait pas vérifier un code.
+2. Un nouveau groupe externe « mode bion », avec son lien : il ne reçoit que les 1.0. Son premier build passe à la revue bêta d'Apple.
+Un build mis dans le mauvais groupe refait « j'ai plus rien, vraiment rien » (23.12) : 1.0 = bion, 2.x = xeroction, toujours.
+
+**La page d'installation** (elle n'est dans aucun dépôt que l'agent ploxi0n peut lire ; à faire avec RS-B) : elle montre à tous le lien du mode bion. Le lien du mode xeroction et l'APK **ne sont jamais dans la
+page** : le serveur ne les donne qu'après avoir vérifié un ami connecté ou un code. Un code sert une fois, ou un nombre de fois choisi, et se retire. À partir du 1er janvier, le lien du mode bion est
+celui de l'App Store.
+
+**Pour l'APK**, une chose avant tout : **la clé fixe** (docs/ANDROID.md). Sans elle, aucune mise à jour ne se pose par-dessus : chacun devrait désinstaller, et perdre ses données. Il faut la créer
+**avant** le premier APK donné à quelqu'un, et ne jamais la perdre.
+
+### Le mode bion : ce qui est sûr, ce qui attend un vrai iPhone
+La règle de RS-7, passée par RS-B le 23.12 : « c'est seulement les trucs qui sont vraiment sûrs que ça marche parfaitement. Si ça marche pas, on le met pas, simplement ».
+- **Sûrs (19)** : que de l'app, essayés bouton par bouton (768) : journal-tsoins, tsoins-gestes, passe, epsylaeu, minuteur, horloge, synthe, piano, ambiances, couleurs, clickion, xp, cube-interieur,
+  atelier-peaux, mes-xers, systeme, notifs, gestion, reglages-app.
+- **À voir sur un vrai iPhone (12)**, parce qu'ils parlent à la caméra, à la radio ou à une autre app : tout est dans le **build 355**.
+
+| ploxion | le geste qui suffit |
+| --- | --- |
+| scanner | viser une boîte de conserve, puis un appareil : il les nomme |
+| autour | « me situer » : des lieux vrais, à la bonne distance |
+| sante | autoriser : les pas du jour sont ceux de l'app Santé |
+| galerie | les photos arrivent, une s'ouvre en grand |
+| contacts, appel, appel-video | importer, appeler quelqu'un, puis FaceTime |
+| proche | avec un deuxième téléphone : se voir, un message dans chaque sens, mode avion compris |
+| reveil | dans deux minutes, téléphone en silencieux et verrouillé : il sonne |
+| controleur | une lampe HomeKit ou WLED s'allume |
+| bion-1, mode-bion | bion-1 allumé sur le même Wi-Fi : il est trouvé, le pencher fait glisser |
+
+Ce qui n'aura pas été vu marcher le **25.12** sort de `DANS_MAGASIN` (une ligne chacun) et reste dans le mode xeroction. Les captures et les textes de la fiche suivent.
+
+## La 1.0, où on en est (23.12.2026, 2.1.0)
 
 RS-7, 23.12 : « Pas encore de build […] je te laisse tryhard le reste, on doit sortir le 1er janvier » ; « version magasin on peut pas se connecter à un labo,
 il faut la version TestFlight pour avoir la connexion à un boxion, ou que l'iPhone lui-même soit un boxion », puis, le même jour : « si tu veux avoir un boxion ou que tu achètes un
@@ -33,11 +82,11 @@ bion, il faut que déjà ça marche […] dès qu'on a acheté un boxion, on peu
 
 | jour | quoi |
 | --- | --- |
-| 23 et 24.12 | le contrat, le formulaire fiscal, la banque ; la case postale ou « pas dans l'UE » ; l'adresse de contact, les pages en ligne ; essayer le market |
-| 25.12 | le dernier build market, avec ce qui aura cloché |
+| 23 et 24.12 | les deux groupes TestFlight ; essayer les 12 ploxions du tableau dans le build 355 ; la clé fixe de l'APK ; le contrat, le formulaire fiscal, la banque ; la case postale ou « pas dans l'UE » ; l'adresse de contact, les pages en ligne ; essayer le market |
+| 25.12 | le dernier build du mode bion, sans ce qui aura cloché ; **le 347 ne doit pas partir** : sa sauvegarde emporte la clé privée de Proche (corrigé dans la 2.1.0) |
 | 26.12 | soumettre ; 27 au plus tard |
 | 28 au 31.12 | répondre à un refus, resoumettre |
-| 1.1.2027 | la sortie, gratuite ce jour-là |
+| 1.1.2027 | la sortie des deux : le mode bion sur l'App Store, gratuit ce jour-là ; le mode xeroction sur la page d'installation, pour les invités |
 | 2.1.2027 | 2 CHF, programmé d'avance |
 
 ### Les réponses à donner dans App Store Connect

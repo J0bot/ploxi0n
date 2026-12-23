@@ -783,6 +783,9 @@ platform :ios do
       dire.call("  catégories") { %w[primaryCategory secondaryCategory].map { |k| (asc(:get, "appInfos/#{i['id']}/#{k}")["data"] || {})["id"] || "absente" }.join(", ") }
       dire.call("  âge") { t = asc(:get, "appInfos/#{i['id']}/ageRatingDeclaration")["data"]["attributes"]; vides = t.select { |_, x| x.nil? }.keys; "#{t.size - vides.size} réponses, sans réponse : #{vides.empty? ? 'aucune' : vides.join(', ')}" }
     end
+    # le mode xeroction (TestFlight) : les groupes, le lien public, la revue bêta ; jamais le lien lui-même ni personne
+    dire.call("TestFlight, groupes") { asc(:get, "betaGroups?filter[app]=#{id}&limit=20")["data"].map { |x| t = x["attributes"]; "#{t['isInternalGroup'] ? 'interne' : 'externe'} · lien public #{t['publicLinkEnabled'] ? 'ouvert' : 'fermé'}" }.then { |l| l.empty? ? "aucun" : l.join(" | ") } }
+    dire.call("TestFlight, revue bêta") { asc(:get, "betaAppReviewSubmissions?filter[build]=#{asc(:get, "builds?filter[app]=#{id}&sort=-uploadedDate&limit=10")['data'].map { |b| b['id'] }.join(',')}")["data"].map { |x| x.dig("attributes", "betaReviewState") }.then { |l| l.empty? ? "rien d'envoyé" : l.join(", ") } }
     dire.call("prix") do
       s0 = asc(:get, "apps/#{id}/appPriceSchedule")["data"]
       base = (asc(:get, "appPriceSchedules/#{s0['id']}/baseTerritory")["data"] || {})["id"]

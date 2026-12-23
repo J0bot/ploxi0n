@@ -4,12 +4,14 @@
 //   la version App Store sur un téléphone qui en avait plus   → combien sont cachés, et qu'ils reviennent
 //   la version complète, de retour                            → ils sont revenus
 //   un compte ici, et le labo qui ne répond pas               → ce qui manque vient de lui ; ce que garde le téléphone est là
+// (23.12) RS-7 leur a donné leurs noms : le mode bion (l'App Store) et le mode xeroction (la complète) ; src/app/magasin.js, nomEdition
+import { nomEdition } from './magasin.js';
 const s = (n) => (n > 1 ? 's' : '');
 /** pur : { magasin, avant, version, caches, ploxions, tsoins, compte, labo } → { titre, texte, sauver } | null ; avant = { magasin, labo } gardé la fois d'avant */
 export function quoiDire({ magasin, avant = null, version = '', caches = 0, ploxions = 0, tsoins = 0, compte = false, labo = true }) {
   const garde = 'Ce téléphone garde ' + (tsoins ? tsoins + ' tsoin' + s(tsoins) + ' et ' : '') + ploxions + ' ploxion' + s(ploxions) + '. Rien n\'a été effacé.';
-  if (magasin) return caches && !(avant && avant.magasin) ? { titre: 'La version App Store', texte: 'Elle ne montre que les ploxions de l\'App Store. ' + (caches > 1 ? caches + ' autres sont toujours dans ce téléphone, cachés : ils reviennent' : 'Un autre est toujours dans ce téléphone, caché : il revient') + ' avec la version complète. ' + garde, sauver: true } : null;
-  if (avant && avant.magasin) return { titre: 'La version complète', texte: 'Tes ploxions sont revenus. ' + garde, sauver: false };
+  if (magasin) return caches && !(avant && avant.magasin) ? { titre: 'Le mode bion', texte: 'C\'est ploxi0n de l\'App Store : il ne montre que ses ploxions. ' + (caches > 1 ? caches + ' autres sont toujours dans ce téléphone, cachés : ils reviennent' : 'Un autre est toujours dans ce téléphone, caché : il revient') + ' avec le mode xeroction. ' + garde, sauver: true } : null;
+  if (avant && avant.magasin) return { titre: 'Le mode xeroction', texte: 'Tes ploxions sont revenus. ' + garde, sauver: false };
   if (compte && !labo && !(avant && avant.labo === version)) return { titre: 'Le labo ne répond pas', texte: 'Ce qui venait de lui ne s\'affiche pas en ce moment. ' + garde, sauver: true };
   return null;
 }
@@ -27,5 +29,5 @@ export function creerEdition({ W = globalThis.window, boxion, magasin, version, 
     const x = quoiDire({ magasin, avant, version, ...n, compte: c, labo: la }); await boxion.put('reglages', 'edition', { magasin: !!magasin, version, ...(!la ? { labo: version } : avant && avant.labo ? { labo: avant.labo } : {}) }).catch(() => {});
     if (!x) return null; for (let i = 0; i < 900 && D.querySelector('.px-voile,.px-guide,.px-tuto'); i++) await new Promise((r) => W.setTimeout(r, attente)); return montrer(x);
   }
-  return { auDemarrage, montrer, nom: magasin ? 'version App Store' : 'version complète' };
+  return { auDemarrage, montrer, nom: nomEdition(!!magasin) };
 }

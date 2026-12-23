@@ -1,0 +1,4 @@
+ploxi0n, xeroction mode: the version where we try things. Everything the App Store version (bion mode) has, plus what we are still inventing. Things move and some break: make a backup now and then (⚙ › Data).
+
+Try: the Plugions page (tap "essayer" on each line), the scanner, Proche with a friend.
+Found a problem? Take a screenshot: TestFlight offers to send it to us.

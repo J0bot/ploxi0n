@@ -1,0 +1,4 @@
+ploxi0n, le mode xeroction : la version où l'on essaie. Tout ce que le mode bion de l'App Store a, plus ce qu'on est en train d'inventer. Des choses bougent, d'autres cassent : fais une sauvegarde de temps en temps (⚙ › Données).
+
+À essayer : la page Plugions (« essayer » à chaque ligne), le scanner, Proche avec un ami, le mode couché.
+Un souci ? Prends une capture d'écran : TestFlight propose de nous l'envoyer.

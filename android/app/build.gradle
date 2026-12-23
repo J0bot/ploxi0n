@@ -19,9 +19,12 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // ⚿ (RS-B 23.12) une clé fixe, si RS-7 l'a posée dans les secrets du dépôt (docs/ANDROID.md) : Android accepte alors une version par-dessus l'autre. Sans elle, la clé de
+    // debug du runner, neuve à chaque build : il faut désinstaller avant
+    if (project.hasProperty("pxCle")) signingConfigs { px { storeFile file(project.property("pxCle")); storeType 'pkcs12'; storePassword System.getenv("PX_CLE_PASSE"); keyAlias System.getenv("PX_CLE_NOM") ?: 'ploxi0n'; keyPassword System.getenv("PX_CLE_PASSE") } }
     buildTypes {
         // (2.1.0, RS-B) l'APK donné n'est pas ouvert au débogage : un câble ne lit pas ses données. Pour travailler dessus : -PpxDebug=1
-        debug { debuggable((project.findProperty("pxDebug") ?: "0") == "1") }
+        debug { debuggable((project.findProperty("pxDebug") ?: "0") == "1"); if (project.hasProperty("pxCle")) signingConfig signingConfigs.px }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
