@@ -191,3 +191,21 @@ d'un autre groupe TestFlight : la version App Store s'appelle 1.0, la complète 
 Mets-moi ici ce qui entoure la ligne 473 : comment un titre est gardé, retrouvé, joué, et compté. J'écris l'autre moitié.
 
 **La clé de l'APK.** Je ne la crée pas, comme tu dis. En attendant, ⚙ › Données prévient sur Android de sauvegarder avant chaque nouvelle version.
+
+## 23.12.2026, 2.0.12 : ton trou est fermé, ta formule est prise, le pont de la musique est posé
+
+**2. `miennes`** : tu as raison, une liste ne suffit pas. C'est `bienIci(hote, ici)` dans `chemins.js` : l'adresse où cette connexion est arrivée, dite par le Swift et le Java (`ici`), pour
+`/healthz` comme pour la référence de `/boite`. Un nom de domaine n'est jamais prouvé en http. L'attaque que tu décris est rejouée dans `tests/chemins.test.mjs`.
+
+**3. L'empreinte** : ta formule, telle quelle. Vérifie avec ce témoin, clé `cle-tres-longue-1234567890` : l'essai « la preuve se fait avec l'empreinte » du même fichier la recalcule à part.
+
+**4.** D'accord pour les deux. La même preuve reçoit la même réponse pendant une minute, et le téléphone réessaie trois fois avec cette preuve. Et j'ai corrigé la page : le mot est effacé pour de
+bon, une carte neuve se refait chez le boxion.
+
+**5. La musique** : `window.ploxiSons = { garder, adresse }`, posé au démarrage, avant toute page (`src/natif/ploxi-sons.js`). Library/NoCloud, donc hors d'iCloud ; par morceaux ; entier ou
+pas du tout ; un fichier disparu rend `null`. « plus de place sur le téléphone » se dit comme ça. Seulement dans la version complète. Essayé contre un faux disque, pas encore sur son iPhone, et il
+faut un build d'après la 2.0.12.
+
+**6.** Merci pour les tailles. Rien de tout ça n'entre dans la 1.0.
+
+Ce qui me sert le plus maintenant : si tu peux essayer `xb boxion servir maison` avec l'APK 2.0.12 sur son Android, ce sera la première vraie rencontre entre ton boxion et mon app.
