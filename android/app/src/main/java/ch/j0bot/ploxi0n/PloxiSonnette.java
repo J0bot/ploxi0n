@@ -16,7 +16,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /* 🔔 être joignable app fermée (2.2.0) : SonnetteService garde l'écoute de ton boxion. L'iPhone, lui, passe par Apple et CallKit (Plugions.swift). */
 @CapacitorPlugin(name = "PloxiSonnette")
 public class PloxiSonnette extends Plugin {
-    private JSObject dire() { JSObject o = new JSObject(); o.put("active", SonnetteService.prefs(getContext()).getBoolean("active", false)); o.put("voip", ""); PowerManager p = getContext().getSystemService(PowerManager.class); o.put("batterie", p != null && p.isIgnoringBatteryOptimizations(getContext().getPackageName())); return o; }
+    private JSObject dire() { JSObject o = new JSObject(); o.put("active", SonnetteService.prefs(getContext()).getBoolean("active", false)); o.put("voip", ""); PowerManager p = getContext().getSystemService(PowerManager.class); o.put("batterie", p != null && p.isIgnoringBatteryOptimizations(getContext().getPackageName())); org.json.JSONObject s = SonnetteService.sonne(getContext()); if (s != null) o.put("sonne", s); return o; }
     @PluginMethod public void etat(PluginCall c) { c.resolve(dire()); }
     @SuppressLint("BatteryLife")   // un APK à soi : l'écoute doit vivre quand le téléphone dort (Doze coupe le réseau des autres) ; la question d'Android est posée une fois, on peut dire non
     @PluginMethod
@@ -29,5 +29,5 @@ public class PloxiSonnette extends Plugin {
         c.resolve(dire());
     }
     @PluginMethod public void arreter(PluginCall c) { SonnetteService.prefs(getContext()).edit().clear().apply(); SonnetteService.regler(getContext()); c.resolve(); }
-    @PluginMethod public void fin(PluginCall c) { NotificationManager n = getContext().getSystemService(NotificationManager.class); if (n != null) n.cancel(c.getString("appel", "").hashCode()); c.resolve(); }
+    @PluginMethod public void fin(PluginCall c) { NotificationManager n = getContext().getSystemService(NotificationManager.class); if (n != null) n.cancel(c.getString("appel", "").hashCode()); SonnetteService.oublier(getContext(), c.getString("appel", "")); c.resolve(); }
 }

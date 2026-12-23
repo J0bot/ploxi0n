@@ -6,6 +6,7 @@ import { generateKeyPairSync, createPublicKey, verify } from 'node:crypto';
 import { creerSonnette, creerApns } from '../tools/boxion/sonnette.mjs';
 import { creerSonnetteApp } from '../src/bions/sonnette.js';
 import { creerAppelXb } from '../src/lot/appel-xb.js';
+import { creerSonnettePx } from '../src/lot/sonnette-px.js';
 const A = 'telephone-a', B = 'telephone-b', J = 'a1'.repeat(32), V = 'b2'.repeat(32), dors = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const pose = async (s, id, x = {}) => s.repondre('POST', '/px/boxion/sonnette/appareils', { id, nom: id, plateforme: 'web', ...x }), envoie = (s, x) => s.repondre('POST', '/px/boxion/sonnette/envoyer', x), ecoute = (s, id, de = 0, attente = 0) => s.repondre('GET', '/px/boxion/sonnette/ecoute?id=' + id + '&de=' + de + '&attente=' + attente);
 
@@ -57,3 +58,16 @@ test('le téléphone : sans boxion, un boxion sans sonnette, ou un boxion étein
   let n = 0; const mk = (appel) => creerSonnetteApp({ id: A, appel, dormir: (ms) => { n++; return dors(ms > 900 ? 8 : 1); } }), x = mk(async () => null); await assert.rejects(x.declarer(), /pas de boxion/); await assert.rejects(mk(async () => ({ status: 404, data: null })).declarer(), /pas encore de sonnette/);
   const y = mk(async () => { throw new Error('éteint'); }); y.demarrer(); await dors(40); y.arreter(); assert.match(String(n), /^[1-9]$|^1\d$/); assert.equal(y.etat(), 'éteinte');
 });
+/** la colle, sur un faux téléphone : etat() rend ce que le natif sait ; micros : combien de fois le micro s'est ouvert */
+function colle({ plateforme = 'android', sonne = null, boxion = 200, actif = true } = {}) {
+  const C = { micros: 0, dits: [] }, doc = { hidden: false, body: { appendChild() {} }, createElement: () => ({ classList: { toggle() {} }, setAttribute() {}, addEventListener() {}, remove() {}, innerHTML: '', querySelector: () => ({ innerHTML: '', classList: { add() {} } }) }) };
+  const natif = Object.fromEntries(['activer', 'arreter', 'etat', 'fin', 'sonner', 'depart', 'relie'].map((g) => [g, async () => { C.dits.push(g); return g === 'etat' ? { active: true, ...(sonne ? { sonne } : {}) } : { voip: '' }; }])); natif.sur = () => () => {};
+  const W = { document: doc, crypto, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 20)), clearTimeout, setInterval: () => 0, clearInterval() {}, RTCPeerConnection: class { addTrack() {} close() {} }, navigator: { mediaDevices: { getUserMedia: async () => { C.micros++; return { getTracks: () => [], getAudioTracks: () => [], getVideoTracks: () => [] }; } } }, jOSNatif: { peut: () => true, sonnette: natif } };
+  const b = { tout: true, appel: async (m, c) => ({ status: boxion, data: /ecoute/.test(c) ? { n: 0, l: [] } : { ok: true, n: 0, ice: [], appareils: [] } }) }; C.px = creerSonnettePx({ W, plateforme, boxions: { liste: () => [b], lien: async () => ({ url: 'https://b', cle: 'c' }) }, boxion: { get: async () => ({ id: 'moi-telephone', actif }), put: async () => {} } }); return C;
+}
+test('un lien venu d\'une page web n\'ouvre jamais le micro ; celui de l\'appel qui sonne vraiment, oui', async () => {
+  const faux = { sonne: 'abcdef01-0000-4000-8000-000000000001', de: 'mechant', nom: 'ta banque', repondu: '1' }; let c = colle(); await c.px.pret; assert.equal(c.px.lien(faux), true); await dors(40); assert.equal(c.micros, 0); assert.equal(c.px.appel().en(), null); c.px.app().arreter();
+  c = colle({ sonne: { appel: 'abcdef01-0000-4000-8000-000000000002', de: B, nom: 'RS-3' } }); await c.px.pret; c.px.lien(faux); await dors(40); assert.equal(c.micros, 0, 'un autre id que celui qui sonne'); c.px.lien({ ...faux, sonne: 'abcdef01-0000-4000-8000-000000000002' }); await dors(40); assert.equal(c.micros, 1); assert.equal(c.px.appel().en().nom, 'RS-3', 'le nom vient du téléphone, pas du lien'); c.px.app().arreter();
+  c = colle({ plateforme: 'ios' }); await c.px.pret; c.px.lien(faux); await dors(40); assert.equal(c.micros, 0, 'sur l\'iPhone, seul CallKit répond'); c.px.app().arreter(); assert.equal(c.px.lien({ q: 'x' }), false);
+});
+test('« être joignable » raté : le téléphone ne reste inscrit nulle part', async () => { const c = colle({ plateforme: 'ios', boxion: 404, actif: false }); await c.px.pret; await assert.rejects(c.px.activer(), /pas encore de sonnette/); assert.equal(c.px.actif(), false); assert.equal(c.dits.at(-1), 'arreter'); });

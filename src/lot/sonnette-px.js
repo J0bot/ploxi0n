@@ -25,7 +25,7 @@ export function creerSonnettePx({ W = globalThis.window, boxion, boxions, platef
     if (ios && N()) { const l = await boxions.lien(); if (l) { const e = await N().activer({ ...l, id: r.id }); if (e.voip) jetons.voip = e.voip; } jetons.jeton = (await jetonPush(demander).catch(() => null)) || null; }
     const d = await S.declarer(); if (!ios && N()) { const l = await boxions.lien(); if (l) await N().activer({ ...l, id: r.id, n: +d.n || 0, demander }); } S.demarrer(); await S.lister().then((l) => { liste = l; }).catch(() => {});
   }
-  async function activer(nom) { await pret; if (nom) r.nom = String(nom).slice(0, 40); await allumer(true); r.actif = true; garder(); vibrer('succes'); }
+  async function activer(nom) { await pret; if (nom) r.nom = String(nom).slice(0, 40); try { await allumer(true); } catch (e) { if (N()) await N().arreter().catch(() => {}); S.arreter(); throw e; } r.actif = true; garder(); vibrer('succes'); }   // raté : le téléphone ne reste inscrit nulle part
   async function couper() { r.actif = false; garder(); liste = []; await S.oublier(); if (N()) await N().arreter().catch(() => {}); }
   /** la section dans Appel ; video : le bouton appelle en vidéo */
   function html(video) {
@@ -41,6 +41,8 @@ export function creerSonnettePx({ W = globalThis.window, boxion, boxions, platef
   /** la page Appel est ouverte : relire qui est là, toutes les 8 s */
   function monter(f) { peindre = f; const voir = () => { if (W.document.hidden) return; if (r.actif && S) S.lister().then((l) => { liste = l; peindre(); }).catch(() => {}); else peindre(); };   /* un boxion relié entre-temps : le bouton arrive */ pret.then(() => { peindre(); voir(); }); relire = W.setInterval(voir, 8000); return () => { peindre = () => {}; W.clearInterval(relire); }; }
   return { pret, activer, couper, html, clic, monter, appel: () => A, app, actif: () => r.actif, reglage: () => ({ ...r }),
-    /** Android : la notification d'appel ouvre ploxi0n://px/appel?sonne=…&de=…&nom=…&video=1&repondu=1 ; vrai si c'en était un */
-    lien(p) { if (!p || !/^[0-9a-f-]{8,64}$/i.test(p.sonne || '') || !p.de) return false; pret.then(() => A.sonne({ appel: p.sonne, de: p.de, nom: p.nom, video: p.video === '1' }, { repondu: p.repondu === '1' })); return true; } };
+    /** Android : la notification d'appel ouvre ploxi0n://px/appel?sonne=<id>&repondu=1 ; vrai si c'en était un. N'importe quelle page web peut ouvrir un tel lien, et « répondu »
+     *  ouvre le micro : on ne croit que le téléphone (l'appel qui sonne VRAIMENT, son id au hasard), jamais ce que dit le lien */
+    lien(p) { if (!p || !/^[0-9a-f-]{8,64}$/i.test(p.sonne || '')) return false; if (ios || !N()) return true;
+      pret.then(() => N().etat()).then((e) => { const x = e && e.sonne; if (r.actif && x && x.appel === p.sonne) A.sonne({ appel: x.appel, de: x.de, nom: x.nom, video: !!x.video }, { repondu: p.repondu === '1' }); }).catch(() => {}); return true; } };
 }

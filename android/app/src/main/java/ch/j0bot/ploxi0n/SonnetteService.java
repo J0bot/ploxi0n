@@ -87,16 +87,20 @@ public class SonnetteService extends Service {
     // ---- ce qui arrive ----
     static void recevoir(Context c, JSONObject m) {
         String t = m.optString("type"); NotificationManager n = c.getSystemService(NotificationManager.class);
-        if (t.equals("fin")) { n.cancel(m.optString("appel").hashCode()); return; }
+        if (t.equals("fin")) { n.cancel(m.optString("appel").hashCode()); oublier(c, m.optString("appel")); return; }
         if (t.equals("appel")) { if (!devant) sonner(c, m); return; }   // trop vieux : le boxion ne le donne plus (45 s)
         if (!t.equals("note")) return; NotificationChannel k = new NotificationChannel("boxion", "Ton boxion", NotificationManager.IMPORTANCE_DEFAULT); n.createNotificationChannel(k);
         String ouvrir = m.optString("ouvrir", ""); PendingIntent i = PendingIntent.getActivity(c, (int) m.optLong("n"), new Intent(Intent.ACTION_VIEW, Uri.parse(ouvrir.matches("[a-z0-9][a-z0-9-]{0,60}") ? "ploxi0n://px/" + ouvrir : "ploxi0n://"), c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         n.notify("note", (int) m.optLong("n"), new Notification.Builder(c, "boxion").setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(m.optString("titre", "ploxi0n")).setContentText(m.optString("texte", "")).setStyle(new Notification.BigTextStyle().bigText(m.optString("texte", ""))).setContentIntent(i).setAutoCancel(true).build());
     }
+    /** l'appel qui sonne en ce moment, s'il y en a un (deux minutes au plus) */
+    static JSONObject sonne(Context c) { try { JSONObject o = new JSONObject(prefs(c).getString("sonne", "{}")); return o.has("appel") && System.currentTimeMillis() - o.optLong("le") < 120000 ? o : null; } catch (Exception e) { return null; } }
+    static void oublier(Context c, String appel) { JSONObject o = sonne(c); if (o == null || o.optString("appel").equals(appel)) prefs(c).edit().remove("sonne").apply(); }
     private static Intent page(Context c, JSONObject m, boolean repondre) {
-        return new Intent(Intent.ACTION_VIEW, Uri.parse("ploxi0n://px/appel").buildUpon().appendQueryParameter("sonne", m.optString("appel")).appendQueryParameter("de", m.optString("de")).appendQueryParameter("nom", m.optString("nom")).appendQueryParameter("video", m.optBoolean("video") ? "1" : "0").appendQueryParameter("repondu", repondre ? "1" : "0").build(), c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return new Intent(Intent.ACTION_VIEW, Uri.parse("ploxi0n://px/appel").buildUpon().appendQueryParameter("sonne", m.optString("appel")).appendQueryParameter("repondu", repondre ? "1" : "0").build(), c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
     private static void sonner(Context c, JSONObject m) {
+        try { prefs(c).edit().putString("sonne", new JSONObject().put("appel", m.optString("appel")).put("de", m.optString("de")).put("nom", m.optString("nom")).put("video", m.optBoolean("video")).put("le", System.currentTimeMillis()).toString()).apply(); } catch (Exception e) { /* */ }   // la page ne croit que ça, pas le lien
         NotificationManager n = c.getSystemService(NotificationManager.class); int id = m.optString("appel").hashCode(); String nom = m.optString("nom", "quelqu'un");
         NotificationChannel k = new NotificationChannel("appel", "Appels", NotificationManager.IMPORTANCE_HIGH); k.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).build()); k.enableVibration(true); k.setVibrationPattern(new long[] { 0, 900, 700, 900, 700 }); n.createNotificationChannel(k);
         int f = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE; PendingIntent voir = PendingIntent.getActivity(c, id, page(c, m, false), f), oui = PendingIntent.getActivity(c, id + 1, page(c, m, true), f), non = PendingIntent.getBroadcast(c, id + 2, new Intent(c, Bouton.class).setAction("ch.j0bot.ploxi0n.SONNETTE_REFUSER").putExtra("appel", m.optString("appel")).putExtra("de", m.optString("de")), f);
@@ -115,7 +119,7 @@ public class SonnetteService extends Service {
         @Override
         public void onReceive(Context c, Intent i) {
             if (!String.valueOf(i.getAction()).endsWith("SONNETTE_REFUSER")) { if (prefs(c).getBoolean("active", false)) regler(c); return; }
-            String appel = i.getStringExtra("appel"), de = i.getStringExtra("de"); if (appel == null) return; c.getSystemService(NotificationManager.class).cancel(appel.hashCode()); PendingResult r = goAsync();
+            String appel = i.getStringExtra("appel"), de = i.getStringExtra("de"); if (appel == null) return; c.getSystemService(NotificationManager.class).cancel(appel.hashCode()); oublier(c, appel); PendingResult r = goAsync();
             new Thread(() -> { try { HttpURLConnection h = ouvrir(c, "POST", "/envoyer", new JSONObject().put("a", de).put("de", prefs(c).getString("id", "")).put("type", "fin").put("appel", appel).put("raison", "refusé"), 8000); h.getResponseCode(); h.disconnect(); } catch (Exception e) { /* l'autre verra « pas de réponse » */ } finally { r.finish(); } }).start();
         }
     }
