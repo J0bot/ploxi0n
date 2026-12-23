@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1798002484000,"Où en est la sortie : une lecture seule d'App Store Connect ; gratuite le 1er janvier, 2 CHF ensuite"],
+export const COMMITS = [[1798002704000,"2.0.12 : la musique hors ligne reste dans les fichiers de l'app ; la preuve d'adresse ne ment plus ; la carte survit à une coupure"],
+  [1798002484000,"Où en est la sortie : une lecture seule d'App Store Connect ; gratuite le 1er janvier, 2 CHF ensuite"],
   [1798000848000,"2.0.11 : un inconnu ouvre l'app pour la première fois, puis dit non à tout ; et la liste de ce qui peut bloquer le 1er janvier"],
   [1797993766000,"2.0.10 : chaque version dit son nom, et rien n'est perdu en passant de l'une à l'autre [widgets] [notifs] [coffre] [xeroction] [tunnel]"],
   [1797992897000,"Les deux builds du 23.12 : 347 pour l'App Store, 348 pour tous les jours"],

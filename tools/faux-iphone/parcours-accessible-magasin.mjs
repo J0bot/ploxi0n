@@ -1,0 +1,15 @@
+// chaque ploxion de la version App Store : boutons sans nom, cibles trop petites, ce qui déborde, texte trop pâle ; téléphone et iPad
+export default async function ({ page }) {
+  const r = { px: {} }; page.setDefaultTimeout(5000); await page.evaluate(() => { const y = [...document.querySelectorAll('button')].find((z) => z.textContent.trim() === 'ok'); if (y) y.click(); });
+  const mesurer = () => page.evaluate(() => {
+    const lum = (c) => { const m = c.match(/[\d.]+/g); if (!m) return null; const a = m.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return [0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2], m[3] == null ? 1 : +m[3]]; };
+    const fond = (e) => { for (; e; e = e.parentElement) { const l = lum(getComputedStyle(e).backgroundColor); if (l && l[1] > 0.6) return l[0]; } return 0.002; }, vu = (e) => { const q = e.getBoundingClientRect(), s = getComputedStyle(e); return q.width > 1 && q.height > 1 && s.visibility !== 'hidden' && s.opacity > 0.05 && q.bottom > 0 && q.top < innerHeight && e.offsetParent; };
+    const b = [...document.querySelectorAll('button,a[href],input,select,[role=button],[role=slider]')].filter(vu), nom = (e) => (e.getAttribute('aria-label') || e.getAttribute('title') || e.textContent || e.placeholder || (e.labels && e.labels[0] && e.labels[0].textContent) || (e.getAttribute('aria-labelledby') ? 'x' : '') || '').trim();
+    const sansNom = b.filter((e) => !nom(e)).map((e) => e.tagName + '.' + String(e.className).slice(0, 30)), petits = b.filter((e) => { const q = e.getBoundingClientRect(); return e.type !== 'range' && e.type !== 'checkbox' && (q.width < 30 || q.height < 30); }).map((e) => nom(e).slice(0, 16) + ' ' + Math.round(e.getBoundingClientRect().width) + '×' + Math.round(e.getBoundingClientRect().height));
+    const pales = new Map(); const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const t = w.currentNode, e = t.parentElement; if (!t.data.trim() || !e || !vu(e)) continue; const c = lum(getComputedStyle(e).color); if (!c) continue; let op = 1; for (let p = e; p; p = p.parentElement) op *= +getComputedStyle(p).opacity; const f = fond(e), l = f + (c[0] - f) * c[1] * op, k = (Math.max(l, f) + 0.05) / (Math.min(l, f) + 0.05); if (k < 3) pales.set(t.data.trim().slice(0, 22), k.toFixed(1)); }
+    return { deborde: document.documentElement.scrollWidth > innerWidth + 2, sansNom: [...new Set(sansNom)].slice(0, 5), petits: petits.slice(0, 6), pales: [...pales].slice(0, 6).map((x) => x.join(' ')) };
+  });
+  const ids = await page.evaluate(() => window.ploxi0n.routeur.catalogue().map((p) => p.id)); r.px.accueil = await mesurer();
+  for (const id of ids) { try { await page.evaluate((id) => window.ploxi0n.routeur.ouvrir(id), id); await page.waitForTimeout(420); r.px[id] = await mesurer(); if (await page.evaluate(() => !!document.querySelector('.px-mb'))) await page.evaluate(() => document.querySelector('.px-mb-x').click()); } catch (e) { r.px[id] = { err: e.message.slice(0, 90) }; } }
+  return r;
+}

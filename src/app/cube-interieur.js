@@ -22,7 +22,7 @@ const borne = (x, a, b) => Math.max(a, Math.min(b, x));
 /** les xers qu'une face peut montrer */
 export function xersPossibles(liste) {
   const cats = [...new Set(liste.map(p => p.cat || categorieDe(p)))];
-  return [['accueil', 'l\'accueil'], ['vivants', 'ce qui vit'], ['tsoins', 'tes tsoins'], ...cats.map(c => ['koin:' + c, 'le koin ' + c]), ['image', 'une image'], ['trait', 'le trait (vide)']];
+  return [['accueil', 'l\'accueil'], ['vivants', 'ce qui vit'], ['tsoins', 'tes tsoins'], ...cats.filter(Boolean).map(c => ['koin:' + c, 'le koin ' + c]), ['image', 'une image'], ['trait', 'le trait (vide)']];
 }
 // l'anneau des pages : au fond la page i, à droite i+1, à gauche i−1, au plafond i+2, au sol i−2
 const ANNEAU = [['fond', 0], ['droite', 1], ['gauche', -1], ['plafond', 2], ['sol', -2]];

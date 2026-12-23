@@ -180,9 +180,9 @@ import { envoyerSauvegarde } from './boxion-local/sauvegarde.js';
 import { creerModeBion } from './lot/mode-bion.js';
 import { ASSISTANCE, PAGE_BOXION, VERS_MAGASIN, versionDite, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.0.12';
+const VERSION = '2.0.13';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
-const mur = creerMur({ W: window, ferme: MAGASIN });
+const mur = creerMur({ W: window, ferme: MAGASIN }); if (MAGASIN) window.PLOXI0N_MAGASIN = true;   // pour les ploxions du pack (Jeu)
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,

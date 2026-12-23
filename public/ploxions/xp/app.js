@@ -775,12 +775,15 @@ void 0;
   function ago(t){ var s=Math.round((Date.now()-t)/1000); if(s<60)return 'il y a '+s+'s'; if(s<3600)return 'il y a '+Math.floor(s/60)+'min'; return 'il y a '+Math.floor(s/3600)+'h'; }
 
   function mount(container, ctx) {
-    var alive=true, tab='prog', timer=null;
+    var seul=!!window.PLOXI0N_MAGASIN;   // (2.0.13) la version App Store : la partie seulement ; les quêtes et la progression parlent du labo et de ploxions absents
+    var alive=true, tab=seul?'idle':(window.__xpOnglet||'prog'), timer=null; window.__xpOnglet=null;
     container.innerHTML='<div class="pxp"><div class="xp__tabs">'
       +'<div class="xp__tab" data-tab="prog">✪ Progression</div><div class="xp__tab" data-tab="quests">▦ Quêtes</div><div class="xp__tab" data-tab="vect">⌖ Vecteur</div><div class="xp__tab" data-tab="idle">ϟ Idle</div>'
       +'</div><div class="xp__panel" data-panel></div></div>';
     var panel=container.querySelector('[data-panel]');
+    if(seul){var tb=container.querySelector('.xp__tabs'); if(tb)tb.remove();}
     container.querySelectorAll('.xp__tab').forEach(function(t){t.onclick=function(){tab=t.getAttribute('data-tab');render();};});
+    window.jOSXpOnglet=function(t){ if(!alive)return; window.__xpOnglet=null; tab=t; render(); };
 
     // ===== onglet PROGRESSION : la vraie économie jOSGame =====
     function renderProg(){
@@ -1144,9 +1147,9 @@ void 0;
       return '<h4 class="xc-h">☼ quêtes du jour</h4>'
         +qs.map(function(x){ return '<div class="xc-q'+(x.reclamee?' faite':'')+'"><span class="xc-qi">'+esc2(x.q.ic)+'</span><div><b>'+esc2(x.q.n)+'</b><span class="xc-barre"><i style="width:'+(x.v/x.q.n2*100).toFixed(0)+'%"></i></span><small>'+x.v+' / '+x.q.n2+'</small></div>'
           +(x.reclamee?'<em>✓</em>':'<em class="xc-attente">'+x.v+'/'+x.q.n2+'</em>')+'</div>'; }).join('')
-        +'<h4 class="xc-h">▲ missions du terrax</h4>'
+        +(window.PLOXI0N_MAGASIN?'':'<h4 class="xc-h">▲ missions du terrax</h4>'
         +C.missionsEtat(ctx,idle).map(function(x){ return '<div class="xc-q'+(x.reclamee?' faite':'')+'"><span class="xc-qi">'+esc2(x.m.ic)+'</span><div><b>'+esc2(x.m.n)+'</b><small>'+esc2(x.m.d)+'</small></div>'
-          +(x.reclamee?'<em>✓</em>':'<button data-aller="'+esc2(x.m.px[0])+'">▶</button>')+'</div>'; }).join('')
+          +(x.reclamee?'<em>✓</em>':'<button data-aller="'+esc2(x.m.px[0])+'">▶</button>')+'</div>'; }).join(''))   /* (2.0.13) la version App Store : ces missions mènent au labo */
         +'<h4 class="xc-h">✪ succès <small>'+nS+' / '+C.SUCCES.length+' · +'+Math.round((Math.pow(1.03,nS)-1)*100)+' % de production</small></h4>'
         +'<div class="xc-succes">'+C.SUCCES.map(function(x){ var ok=(idle.succes||{})[x.id]; return '<span class="'+(ok?'ok':'')+'" title="'+esc2(x.n+' — '+x.d)+'">'+esc2(x.ic)+'</span>'; }).join('')+'</div>'
         +'<p class="xc-note" data-succes-detail>touche un succès pour le voir</p>'

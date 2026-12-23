@@ -1095,7 +1095,7 @@ void 0;
     function dessiner() {
       if (!vivant) return;
       if (!((st.stats && st.stats.meilleur) >= SEUIL || (st.saisons || []).some(function (x) { return x.L >= SEUIL; }))) {
-        c.innerHTML = '<div class="ck"><div class="ck-verrou"><div class="g">◈</div><h2>Clickion</h2><p><b>10^40</b> · ' + C.fmtL(st.stats && st.stats.meilleur) + '</p><button class="act" data-aller="xp">▶</button></div></div>';
+        c.innerHTML = '<div class="ck"><div class="ck-verrou"><div class="g">◈</div><h2>Clickion</h2><p><b>10^40</b> · ' + C.fmtL(st.stats && st.stats.meilleur) + '</p><p>Le cube s\'ouvre quand ta partie du Jeu atteint 10^40. Elle avance aussi quand l\'app est fermée.</p><button class="act" data-aller="xp" aria-label="jouer au Jeu">▶ jouer</button></div></div>';
         return;
       }
       if (!ouvert(tab)) tab = 'cube';
@@ -1134,7 +1134,7 @@ void 0;
           if (sg.n >= sg.but) { var srcs = ['rythme', 'ferme', 'memoire', 'exped', 'saut', 'univers'], aa = C.trouver(st, srcs[Math.floor(Math.random() * 6)], 1, 2); signalReussi('ϟ anomalie · ' + (aa ? C.RARETES[aa.r][0] + ' ' + aa.n : '')); } } vib('leger'); b.classList.remove('bat'); void b.offsetWidth; b.classList.add('bat');
         var f = document.createElement('span'); f.className = 'ck-flot'; f.textContent = '+' + C.fmtL(g); f.style.left = (e.clientX || innerWidth / 2) + 'px'; f.style.top = (e.clientY || innerHeight / 2) + 'px'; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 900); maj(); sauver(); return; }
       if (b.dataset.voie) { if (est_xo) return; var v = st.clickion.voies = st.clickion.voies || [], i = v.indexOf(b.dataset.voie); if (i >= 0) v.splice(i, 1); else { v.push(b.dataset.voie); while (v.length > 2) v.shift(); } vib('selection'); sauver(true); return dessiner(); }
-      if (b.dataset.aller) { try { if (window.jOS && window.jOS.openPloxion) return window.jOS.openPloxion(b.dataset.aller); } catch (er) {} location.href = '/px/' + encodeURIComponent(b.dataset.aller); return; }
+      if (b.dataset.aller) { if (b.dataset.aller === 'xp') { window.__xpOnglet = 'idle'; if (window.jOSXpOnglet) try { window.jOSXpOnglet('idle'); } catch (er) {} }   /* (2.0.13) droit dans la partie, pas sur la progression */ try { if (window.jOS && window.jOS.openPloxion) return window.jOS.openPloxion(b.dataset.aller); } catch (er) {} location.href = '/px/' + encodeURIComponent(b.dataset.aller); return; }
       if (b.dataset.modLieu) { tab = 'modules'; mod = b.dataset.modLieu; jeu = null; return dessiner(); }
       if (b.dataset.voyager) { if (C.voyager(st, b.dataset.voyager)) { var uu = C.universDe(st); vib('succes'); arrivee(uu); uniVu = null; sauver(true); } return dessiner(); }
       if (b.dataset.choix) { var pc2 = C.production(contexte(), st).L; if (b.dataset.choix === 'boost') { boost('rosa', 6, 900); signalReussi('ϟ ×10^6 · 15 min'); } else { if (pc2 != null) C.gagner(st, pc2 + Math.log10(3600)); signalReussi('ϟ +' + C.fmtL(pc2 + Math.log10(3600))); } return; }

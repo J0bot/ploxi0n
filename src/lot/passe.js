@@ -8,6 +8,7 @@
 //   - les tsoins (⧗ ce que tu as noté).
 // Les PALIERS de zoom : l'heure (chaque ouverture), le jour, la semaine, le mois (les ploxions de la période, rangés par usage). Pincer, ou ⊕ ⊖.
 // Toucher un ploxion le rouvre. La map dit l'autre moitié : quand chaque koin a servi, et la réglette du wormion (map-hubs.js).
+import { MAGASIN } from '../app/magasin.js';
 export const PALIERS = [['heure', 'les heures'], ['jour', 'les jours'], ['semaine', 'les semaines'], ['mois', 'les mois']];
 // (0.97) LES PORTÉES. RS-7 : « le but du wormion et du portion, c'est de se balader entre les tsoins : ses propres tsoins, les tsoins du nexus,
 // du xerboxion entier, ou les ultra-tsoins, pour voir les paliers d'existence, d'où on vient, l'histoire » ; « les tsoins du nexus, c'est les
@@ -17,7 +18,7 @@ export const PALIERS = [['heure', 'les heures'], ['jour', 'les jours'], ['semain
 //   nexus      les commits (src/app/tsoins-nexus.js, écrit par tools/tsoins-nexus.mjs)
 //   ultra      les paliers d'existence : les versions, depuis la 0.10
 //   xerboxion  les tsoins de tout le xerboxion : la route du labo GET /api/app/tsoins?portee=xerboxion (docs/TSOINS.md)
-export const PORTEES = [['moi', 'les miens'], ['nexus', 'le nexus'], ['ultra', 'les ultra'], ['xerboxion', 'le xerboxion']];
+export const PORTEES = [['moi', 'les miens'], ['nexus', 'le nexus'], ['ultra', 'les ultra'], ['xerboxion', 'le xerboxion']].filter(([k]) => !MAGASIN || k === 'moi');   // ⬡ (2.0.13) les autres viennent du labo
 import { COMMITS, PALIERS_EXISTENCE } from '../app/tsoins-nexus.js';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -67,7 +68,7 @@ export function creerPasse({ W = globalThis.window, boxion, ouvrir = () => {}, c
     const nom = (id) => { const p = catalogue().find(x => x.id === id); return p ? p.nom || id : id; };
     hote.innerHTML = '<div class="px-page px-passe"><p class="px-grave">○ le passé</p><p class="px-sous">tout ce que tu as fait, à l\'envers : défile pour reculer ; pince ou ⊕ ⊖ pour zoomer dans le temps ; touche un ploxion pour y revenir</p>'
       + '<div class="px-passe-z" data-neurones="fin" data-neurones-cellules="button">' + '<button type="button" data-pz="-" aria-label="zoomer : plus près">⊕</button>' + PALIERS.map(([k, n]) => '<button type="button" data-palier="' + k + '">' + n + '</button>').join('') + '<button type="button" data-pz="+" aria-label="dézoomer : plus loin">⊖</button></div>'
-      + '<div class="px-passe-p" data-neurones="fin" data-neurones-cellules="button">' + PORTEES.map(([k, n]) => '<button type="button" data-portee="' + k + '">' + n + '</button>').join('') + '</div>'
+      + '<div class="px-passe-p" data-neurones="fin" data-neurones-cellules="button">' + (PORTEES.length < 2 ? [] : PORTEES).map(([k, n]) => '<button type="button" data-portee="' + k + '">' + n + '</button>').join('') + '</div>'
       + '<div class="px-passe-l" data-passe-l><p class="px-sous">…</p></div></div>';
     const liste = hote.querySelector('[data-passe-l]');
     function peindre() {

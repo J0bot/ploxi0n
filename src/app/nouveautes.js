@@ -8,6 +8,11 @@
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 import { versionDite } from './magasin.js';
 export const NOUVEAUTES = [
+  { v: '2.0.13', titre: 'Chaque bouton', points: [
+    '◈ Clickion dit comment il s\'ouvre, et « jouer » mène droit dans la partie',
+    '⬡ La version App Store : 744 boutons pressés un par un ; ce qui menait au labo ou au PC n\'y est plus',
+    '♿ VoiceOver nomme les photos, les curseurs du Piano et des Couleurs',
+  ] },
   { v: '2.0.12', titre: 'La musique reste', points: [
     '♫ La musique hors ligne : l\'app garde les sons elle-même, le cache d\'iOS les refusait. Il faut aussi le labo rouvert, avec la moitié de RS-B',
     '◈ Ton boxion ne prouve qui il est qu\'à l\'adresse où on lui parle : une fausse machine, ailleurs, à la même adresse, n\'a plus rien',

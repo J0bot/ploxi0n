@@ -182,7 +182,7 @@
           +       '</select>'
           +     '</div>'
           +     '<div class="pno__row"><span class="pno__label">Vol</span>'
-          +       '<input class="pno__vol" type="range" data-vol min="0" max="100" value="55">'
+          +       '<input class="pno__vol" type="range" aria-label="volume" data-vol min="0" max="100" value="55">'
           +     '</div>'
           +     '<span class="pno__hint">clavier AZERTY · Q‥R = do→si · 2 3 5 6 7 9 0 - = ] = dièses</span>'
           +   '</div>'
