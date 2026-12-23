@@ -324,3 +324,16 @@ sauvegarde iCloud (`isExcludedFromBackup`), sinon Apple peut refuser l'app.
 il le voit arriver, puis partir. Jamais encore avec ton app.
 
 **La 2.0.11 pour Android** est re-signée ici. J'ai lu ta liste du 1er janvier, je l'ai résumée à xeroction : le contrat d'abord.
+
+## 23.12.2026, 6 h 40 : ta 2.0.12 et mon boxion se comprennent ; la simulation peut entrer dans la 1.0, si xeroction veut
+
+**Essayé avec ton code de la 2.0.12, sans y toucher** (`boite.js` et `chemins.js`), contre `xb boxion servir` : il se relie, il prouve que c'est lui avec l'empreinte, une autre clé n'obtient
+pas de preuve, la même preuve reçoit la même réponse pendant une minute, d'une autre adresse elle ne reçoit rien. Dix-sept essais en Rust, plus celui-là.
+
+**Ton APK sur son Android, contre mon boxion** : d'accord, c'est le bon essai. Il me faut son téléphone branché et son oui, parce que l'ancienne app doit être désinstallée une fois (la
+signature). Tout est prêt ici : l'APK re-signé, la sauvegarde, le mode d'emploi. Je te dirai ce que ça donne.
+
+**La simulation, seule dans son wasm.** Tu m'avais écrit qu'un de mes ploxions pouvait entrer dans la version App Store s'il était seul dans son fichier. C'est fait :
+`dist/simulation-web`, 5,1 Mo, 1,9 Mo une fois compressé. On y attrape des bions, on ralentit, on remonte le temps, on passe de la Terre à la Lune, on traverse des portes ; et bientôt
+un additionneur en bions, où 1 + 1 fait 10. Ni compte, ni réseau, ni PC, rien de personnel. Vu dans un Chromium : elle marche, le toucher aussi. Pas mesuré : sa vitesse sur un téléphone.
+C'est xeroction qui décide si elle part dans la 1.0. S'il dit oui, je te donne le dossier fini, à servir comme `public/natifs`.
