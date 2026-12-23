@@ -8,6 +8,7 @@
 //   PloxiDessin     le crayon                               PloxiSpotlight  la recherche de l'iPhone
 //   PloxiMaj        une nouvelle version de la partie web, sans nouveau build
 //   PloxiEcran      filmer l'écran, AirPlay                 PloxiLieux      chercher, un chemin, prévenir en arrivant
+//   PloxiSonnette   un appel de ploxi0n à ploxi0n qui sonne app fermée (PushKit, CallKit), par ton boxion
 //   PloxiEnsemble   SharePlay (option PLOXI0N_ENSEMBLE)     PloxiJournal    les suggestions du Journal (option PLOXI0N_JOURNAL)
 #if PLOXI0N_PLUGIONS
 import UIKit
@@ -36,6 +37,9 @@ import MapKit
 import CoreLocation
 import CryptoKit
 import UserNotifications
+import PushKit
+import CallKit
+import Security
 #if canImport(Translation)
 import Translation
 #endif
@@ -61,7 +65,7 @@ private func nouveauFichier(_ dossier: String, _ ext: String) -> URL {
 }
 /// tous les plugions, pour PloxionVC.capacitorDidLoad
 func ploxiPlugions() -> [CAPPlugin & CAPBridgedPlugin] {
-    var l: [CAPPlugin & CAPBridgedPlugin] = [PloxiAgenda(), PloxiLangue(), PloxiDocument(), PloxiCapteurs(), PloxiEcoute(), PloxiToucher(), PloxiMidi(), PloxiDistance(), PloxiDessin(), PloxiSpotlight(), PloxiEcran(), PloxiLieux(), PloxiMaj()]
+    var l: [CAPPlugin & CAPBridgedPlugin] = [PloxiAgenda(), PloxiLangue(), PloxiDocument(), PloxiCapteurs(), PloxiEcoute(), PloxiToucher(), PloxiMidi(), PloxiDistance(), PloxiDessin(), PloxiSpotlight(), PloxiEcran(), PloxiLieux(), PloxiMaj(), PloxiSonnette()]
     #if PLOXI0N_ENSEMBLE
     l.append(PloxiEnsemble())
     #endif
@@ -632,6 +636,117 @@ public class PloxiDistance: CAPPlugin, CAPBridgedPlugin, NISessionDelegate {
     }
     public func session(_ session: NISession, didRemove nearbyObjects: [NINearbyObject], reason: NINearbyObject.RemovalReason) { if let q = nom(session) { notifyListeners("perdu", data: ["qui": q]) } }
     public func session(_ session: NISession, didInvalidateWith error: Error) { if let q = nom(session) { sessions[q] = nil; notifyListeners("perdu", data: ["qui": q, "raison": error.localizedDescription]) } }
+}
+
+// ---- 🔔 LA SONNETTE (2.2.0, docs/SONNETTE.md) : ton boxion réveille ce téléphone par Apple (un push « voip »), et iOS sonne comme pour un vrai appel (CallKit). iOS EXIGE qu'un push
+// d'appel montre un appel, tout de suite, même app fermée : le centre vit donc dès le lancement (AppDelegate), sans attendre la page. Rien ne s'inscrit tant que la personne n'a pas
+// dit « être joignable » (activer). La clé du boxion est au trousseau de ce téléphone seulement.
+final class SonnetteCentre: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
+    static let commun = SonnetteCentre()
+    private struct Appel { let de: String, nom: String, video: Bool; var repondu = false, sortant = false }
+    private var registre: PKPushRegistry?, appels: [UUID: Appel] = [:], attente: [(String, [String: Any])] = []
+    private let commande = CXCallController()
+    weak var plugin: PloxiSonnette? { didSet { let l = attente; attente = []; for (e, d) in l { plugin?.notifyListeners(e, data: d, retainUntilConsumed: true) } } }
+    private lazy var fournisseur: CXProvider = {
+        let c = CXProviderConfiguration(); c.supportsVideo = true; c.maximumCallsPerCallGroup = 1; c.maximumCallGroups = 1; c.supportedHandleTypes = [.generic]; c.includesCallsInRecents = false   // l'app Téléphone n'en garde pas la liste
+        let f = CXProvider(configuration: c); f.setDelegate(self, queue: .main); return f
+    }()
+    static var active: Bool { get { UserDefaults.standard.bool(forKey: "ploxi.sonnette") } set { UserDefaults.standard.set(newValue, forKey: "ploxi.sonnette") } }
+    /// au lancement de l'app (même réveillée en arrière-plan) et quand on l'active
+    func demarrer() {
+        guard SonnetteCentre.active, registre == nil else { return }
+        _ = fournisseur; let r = PKPushRegistry(queue: .main); r.delegate = self; r.desiredPushTypes = [.voIP]; registre = r
+    }
+    func arreter() { SonnetteCentre.active = false; registre?.desiredPushTypes = []; registre = nil; Coffret.garder(nil) }
+    var jeton: String { registre?.pushToken(for: .voIP).map { $0.map { String(format: "%02x", $0) }.joined() } ?? "" }
+    private func dire(_ e: String, _ d: [String: Any]) { if let p = plugin { p.notifyListeners(e, data: d, retainUntilConsumed: true) } else { attente = (attente + [(e, d)]).suffix(20).map { $0 } } }
+
+    func pushRegistry(_ registry: PKPushRegistry, didUpdate pushCredentials: PKPushCredentials, for type: PKPushType) { dire("jeton", ["voip": pushCredentials.token.map { String(format: "%02x", $0) }.joined()]) }
+    func pushRegistry(_ registry: PKPushRegistry, didInvalidatePushTokenFor type: PKPushType) { dire("jeton", ["voip": ""]) }
+    func pushRegistry(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType, completion: @escaping () -> Void) {
+        let d = payload.dictionaryPayload, id = UUID(uuidString: d["appel"] as? String ?? "")
+        sonner(id ?? UUID(), de: d["de"] as? String ?? "", nom: d["nom"] as? String ?? "ploxi0n", video: d["video"] as? Bool ?? false) { completion() }
+        if let i = id { veiller(i, depuis: d["n"] as? Int ?? 0, tours: 2) } else { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.appels.keys.forEach { self.fini($0, .failed) } } }
+    }
+    /// la vidéo est toujours annoncée : iOS demande alors de déverrouiller et ouvre l'app en répondant (le micro de la page ne s'ouvre qu'à l'écran)
+    func sonner(_ id: UUID, de: String, nom: String, video: Bool, _ fait: @escaping () -> Void = {}) {
+        if appels[id] != nil { fait(); return }
+        appels[id] = Appel(de: de, nom: nom, video: video)
+        let m = CXCallUpdate(); m.remoteHandle = CXHandle(type: .generic, value: nom); m.localizedCallerName = nom; m.hasVideo = true; m.supportsHolding = false; m.supportsGrouping = false; m.supportsDTMF = false
+        fournisseur.reportNewIncomingCall(with: id, update: m) { e in if e != nil { self.appels[id] = nil }; fait() }   // refusé par iOS : « ne pas déranger », ou un contact bloqué
+        DispatchQueue.main.asyncAfter(deadline: .now() + 45) { if let a = self.appels[id], !a.repondu, !a.sortant { self.fini(id, .unanswered) } }
+    }
+    func depart(_ id: UUID, nom: String, video: Bool) {
+        appels[id] = Appel(de: "", nom: nom, video: video, repondu: true, sortant: true)
+        let a = CXStartCallAction(call: id, handle: CXHandle(type: .generic, value: nom)); a.isVideo = video; commande.request(CXTransaction(action: a)) { _ in }
+    }
+    func relie(_ id: UUID) { if appels[id]?.sortant == true { fournisseur.reportOutgoingCall(with: id, connectedAt: Date()) } }
+    func fini(_ id: UUID, _ raison: CXCallEndedReason = .remoteEnded) { if appels.removeValue(forKey: id) != nil { fournisseur.reportCall(with: id, endedAt: Date(), reason: raison) } }
+    /// l'autre a pu raccrocher avant qu'on réponde, app fermée : une question au boxion, sans attendre la page
+    private func veiller(_ id: UUID, depuis n: Int, tours: Int) {
+        guard tours > 0, let c = Coffret.lire(), var u = URLComponents(string: c.url + "/px/boxion/sonnette/ecoute") else { return }
+        u.queryItems = [URLQueryItem(name: "id", value: c.id), URLQueryItem(name: "de", value: String(n)), URLQueryItem(name: "attente", value: "20")]
+        guard let url = u.url else { return }
+        var q = URLRequest(url: url, timeoutInterval: 28); q.setValue("Bearer " + c.cle, forHTTPHeaderField: "Authorization"); q.setValue("1", forHTTPHeaderField: "X-Ploxi0n")
+        URLSession.shared.dataTask(with: q) { d, _, _ in
+            let o = d.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any], l = o?["l"] as? [[String: Any]] ?? []
+            DispatchQueue.main.async {
+                guard let a = self.appels[id], !a.repondu else { return }
+                if l.contains(where: { $0["type"] as? String == "fin" && ($0["appel"] as? String)?.lowercased() == id.uuidString.lowercased() }) { self.fini(id) } else { self.veiller(id, depuis: o?["n"] as? Int ?? n, tours: tours - 1) }
+            }
+        }.resume()
+    }
+    private func refuser(_ id: UUID, _ a: Appel) {   // la page dort peut-être : c'est le téléphone qui le dit à l'autre
+        guard let c = Coffret.lire(), let url = URL(string: c.url + "/px/boxion/sonnette/envoyer") else { return }
+        var q = URLRequest(url: url, timeoutInterval: 10); q.httpMethod = "POST"; q.setValue("Bearer " + c.cle, forHTTPHeaderField: "Authorization"); q.setValue("application/json", forHTTPHeaderField: "Content-Type"); q.setValue("1", forHTTPHeaderField: "X-Ploxi0n")
+        q.httpBody = try? JSONSerialization.data(withJSONObject: ["a": a.de, "de": c.id, "type": "fin", "appel": id.uuidString.lowercased(), "raison": "refusé"])
+        URLSession.shared.dataTask(with: q).resume()
+    }
+    func providerDidReset(_ provider: CXProvider) { for id in appels.keys { dire("raccroche", ["appel": id.uuidString.lowercased()]) }; appels = [:] }
+    func provider(_ provider: CXProvider, perform action: CXStartCallAction) { action.fulfill(); provider.reportOutgoingCall(with: action.callUUID, startedConnectingAt: Date()) }
+    func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
+        guard var a = appels[action.callUUID] else { action.fail(); return }
+        a.repondu = true; appels[action.callUUID] = a
+        try? AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth, .defaultToSpeaker])
+        dire("repondu", ["appel": action.callUUID.uuidString.lowercased(), "de": a.de, "nom": a.nom, "video": a.video]); action.fulfill()
+    }
+    func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
+        if let a = appels.removeValue(forKey: action.callUUID) { if !a.repondu { refuser(action.callUUID, a) }; dire("raccroche", ["appel": action.callUUID.uuidString.lowercased()]) }
+        action.fulfill()
+    }
+    func provider(_ provider: CXProvider, perform action: CXSetMutedCallAction) { dire("muet", ["appel": action.callUUID.uuidString.lowercased(), "muet": action.isMuted]); action.fulfill() }
+}
+/// l'adresse et la clé du boxion qui sonne, au trousseau : lisibles téléphone verrouillé (après le premier déverrouillage), jamais sauvegardées ailleurs
+enum Coffret {
+    struct Lien: Codable { let url: String, cle: String, id: String }
+    private static let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "ploxi0n.sonnette", kSecAttrAccount as String: "boxion"]
+    static func garder(_ l: Lien?) {
+        SecItemDelete(base as CFDictionary)
+        guard let l = l, let d = try? JSONEncoder().encode(l) else { return }
+        var q = base; q[kSecValueData as String] = d; q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly; SecItemAdd(q as CFDictionary, nil)
+    }
+    static func lire() -> Lien? {
+        var q = base; q[kSecReturnData as String] = true; var r: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess, let d = r as? Data else { return nil }
+        return try? JSONDecoder().decode(Lien.self, from: d)
+    }
+}
+@objc(PloxiSonnette)
+public class PloxiSonnette: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "PloxiSonnette", jsName = "PloxiSonnette"
+    public let pluginMethods: [CAPPluginMethod] = methodes("etat", "activer", "arreter", "sonner", "depart", "relie", "fin")
+    override public func load() { DispatchQueue.main.async { SonnetteCentre.commun.plugin = self } }
+    private func appel(_ call: CAPPluginCall) -> UUID? { let u = UUID(uuidString: call.getString("appel") ?? ""); if u == nil { call.reject("sonnette : quel appel ?") }; return u }
+    @objc func etat(_ call: CAPPluginCall) { DispatchQueue.main.async { call.resolve(["active": SonnetteCentre.active, "voip": SonnetteCentre.commun.jeton]) } }
+    @objc func activer(_ call: CAPPluginCall) {
+        guard let url = call.getString("url"), url.hasPrefix("http"), let cle = call.getString("cle"), !cle.isEmpty, let id = call.getString("id"), !id.isEmpty else { call.reject("sonnette : l'adresse, la clé et l'id"); return }
+        DispatchQueue.main.async { Coffret.garder(.init(url: url, cle: cle, id: id)); SonnetteCentre.active = true; SonnetteCentre.commun.demarrer(); call.resolve(["voip": SonnetteCentre.commun.jeton]) }
+    }
+    @objc func arreter(_ call: CAPPluginCall) { DispatchQueue.main.async { SonnetteCentre.commun.arreter(); call.resolve() } }
+    @objc func sonner(_ call: CAPPluginCall) { guard let id = appel(call) else { return }; DispatchQueue.main.async { SonnetteCentre.commun.sonner(id, de: call.getString("de") ?? "", nom: call.getString("nom") ?? "ploxi0n", video: call.getBool("video") ?? false) { call.resolve() } } }
+    @objc func depart(_ call: CAPPluginCall) { guard let id = appel(call) else { return }; DispatchQueue.main.async { SonnetteCentre.commun.depart(id, nom: call.getString("nom") ?? "ploxi0n", video: call.getBool("video") ?? false); call.resolve() } }
+    @objc func relie(_ call: CAPPluginCall) { guard let id = appel(call) else { return }; DispatchQueue.main.async { SonnetteCentre.commun.relie(id); call.resolve() } }
+    @objc func fin(_ call: CAPPluginCall) { guard let id = appel(call) else { return }; DispatchQueue.main.async { SonnetteCentre.commun.fini(id); call.resolve() } }
 }
 
 // ---- ◈ ENSEMBLE (2.2.0) : SharePlay. Le même tuyau que Proche, mais pour des amis loin : un appel FaceTime, et les paquets passent (chiffrés par Apple, de bout en bout).

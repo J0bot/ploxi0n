@@ -88,6 +88,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        #if PLOXI0N_PLUGIONS
+        SonnetteCentre.commun.demarrer()   // 🔔 (2.2.0) un appel peut réveiller l'app : iOS veut l'écran d'appel tout de suite, avant toute page (Plugions.swift)
+        #endif
         // les raccourcis automatiques (Raccourcis.swift) : la liste des ploxions proposés à Siri et à l'app Raccourcis suit les installations
         if #available(iOS 16.0, *) { RaccourcisPloxi0n.updateAppShortcutParameters() }
         // (13.12, RS-7 : « un dossier coord dans l'iPhone, lisible de l'extérieur si on met le mot de passe ; là, l'ISO que je mets dans

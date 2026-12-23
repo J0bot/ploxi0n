@@ -30,10 +30,11 @@ Une case qui manque ne casse plus le build : le plugion sort, le reste part, et 
 | journal | un tsoin : un moment que l'iPhone propose (lieu, musique, photo, l'heure où il a eu lieu) |
 | écran | filmer avec les gestes ; les Ambiances sur une enceinte |
 | câble | bion-1 (Android) |
+| sonnette | Appel : être joignable app fermée, par ton boxion, sans Google (docs/SONNETTE.md) ; il manque la moitié du boxion (RS-B) et la clé `.p8` chez lui (RS-7) |
 | recherche | les ploxions dans la recherche de l'iPhone (2.1.0) |
 
 ## 3. À écrire (décidé par RS-7 le 23.12)
-Les notifications et les appels app fermée, par le boxion · l'app Apple Watch · la couche Image Playground, l'AR d'Android (ARCore), Android Auto.
+L'app Apple Watch · la couche Image Playground, l'AR d'Android (ARCore), Android Auto.
 
 ## Jamais (RS-7, 23.12)
 Un clavier ploxi0n : toujours le clavier du téléphone. Firebase. Le temps d'écran.

@@ -21,13 +21,16 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PloxiReseau.class);   // ⬡ (2.0.5) servir ce téléphone, et écouter un bion
         // (2.1.0) les plugions que l'iPhone avait déjà
         for (Class<? extends com.getcapacitor.Plugin> p : java.util.List.of(PloxiAppareil.class, PloxiContacts.class, PloxiGalerie.class, PloxiVocal.class, PloxiOndes.class, PloxiReveil.class, PloxiPartage.class, PloxiOeil.class, PloxiVeille.class,
-                PloxiAgenda.class, PloxiLangue.class, PloxiDocument.class, PloxiCapteurs.class, PloxiToucher.class, PloxiMidi.class, PloxiLieux.class, PloxiEcran.class, PloxiEcoute.class, PloxiUsb.class, PloxiLecteur.class, PloxiMaj.class)) registerPlugin(p);
+                PloxiAgenda.class, PloxiLangue.class, PloxiDocument.class, PloxiCapteurs.class, PloxiToucher.class, PloxiMidi.class, PloxiLieux.class, PloxiEcran.class, PloxiEcoute.class, PloxiUsb.class, PloxiLecteur.class, PloxiMaj.class, PloxiSonnette.class)) registerPlugin(p);
         super.onCreate(savedInstanceState);
         pret = true;
     }
 
     @Override
-    public void onPause() { super.onPause(); try { Widgets.rafraichir(this); } catch (Exception e) { /* un widget ne casse jamais l'app */ } }
+    public void onResume() { super.onResume(); SonnetteService.devant = true; }   // 🔔 (2.2.0) l'app devant écoute elle-même
+
+    @Override
+    public void onPause() { SonnetteService.devant = false; super.onPause(); try { Widgets.rafraichir(this); } catch (Exception e) { /* un widget ne casse jamais l'app */ } }
 
     @Override
     protected void onNewIntent(Intent intent) {

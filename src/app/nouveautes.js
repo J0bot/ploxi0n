@@ -17,6 +17,7 @@ export const NOUVEAUTES = [
     '⟷ Proche mesure la distance au centimètre quand l\'autre dit oui, et traduit un message',
     '◈ Proche avec des amis loin : pendant un appel FaceTime, les mêmes messages et la même basse',
     '◉ Un moment que l\'iPhone te propose devient un tsoin',
+    '☏ Appeler de ploxi0n à ploxi0n, la voix ou l\'image, sans numéro : ton boxion fait sonner, même app fermée (il lui faut sa sonnette)',
     '⎓ Sur Android, bion-1 parle par le câble',
   ] },
   { v: '2.1.0', titre: 'Tout ce que le téléphone sait faire', points: [

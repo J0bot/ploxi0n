@@ -482,6 +482,7 @@ def ajouter_plugions
   plist = File.expand_path("../ios/App/App/Info.plist", __dir__)
   info = Xcodeproj::Plist.read_from_path(plist)
   PHRASES_PLUGIONS.each { |k, t| info[k] ||= t }
+  info["UIBackgroundModes"] = ((info["UIBackgroundModes"] || []) + ["voip"]).uniq   # 🔔 (2.2.0) la sonnette : un appel réveille l'app (PushKit), CallKit l'affiche
   Xcodeproj::Plist.write_to_path(info, plist)
   UI.success("les plugions compilés (PLOXI0N_PLUGIONS), #{PHRASES_PLUGIONS.size} autorisations déclarées")
 end

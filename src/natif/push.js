@@ -37,7 +37,7 @@ export function creerPush({ W = globalThis.window, boxion, envoyer, source = 'ht
     if (ecoute) return; ecoute = true;
     // (0.99.28) le jeton est gardé DÈS qu'iOS le donne, même si le labo le refuse (sa route n'existait pas : le jeton était perdu, et
     // impossible de tester un envoi) ; ⚙ › Notifications le montre et le copie
-    await P.addListener('registration', (t) => { const j = t && t.value; if (!j) return; r = { ...r, jeton: j }; garder(); declarer(j).catch((e) => { r.erreur = e.message; garder(); }); });
+    await P.addListener('registration', (t) => { const j = t && t.value; if (!j) return; r = { ...r, jeton: j }; garder(); if (r.actif) declarer(j).catch((e) => { r.erreur = e.message; garder(); }); });
     await P.addListener('registrationError', (e) => { r.erreur = 'iOS refuse : ' + ((e && e.error) || 'inconnu'); garder(); });
     // reçue app ouverte : un signal discret (iOS ne l'affiche pas lui-même)
     await P.addListener('pushNotificationReceived', (n) => { noterPush(n); if (journal && journal.masquee({ titre: n && n.title, texte: n && n.body, sujet: n && n.data && n.data.sujet })) return; vibrer('notification'); signaler('🔔 ' + ((n && n.title) || '') + (n && n.body ? ' · ' + n.body : '')); });
@@ -71,5 +71,10 @@ export function creerPush({ W = globalThis.window, boxion, envoyer, source = 'ht
     await pret; if (!r.actif || !natif()) return;
     try { const P = await PN(); await brancher(P); if (connecte()) await P.register(); } catch (e) { r.erreur = e.message; garder(); }
   }
-  return { pret, activer, couper, sujets, demarrer, releverLivrees, redeclarer: () => (r.actif && r.jeton ? declarer(r.jeton).catch(() => {}) : Promise.resolve()), reglage: () => ({ ...r }) };
+  /** 🔔 (2.2.0) le jeton d'Apple pour la sonnette de SON boxion, sans labo ni compte ; demander : poser la question d'iOS (sinon seulement si c'est déjà oui) */
+  async function jetonSeul(demander = false) {
+    await pret; if (!natif()) return null; const P = await PN(), p = demander ? await P.requestPermissions() : await P.checkPermissions(); if (p.receive !== 'granted') return null; await brancher(P); await P.register();
+    for (let i = 0; i < 40 && !r.jeton; i++) await new Promise((ok) => W.setTimeout(ok, 200)); return r.jeton;
+  }
+  return { pret, jetonSeul, activer, couper, sujets, demarrer, releverLivrees, redeclarer: () => (r.actif && r.jeton ? declarer(r.jeton).catch(() => {}) : Promise.resolve()), reglage: () => ({ ...r }) };
 }

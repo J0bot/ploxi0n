@@ -25,7 +25,7 @@ export function cheminsAppel(f, { video = false, ios = true } = {}) {
 }
 
 /** contacts : le ploxion Contacts ({ pret, fiches(), importerIphone? }) ; ouvrirLien(url) ; ouvrir(id) ; ios ; boxion ; vibrer */
-export function creerAppels({ W = globalThis.window, contacts = null, ouvrirLien = () => {}, ouvrir = () => {}, ios = true, boxion = null, vibrer = () => {} } = {}) {
+export function creerAppels({ W = globalThis.window, contacts = null, ouvrirLien = () => {}, ouvrir = () => {}, ios = true, boxion = null, vibrer = () => {}, xb = null } = {}) {
   let potes = [], recents = [];
   const pret = (async () => {
     if (boxion) { try { potes = (await boxion.get('appel', 'potes')) || []; } catch (e) { potes = []; } try { recents = (await boxion.get('appel', 'recents')) || []; } catch (e) { recents = []; } }
@@ -44,7 +44,8 @@ export function creerAppels({ W = globalThis.window, contacts = null, ouvrirLien
       let q = '', ouverte = null;
       h.innerHTML = '<div class="px-page px-ap"><p class="px-grave">' + (video ? '◉ appel vidéo' : '☏ appel') + '</p>'
         + '<input type="search" class="px-ap-q" data-ap-q placeholder="un pote, un numéro…" enterkeyhint="search" autocomplete="off" aria-label="chercher">'
-        + '<div data-ap-corps></div></div>';
+        + (xb ? '<div data-ap-xb></div>' : '') + '<div data-ap-corps></div></div>';   // ◉ (2.2.0) de ploxi0n à ploxi0n, par ton boxion (src/lot/sonnette-px.js)
+      const zx = h.querySelector('[data-ap-xb]'), finXb = xb ? xb.monter(() => { zx.innerHTML = xb.html(video); }) : () => {};
       const corps = h.querySelector('[data-ap-corps]');
       const ligne = (f, etoile) => { const k = cleFiche(f), ch = cheminsAppel(f, { video, ios });
         return '<div class="px-ap-f' + (ouverte === k ? ' ouverte' : '') + '"><button type="button" class="px-ap-nom" data-ap-f="' + esc(k) + '"><b>' + esc(f.nom || k) + '</b><small>' + esc((f.tel && f.tel[0]) || (f.mail && f.mail[0]) || '') + '</small></button>'
@@ -67,6 +68,7 @@ export function creerAppels({ W = globalThis.window, contacts = null, ouvrirLien
       }
       const champ = h.querySelector('[data-ap-q]'); champ.addEventListener('input', () => { q = champ.value; peindre(); });
       h.addEventListener('click', async (e) => {
+        const so = xb && e.target.closest('[data-so]'); if (so) { xb.clic(so, video); return; }
         if (e.target.closest('[data-ap-imp]')) { try { await contacts.importerIphone(); } catch (er) { /* refusé */ } peindre(); return; }
         if (e.target.closest('[data-ap-ct]')) { ouvrir('contacts'); return; }
         const p = e.target.closest('[data-ap-pote]'); if (p) { basculerPote(p.getAttribute('data-ap-pote')); peindre(); return; }
@@ -75,7 +77,7 @@ export function creerAppels({ W = globalThis.window, contacts = null, ouvrirLien
         const n = e.target.closest('[data-ap-f]'); if (n) { const k = n.getAttribute('data-ap-f'); ouverte = ouverte === k ? null : k; peindre(); }
       });
       pret.then(peindre);
-      return { unmount() { h.innerHTML = ''; } };
+      return { unmount() { finXb(); h.innerHTML = ''; } };
     };
   }
   const voix = monter(false), video = monter(true);

@@ -112,6 +112,7 @@ import { creerApercus } from './natif/apercus.js';
 import { SOCIAUX, surveillerSocial, invitationDuLien, sessionSocial, supprimerCompteSocial } from './natif/social-apple.js';
 import { creerIconeApp } from './natif/icone-app.js';   // ◆ (0.99.68) l'icône de l'app : le logo du xeroction en violet
 import { brancherMidi } from './natif/plugion.js';
+import { creerSonnettePx } from './lot/sonnette-px.js';   // 🔔 (2.2.0) être joignable, et l'appel de ploxi0n à ploxi0n
 import { creerAgendaPx } from './lot/agenda.js';   // ▦ (2.2.0) les rendez-vous du téléphone
 import { brancherPlugionsNatifs, choses } from './natif/plugions-natifs.js';   // ◈ (2.1.0) agenda, langue, papier, capteurs…
 import { creerMaj } from './natif/maj.js';
@@ -358,6 +359,7 @@ async function demarrer() {
     async ouvrir(id, params) {
       // ⬡ (2.0.11) la version App Store : un ploxion absent ne se cherche pas au labo et ne naît pas d'un mot ; le plus proche s'ouvre, ou l'accueil
       if (MAGASIN && !routeur.connait(id)) { const s = slugMot(id) || id, v = routeur.connait(s) ? s : VERS_MAGASIN[s]; if (v && routeur.connait(v)) return routeur.ouvrir(v, params); routeur.accueil(); return false; }
+      if (id === 'appel' && params && params.sonne && window.ploxi0n && window.ploxi0n.sonnette && window.ploxi0n.sonnette.lien(params)) return true;   // 🔔 la notification d'appel d'Android
       // ▦ (2.2.0) sans le labo, le calendrier (le widget y mène) est celui du téléphone
       if (/^calend(rier|ar)$/.test(id) && window.jOSNatif.peut && window.jOSNatif.peut('agenda') && !(modeConnecte && compte.etat().connecte)) return routeur.ouvrir('agenda', params);
       // (0.99.3) un BION n'est pas un ploxion (« le chemin » ouvre ses étapes jOSChemin, jOSForge… par jOS.openPloxion) : on ne l'installe pas
@@ -903,7 +905,12 @@ async function demarrer() {
     autour: () => { try { const p = proche.potes(); return (p.positions || []).map(x => x.de || x.id).filter(Boolean); } catch (e) { return []; } } });
   internes.push(contactsPx.ploxion);
   // ☏ ◉ (0.99.96, RS-7 : « le ploxion appel, et le ploxion appel vidéo, pour pouvoir appeler mes potes ») sur les fiches de Contacts
-  const appels = creerAppels({ W: window, contacts: contactsPx, boxion, vibrer: (x) => vibrer(x), ios: plateforme(window) !== 'android',
+  // 🔔 (2.2.0, RS-7 : « c'est la notification, ouais, il faut faire ça ; Firebase, jamais ») être joignable app fermée, par SON boxion ; et l'appel de ploxi0n à ploxi0n
+  const sonnettePx = MAGASIN ? null : creerSonnettePx({ W: window, boxion, boxions: mesBoxions, plateforme: natifLot ? plateforme(window) : 'web', moi: () => proche.etat().nom || '', vibrer: (x) => vibrer(x), ouvrir: (id) => routeurProxy.ouvrir(id),
+    jetonPush: async (demander) => { for (let i = 0; i < 50 && !pushRef; i++) await new Promise((ok) => setTimeout(ok, 100)); return pushRef ? pushRef.jetonSeul(demander) : null; }, surNote: (m) => { notifsPx.noter({ titre: m.titre || '', texte: m.texte || '', source: 'boxion', sujet: m.sujet || 'boxion', ouvrir: m.ouvrir || null, params: m.params && typeof m.params === 'object' ? m.params : null, cle: 'boxion:' + m.n }); vibrer('notification'); if (routeur) routeur.signaler('🔔 ' + (m.titre || m.texte || '')); },
+    surFin: (x) => { if (x.duree > 3000) tsoinNatif.enregistrer({ texte: 'appel avec ' + x.nom + ', ' + Math.max(1, Math.round(x.duree / 60000)) + ' min', genre: 'fait', ploxion: 'appel' }).catch(() => {}); } });
+  window.ploxi0n = window.ploxi0n || {}; window.ploxi0n.sonnette = sonnettePx;
+  const appels = creerAppels({ xb: sonnettePx, W: window, contacts: contactsPx, boxion, vibrer: (x) => vibrer(x), ios: plateforme(window) !== 'android',
     ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u), ouvrir: (id) => routeurProxy.ouvrir(id) });
   internes.push(...appels.ploxions);
   // ☀ (0.99.96, RS-7 : « et avoir un réveil ») le réveil : AlarmKit (iOS 26, PloxiReveil), sinon les notifications locales ; arrêté → un tsoin « réveil »

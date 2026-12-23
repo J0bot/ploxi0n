@@ -129,7 +129,9 @@ export function creerMesBoxions({ W = globalThis.window, boxion, requete, labo =
     return fin;
   }
 
-  return { pret, liste, redondance, adresses: () => miens.flatMap(b => [b.url, ...(b.autres || [])]), ajouter, retirer, accorder, demarrer, html, brancher, arreter: () => W.clearInterval(minuteur),
+  /** 🔔 (2.2.0) pour la sonnette du téléphone, app fermée : l'adresse qui marche partout si elle existe (https), sinon celle qui répond ; la clé ne quitte pas ce téléphone */
+  const lien = async () => { await pret; const b = miens[0]; return b ? { url: [b.url, ...(b.autres || [])].find((u) => /^https:/.test(u)) || b.bonne || b.url, cle: cles.get(b.id) } : null; };
+  return { pret, liste, lien, redondance, adresses: () => miens.flatMap(b => [b.url, ...(b.autres || [])]), ajouter, retirer, accorder, demarrer, html, brancher, arreter: () => W.clearInterval(minuteur),
     /** y a-t-il au moins un endroit où garder (un boxion à soi, ou le labo connecté) ? */
     actif: () => miens.length > 0 || !!(labo && labo.actif()),
     /** la forme d'avant (les quatre routes), pour ceux qui l'appellent directement : les tsoins qui remontent */

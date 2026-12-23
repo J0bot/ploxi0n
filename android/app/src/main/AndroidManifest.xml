@@ -92,6 +92,12 @@
         <receiver android:name=".PloxiLieux$Arrivee" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>
         <service android:name=".FilmService" android:foregroundServiceType="mediaProjection|microphone" android:exported="false" />
 
+        <!-- 🔔 (2.2.0) la sonnette : ton boxion peut te joindre app fermée, sans Google (SonnetteService.java) ; seulement si tu as dit « être joignable » -->
+        <service android:name=".SonnetteService" android:foregroundServiceType="specialUse" android:exported="false">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Garde une connexion au serveur personnel de l'utilisateur pour recevoir ses appels et ses messages, sans service de push tiers." />
+        </service>
+        <receiver android:name=".SonnetteService$Bouton" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>
+
         <!-- ⊞ (2.1.0) les tuiles des réglages rapides et les widgets de l'écran d'accueil -->
         <service android:name=".Tuile$Tsoin" android:label="@string/tuile_tsoin" android:icon="@drawable/tuile_tsoin" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter></service>
         <service android:name=".Tuile$Vocal" android:label="@string/tuile_vocal" android:icon="@drawable/tuile_vocal" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter></service>
@@ -195,6 +201,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />

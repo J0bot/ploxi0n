@@ -1,0 +1,46 @@
+// @bion sonnette-px — être joignable : la sonnette de ton boxion dans l'app, sa section dans Appel, et ce qui arrive quand quelqu'un appelle | api: creerSonnettePx
+// 🔔 (2.2.0) relie trois choses : creerSonnetteApp (l'écoute, app ouverte), PloxiSonnette (l'app fermée : CallKit, le service d'Android), creerAppelXb (l'appel). Rien ne
+// s'inscrit nulle part avant « être joignable ». Contrat : docs/SONNETTE.md.
+import { creerSonnetteApp } from '../bions/sonnette.js';
+import { creerAppelXb } from './appel-xb.js';
+import { plugion } from '../natif/plugion.js';
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/** boxions : { liste(), lien() → { url, cle } ou null } (mes-boxions) ; jetonPush() → le jeton d'Apple pour les notes, ou null ; surNote(m) ; surFin(x) */
+export function creerSonnettePx({ W = globalThis.window, boxion, boxions, plateforme = 'web', moi = () => '', vibrer = () => {}, jetonPush = async () => null, surNote = () => {}, surFin = () => {}, ouvrir = () => {} }) {
+  let r = { id: '', actif: false, nom: '' }, jetons = {}, dit = '', liste = [], peindre = () => {}, relire = 0; const N = () => plugion('sonnette', W), ios = plateforme === 'ios';
+  const premier = () => boxions.liste().find((b) => b.tout) || null;
+  const app = () => S; let S = null, A = null;
+  function construire() {
+    if (S) return; S = creerSonnetteApp({ id: r.id, nom: () => r.nom || moi() || (ios ? 'un iPhone' : 'un téléphone'), plateforme, jetons: () => Object.fromEntries(Object.entries(jetons).map(([k, v]) => [k, /^[0-9a-f]{64,200}$/i.test(v || '') ? v : null])), visible: () => !W.document.hidden,
+      appel: (m, c, x, o) => { const b = premier(); return b ? b.appel(m, c, x, o) : Promise.resolve(null); }, surMessage: (m) => { if (m.type === 'note') surNote(m); else A.recevoir(m); } });
+    const n = N(), natif = !n ? null : ios ? n : { fin: n.fin };   // Android : app ouverte, c'est l'écran de l'app qui sonne
+    A = creerAppelXb({ W, sonnette: app, moi: () => r.nom || moi() || 'quelqu\'un', natif, vibrer, surFin: (x) => { surFin(x); peindre(); } });
+    if (n && ios) { n.sur('jeton', (e) => { if (e && jetons.voip !== e.voip) { jetons = { ...jetons, voip: e.voip || null }; S.declarer().catch(() => {}); } }); n.sur('repondu', (e) => A.sonne({ appel: e.appel, de: e.de, nom: e.nom, video: e.video }, { repondu: true })); n.sur('raccroche', (e) => { const x = A.en(); if (x && x.id === e.appel) A.raccrocher(); }); }
+  }
+  const pret = boxion.get('reglages', 'sonnette').then(async (v) => { if (v && typeof v === 'object') r = { ...r, ...v }; if (!r.id) r.id = 'px-' + [...W.crypto.getRandomValues(new Uint8Array(10))].map((x) => x.toString(16).padStart(2, '0')).join(''); construire(); if (r.actif) await allumer(false).catch(() => {}); }).catch(() => {});
+  const garder = () => boxion.put('reglages', 'sonnette', r).catch(() => {});
+  /** le boxion d'abord (il connaît la sonnette ?), puis le téléphone */
+  async function allumer(demander) {
+    if (!premier()) throw new Error('il te faut un boxion à toi : ⚙ › Boxions');
+    if (ios && N()) { const l = await boxions.lien(); if (l) { const e = await N().activer({ ...l, id: r.id }); if (e.voip) jetons.voip = e.voip; } jetons.jeton = (await jetonPush(demander).catch(() => null)) || null; }
+    const d = await S.declarer(); if (!ios && N()) { const l = await boxions.lien(); if (l) await N().activer({ ...l, id: r.id, n: +d.n || 0, demander }); } S.demarrer(); await S.lister().then((l) => { liste = l; }).catch(() => {});
+  }
+  async function activer(nom) { await pret; if (nom) r.nom = String(nom).slice(0, 40); await allumer(true); r.actif = true; garder(); vibrer('succes'); }
+  async function couper() { r.actif = false; garder(); liste = []; await S.oublier(); if (N()) await N().arreter().catch(() => {}); }
+  /** la section dans Appel ; video : le bouton appelle en vidéo */
+  function html(video) {
+    const b = (a, t, c = '', x = '') => '<button type="button" data-so="' + a + '"' + (c ? ' class="' + c + '"' : '') + x + '>' + t + '</button>';
+    if (!r.actif) return '<p class="px-ft">◉ de ploxi0n à ploxi0n</p>' + (premier() ? b('activer', '<b>◉ être joignable</b><small>ton boxion fait sonner ce téléphone, même app fermée ; sans numéro, sans compte</small>', 'px-gros') : '<p class="px-sous">il faut un boxion à toi : il fait sonner les téléphones qui ont sa clé</p>' + b('boxions', '<b>⬡ relier un boxion</b>', 'px-gros')) + (dit ? '<p class="px-sous">' + esc(dit) + '</p>' : '');
+    return '<p class="px-ft">◉ de ploxi0n à ploxi0n</p>' + (liste.length ? '<div class="px-pn">' + liste.map((x) => '<div class="px-pn-l"><span><b>' + esc(x.nom) + '</b><small>' + (x.ecoute ? 'là' : x.plateforme === 'web' ? 'fermé' : 'ça sonnera') + '</small></span>' + b('appeler', video ? '◉' : '☏', 'p', ' data-id="' + esc(x.id) + '" aria-label="appeler ' + esc(x.nom) + '"') + '</div>').join('') + '</div>' : '<p class="px-sous">personne d\'autre sur ce boxion pour l\'instant : relie-y un deuxième téléphone</p>') + '<div class="px-bd-l">' + b('couper', 'ne plus être joignable') + '</div>' + (dit ? '<p class="px-sous">' + esc(dit) + '</p>' : '');
+  }
+  async function clic(b, video) {
+    const a = b.getAttribute('data-so'); vibrer('selection'); dit = '';
+    try { if (a === 'activer') { dit = 'je préviens ton boxion…'; peindre(); await activer(); dit = ''; } else if (a === 'couper') { if (!b.dataset.sur) { b.dataset.sur = '1'; b.textContent = 'sûr ?'; return; } await couper(); } else if (a === 'boxions') { ouvrir('reglages-app'); return; } else if (a === 'appeler') { const x = liste.find((y) => y.id === b.getAttribute('data-id')); if (x) A.appeler(x, { video }); return; } } catch (e) { dit = '⚠ ' + String((e && e.message) || e); }
+    peindre();
+  }
+  /** la page Appel est ouverte : relire qui est là, toutes les 8 s */
+  function monter(f) { peindre = f; const voir = () => { if (W.document.hidden) return; if (r.actif && S) S.lister().then((l) => { liste = l; peindre(); }).catch(() => {}); else peindre(); };   /* un boxion relié entre-temps : le bouton arrive */ pret.then(() => { peindre(); voir(); }); relire = W.setInterval(voir, 8000); return () => { peindre = () => {}; W.clearInterval(relire); }; }
+  return { pret, activer, couper, html, clic, monter, appel: () => A, app, actif: () => r.actif, reglage: () => ({ ...r }),
+    /** Android : la notification d'appel ouvre ploxi0n://px/appel?sonne=…&de=…&nom=…&video=1&repondu=1 ; vrai si c'en était un */
+    lien(p) { if (!p || !/^[0-9a-f-]{8,64}$/i.test(p.sonne || '') || !p.de) return false; pret.then(() => A.sonne({ appel: p.sonne, de: p.de, nom: p.nom, video: p.video === '1' }, { repondu: p.repondu === '1' })); return true; } };
+}
