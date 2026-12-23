@@ -12,12 +12,12 @@ export function creerSonnettePx({ W = globalThis.window, boxion, boxions, platef
   const app = () => S; let S = null, A = null;
   function construire() {
     if (S) return; S = creerSonnetteApp({ id: r.id, nom: () => r.nom || moi() || (ios ? 'un iPhone' : 'un téléphone'), plateforme, jetons: () => Object.fromEntries(Object.entries(jetons).map(([k, v]) => [k, /^[0-9a-f]{64,200}$/i.test(v || '') ? v : null])), visible: () => !W.document.hidden, surN: (n) => { if (!ios && N()) N().vu({ n }).catch(() => {}); },
-      appel: (m, c, x, o) => { const b = premier(); return b ? b.appel(m, c, x, o) : Promise.resolve(null); }, surMessage: (m) => { if (m.type === 'note') surNote(m); else A.recevoir(m); } });
+      appel: (m, c, x, o) => { const b = premier(); return b ? b.appel(m, c, x, o) : Promise.resolve(null); }, surMessage: (m) => { if (m.type === 'note') surNote(m); else { A.recevoir(m); if (!ios && m.type === 'fin' && N()) N().fin({ appel: m.appel }).catch(() => {}); } } });   // Android : la notification qui sonnait avant que l'app s'ouvre
     const n = N(), natif = !n ? null : ios ? n : { fin: n.fin, silence: n.fin };   // Android : app ouverte, c'est l'écran de l'app qui sonne
     A = creerAppelXb({ W, sonnette: app, moi: () => r.nom || moi() || 'quelqu\'un', natif, vibrer, surFin: (x) => { surFin(x); peindre(); } });
     if (n && ios) { n.sur('jeton', (e) => { if (e && jetons.voip !== e.voip) { jetons = { ...jetons, voip: e.voip || null }; S.declarer().catch(() => {}); } }); n.sur('muet', (e) => { const x = A.en(); if (x && x.id === e.appel) A.muet(e.muet); }); n.sur('repondu', (e) => pret.then(() => A.sonne({ appel: e.appel, de: e.de, nom: e.nom, video: e.video }, { repondu: true }))); n.sur('raccroche', (e) => { const x = A.en(); if (x && x.id === e.appel) A.raccrocher(); }); }
   }
-  const pret = boxion.get('reglages', 'sonnette').then(async (v) => { if (v && typeof v === 'object') r = { ...r, ...v }; if (!r.id) r.id = 'px-' + [...W.crypto.getRandomValues(new Uint8Array(10))].map((x) => x.toString(16).padStart(2, '0')).join(''); construire(); if (r.actif) await allumer(false).catch(() => {}); if (boxions.ecouter) boxions.ecouter(() => { suivreBoxions().catch(() => {}); }); }).catch(() => {});
+  const pret = boxion.get('reglages', 'sonnette').then(async (v) => { if (v && typeof v === 'object') r = { ...r, ...v }; if (!r.id) r.id = 'px-' + [...W.crypto.getRandomValues(new Uint8Array(10))].map((x) => x.toString(16).padStart(2, '0')).join(''); construire(); if (r.actif) await allumer(false).catch(() => {}); reprendre(); if (W.document.addEventListener) W.document.addEventListener('visibilitychange', reprendre); if (boxions.ecouter) boxions.ecouter(() => { suivreBoxions().catch(() => {}); }); }).catch(() => {});
   const garder = () => boxion.put('reglages', 'sonnette', r).catch(() => {});
   /** le boxion d'abord (il connaît la sonnette ?), puis le téléphone */
   async function allumer(demander) {
@@ -30,6 +30,8 @@ export function creerSonnettePx({ W = globalThis.window, boxion, boxions, platef
     // le jeton des notes vient d'Apple quand il veut : sans l'attendre, un appel auquel on répond ne peut pas patienter vingt secondes
     if (ios) Promise.resolve(jetonPush(demander)).then((j) => { if (j && j !== jetons.jeton) { jetons.jeton = j; return S.declarer(); } }).catch(() => {});
   }
+  /** Android : l'app ouverte par son icône pendant que le téléphone sonne : l'appel passe à l'écran */
+  const reprendre = () => { if (ios || !N() || !r.actif || W.document.hidden || A.en()) return Promise.resolve(); return N().etat().then((e) => { const x = e && e.sonne; if (x && !A.en()) A.sonne({ appel: x.appel, de: x.de, nom: x.nom, video: !!x.video }); }).catch(() => {}); };
   /** un boxion retiré : ni sa clé ni l'écoute ne restent dans le téléphone ; une autre adresse : le natif la reçoit */
   async function suivreBoxions() {
     if (!r.actif || occupe) return; occupe = true;

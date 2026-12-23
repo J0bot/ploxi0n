@@ -72,6 +72,7 @@ public class SonnetteService extends Service {
             SharedPreferences p = prefs(this);
             try {
                 JSONObject r = demander(this, "GET", "/ecoute?id=" + Uri.encode(p.getString("id", "")) + "&de=" + p.getLong("n", 0) + "&attente=50", null, 65000); if (r == null) throw new Exception("pas de réponse");
+                if (devant) continue;   // l'app est passée devant pendant qu'on attendait : c'est elle qui lit, et rien n'est perdu (n n'a pas bougé)
                 rate = 0; JSONArray l = r.optJSONArray("l"); if (r.has("n")) vu(this, r.optLong("n"));
                 if (l != null && l.length() > 0) { eveil.acquire(20000); for (int k = 0; k < l.length(); k++) try { recevoir(this, l.getJSONObject(k)); } catch (Exception e) { /* un message illisible ne bloque pas les autres */ } } else dormir(200);
             } catch (Exception e) { rate = Math.min(rate + 1, 9); dormir(Math.min(300000L, 1000L << rate)); }   // éteint, hors réseau : de plus en plus rarement, cinq minutes au plus
@@ -100,7 +101,7 @@ public class SonnetteService extends Service {
         if (t.equals("appel")) { if (!devant) sonner(c, m); return; }   // trop vieux : le boxion ne le donne plus (45 s)
         if (!t.equals("note")) return; NotificationChannel k = new NotificationChannel("boxion", "Ton boxion", NotificationManager.IMPORTANCE_DEFAULT); n.createNotificationChannel(k);
         String ouvrir = m.optString("ouvrir", ""); PendingIntent i = PendingIntent.getActivity(c, (int) m.optLong("n"), new Intent(Intent.ACTION_VIEW, Uri.parse(ouvrir.matches("[a-z0-9][a-z0-9-]{0,60}") ? "ploxi0n://px/" + ouvrir : "ploxi0n://"), c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        n.notify("note", (int) m.optLong("n"), new Notification.Builder(c, "boxion").setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(m.optString("titre", "ploxi0n")).setContentText(m.optString("texte", "")).setStyle(new Notification.BigTextStyle().bigText(m.optString("texte", ""))).setContentIntent(i).setAutoCancel(true).build());
+        n.notify("note", (int) m.optLong("n"), new Notification.Builder(c, "boxion").setGroup("boxion").setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(m.optString("titre", "ploxi0n")).setContentText(m.optString("texte", "")).setStyle(new Notification.BigTextStyle().bigText(m.optString("texte", ""))).setContentIntent(i).setAutoCancel(true).build());
     }
     /** l'appel qui sonne en ce moment, s'il y en a un (deux minutes au plus) */
     static JSONObject sonne(Context c) { try { JSONObject o = new JSONObject(prefs(c).getString("sonne", "{}")); return o.has("appel") && System.currentTimeMillis() - o.optLong("le") < 120000 ? o : null; } catch (Exception e) { return null; } }
@@ -113,14 +114,15 @@ public class SonnetteService extends Service {
         NotificationManager n = c.getSystemService(NotificationManager.class); int id = m.optString("appel").hashCode(); String nom = m.optString("nom", "quelqu'un");
         NotificationChannel k = new NotificationChannel("appel", "Appels", NotificationManager.IMPORTANCE_HIGH); k.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).build()); k.enableVibration(true); k.setVibrationPattern(new long[] { 0, 900, 700, 900, 700 }); n.createNotificationChannel(k);
         int f = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE; PendingIntent voir = PendingIntent.getActivity(c, id, page(c, m, false), f), oui = PendingIntent.getActivity(c, id + 1, page(c, m, true), f), non = PendingIntent.getBroadcast(c, id + 2, new Intent(c, Bouton.class).setAction("ch.j0bot.ploxi0n.SONNETTE_REFUSER").putExtra("appel", m.optString("appel")).putExtra("de", m.optString("de")), f);
-        Notification.Builder o = new Notification.Builder(c, "appel").setSmallIcon(android.R.drawable.sym_action_call).setContentTitle(nom).setContentText((m.optBoolean("video") ? "appel vidéo" : "appel") + " de ploxi0n").setCategory(Notification.CATEGORY_CALL).setOngoing(true).setContentIntent(voir).setFullScreenIntent(voir, true).setTimeoutAfter(45000);
+        Notification.Builder o = new Notification.Builder(c, "appel").setGroup("appel").setSmallIcon(android.R.drawable.sym_action_call).setContentTitle(nom).setContentText((m.optBoolean("video") ? "appel vidéo" : "appel") + " de ploxi0n").setCategory(Notification.CATEGORY_CALL).setOngoing(true).setContentIntent(voir).setFullScreenIntent(voir, true).setTimeoutAfter(45000);
         if (Build.VERSION.SDK_INT >= 31) o.setStyle(Notification.CallStyle.forIncomingCall(new Person.Builder().setName(nom).setImportant(true).build(), non, oui)); else o.addAction(new Notification.Action.Builder(null, "refuser", non).build()).addAction(new Notification.Action.Builder(null, "répondre", oui).build());
         Notification x = o.build(); x.flags |= Notification.FLAG_INSISTENT; n.notify(id, x);
     }
     private Notification temoin() {
         NotificationChannel k = new NotificationChannel("sonnette", "Être joignable", NotificationManager.IMPORTANCE_MIN); getSystemService(NotificationManager.class).createNotificationChannel(k);
         PendingIntent i = PendingIntent.getActivity(this, TEMOIN, new Intent(Intent.ACTION_VIEW, Uri.parse("ploxi0n://px/appel"), this, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Builder(this, "sonnette").setSmallIcon(android.R.drawable.stat_sys_phone_call).setContentTitle("ton boxion peut te joindre").setContentText("appels et messages, sans Google").setContentIntent(i).setOngoing(true).build();
+        Notification.Builder b = new Notification.Builder(this, "sonnette").setGroup("sonnette"); /* chacune son groupe : sinon Android en fait un paquet, qui reste affiché quand l'appel est fini */ if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);   // visible tout de suite, pas dix secondes après
+        return b.setSmallIcon(android.R.drawable.stat_sys_phone_call).setContentTitle("ton boxion peut te joindre").setContentText("appels et messages, sans Google").setContentIntent(i).setOngoing(true).build();
     }
 
     /* « refuser » sans ouvrir l'app ; le téléphone redémarré ; le quart d'heure : l'écoute tourne-t-elle toujours ? */

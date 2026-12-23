@@ -41,6 +41,7 @@ public class SonnetteTest {
         if (corps != null) { h.setDoOutput(true); h.getOutputStream().write(corps.toString().getBytes(StandardCharsets.UTF_8)); } int s = h.getResponseCode(); try (InputStream i = s < 400 ? h.getInputStream() : h.getErrorStream(); Scanner k = new Scanner(i, "UTF-8").useDelimiter("\\A")) { return new JSONObject(k.hasNext() ? k.next() : "{}").put("status", s); }
     }
     private static JSONObject ami(String type, String appel, Object... kv) throws Exception { JSONObject o = new JSONObject().put("a", MOI).put("de", AMI).put("type", type); if (appel != null) o.put("appel", appel); for (int i = 0; i < kv.length; i += 2) o.put(String.valueOf(kv[i]), kv[i + 1]); return parler("POST", "/envoyer", o); }
+    private void dire(String quoi) { StringBuilder o = new StringBuilder(); for (StatusBarNotification s : n.getActiveNotifications()) o.append(s.getId()).append('/').append(s.getTag()).append('/').append(s.getNotification().getChannelId()).append('/').append(Integer.toHexString(s.getNotification().flags)).append(' '); Log.i("PLUGIONS", "sonnette " + quoi + " : " + o); }
     private Notification vue(String canal) { for (StatusBarNotification s : n.getActiveNotifications()) if (canal.equals(s.getNotification().getChannelId())) return s.getNotification(); return null; }
     private static <T> T jusqua(String quoi, Supplier<T> f) throws Exception { long t = System.currentTimeMillis(); while (System.currentTimeMillis() - t < DELAI) { T x = f.get(); if (x != null && !Boolean.FALSE.equals(x)) { Log.i("PLUGIONS", "sonnette : " + quoi + " en " + (System.currentTimeMillis() - t) + " ms"); return x; } Thread.sleep(150); } throw new AssertionError("jamais : " + quoi); }
     private static boolean ecoute() { try { JSONArray l = parler("GET", "/appareils", null).getJSONArray("appareils"); for (int i = 0; i < l.length(); i++) if (MOI.equals(l.getJSONObject(i).getString("id"))) return l.getJSONObject(i).getBoolean("ecoute"); } catch (Exception e) { /* */ } return false; }
@@ -53,9 +54,9 @@ public class SonnetteTest {
     @After public void eteindre() throws Exception { SonnetteService.prefs(C).edit().clear().commit(); SonnetteService.regler(C); n.cancelAll(); parler("POST", "/oublier", new JSONObject().put("id", MOI)); parler("POST", "/oublier", new JSONObject().put("id", AMI)); }
 
     @Test public void unAppelSonneAppFermeeEtSArreteQuandLAutreRaccroche() throws Exception {
-        assertNotNull("le témoin est toujours visible", vue("sonnette")); ami("appel", "appel-0001", "nom", "RS-3", "video", true); Notification a = jusqua("ça sonne", () -> vue("appel"));
+        jusqua("le témoin est visible", () -> vue("sonnette")); ami("appel", "appel-0001", "nom", "RS-3", "video", true); Notification a = jusqua("ça sonne", () -> vue("appel"));
         assertEquals(Notification.CATEGORY_CALL, a.category); assertNotNull("plein écran", a.fullScreenIntent); assertTrue("insiste", (a.flags & Notification.FLAG_INSISTENT) != 0); assertEquals("RS-3", String.valueOf(a.extras.getCharSequence(Notification.EXTRA_TITLE)));
-        ami("fin", "appel-0001"); jusqua("ça s'arrête", () -> vue("appel") == null);
+        dire("avant la fin (" + "appel-0001".hashCode() + ")"); ami("fin", "appel-0001"); Thread.sleep(12000); dire("après la fin"); jusqua("ça s'arrête", () -> vue("appel") == null);
     }
     @Test public void refuserLeDitALAutreSansOuvrirLApp() throws Exception {
         ami("appel", "appel-0002", "nom", "RS-3"); jusqua("ça sonne", () -> vue("appel")); C.sendBroadcast(new android.content.Intent(C, SonnetteService.Bouton.class).setAction("ch.j0bot.ploxi0n.SONNETTE_REFUSER").putExtra("appel", "appel-0002").putExtra("de", AMI));

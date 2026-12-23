@@ -83,3 +83,7 @@ test('le boxion éteint au lancement : l\'écoute part quand même et revient ; 
   const c = colle({ boxion: 'mort' }); await c.px.pret; assert.equal(c.px.app().actif(), true); c.boxion = 200; c.l = []; await jusqua(() => c.px.app().etat() === 'à l\'écoute', 'revenue', 1400); c.l = [{ n: 9, type: 'note', titre: 'x' }]; await jusqua(() => c.dit.vu && c.dit.vu.n === 9, 'le service sait jusqu\'où on a lu');
   c.liste = []; c.change(); await jusqua(() => c.dits.at(-1) === 'arreter', 'arrêté'); assert.equal(c.px.actif(), false); assert.equal(c.px.app().actif(), false);
 });
+test('Android : l\'app ouverte par son icône pendant que ça sonne montre l\'appel, et la fin fait taire la notification', async () => {
+  const id = 'abcdef01-0000-4000-8000-000000000005', c = colle({ sonne: { appel: id, de: B, nom: 'RS-3', video: false } }); await c.px.pret; await jusqua(() => c.px.appel().en(), 'à l\'écran'); assert.equal(c.px.appel().en().etat, 'sonne'); assert.equal(c.micros, 0, 'pas de micro sans répondre');
+  c.dits.length = 0; c.l = [{ n: 3, type: 'fin', appel: id, de: B }]; await jusqua(() => !c.px.appel().en(), 'fini'); assert.ok(c.dits.includes('fin') && c.dit.fin.appel === id); c.px.app().arreter();
+});
