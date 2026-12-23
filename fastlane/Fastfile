@@ -717,6 +717,51 @@ platform :ios do
     UI.success("#{caps.size} capabilities sur #{APP_ID} : #{caps.join(', ')}")
   end
 
+  # ◷ (2.0.12) OÙ EN EST LA SORTIE : lit App Store Connect, n'y écrit RIEN. Aucune donnée de personne dans le journal : une adresse, un téléphone, un e-mail ne sont dits que
+  # « là » ou « absent ». Actions › « TestFlight testeurs et infos » › lane « sortie » (Linux, une minute).
+  desc "Où en est la fiche App Store : versions, dates, prix, pays, builds, textes, captures, âge (lecture seule)"
+  lane :sortie do
+    app_store_connect_api_key(key_id: ENV["ASC_KEY_ID"], issuer_id: ENV["ASC_ISSUER_ID"], key_content: ENV["ASC_KEY_P8"], in_house: false)
+    dire = lambda { |quoi, &bloc| begin; UI.message("▸ #{quoi} : #{bloc.call}"); rescue => e; UI.message("▸ #{quoi} : pas lu (#{e.message[0, 160]})"); end }
+    la = lambda { |x| x.to_s.strip.empty? ? "absent" : "là" }
+    app = asc(:get, "apps?filter[bundleId]=#{APP_ID}&limit=50")["data"].find { |x| x.dig("attributes", "bundleId") == APP_ID } || UI.user_error!("app #{APP_ID} absente")
+    id = app["id"]
+    dire.call("app") { a = app["attributes"]; "#{a['name']} · langue #{a['primaryLocale']} · droits sur le contenu : #{a['contentRightsDeclaration'] || 'pas répondu'}" }
+    dire.call("builds") { asc(:get, "builds?filter[app]=#{id}&sort=-uploadedDate&limit=6&include=preReleaseVersion").then { |d| v = (d["included"] || []).to_h { |x| [x["id"], x.dig("attributes", "version")] }; d["data"].map { |b| "#{v[b.dig('relationships', 'preReleaseVersion', 'data', 'id')]} (#{b.dig('attributes', 'version')}) #{b.dig('attributes', 'processingState')} chiffrement=#{b.dig('attributes', 'usesNonExemptEncryption').inspect}" }.join(" | ") } }
+    versions = (asc(:get, "apps/#{id}/appStoreVersions?limit=5")["data"] rescue [])
+    UI.message("▸ versions : aucune") if versions.empty?
+    versions.each do |v|
+      a = v["attributes"]
+      UI.message("▸ version #{a['versionString']} (#{a['platform']}) : #{a['appVersionState'] || a['appStoreState']} · sortie #{a['releaseType']} #{a['earliestReleaseDate']} · copyright #{la.call(a['copyright'])}")
+      dire.call("  son build") { d = asc(:get, "appStoreVersions/#{v['id']}/build")["data"]; d ? d.dig("attributes", "version") : "aucun choisi" }
+      dire.call("  textes") { asc(:get, "appStoreVersions/#{v['id']}/appStoreVersionLocalizations")["data"].map { |l| t = l["attributes"]; n = (asc(:get, "appStoreVersionLocalizations/#{l['id']}/appScreenshotSets?include=appScreenshots&limit=20").then { |d| d["data"].map { |x| "#{x.dig('attributes', 'screenshotDisplayType')}×#{(x.dig('relationships', 'appScreenshots', 'data') || []).size}" } } rescue ["?"]); "#{t['locale']} : description #{t['description'].to_s.size} car., mots-clés #{t['keywords'].to_s.size}, promo #{t['promotionalText'].to_s.size}, assistance #{t['supportUrl'] || 'absente'}, captures #{n.empty? ? 'aucune' : n.join(' ')}" }.join(" | ") }
+      dire.call("  revue") { d = asc(:get, "appStoreVersions/#{v['id']}/appStoreReviewDetail")["data"]; next "rien" unless d; t = d["attributes"]; "contact nom #{la.call(t['contactFirstName'])}, téléphone #{la.call(t['contactPhone'])}, e-mail #{la.call(t['contactEmail'])} · connexion demandée : #{t['demoAccountRequired'].inspect} · notes #{t['notes'].to_s.size} car." }
+    end
+    dire.call("envois en revue") { asc(:get, "reviewSubmissions?filter[app]=#{id}&limit=5")["data"].map { |x| "#{x.dig('attributes', 'state')} #{x.dig('attributes', 'submittedDate')}" }.then { |l| l.empty? ? "aucun" : l.join(" | ") } }
+    asc(:get, "apps/#{id}/appInfos")["data"].each do |i|
+      dire.call("infos (#{i.dig('attributes', 'state') || i.dig('attributes', 'appStoreState')})") { "âge #{i.dig('attributes', 'appStoreAgeRating') || 'pas encore'} · " + asc(:get, "appInfos/#{i['id']}/appInfoLocalizations")["data"].map { |l| t = l["attributes"]; "#{t['locale']} : « #{t['name']} », « #{t['subtitle']} », confidentialité #{t['privacyPolicyUrl'] || 'absente'}" }.join(" | ") }
+      dire.call("  catégories") { %w[primaryCategory secondaryCategory].map { |k| (asc(:get, "appInfos/#{i['id']}/#{k}")["data"] || {})["id"] || "absente" }.join(", ") }
+      dire.call("  âge") { t = asc(:get, "appInfos/#{i['id']}/ageRatingDeclaration")["data"]["attributes"]; vides = t.select { |_, x| x.nil? }.keys; "#{t.size - vides.size} réponses, sans réponse : #{vides.empty? ? 'aucune' : vides.join(', ')}" }
+    end
+    dire.call("prix") do
+      s0 = asc(:get, "apps/#{id}/appPriceSchedule")["data"]
+      base = (asc(:get, "appPriceSchedules/#{s0['id']}/baseTerritory")["data"] || {})["id"]
+      d = asc(:get, "appPriceSchedules/#{s0['id']}/manualPrices?include=appPricePoint,territory&limit=50")
+      p = (d["included"] || []).to_h { |x| [x["id"], x["attributes"]] }
+      "pays de base #{base} · " + d["data"].map { |x| "#{(p[x.dig('relationships', 'appPricePoint', 'data', 'id')] || {})['customerPrice'] || '?'} (#{x.dig('relationships', 'territory', 'data', 'id')}) du #{x.dig('attributes', 'startDate') || 'début'} au #{x.dig('attributes', 'endDate') || '…'}" }.join(" | ")
+    end
+    dire.call("pays") do
+      uri = URI("https://api.appstoreconnect.apple.com/v2/appAvailabilities/#{id}/territoryAvailabilities?limit=200&include=territory")
+      q = Net::HTTP::Get.new(uri); q["Authorization"] = "Bearer #{Spaceship::ConnectAPI.token.text}"
+      r = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |h| h.request(q) }
+      raise("HTTP #{r.code}") unless r.code == "200"
+      l = JSON.parse(r.body)["data"]; oui = l.select { |x| x.dig("attributes", "available") }
+      ue = %w[AUT BEL BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN IRL ITA LVA LTU LUX MLT NLD POL PRT ROU SVK SVN ESP SWE]
+      pays = oui.map { |x| x.dig("relationships", "territory", "data", "id") }
+      "#{oui.size} sur #{l.size} · Suisse #{pays.include?('CHE') ? 'oui' : 'non'} · Union européenne #{(pays & ue).size} sur 27 · dates #{oui.map { |x| x.dig('attributes', 'releaseDate') }.uniq.first(4).inspect} · précommande #{oui.count { |x| x.dig('attributes', 'preOrderEnabled') }} · états #{oui.flat_map { |x| x.dig('attributes', 'contentStatuses') || [] }.tally.inspect}"
+    end
+  end
+
   desc "Les plantages partagés depuis TestFlight (12.10 : « ça crash quand j'ouvre ») : les 8 derniers, avec le début de leur journal"
   lane :crashs do
     app_store_connect_api_key(key_id: ENV["ASC_KEY_ID"], issuer_id: ENV["ASC_ISSUER_ID"], key_content: ENV["ASC_KEY_P8"], in_house: false)

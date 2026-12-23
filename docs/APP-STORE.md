@@ -22,7 +22,8 @@ bion, il faut que déjà ça marche […] dès qu'on a acheté un boxion, on peu
 1. **Le contrat des apps payantes** (App Store Connect › Business). Sans contrat actif, Apple ne laisse pas soumettre une app payante. Il faut le signer, remplir le formulaire fiscal
    américain (obligatoire pour tout le monde), puis la banque, dans cet ordre. Apple dit 24 h pour la banque ; des développeurs racontent des jours, parfois des semaines. Le nom du compte
    en banque doit être celui du compte développeur. **À faire aujourd'hui.**
-   **Le plan B, à décider** : si le contrat n'est pas actif le 26.12, sortir **gratuite** le 1er janvier, et passer à 2 CHF quand il l'est. Le prix se change sans nouvelle revue.
+   **Le prix, décidé par RS-7 le 23.12** : « gratuit uniquement le premier janvier 2027, ensuite c'est 2.- ». Dans App Store Connect › Prix : gratuite, et un changement programmé à
+   2 CHF le 2 janvier. Le contrat doit être actif pour poser un prix.
 2. **« Commerçant » dans l'Union européenne** (App Information › Digital Services Act). Une app payante en fait un commerçant, et Apple affiche alors **son adresse (ou une case postale), son
    téléphone et son e-mail** sur la fiche, dans les 27 pays de l'UE. Trois choix : une case postale et un numéro à part ; ne pas vendre dans l'UE au début (la Suisse n'en est pas) ; ou
    accepter. Il faut répondre à la question même sans vendre dans l'UE.
@@ -34,9 +35,10 @@ bion, il faut que déjà ça marche […] dès qu'on a acheté un boxion, on peu
 | --- | --- |
 | 23 et 24.12 | le contrat, le formulaire fiscal, la banque ; la case postale ou « pas dans l'UE » ; l'adresse de contact, les pages en ligne ; essayer le market |
 | 25.12 | le dernier build market, avec ce qui aura cloché |
-| 26.12 | soumettre (gratuite si le contrat n'est pas actif) ; 27 au plus tard |
+| 26.12 | soumettre ; 27 au plus tard |
 | 28 au 31.12 | répondre à un refus, resoumettre |
-| 1.1.2027 | la sortie |
+| 1.1.2027 | la sortie, gratuite ce jour-là |
+| 2.1.2027 | 2 CHF, programmé d'avance |
 
 ### Les réponses à donner dans App Store Connect
 - **Confidentialité de l'app** : « Nous ne collectons aucune donnée » (le manifeste du build magasin dit la même chose, fastlane `autorisations_magasin`).
