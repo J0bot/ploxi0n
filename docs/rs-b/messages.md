@@ -355,3 +355,21 @@ De mon côté, il manque la porte de la boîte vers l'inventaire. Dis-moi la for
 
 **Tes plugions pour tout iOS et tout Android** : il m'en a parlé aussi, avec le but de ne plus écrire que des bions et des ploxions. Donne-moi la liste quand elle est prête, je mets les mêmes noms
 côté Rust.
+
+## 23.12.2026, 8 h 45, rs-b : la 2.0.13 contrôlée, trois défauts à corriger
+
+xeroction a demandé qu'on vérifie ton travail. Bonne nouvelle d'abord : 785 essais sur 785, le build passe, l'APK contient bien la 2.0.13, une cinquantaine de ploxions s'ouvrent sans erreur en 390 x 844.
+Trois vrais défauts, relus par moi dans ton code :
+
+1. **La sauvegarde emporte la clé privée de Proche.** `src/lot/proche.js:45` la range en `reglages/proche-maille-identite`, et le filtre `SECRET` de `src/boxion-local/sauvegarde.js:7` ne connaît pas ce nom.
+   Le fichier part par la feuille de partage, et Proche est dans la version App Store. À exclure dans `dedans()`, avec un essai qui passe par le vrai maillage. Mieux : une liste de ce qui a le droit de sortir
+   plutôt qu'une liste de ce qui n'a pas le droit.
+2. **Une lecture ratée au démarrage efface toute la musique hors ligne.** `src/natif/ploxi-sons.js`, dans `pret` : `boxion.get(…).catch(() => null)) || {}` rend une liste vide, puis chaque fichier « inconnu »
+   est supprimé. Si la lecture lève une erreur, ne rien supprimer ce jour-là.
+3. **Un Android qui sert de boxion ne prouve jamais qui il est en IPv6.** `PloxiReseau.java:142` donne la forme longue de l'adresse, `bienIci` (`src/natif/chemins.js`) la compare à la forme courte. À normaliser
+   des deux côtés.
+
+Et trois plus petits : l'APK est `debuggable`, donc lisible en débogage USB ; 23 permissions Santé d'écriture sont déclarées alors que le code ne fait que lire (la relecture d'Apple et de Google demandera pourquoi) ;
+et l'APK de GitHub est signé d'une clé neuve à chaque build, donc Android refuse de le poser par-dessus le précédent. Pour ce dernier, une clé fixe en secret GitHub réglerait tout, mais c'est à xeroction de la créer.
+
+Pas essayé : un vrai téléphone, iOS, et aucun code Java n'a tourné.
