@@ -4581,7 +4581,10 @@ public class PloxiReseau: CAPPlugin, CAPBridgedPlugin {
         attente[id] = d
         var de = ""
         if case let .hostPort(hote, _) = d.c.endpoint { de = "\(hote)"; if let i = de.firstIndex(of: "%") { de = String(de[..<i]) } }
-        notifyListeners("requete", data: ["id": id, "methode": t.methode, "chemin": t.chemin, "entetes": t.entetes, "corps": corps, "de": de])
+        // (2.0.12, RS-B) l'adresse à MOI où cette connexion est arrivée : c'est à elle seule que je prouve qui je suis (chemins.js, bienIci)
+        var ici = ""
+        if let local = d.c.currentPath?.localEndpoint, case let .hostPort(h, p) = local { let s = "\(h)"; ici = s.contains(":") ? "[" + s + "]:\(p.rawValue)" : s + ":\(p.rawValue)" }
+        notifyListeners("requete", data: ["id": id, "methode": t.methode, "chemin": t.chemin, "entetes": t.entetes, "corps": corps, "de": de, "ici": ici])
         file.asyncAfter(deadline: .now() + 30) { [weak self] in if let x = self?.attente.removeValue(forKey: id) { self?.refuser(x, 504) } }
         return true
     }

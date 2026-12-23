@@ -13,7 +13,7 @@ public class NWProtocolOptions {}
 public class NWProtocolIP { public class Options: NWProtocolOptions { public enum Version { case any, v4, v6 }; public var version: Version = .any } }
 public class NWParameters { public init() {}; public class var tcp: NWParameters { NWParameters() }; public class var udp: NWParameters { NWParameters() }; public var allowLocalEndpointReuse = false
   public class ProtocolStack { public var internetProtocol: NWProtocolOptions? }; public var defaultProtocolStack = ProtocolStack() }
-public struct NWPath { public var remoteEndpoint: NWEndpoint? }
+public struct NWPath { public var remoteEndpoint: NWEndpoint?; public var localEndpoint: NWEndpoint? }
 public final class NWConnection {
   public enum State { case setup, waiting(NWError), preparing, ready, failed(NWError), cancelled }
   public class ContentContext { public static let defaultMessage = ContentContext(), finalMessage = ContentContext(), defaultStream = ContentContext() }

@@ -175,11 +175,12 @@ import { glyphe as G, glyphePloxion } from './app/glyphes.js';
 import { creerGarde } from './lot/proche-garde.js';
 import { creerBoite } from './natif/boite.js';
 import { creerEdition } from './app/edition.js';
+import { creerPloxiSons } from './natif/ploxi-sons.js';
 import { envoyerSauvegarde } from './boxion-local/sauvegarde.js';
 import { creerModeBion } from './lot/mode-bion.js';
 import { ASSISTANCE, PAGE_BOXION, VERS_MAGASIN, versionDite, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.0.11';
+const VERSION = '2.0.12';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
 const mur = creerMur({ W: window, ferme: MAGASIN });
 
@@ -862,6 +863,8 @@ async function demarrer() {
   window.setInterval(() => brancherLecteurLabo({ W: window, fondu, duree: () => fonduS }), 4000);
   // (0.99.103) le dossier « musique » d'aujourd'hui (il change avec les mises à jour d'iOS : les fichiers gardés avant y sont recalés)
   let racineMusique = null;
+  // ♫ (2.0.12) le pont de la page Musique (labo) : ses sons dans les fichiers de l'app, le cache d'iOS les refuse en capacitor:// (src/natif/ploxi-sons.js)
+  const sons = natifLot && !MAGASIN ? creerPloxiSons({ fs: () => import('@capacitor/filesystem'), convertir: (u) => window.Capacitor.convertFileSrc(u), boxion }) : null; if (sons) window.ploxiSons = { garder: sons.garder, adresse: sons.adresse };
   if (natifLot) import('@capacitor/filesystem').then(({ Filesystem, Directory }) => Filesystem.getUri({ directory: Directory.Data, path: 'musique' })).then((r) => { racineMusique = (r && r.uri) || null; }).catch(() => {});
   const horsLigne = creerHorsLigne({ W: window, boxion, vibrer: (x) => vibrer(x), lecteur: () => window.jOSMusique || null,
     fondu, duree: () => fonduS, reglerFondu: (sec) => { fonduS = sec; boxion.put('reglages', 'fondu', sec).catch(() => {}); },
@@ -923,7 +926,7 @@ async function demarrer() {
   await notifs.pret;
   boot(73, 'notifications');
   const iconeApp = creerIconeApp({ plugin: PloxiApple, natif: () => ploxiIci('PloxiApple') });   // ◆ (0.99.68) l'icône de l'app
-  internes.push(enregistrerReglages({ mur, mesBoxions, servir, iconeApp, compte, social, remontee, hud, routeur: () => routeur, depot, boxion, modeConnecte: reglerModeConnecte, notifs, prefs, vibrer, haptique, lecteur, lecteurNatif, sante, cube, valeurs: () => (raccourcis ? raccourcis.toutes() : {}), version: VERSION, maj }));
+  internes.push(enregistrerReglages({ sons, mur, mesBoxions, servir, iconeApp, compte, social, remontee, hud, routeur: () => routeur, depot, boxion, modeConnecte: reglerModeConnecte, notifs, prefs, vibrer, haptique, lecteur, lecteurNatif, sante, cube, valeurs: () => (raccourcis ? raccourcis.toutes() : {}), version: VERSION, maj }));
   // le vecteur xerion de ce téléphone : le temps passé par ploxion (même forme que jOSUsage du labo : { px: { id: { opens, seconds, lastAt } } })
   async function surUsage(id, sec) {
     const u = (await boxion.get('usage', 'stats')) || { px: {} };

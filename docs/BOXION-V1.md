@@ -64,10 +64,13 @@ RS-7, 23.12 : « soit un boxion genre localement, ou soit on va utiliser un VPN 
 - `GET /healthz?qui=<q>&defi=<d>` (sans clé) → en plus de `ok` et `nom`, `preuve`. `192.168.1.20` existe dans toutes les maisons : avant d'envoyer la clé à une adresse
   `http`, le téléphone vérifie que c'est bien ce boxion.
   ```
-  q      = les 12 premiers chiffres hexa de sha256("ploxi-qui|" + clé)          d = 32 chiffres hexa au hasard
-  preuve = sha256( hexa( sha256("ploxi-chemin|" + clé + "|" + d + "|" + hote) ) )     hote = l'en-tête Host, tel quel
+  E      = hexa( sha256(clé) )                                    l'empreinte : le boxion n'a pas à garder la clé en clair (RS-B)
+  q      = les 12 premiers chiffres hexa de sha256("ploxi-qui|" + E)          d = 32 chiffres hexa au hasard
+  preuve = hexa( sha256( hexa( sha256("ploxi-chemin|" + E + "|" + d + "|" + hote) ) ) )     hote = l'en-tête Host, tel quel
   ```
-  Ne pas répondre `preuve` si `Host` n'est pas une adresse à soi : c'est ce qui arrête quelqu'un au milieu.
+  **Ne répondre `preuve` que si `Host` est l'adresse où CETTE connexion est arrivée** (`socket.localAddress` et `localPort`), pas une adresse de sa liste. Sinon (trouvé par RS-B, 23.12) : une
+  fausse machine en 192.168.1.20 chez quelqu'un d'autre répète les messages au vrai boxion par le VPN, il dit « 192.168.1.20, c'est moi », et le téléphone donne sa clé à la fausse.
+  Un nom de domaine ne se prouve pas ici : en `https`, le certificat s'en charge.
 - Facultatif. Un boxion sans ces deux réponses marche comme avant, avec une seule adresse.
 
 Le code : `src/natif/chemins.js` ; côté boxion, `src/boxion-local/serveur.js` ; les essais, `tests/chemins.test.mjs`.

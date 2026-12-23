@@ -5,8 +5,14 @@
 // chaque fois, la clé ne part pas). Le contrat : docs/BOXION-V1.md, « Plusieurs adresses ».
 import { sha256 } from '../boxion-local/sha256.js';
 import { adresseBoxion } from '../boxion-local/redondance.js';
-export const quiDe = async (cle) => (await sha256('ploxi-qui|' + cle)).slice(0, 12);
-export const preuveDe = async (cle, defi, hote) => sha256(await sha256(['ploxi-chemin', cle, defi, hote].join('|')));
+// (RS-B 23.12) sur l'EMPREINTE de la clé, sha256 en hexa : un boxion n'a pas à garder la clé en clair, un fichier volé n'ouvre rien
+export const quiDe = async (cle) => (await sha256('ploxi-qui|' + await sha256(cle))).slice(0, 12);
+export const preuveDe = async (cle, defi, hote) => sha256(await sha256(['ploxi-chemin', await sha256(cle), defi, hote].join('|')));
+/** « [::FFFF:192.168.1.20%en0]:8730 » → « 192.168.1.20:8730 » : deux écritures d'une même adresse se comparent ; un nom de domaine reste un nom */
+export function hoteNet(h) { const m = /^\[?([^\]]*?)\]?(?::(\d{1,5}))?$/.exec(String(h || '').trim().toLowerCase()); if (!m) return ''; const nu = /^[^[]*:[^[]*:/.test(String(h)) && !/^\[/.test(String(h).trim()); const ip = (nu ? String(h).trim().toLowerCase() : m[1]).replace(/%.*$/, '').replace(/^::ffff:(?=\d+\.)/, ''); return ip ? ip + ':' + (nu ? 80 : +(m[2] || 80)) : ''; }
+/** (RS-B 23.12) prouver qui je suis, seulement à qui m'a parlé à CETTE adresse : celle où sa connexion est arrivée (ici), pas une de ma liste. Sinon une fausse machine, chez
+ *  quelqu'un d'autre, à la même adresse que moi, répéterait les messages jusqu'à moi par le VPN, et ta clé irait chez elle. Un nom de domaine n'est jamais prouvé ici : https s'en charge */
+export const bienIci = (hote, ici) => { const a = hoteNet(hote); return !!a && !!ici && /^[\d.]+:\d+$|^[0-9a-f:.]+:\d+$/.test(a) && a === hoteNet(ici); };
 /** où mène une adresse, en mots */
 export function sorteDe(url) { let h = ''; try { const u = new URL(url); h = u.hostname; if (/^10\.77\.|^\[fd77:|\.xion$/i.test(h)) return 'par le VPN'; return u.protocol === 'https:' ? 'par internet' : 'à la maison'; } catch (e) { return ''; } }
 /** ce qu'un boxion dit de lui-même → des adresses permises (http seulement chez toi), six au plus, sans celle qu'on a déjà */

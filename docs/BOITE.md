@@ -29,11 +29,13 @@ POST /boite { id, a, b, hote, nom, preuve: preuve("telephone") }  → { cle, nom
 `a` et `b` : 18 octets au hasard, en base64url. `hote` : l'adresse que le téléphone a tapée (« 192.168.1.20:8730 »).
 
 Le boxion doit :
-- refuser (421) si `hote` n'est pas une de SES adresses : sinon quelqu'un au milieu pourrait répéter les messages ;
+- refuser (421) si `hote` n'est pas l'adresse où CETTE connexion est arrivée (pas une adresse de sa liste : BOXION-V1.md) : sinon quelqu'un au milieu pourrait répéter les messages ;
 - n'accepter un défi qu'une fois, pendant 60 s ; après cinq mauvaises preuves, se taire une minute (429) ;
 - comparer les preuves en temps constant ;
-- à la bonne preuve : tirer une clé d'accès NEUVE, effacer le mot, ne plus dire `boite`. La carte ne vaut plus rien, même pour qui l'a vendue.
-Revenu à zéro (un bouton, une commande chez lui) : il reprend le mot de sa carte.
+- à la bonne preuve : tirer une clé d'accès NEUVE, effacer le mot, ne plus dire `boite`. La carte ne vaut plus rien, même pour qui l'a vendue ;
+- rendre la MÊME réponse à la MÊME preuve pendant une minute (RS-B) : le Wi-Fi qui coupe au mauvais moment ne tue pas la carte, et ça n'ouvre rien à qui n'a pas le mot.
+
+Le mot est effacé pour de bon : relier un autre téléphone demande une carte neuve, faite chez lui (`xb boxion boite`).
 
 Ensuite, c'est un boxion comme les autres (docs/BOXION-V1.md). Comme eux, il est en http sur le réseau de la maison : qui écoute déjà ce Wi-Fi peut lire. Le prochain pas, pour
 tous les boxions, est de chiffrer ce chemin.

@@ -8,6 +8,11 @@
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 import { versionDite } from './magasin.js';
 export const NOUVEAUTES = [
+  { v: '2.0.12', titre: 'La musique reste', points: [
+    '♫ La musique hors ligne : l\'app garde les sons elle-même, le cache d\'iOS les refusait. Il faut aussi le labo rouvert, avec la moitié de RS-B',
+    '◈ Ton boxion ne prouve qui il est qu\'à l\'adresse où on lui parle : une fausse machine, ailleurs, à la même adresse, n\'a plus rien',
+    '◌ La carte d\'un boxion neuf survit à un Wi-Fi qui coupe au mauvais moment',
+  ] },
   { v: '2.0.11', titre: 'Pour un inconnu', points: [
     '◎ Le guide commence par le scanner : le doigt montrait l\'engrenage',
     '◌ Quand tu dis non à iOS (tes photos, ta position…), l\'app le dit en français, et par où changer d\'avis',

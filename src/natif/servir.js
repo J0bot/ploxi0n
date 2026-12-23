@@ -33,8 +33,8 @@ export function pagesDe(lire) {
 export function creerServir({ W = globalThis.window, boxion, redondance, plugin = null, lire = null, nom = () => 'ploxi0n', sorte = 'telephone', vibrer = () => {}, copier = null }) {
   let etat = { actif: false, port: 0, adresses: [] }, voulu = false, erreur = '', monNom = '', ecoute = null; const abonnes = new Set(), prevenir = () => { for (const f of abonnes) { try { f(); } catch (e) { /* */ } } };
   const serveur = creerServeur({ boxion, donnees: redondance, pages: lire ? pagesDe(lire) : null, nom, sorte, surAppareil: prevenir,
-    // (2.0.9) où me joindre, dit à qui a sa clé ; et je ne prouve qui je suis qu'à une adresse à moi (quelqu'un au milieu en aurait une autre)
-    adresses: () => liensDe(etat, monNom).map((x) => x.url), miennes: (h) => { const x = String(h || '').replace(/:\d+$/, '').replace(/^\[|\]$/g, ''); return !!x && (x === monNom || (etat.adresses || []).some((a) => a.ip === x)); } });
+    // (2.0.9) où me joindre, dit à qui a sa clé ; « ici », l'adresse où la connexion est arrivée, vient du natif (serveur.js, bienIci)
+    adresses: () => liensDe(etat, monNom).map((x) => x.url) });
   const pret = (async () => { await serveur.pret; monNom = String((await boxion.get('redon', 'servir-nom').catch(() => null)) || ''); serveur.nommer(monNom ? [monNom] : []); if (plugin && (await boxion.get('redon', 'servir').catch(() => null)) === true) await allumer().catch(() => {}); })();
   async function brancher() { if (ecoute || !plugin) return; ecoute = await plugin.addListener('requete', async (q) => { const r = await serveur.repondre(q); plugin.repondre({ id: q.id, ...r }).catch(() => {}); }); }
   async function allumer() { if (!plugin) throw new Error('servir ce téléphone : dans l\'app'); voulu = true; await brancher(); try { etat = await plugin.servir({ port: PORT, nom: nom() }); erreur = ''; } catch (e) { erreur = String((e && e.message) || e); etat = { actif: false, port: 0, adresses: [] }; } await boxion.put('redon', 'servir', true); prevenir(); if (erreur) throw new Error(erreur); return etat; }

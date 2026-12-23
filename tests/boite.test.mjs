@@ -14,7 +14,7 @@ const http = async ({ methode, url, corps, headers = {} }) => { const r = await 
 function telephone(services) {
   const { window: W } = new JSDOM('<!doctype html><body><div id="z"></div></body>', { url: 'https://localhost/' }), boxion = creerMemoire(), dits = []; let cherche = 0, B = null;
   const M = creerMesBoxions({ W, boxion, requete: http, boite: () => B, savoir: () => dits.push('savoir') });
-  B = creerBoite({ W, boxion, crypto: webcrypto, requete: http, chercher: async () => { cherche++; return services(); }, ajouter: (l, n) => M.ajouter(l, n), surRelie: (x) => dits.push(x.nom), nomIci: () => 'essai', periode: 1e6 });
+  B = creerBoite({ W, boxion, crypto: webcrypto, requete: http, chercher: async () => { cherche++; return services(); }, ajouter: (l, n) => M.ajouter(l, n), surRelie: (x) => dits.push(x.nom), nomIci: () => 'essai', periode: 1e6, reprise: 10 });
   return { W, boxion, M, B, dits, cherche: () => cherche, fin: () => { B.arreter(); M.arreter(); W.close(); } };
 }
 test('la carte : QR, tapée, avec les lettres qu\'on confond ; rien d\'autre', () => {
@@ -55,4 +55,8 @@ test('l\'écran : la carte tapée attend, « chercher » relie ; un achat dans l
     z.querySelector('[data-mb-a="voir-boite"]').click(); assert.ok(await jusqua(() => /pas encore là/.test(z.textContent)), z.textContent); la = true; z.querySelector('[data-mb-a="voir-boite"]').click(); assert.ok(await jusqua(() => /celui de la boîte/.test(z.textContent) && !/Un boxion à toi/.test(z.textContent)), z.textContent);
     z.querySelector('[data-mb-a="savoir"]').click(); assert.ok(T.dits.includes('savoir')); la = false; const m = await T.B.naitre(); assert.match(m, /^[0-9A-HJKMNP-TV-Z]{26}$/); assert.equal(T.B.attentes().length, 1);
   } finally { T.fin(); await b.fermer(); }
+});
+
+test('le Wi-Fi coupe juste après la bonne preuve : la carte n\'est pas morte, la même preuve reçoit la même clé', async () => {
+  const b = await servirNeuf({ nom: 'sous l\'orage', coupe: 2 }), T = telephone(() => [{ hote: '127.0.0.1', port: b.port }]); try { await T.B.attendre(b.carte); await T.B.ronde(); assert.deepEqual(T.dits, ['sous l\'orage']); assert.equal(T.M.adresses().length, 1); assert.equal((await T.M.liste()[0].appel('GET', '/px/boxion/list')).status, 200, 'et la clé ouvre'); } finally { T.fin(); await b.fermer(); }
 });

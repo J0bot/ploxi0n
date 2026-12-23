@@ -6,6 +6,7 @@
 //   2. le téléphone prouve à son tour ; le boxion lui donne une clé neuve et oublie le mot : la carte ne vaut plus rien.
 // L'adresse est dans la preuve : quelqu'un au milieu qui répéterait les messages se trahit. Le protocole entier : docs/BOITE.md. Un achat fait DANS l'app
 // marchera pareil : le mot naît alors ici (`naitre`) et part avec la commande.
+import { bienIci } from './chemins.js';
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';   // Crockford : ni I, ni L, ni O, ni U ; à taper sans se tromper
 const enc = new TextEncoder(), hex = (b) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 const b64 = (b) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -25,7 +26,7 @@ export function outils(subtle) {
 const egal = (a, b) => { a = String(a || ''); b = String(b || ''); let d = a.length ^ b.length; for (let i = 0; i < b.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 
 /** requete({ methode, url, corps, delai }) → { status, json } ; chercher() → [{ hote, port }] (Bonjour) ; ajouter(lien, nom) → { ok, message } (mes-boxions) */
-export function creerBoite({ W = globalThis.window, boxion, chercher = async () => [], requete, ajouter, surRelie = () => {}, crypto = W && W.crypto, maintenant = () => Date.now(), nomIci = () => 'ploxi0n', periode = 20000 }) {
+export function creerBoite({ W = globalThis.window, boxion, chercher = async () => [], requete, ajouter, surRelie = () => {}, crypto = W && W.crypto, maintenant = () => Date.now(), nomIci = () => 'ploxi0n', periode = 20000, reprise = 1500 }) {
   const O = outils(crypto.subtle), JOURS = 60, abonnes = new Set(); let attentes = [], enRonde = null, minuteur = 0;
   const alea = (n) => crypto.getRandomValues(new Uint8Array(n)), dire = () => { for (const f of abonnes) { try { f(); } catch (e) { /* */ } } };
   const garder = () => boxion.put('redon', 'boites', attentes.map(({ id, le }) => ({ id, le })));
@@ -43,7 +44,9 @@ export function creerBoite({ W = globalThis.window, boxion, chercher = async () 
     const h = hote.includes(':') && hote[0] !== '[' ? '[' + hote + ']' : hote, ici = h + ':' + port, url = 'http://' + ici, a = b64(alea(18));
     const r = await requete({ methode: 'POST', url: url + '/boite', corps: { id: x.id, a, hote: ici }, delai: 5000 }), d = r && r.status === 200 && r.json; if (!d || typeof d.b !== 'string' || d.b.length < 16) throw new Error('il ne répond pas comme un boxion neuf');
     if (!egal(d.preuve, await O.preuve(x.mot, 'boxion', a, d.b, ici))) throw new Error('ce n\'est pas ton boxion : il ne connaît pas le mot de la carte');
-    const f = await requete({ methode: 'POST', url: url + '/boite', corps: { id: x.id, a, b: d.b, hote: ici, nom: String(nomIci() || 'ploxi0n').slice(0, 40), preuve: await O.preuve(x.mot, 'telephone', a, d.b, ici) }, delai: 5000 }), g = f && f.status === 200 && f.json;
+    const corps = { id: x.id, a, b: d.b, hote: ici, nom: String(nomIci() || 'ploxi0n').slice(0, 40), preuve: await O.preuve(x.mot, 'telephone', a, d.b, ici) }; let f = null;
+    for (let k = 0; k < 4 && !f; k++) { try { f = await requete({ methode: 'POST', url: url + '/boite', corps, delai: 5000 }); } catch (e) { if (k === 3) throw e; await new Promise((r) => W.setTimeout(r, reprise * (k + 1))); } }   // coupé en route : la même preuve, encore
+    const g = f && f.status === 200 && f.json;
     if (!g || !/^[\x21-\x7e]{8,512}$/.test(String(g.cle || ''))) throw new Error('il n\'a pas donné sa clé');
     const y = await ajouter('ploxi-boxion:' + url + '#' + g.cle, typeof g.nom === 'string' ? g.nom : ''); if (!y.ok) throw new Error(y.message); await oublier(x.id); return g.nom || 'ton boxion';
   }
@@ -66,19 +69,21 @@ export function creerBoite({ W = globalThis.window, boxion, chercher = async () 
 }
 
 // ---- l'autre côté : ce que fait un boxion neuf (la référence, pour tools/boxion et pour qui en fabrique) ----
-/** mot : celui de sa carte ; miennes(hote) : cette adresse est-elle à moi ? ; cle() → une clé d'accès neuve, gardée */
-export function boiteDuBoxion({ mot, crypto, miennes, cle, nom, maintenant = () => Date.now() }) {
-  const O = outils(crypto.subtle); let vivant = mot, defi = null, rates = 0, jusqua = 0;
+/** mot : celui de sa carte ; cle() → une clé d'accès neuve, gardée. recevoir(corps, { ici }) : ici = l'adresse à lui où CETTE connexion est arrivée (chemins.js, bienIci) */
+export function boiteDuBoxion({ mot, crypto, cle, nom, maintenant = () => Date.now() }) {
+  const O = outils(crypto.subtle); let vivant = mot, defi = null, rates = 0, jusqua = 0, redite = null;
   return {
     async annonce() { return vivant ? { boite: await O.id(vivant) } : {}; },
     /** POST /boite → [statut, corps] */
-    async recevoir(c) {
+    async recevoir(c, { ici = '' } = {}) {
+      // (RS-B 23.12) le Wi-Fi coupé juste après la bonne preuve : la même preuve reçoit la même réponse, une minute. Elle n'ouvre rien à qui n'a pas le mot
+      if (redite && maintenant() < redite.jusqua && c && c.preuve && egal(c.preuve, redite.preuve) && bienIci(c.hote, ici)) return [200, redite.reponse];
       if (!vivant) return [410, { erreur: 'déjà relié' }]; if (maintenant() < jusqua) return [429, { erreur: 'attends une minute' }];
-      if (!c || c.id !== await O.id(vivant) || typeof c.a !== 'string' || c.a.length < 16 || c.a.length > 64) return [404, { erreur: 'pas cette boîte' }]; if (!miennes(String(c.hote || ''))) return [421, { erreur: 'cette adresse n\'est pas la mienne' }];
+      if (!c || c.id !== await O.id(vivant) || typeof c.a !== 'string' || c.a.length < 16 || c.a.length > 64) return [404, { erreur: 'pas cette boîte' }]; if (!bienIci(c.hote, ici)) return [421, { erreur: 'cette adresse n\'est pas la mienne' }];
       if (!c.preuve) { defi = { a: c.a, hote: c.hote, b: b64(crypto.getRandomValues(new Uint8Array(18))), t: maintenant() }; return [200, { b: defi.b, preuve: await O.preuve(vivant, 'boxion', defi.a, defi.b, defi.hote) }]; }
       const d = defi; defi = null; const bon = d && d.a === c.a && d.b === c.b && d.hote === c.hote && maintenant() - d.t < 60e3 && egal(c.preuve, await O.preuve(vivant, 'telephone', d.a, d.b, d.hote));
       if (!bon) { if (++rates >= 5) { rates = 0; jusqua = maintenant() + 60e3; } return [403, { erreur: 'preuve refusée' }]; } if (!vivant) return [410, { erreur: 'déjà relié' }];
-      vivant = null; return [200, { cle: await cle(String(c.nom || 'un téléphone').slice(0, 40)), nom }];
+      vivant = null; const reponse = { cle: await cle(String(c.nom || 'un téléphone').slice(0, 40)), nom }; redite = { preuve: c.preuve, reponse, jusqua: maintenant() + 60e3 }; return [200, reponse];
     },
   };
 }

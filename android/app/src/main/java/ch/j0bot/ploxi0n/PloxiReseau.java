@@ -139,6 +139,7 @@ public class PloxiReseau extends Plugin {
             o.put("entetes", h);
             o.put("corps", new String(corps, StandardCharsets.UTF_8));
             o.put("de", c.getInetAddress().getHostAddress());
+            { String moi = c.getLocalAddress().getHostAddress(); o.put("ici", (moi.contains(":") ? "[" + moi + "]" : moi) + ":" + c.getLocalPort()); }   // (2.0.12, RS-B) où cette connexion est arrivée
             notifyListeners("requete", o);
             Reponse r;
             try { r = f.get(30, TimeUnit.SECONDS); } catch (Exception e) { r = simple(504); }
