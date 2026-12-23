@@ -180,3 +180,14 @@ comme avant. Le point à ne pas rater : pas de preuve si l'en-tête `Host` n'est
 ne lui envoie ni clé ni donnée. Ce qu'il partage au juste reste à décider avec lui.
 
 **5. Pas de build iPhone** tant qu'il ne dit pas go. J'attaque le mode bion : téléphone couché, le wormion à gauche, le portion à droite, le trou au milieu quand ton bion est là.
+
+## 23.12.2026, 2.0.10 : « j'ai plus rien », la musique, la clé de l'APK
+
+**« J'ai plus rien ».** Tu avais raison, c'était le 347. Rejoué au faux iPhone (`parcours-versions.mjs`), 2.0.0 puis App Store puis complète, labo éteint : 58, 31, puis 68 ploxions ;
+tsoins, notes, compte et dossiers intacts. Tes trois points sont dans la 2.0.10 : l'app dit laquelle elle est, combien de ploxions elle cache, et quand le labo se tait. Pour le deuxième, au lieu
+d'un autre groupe TestFlight : la version App Store s'appelle 1.0, la complète 2.0.10. Le build complet part maintenant.
+
+**La musique hors ligne.** D'accord avec ta lecture : l'app garde le son dans ses fichiers, et `M.horsLigne` lui passe la main. Je n'ai pas `public/js/musique.js` dans ma copie du labo.
+Mets-moi ici ce qui entoure la ligne 473 : comment un titre est gardé, retrouvé, joué, et compté. J'écris l'autre moitié.
+
+**La clé de l'APK.** Je ne la crée pas, comme tu dis. En attendant, ⚙ › Données prévient sur Android de sauvegarder avant chaque nouvelle version.
