@@ -111,10 +111,11 @@ jobs:
           PLOXI0N_TUNNEL: ${{ contains(github.event.head_commit.message, '[tunnel]') && '1' || vars.PLOXI0N_TUNNEL }}
           # ◈ (2.1.0) les plugions (ios/App/App/Plugions.swift) : « [plugions] » dans le message, ou la variable du dépôt PLOXI0N_PLUGIONS=1
           PLOXI0N_PLUGIONS: ${{ contains(github.event.head_commit.message, '[plugions]') && '1' || vars.PLOXI0N_PLUGIONS }}
+          # (23.12) le VLC et le maillage BLE n'étaient que dans les lancements à la main (jusqu'au 15.11) : les builds par un push les avaient perdus. « [vlc] », « [ble] » dans le message
           # le lecteur VLC : l'entrée du lancement manuel, ou la variable du dépôt PLOXI0N_VLC=1
-          PLOXI0N_VLC: ${{ inputs.vlc && '1' || vars.PLOXI0N_VLC }}
+          PLOXI0N_VLC: ${{ (inputs.vlc || contains(github.event.head_commit.message, '[vlc]')) && '1' || vars.PLOXI0N_VLC }}
           # (0.99.24) le maillage BLE : l'entrée du lancement manuel, ou la variable du dépôt PLOXI0N_BLE=1
-          PLOXI0N_BLE: ${{ inputs.ble && '1' || vars.PLOXI0N_BLE }}
+          PLOXI0N_BLE: ${{ (inputs.ble || contains(github.event.head_commit.message, '[ble]')) && '1' || vars.PLOXI0N_BLE }}
           # (0.99.31) CarPlay : l'entrée du lancement manuel, (0.99.103) « [carplay] » dans le message, ou la variable du dépôt PLOXI0N_CARPLAY=1 ;
           # PLOXI0N_CARPLAY_TYPE = audio (défaut, accordé par Apple le 02.12) ou driving-task
           PLOXI0N_CARPLAY: ${{ (inputs.carplay || contains(github.event.head_commit.message, '[carplay]')) && '1' || vars.PLOXI0N_CARPLAY }}

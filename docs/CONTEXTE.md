@@ -160,7 +160,7 @@ sur tous les ploxions publics (`tools/diagnostic-iphone.mjs` existe aussi, en js
 - **0.60.1 — les bords ne sélectionnent plus.** RS-7 sur l'iPhone (0.59) : « quand on tire sur les bords, ça sélectionne le texte et ça
   bug de malade ». Le touchstart ET le touchmove des bords sont refusés à iOS (preventDefault, passive: false), la sélection en cours
   effacée, `px-tire-bord` coupe la sélection dans toute l'app tant qu'un doigt est sur un bord ; pareil sur la fractale (`px-fx`).
-  (2.1.0) Le build complet : `[build] [plugions] [widgets] [notifs] [coffre] [xeroction] [tunnel]`. « [plugions] » ajoute `ios/App/App/Plugions.swift` (fastlane `ajouter_plugions`) ; si un jour
+  (2.1.0) Le build complet : `[build] [plugions] [ble] [vlc] [widgets] [notifs] [coffre] [xeroction] [tunnel]`, et `[carplay]` quand la case est cochée chez Apple (docs/PLUGIONS.md). « [plugions] » ajoute `ios/App/App/Plugions.swift` (fastlane `ajouter_plugions`) ; si un jour
   Xcode refuse ce fichier, le même message sans « [plugions] » donne le build d'avant. Vérifié sur Linux : `tools/swift/verifier.sh`. Android : `./gradlew connectedDebugAndroidTest -PpxDebug=1` appelle chaque
   plugion sur un vrai téléphone ou un émulateur (`PlugionsTest.java`).
   CI : un commit « [build] » sur une branche glob/** lance le build TestFlight (« [widgets] » : avec) — la session ne peut ni pousser
