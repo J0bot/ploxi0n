@@ -44,7 +44,9 @@ Apple seul peut le faire. Le boxion détient la clé `.p8` (docs/PUSH.md, « La 
 - **App ouverte** : elle écoute elle-même (`src/bions/sonnette.js`).
 - **iPhone fermé** : `PloxiSonnette` (Plugions.swift). PushKit réveille, CallKit sonne comme un vrai appel. L'adresse et la clé du boxion sont au trousseau. Refuser répond à l'autre sans ouvrir l'app.
 - **Android fermé** : `SonnetteService`, un service au premier plan avec sa notification visible, garde l'écoute ouverte. Il demande à rester éveillé (batterie) et l'écran d'appel, une fois.
-- **L'appel** : `src/lot/appel-xb.js`. Le micro et la caméra ne s'ouvrent qu'au toucher. Fini, il devient un tsoin.
+- **La clé ne part jamais à l'aveugle**, app fermée non plus : en `https`, le certificat ; en `http`, la preuve de `docs/BOXION-V1.md` (« Plusieurs adresses ») d'abord, à chaque question. Un boxion sans `https` qui ne sait pas prouver qui il est ne sonne qu'app ouverte. `tests/liens-appel.test.mjs`, et `SonnetteTest` sur un vrai Android (`uneAutreMachine…`).
+- **Un lien ne fait rien tout seul** : `ploxi0n://px/appel?sonne=…` n'est cru que si le téléphone dit que cet appel sonne vraiment.
+- **L'appel** : `src/lot/appel-xb.js`. Répondu sans être reliés en 30 secondes : il s'arrête, le micro se ferme. Le micro et la caméra ne s'ouvrent qu'au toucher. Fini, il devient un tsoin.
 
 ## Pas encore
 - Aucun essai sur un vrai téléphone : ni CallKit, ni PushKit, ni le service Android une nuit entière.
