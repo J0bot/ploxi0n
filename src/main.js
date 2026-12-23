@@ -666,9 +666,9 @@ async function demarrer() {
   if (agendaPx) internes.push(agendaPx.ploxion);
   const agendaWidget = creerAgenda({ ici: () => (agendaPx ? agendaPx.enSilence() : Promise.resolve([])), fetch: (u, o) => window.fetch(u, o), ecrire: (t) => widgetsPx.ecrireBrut('ploxi0n.agenda', t), connecte: () => modeConnecte && compte.etat().connecte && navigator.onLine !== false });
   // ⌚ (2.2.0) la montre : ses tsoins arrivent, le présent y part (l'agenda du widget, les tsoins du jour, le soleil)
-  const lireJson = async (k) => { try { const { Preferences } = await import('@capacitor/preferences'); return JSON.parse((await Preferences.get({ key: k })).value); } catch (e) { return null; } };   // ce que lisent déjà les widgets
+  const lireWidget = async (k) => { try { const { Preferences } = await import('@capacitor/preferences'); return JSON.parse((await Preferences.get({ key: k })).value); } catch (e) { return null; } };   // ce que lisent déjà les widgets
   const montre = MAGASIN ? null : creerMontre({ W: window, enregistrer: (t) => tsoinNatif.enregistrer(t), surArrivee: (n) => { if (routeur) routeur.signaler('⧗ ' + n + ' tsoin' + (n > 1 ? 's' : '') + ' de ta montre'); },
-    donnees: async () => pourMontre({ ev: ((await lireJson('ploxi0n.agenda')) || {}).evenements || [], tsoins: await tsoinNatif.liste(200).catch(() => []), soleil: await lireJson('ploxi0n.soleil') }) });
+    donnees: async () => pourMontre({ ev: ((await lireWidget('ploxi0n.agenda')) || {}).evenements || [], tsoins: await tsoinNatif.liste(200).catch(() => []), soleil: await lireWidget('ploxi0n.soleil') }) });
   if (montre) { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') montre.poser(); else montre.relever().catch(() => {}); }); setTimeout(() => montre.poser(), 16000); }
   setTimeout(() => agendaWidget.maj().catch(() => {}), 12000); setInterval(() => agendaWidget.maj().catch(() => {}), 30 * 60e3);
   // ✦ (0.99.97, RS-7 : « remplacer tout mon écran par des widgets ploxi0n […] horloge, tempion, lever et coucher de soleil, météo, mappion ») ce que
