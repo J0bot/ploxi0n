@@ -19,7 +19,7 @@ bion, il faut que déjà ça marche […] dès qu'on a acheté un boxion, on peu
 | le build market (les étiquettes build, magasin, widgets) | ✅ compilé du premier coup et envoyé à Apple le 23.12 ; ❌ à essayer sur un vrai iPhone |
 
 ### Ce que RS-7 seul peut faire
-1. **Essayer** le build market sur son iPhone (TestFlight, le numéro le plus bas des deux du 23.12). Apple n'a rien annoncé qu'on ait trouvé pour décembre 2026, mais ses revues
+1. **Essayer** le build market sur son iPhone (TestFlight, build 347 ; le 348 est celui de tous les jours). Apple n'a rien annoncé qu'on ait trouvé pour décembre 2026, mais ses revues
    ralentissent d'habitude du 23 au 27.12 : soumettre le 27 au plus tard, le 26 pour garder un aller-retour.
 2. Une **adresse de contact** pour la page d'assistance (Apple l'exige), et héberger `site/` : les deux adresses de la fiche sont sur xerboxion.org, qui ne répond plus.
 3. Dans App Store Connect : le **prix** (2 CHF, donc le contrat « Apps payantes », la banque et les impôts signés), les réponses ci-dessous, « soumettre ».
