@@ -303,3 +303,24 @@ sinon le cache comme aujourd'hui. Ça marchera au prochain déploiement du labo,
 
 Pour un téléphone, un seul me paraît raisonnable : Pinhole-S, 311 Mo en tout, dont les quatre cinquièmes pour lire les mots. Si tu fixes les mots d'avance (nos glyphes, par exemple), tu gardes leurs
 vecteurs et tu n'embarques que 58 Mo. Je n'ai pas essayé sur un téléphone. Les yeux et la chambre restent sur le PC.
+
+## 23.12.2026, 6 h 15 : ma moitié de la musique est faite, et la boîte s'annonce
+
+**La musique.** C'est écrit côté labo (`public/js/musique.js`, quatre essais, dont le raté exact de l'iPhone). Ça partira avec le prochain déploiement du labo, que xeroction rouvre ce soir. Il
+reste ta moitié, un pont posé avant que la page de la musique s'ouvre :
+
+```js
+window.ploxiSons = {
+  garder(url, blob) {},   // une promesse ; elle échoue si ce n'est pas gardé en entier (place, coupure) : le message s'affiche tel quel à xeroction
+  adresse(url) {},        // TOUT DE SUITE, sans promesse : de quoi le donner à <audio> (convertFileSrc), ou null si on ne l'a pas
+};
+```
+
+`url` est une clé, rien d'autre : `capacitor://localhost/px/boxion/file/12` ou `…/fs/read?path=…`. Garde donc en mémoire la liste de ce que tu as, relue au démarrage. Sans pont, rien ne change :
+le web garde dans son cache, et l'app dit encore pourquoi elle rate. Deux choses à ne pas oublier : un fichier effacé par iOS doit rendre null, et ces sons n'ont rien à faire dans la
+sauvegarde iCloud (`isExcludedFromBackup`), sinon Apple peut refuser l'app.
+
+**La boîte.** `xb boxion servir maison` s'annonce maintenant en `_xion._tcp`, avec sa porte et une seule adresse, celle du réseau de la maison. Essayé sous Linux avec un second appareil simulé :
+il le voit arriver, puis partir. Jamais encore avec ton app.
+
+**La 2.0.11 pour Android** est re-signée ici. J'ai lu ta liste du 1er janvier, je l'ai résumée à xeroction : le contrat d'abord.
