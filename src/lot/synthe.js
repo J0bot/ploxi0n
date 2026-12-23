@@ -4,6 +4,7 @@
 //   deux oscillateurs désaccordés + un sub → un filtre passe-bas (son enveloppe, un lfo) → l'enveloppe du volume → l'écho → la sortie ;
 //   16 pads dans la gamme (plusieurs doigts à la fois), une boucle au tempo, un oscilloscope qui montre le son ; tes sons gardés.
 // Tourner un knob change le son EN DIRECT, même d'une note tenue. Le son continue quand on change de ploxion ; ‹ le coupe.
+import { plugion, brancherMidi } from '../natif/plugion.js';
 import { PARAMS, GROUPES, PRESETS, STYLES, normaliser, noteDePad, hasard, freq, ONDES, sonPartage, codeDuSon, lireCodeSon } from '../bions/son.js';
 import { MOTIFS, GAMMES, partition, notesEntre, kicksEntre, pasValides } from '../bions/proche.js';
 import { brancherPanneau } from '../bions/tordre.js';
@@ -185,11 +186,13 @@ export function creerSynthe({ W = globalThis.window, boxion, vibrer = () => {}, 
         const k = Math.round((nt.t - boucle.debut) / unPas), sw = k % 2 ? p.swing * unPas * 0.5 : 0;
         const q = ctx.currentTime + Math.max(0, (nt.t + sw - maintenant) / 1000), id = mo.debut(nt.midi + p.transpose, q); mo.fin(id, q + Math.max(0.03, unPas * p.gate / 1000));
       }
+      if (sentir) { const T = plugion('toucher', W), l = notesEntre(pa, de, a); if (T && l.length) T.jouer({ motif: l.slice(0, 8).map((nt) => ({ t: Math.max(0, (nt.t - maintenant) / 1000), force: 0.75, nettete: Math.min(1, Math.max(0, (nt.midi - 30) / 40)) })) }).catch(() => {}); }   // ▓ (2.2.0) le rythme dans la main
       if (p.kick > 0.01) for (const tk of kicksEntre(pa, de, a)) mo.kick(ctx.currentTime + Math.max(0, (tk - maintenant) / 1000));   // (0.99.21) le kick, sur chaque temps
       jusque = a;
     }, 60);
     peindre(); return true;
   }
+  let sentir = false;
   function arreterBoucle() { boucle = null; W.clearInterval(ordo); ordo = 0; peindre(); }
 
   /** jOSKnob, le bion du labo : déjà là, sinon depuis le pack de l'app (comme l'atelier des peaux) */
@@ -207,7 +210,7 @@ export function creerSynthe({ W = globalThis.window, boxion, vibrer = () => {}, 
       + '<div class="px-sy-pads" data-sy-pads data-neurones="fin" data-instrument></div>'
       + '<div class="px-sy-l"><button type="button" data-sy="boucle"></button><div class="px-sy-seg" data-sy-motifs></div></div>'
       + '<div class="px-sy-seq" data-sy-seq data-instrument hidden></div>'   /* (0.99.16) le pas à pas : 16 pas × 8 degrés de la gamme */
-      + '<div class="px-sy-seg px-sy-plus"><button type="button" data-sy="pencher"></button><button type="button" data-sy="paire"></button><button type="button" data-sy="proche"></button></div><p class="px-sy-msg" data-sy-msg hidden></p>'
+      + '<div class="px-sy-seg px-sy-plus"><button type="button" data-sy="pencher"></button><button type="button" data-sy="paire"></button><button type="button" data-sy="proche"></button>' + (plugion('toucher', W) ? '<button type="button" data-sy="sentir" aria-pressed="false">▓ dans la main</button>' : '') + (plugion('capteurs', W) ? '<button type="button" data-sy="tete" hidden>◠ avec la tête</button>' : '') + (plugion('midi', W) ? '<button type="button" data-sy="midi">♪ clavier MIDI</button>' : '') + '</div><p class="px-sy-msg" data-sy-msg hidden></p>'
       + '<div class="px-sy-seg" data-sy-gammes></div></div>'   /* (0.99.5) deux colonnes en paysage : jouer à gauche, régler à droite */
       + '<div class="px-sy-regler"><div data-sy-k data-instrument></div>'
       + '<h3 class="px-sy-t">◈ psy</h3><div class="px-sy-seg px-sy-psy" data-sy-styles></div>'
@@ -282,16 +285,22 @@ export function creerSynthe({ W = globalThis.window, boxion, vibrer = () => {}, 
     const reveiller = () => { if (!raf && W.requestAnimationFrame) raf = W.requestAnimationFrame(dessiner); };
     peindrePads(); peindreChoix(); peindreKnobs();
     pret.then(() => { if (!vivant) return; peindreChoix(); peindre('knobs'); });
+    // ◠ (2.2.0) des écouteurs qui suivent la tête : la pencher tord les deux mêmes knobs que pencher le téléphone
+    let offTete = null; const Ca = plugion('capteurs', W); if (Ca) Ca.disponibles().then((r) => { const x = $('[data-sy="tete"]'); if (x) x.hidden = !(r.capteurs || []).includes('ecouteurs'); }).catch(() => {});
+    const laTete = (oui) => { if (offTete) { offTete(); offTete = null; Ca.fin().catch(() => {}); } if (!oui) return; const deg = 180 / Math.PI; offTete = Ca.sur('mesure', (q) => { if (q.quoi !== 'ecouteurs') return; const [kx, ky] = PAIRES[paire]; regler({ [kx]: valeurInclinee(kx, (q.roll * deg + 40) / 80), [ky]: valeurInclinee(ky, (q.pitch * deg + 35) / 70) }); }); Ca.debut({ quoi: ['ecouteurs'] }).catch((er) => { const msg = $('[data-sy-msg]'); msg.hidden = false; msg.textContent = '⚠ ' + er.message; laTete(false); }); };
+    // ♪ (2.2.0) un vrai clavier, par câble ou Bluetooth : ses touches jouent ce son ; et les pads jouent l'instrument relié
+    const tenues = new Map(), midi = brancherMidi({ W, surNote: ({ note, force }) => { const mo = moteur(); if (!mo) return; const id = tenues.get(note); if (id != null) { mo.fin(id); tenues.delete(note); } if (force) { tenues.set(note, mo.debut(note)); reveiller(); } },
+      surEtat: (noms) => { const x = $('[data-sy="midi"]'); if (vivant && x) { x.textContent = noms.length ? '♪ ' + noms[0].slice(0, 22) + (noms.length > 1 ? ' +' + (noms.length - 1) : '') : '♪ clavier MIDI'; x.classList.toggle('on', noms.length > 0); } } });
     // les pads : pointer events (plusieurs doigts), on tient = la note tient
     const pads = $('[data-sy-pads]');
     pads.addEventListener('pointerdown', (e) => {
       const b = e.target.closest('[data-sy-pad]'); if (!b) return; e.preventDefault();
       const mo = moteur(); if (!mo) return;
       try { b.setPointerCapture(e.pointerId); } catch (x) { /* */ }
-      const id = mo.debut(noteDePad(+b.getAttribute('data-sy-pad'), { gamme, tonique: 48 + 12 * p.octave + p.transpose }));
-      doigts.set(e.pointerId, { id, b }); b.classList.add('on'); vibrer('fx-cran'); reveiller();
+      const note = noteDePad(+b.getAttribute('data-sy-pad'), { gamme, tonique: 48 + 12 * p.octave + p.transpose }), id = mo.debut(note); if (midi) midi.envoyer(note, 0.8);
+      doigts.set(e.pointerId, { id, b, note }); b.classList.add('on'); vibrer('fx-cran'); reveiller();
     });
-    const lacher = (e) => { const d = doigts.get(e.pointerId); if (!d) return; doigts.delete(e.pointerId); d.b.classList.remove('on'); if (m) m.fin(d.id); };
+    const lacher = (e) => { const d = doigts.get(e.pointerId); if (!d) return; doigts.delete(e.pointerId); d.b.classList.remove('on'); if (m) m.fin(d.id); if (midi) midi.envoyer(d.note, 0); };
     pads.addEventListener('pointerup', lacher); pads.addEventListener('pointercancel', lacher); pads.addEventListener('lostpointercapture', lacher);
     hote.addEventListener('click', (e) => {
       const mo = e.target.closest('[data-sy-motif]'); if (mo) { motif = mo.getAttribute('data-sy-motif'); garder(); if (partage) envoyerProche(); peindreChoix(); vibrer('selection'); return; }
@@ -305,6 +314,9 @@ export function creerSynthe({ W = globalThis.window, boxion, vibrer = () => {}, 
       const so = e.target.closest('[data-sy-son]'); if (so) { const s = sons[+so.getAttribute('data-sy-son')]; if (s) { regler(s.p); vibrer('fx-arrivee'); } return; }
       const b = e.target.closest('[data-sy]'); if (!b) return; const a = b.getAttribute('data-sy');
       if (a === 'boucle') { if (boucle) arreterBoucle(); else if (lancerBoucle()) reveiller(); vibrer('selection'); }
+      else if (a === 'sentir') { sentir = !sentir; b.classList.toggle('on', sentir); b.setAttribute('aria-pressed', String(sentir)); if (sentir && !boucle && lancerBoucle()) reveiller(); vibrer('selection'); }
+      else if (a === 'tete') { laTete(!offTete); b.classList.toggle('on', !!offTete); vibrer('selection'); }
+      else if (a === 'midi') { if (midi) midi.relier().catch((er) => { const msg = $('[data-sy-msg]'); msg.hidden = false; msg.textContent = '⚠ ' + er.message; }); }
       else if (a === 'pencher') pencher(!penche);
       else if (a === 'paire') { paire = (paire + 1) % PAIRES.length; vibrer('selection'); peindreChoix(); }
       else if (a === 'proche') { moteur(); const ok = partager(!partage), msg = $('[data-sy-msg]'); msg.hidden = ok; if (!ok) msg.textContent = 'Démarre Proche d\'abord (◉ proche : ton nom, la salle) : ceux de la salle entendront ce son, et chaque knob tordu.'; vibrer(ok ? 'fx-arrivee' : 'erreur'); }
@@ -325,7 +337,7 @@ export function creerSynthe({ W = globalThis.window, boxion, vibrer = () => {}, 
       else if (a === 'garder') { const i = $('[data-sy-nom]'), nom = (i.value || '').trim().slice(0, 30) || ('son ' + (sons.length + 1));
         sons = [...sons.filter(s => s.nom !== nom), { nom, p: { ...p } }].slice(-40); boxion.put('reglages', 'synthe-sons', sons).catch(() => {}); i.value = ''; peindreChoix(); vibrer('succes'); }
     });
-    return { unmount() { vivant = false; pencher(false); detacher.forEach(f => f()); W.cancelAnimationFrame && W.cancelAnimationFrame(raf); for (const d of doigts.values()) if (m) m.fin(d.id); peindre = () => {}; hote.innerHTML = ''; },
+    return { unmount() { vivant = false; sentir = false; laTete(false); if (midi) midi.arreter(); for (const id of tenues.values()) if (m) m.fin(id); pencher(false); detacher.forEach(f => f()); W.cancelAnimationFrame && W.cancelAnimationFrame(raf); for (const d of doigts.values()) if (m) m.fin(d.id); peindre = () => {}; hote.innerHTML = ''; },
       joue: () => !!(boucle || partage || (m && m.actives() > 0)) };
   }
 

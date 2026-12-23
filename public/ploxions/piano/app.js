@@ -359,12 +359,19 @@
         // Focus root so keyboard works immediately
         setTimeout(function(){ root.focus(); }, 0);
 
+        /* ♪ (2.2.0) un vrai clavier MIDI, par câble ou Bluetooth : ses touches jouent, et allument celles de l'écran */
+        var NOMS = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], midiIci = window.jOSMidi ? window.jOSMidi.brancher({
+            surNote: function(n){ var label = NOMS[n.note % 12] + (Math.floor(n.note / 12) - 1); if(n.force){ noteOn(label, n.note); setActive(label, true); status(label.replace('#','♯') + ' — ' + midiToHz(n.note).toFixed(1) + ' Hz'); } else stopNote(label); },
+            surEtat: function(noms){ if(noms.length) status('♪ ' + noms.join(', ') + ' : joue dessus'); }
+        }) : null;
+
         /* ── Unmount ─────────────────────────────────────── */
         function unmount(){
             // Stop all active voices
             Object.keys(voices).forEach(function(label){ noteOff(label); });
             // Droit au silence : métronome + abonnements bus
             stopMetro();
+            if(midiIci) midiIci.arreter();
             busOffs.forEach(function(off){ try{ if(off) off(); }catch(e){} });
             busOffs = [];
             // Remove global listeners

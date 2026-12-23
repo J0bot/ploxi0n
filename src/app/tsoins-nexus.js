@@ -1,5 +1,7 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1798032407000,"Les deux sorties du 1er janvier : le mode bion sur l'App Store, le mode xeroction sur invitation ; chaque version dit son nom, et l'APK sait prendre une clé fix"],
+export const COMMITS = [[1798038343000,"Ce qui manque pour finir les plugions (docs/PLUGIONS.md) ; le Bluetooth de Proche et VLC peuvent revenir dans les builds lancés par un push"],
+  [1798033095000,"Le mode bion s'ouvre sur l'accueil normal ; l'écran au téléphone couché s'appelle « Écran couché »"],
+  [1798032407000,"Les deux sorties du 1er janvier : le mode bion sur l'App Store, le mode xeroction sur invitation ; chaque version dit son nom, et l'APK sait prendre une clé fix"],
   [1798016899000,"Le build complet 355 (2.1.0) est chez Apple"],
   [1798015915000,"2.1.0 : le build xeroction complet, avec tous les plugions [plugions] [widgets] [notifs] [coffre] [xeroction] [tunnel]"],
   [1798012626000,"2.1.0 : les trois défauts trouvés par RS-B (la clé de Proche dans la sauvegarde, la musique effacée, l'IPv6), et un APK fermé, deux fois plus petit"],

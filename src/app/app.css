@@ -301,9 +301,9 @@ html.px-telecommande #ploxi0n.px-mode-ploxion .px-ecran>.px-barre:first-child{pa
 html.px-telecommande .px-scene>.px-hote:not(.px-flottant):not(.px-pip):not(.px-cadre){border-top:var(--px-haut) solid transparent}
 .px-scene>.px-hote{background-color:var(--px-hote-fond,transparent);background-image:var(--px-hote-image,none);background-origin:border-box;background-repeat:no-repeat}
 /* ---- ⧗ le composeur de tsoin et le journal ---- */
-.px-tsoin textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:13px;border:2px solid var(--bord2);background:var(--creux);color:var(--txt);font:16px var(--police);margin:2px 0 8px;resize:none}
+.px-tsoin textarea{flex:none;min-height:104px;width:100%;box-sizing:border-box;padding:12px;border-radius:13px;border:2px solid var(--bord2);background:var(--creux);color:var(--txt);font:16px var(--police);margin:2px 0 8px;resize:none}
 .px-tsoin .px-puces{margin:4px 0}
-.px-tsoin-photo{display:block;max-width:100%;max-height:160px;border-radius:12px;margin:6px 0;border:2px solid var(--bord)}
+.px-tsoin-photo{display:block;align-self:flex-start;flex:none;object-fit:contain;max-width:100%;max-height:160px;border-radius:12px;margin:6px 0;border:2px solid var(--bord)}
 .px-journal{padding:12px 14px 110px}
 .px-journal h3{font:600 .7rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:18px 0 6px}
 .px-ligne-tsoin{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--filet)}
@@ -2469,3 +2469,10 @@ html.px-xx-on{--px-haut:calc(var(--safe-area-inset-top, env(safe-area-inset-top,
 .px-pn-l{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:54px;box-sizing:border-box}.px-pn-l+.px-pn-l{border-top:1px solid rgba(178,140,255,.12)}
 .px-pn-l>span{flex:1;min-width:0;line-height:1.3;overflow-wrap:anywhere}.px-pn-l small{display:block;opacity:.72;font-size:13px;margin-top:3px}
 .px-pn-l>button{flex:none;min-height:44px;padding:0 14px}.px-pn-t{margin:0 2px 8px;opacity:.72;font-size:13px}
+/* ◈ (2.2.0) les plugions dans leurs ploxions : l'agenda, les feuilles, ce qui est détouré, Autour, la distance */
+.px-pn-l.en-cours{background:rgba(178,140,255,.12)}.px-pn-l b{font-variant-numeric:tabular-nums}.px-ag-f{padding:14px;display:grid;gap:10px}.px-ag-f .px-bd-l{margin:0}.px-ag-f input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:2px solid var(--bord2);background:var(--creux);color:var(--txt);font:16px var(--police);color-scheme:dark}
+.px-pa-p{display:flex;gap:10px;overflow-x:auto;margin:8px 0}.px-pa-p img{height:190px;border-radius:8px;background:#fff}.px-pa-t{white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+.px-sc-feuille .px-sc-dec,.px-gl-g-media img.damier{background:repeating-conic-gradient(#2a2438 0 25%,#17122280 0 50%) 0 0/22px 22px;border-radius:10px}.px-sc-feuille .px-sc-dec{display:block;width:auto;max-width:100%;max-height:260px;margin:0 auto 10px}
+.px-au-r{display:flex;align-items:center;gap:8px}.px-au-r>.px-au-l{flex:1;min-width:0}.px-au-r>.px-au-n{flex:1;min-width:0}.px-au-r>button:not(.px-au-l){flex:none;min-width:46px;min-height:46px}.px-au-r small{display:block}.px-autour .px-au-q{display:flex}.px-ag .px-gros{width:100%;margin:0 0 18px}.px-au-q input{flex:1;min-width:0;padding:11px 12px;border-radius:12px;border:2px solid var(--bord2);background:var(--creux);color:var(--txt);font:16px var(--police)}.px-au-q button{flex:none;min-width:50px}
+.px-pr-uwb{align-self:center;font-size:13px;opacity:.8}.px-pr-trad{display:inline-block;margin-top:3px;opacity:.85}
+.px-gl-grand .px-gl-g-bas{flex-wrap:wrap;justify-content:center;row-gap:8px}.px-gl-grand .px-gl-g-bas>button{width:auto;max-width:none;flex:0 0 auto;white-space:nowrap;padding-left:12px;padding-right:12px}

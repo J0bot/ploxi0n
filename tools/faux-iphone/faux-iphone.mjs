@@ -34,7 +34,9 @@ const LABO_REEL = (() => { const i = opts.indexOf('--labo'); return i >= 0 && op
 if (android) { for (const k of Object.keys(plugins)) if (/^Ploxi/.test(k)) delete plugins[k];
   plugins.PloxiAccueil = ['estAccueil', 'choisir', 'applis', 'lancer', 'reglages'].map(name => ({ name, rtype: 'promise' }));
   // (0.99.48) PloxiBLE.java (0.99.41) : le maillage d'Android, déclaré comme le Java le déclare (demarrer, arreter, envoyer ; « pair », « message »)
-  plugins.PloxiBLE = ['demarrer', 'arreter', 'envoyer'].map(name => ({ name, rtype: 'promise' })); }
+  plugins.PloxiBLE = ['demarrer', 'arreter', 'envoyer'].map(name => ({ name, rtype: 'promise' }));
+  // (2.2.0) les plugions (jOSNatif.agenda, langue, câble…) : leurs gestes lus dans le Java du moment
+  for (const n of ['PloxiAgenda', 'PloxiLangue', 'PloxiDocument', 'PloxiCapteurs', 'PloxiEcoute', 'PloxiToucher', 'PloxiMidi', 'PloxiEcran', 'PloxiUsb', 'PloxiLieux']) plugins[n] = [...readFileSync(path.join(RACINE, 'android/app/src/main/java/ch/j0bot/ploxi0n', n + '.java'), 'utf8').matchAll(/@PluginMethod[^;{]*?void\s+(\w+)\s*\(/g)].map((m) => ({ name: m[1], rtype: 'promise' })); }
 const web = opts.includes('--web');
 const iScript = opts.indexOf('--script'); const scriptEtapes = iScript >= 0 ? opts[iScript + 1] : null;
 const bridge = readFileSync(path.join(RACINE, 'node_modules/@capacitor/ios/Capacitor/Capacitor/assets/native-bridge.js'), 'utf8');
@@ -418,7 +420,7 @@ function repondre0({ pluginId, methodName, options, callbackId }) {
   if (!plugins[pluginId]) return { success: false, error: { message: `"${pluginId}" plugin is not implemented on ios`, code: 'UNIMPLEMENTED' } };
   // (2.0.11) REFUS=1 : une personne qui dit non à tout ce qu'iOS demande (comme un vérificateur d'Apple)
   if (process.env.REFUS && (/^(PloxiContacts|PloxiGalerie|PloxiReveil|Health|Geolocation|Camera|BluetoothLe|PloxiVeille|PloxiVocal)$/.test(pluginId) && !/^(isAvailable|etat|dispo)$/.test(methodName) || /^(position|contacts|galerie|photo|dicter|ecouter|sante)/i.test(methodName) || (/Permissions?$/.test(methodName)))) return /Permissions?$/.test(methodName) ? { success: true, data: { display: 'denied', location: 'denied', camera: 'denied', photos: 'denied', state: 'denied' } } : { success: false, error: { message: 'User denied access', code: 'DENIED' } };
-  const f = natif[pluginId] && natif[pluginId][methodName];
+  const f = (globalThis.fauxNatif && globalThis.fauxNatif[pluginId] && globalThis.fauxNatif[pluginId][methodName]) || (natif[pluginId] && natif[pluginId][methodName]);   // (2.2.0) un parcours remplace une réponse : globalThis.fauxNatif = { PloxiX: { geste: (o) => … } }
   if (!f) { const k = pluginId + '.' + methodName; nonSimules.set(k, (nonSimules.get(k) || 0) + 1); return { success: true, data: {} }; }
   try { const x = f(options || {}); if (x && typeof x.then === 'function') return x.then((data) => ({ success: true, data: data || {} }), (e) => ({ success: false, error: { message: e.message } }));   // (2.0.3) une vraie requête
     return { success: true, data: x || {} }; } catch (e) { return { success: false, error: { message: e.message } }; }

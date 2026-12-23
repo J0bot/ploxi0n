@@ -34,16 +34,16 @@ export function prochains(l, maintenant, n = 8) {
 const deux = (n) => (n < 10 ? '0' : '') + n;
 const jour = (t) => { const d = new Date(t); return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()); };
 
-/** fetch : celui du shim (relayé au labo en mode connecté) ; ecrire(texte) : la clé « ploxi0n.agenda » ; connecte() : le mode connecté */
-export function creerAgenda({ fetch: f, ecrire = () => {}, maintenant = () => Date.now(), connecte = () => true, jours = 14 } = {}) {
+/** ici() : (2.2.0) les rendez-vous du téléphone, déjà lus avec son accord (src/lot/agenda.js) ; ils suffisent, sans labo.
+ *  fetch : celui du shim (relayé au labo en mode connecté) ; ecrire(texte) : la clé « ploxi0n.agenda » ; connecte() : le mode connecté */
+export function creerAgenda({ fetch: f, ecrire = () => {}, maintenant = () => Date.now(), connecte = () => true, jours = 14, ici = async () => [] } = {}) {
   let der = '';
   async function maj() {
-    if (!connecte()) return null;
-    const t = maintenant();
-    const r = await f('/px/calendrier/donnees.json?de=' + jour(t) + '&a=' + jour(t + jours * 864e5), { headers: { Accept: 'application/json' } });
-    if (!r || !r.ok) return null;
-    const j = await r.json().catch(() => null); if (!j) return null;
-    const l = prochains(extraireEvenements(j), t);
+    const t = maintenant(), miens = extraireEvenements({ evenements: await ici().catch(() => []) }); let j = null;
+    if (connecte()) { const r = await f('/px/calendrier/donnees.json?de=' + jour(t) + '&a=' + jour(t + jours * 864e5), { headers: { Accept: 'application/json' } }).catch(() => null); j = r && r.ok ? await r.json().catch(() => null) : null; }
+    if (!j && !miens.length) return null;
+    // le même rendez-vous des deux côtés (le calendrier du labo abonné dans le téléphone) : une seule fois
+    const deja = new Set(), l = prochains([...miens, ...extraireEvenements(j)].filter((e) => { const k = e.debut + '|' + e.titre.toLowerCase(); return !deja.has(k) && deja.add(k); }), t);
     const texte = JSON.stringify({ evenements: l, le: t });
     const k = JSON.stringify(l); if (k !== der) { der = k; ecrire(texte); }
     return l;

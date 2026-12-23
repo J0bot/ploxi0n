@@ -50,10 +50,10 @@ export function brancherPlugionsNatifs({ W = globalThis.window, charger = regist
     for (const m of d.gestes) x[m] = (o) => { const r = raison(d, m); return r ? Promise.reject(new Error(r)) : P[m](o || {}); };
     x.sur = (ev, f) => { if (raison(d) || !(d.evenements || []).includes(ev)) return () => {}; const h = P.addListener(ev, f); return () => { Promise.resolve(h).then((y) => y && y.remove && y.remove()).catch(() => {}); }; };
     if (!(d.id in api)) api[d.id] = x;
-    return { ...d, x, raison: () => raison(d) };
+    return { ...d, x, raison: (geste) => raison(d, geste) };
   });
   const avant = typeof api.capacites === 'function' ? api.capacites.bind(api) : () => [];
   api.capacites = () => [...avant(), ...liste.filter((d) => !d.raison()).map((d) => d.id)];
-  api.peut = (id) => { const d = liste.find((y) => y.id === id); return d ? !d.raison() : avant().includes(id); };
+  api.peut = (id, geste) => { const d = liste.find((y) => y.id === id); return d ? !d.raison(geste) : avant().includes(id); };
   return liste;
 }

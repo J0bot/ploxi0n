@@ -7,6 +7,7 @@
 //   - les portes : ⧗ dans le dock (HUD), un geste de bord (« les deux · bas » par défaut), Siri (« Tell ploxi0n note … »),
 //     et jOSNatif.tsoin({ texte, genre }) pour les ploxions.
 import { MAGASIN } from '../app/magasin.js';
+import { plugion, dicterDans, imageDe } from './plugion.js';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const GENRES = [['fait', '⧗ fait'], ['idee', '💡 idée'], ['note', '📝 note'], ['humeur', '🌡 humeur'], ['but', '🎯 but'], ['dodo', '☾ dodo'], ['reveil', '☀ réveil']];
 // ☾ (0.64, RS-7 : « un moyen facile de dire quand je vais me coucher : dans le bouton tsoin, la santé, le sommeil, et là : dodo ; et on pourra
@@ -42,6 +43,7 @@ export function creerTsoinNatif({ W = globalThis.window, boxion, vibrer = () => 
       const ici = contexte();
       const st = { genre: pre.genre || 'fait', photo: null, lieu: null, vocalId: null, ploxion: ici, enreg: false };
       const f = D.createElement('div'); f.className = 'px-voile px-tsoin';
+      const dictee = dicterDans(() => f.querySelector('[data-texte]'), { W, surEtat: () => { if (f.isConnected) peindre(); } });   // 〰 (2.2.0) mot après mot, sans clavier
       const peindre = () => {
         const garde = f.querySelector('[data-texte]'), val = garde ? garde.value : (pre.texte || '');
         f.innerHTML = '<div class="px-tiroir"><p class="px-ft">⧗ un tsoin · ' + new Date().toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' }) + '</p>'
@@ -53,12 +55,14 @@ export function creerTsoinNatif({ W = globalThis.window, boxion, vibrer = () => 
           + '<button data-j="photo" class="px-puce' + (st.photo ? ' on' : '') + '">📷 ' + (st.photo ? 'photo ✓' : 'photo') + '</button>'
           + '<button data-j="lieu" class="px-puce' + (st.lieu ? ' on' : '') + '">📍 ' + (st.lieu ? 'lieu ✓' : 'lieu') + '</button>'
           + (vocal ? '<button data-j="vocal" class="px-puce' + (st.enreg ? ' px-rec on' : st.vocalId ? ' on' : '') + '">' + (st.enreg ? '■ arrêter' : st.vocalId ? '🎙 vocal ✓' : '🎙 vocal') + '</button>' : '')
+          + (dictee ? '<button data-j="dicter" class="px-puce' + (dictee.enCours() ? ' px-rec on' : '') + '">' + (dictee.enCours() ? '■ fini' : '〰 dicter') + '</button>' : '')
+          + (plugion('dessin', W) ? '<button data-j="dessin" class="px-puce">✎ dessiner</button>' : '') + (plugion('papier', W) ? '<button data-j="papier" class="px-puce">▤ une feuille</button>' : '')
           + (ici ? '<button data-j="ploxion" class="px-puce' + (st.ploxion ? ' on' : '') + '">⧉ ' + esc(ici) + '</button>' : '')
           + '</div><p class="px-sous" data-msg></p>'
           + '<div class="px-tuto-btn"><button data-j="annuler">annuler</button><button class="p" data-j="ok">noter</button></div></div>';
       };
       const msg = (m) => { const p = f.querySelector('[data-msg]'); if (p) p.textContent = m; };
-      const fermer = (r) => { f.remove(); fin(r); if (W.jOSMiniDock) W.jOSMiniDock.retirer('tsoin-brouillon'); };
+      const fermer = (r) => { if (dictee && dictee.enCours()) dictee.fin().catch(() => {}); f.remove(); fin(r); if (W.jOSMiniDock) W.jOSMiniDock.retirer('tsoin-brouillon'); };
       // ▤ (0.51) toucher à côté avec du texte = le MINIMISER : un mini dock « ⧗ brouillon » le rouvre tel quel (annuler = le jeter)
       const minimiser = () => {
         const texte = (f.querySelector('[data-texte]') || {}).value || '', genre = st.genre;
@@ -79,6 +83,9 @@ export function creerTsoinNatif({ W = globalThis.window, boxion, vibrer = () => 
         try {
           if (j === 'annuler') return fermer(null);
           if (j === 'photo') { if (st.photo) st.photo = null; else { const p = await nj().photo({ source: 'galerie' }); if (p && p.length > MAX_PHOTO) throw new Error('photo trop lourde'); st.photo = p || null; } return peindre(); }
+          if (j === 'dicter') { await dictee.basculer(); return; }
+          if (j === 'dessin') { const r = await plugion('dessin', W).ouvrir({}); if (r && !r.annule) st.photo = await imageDe(r.image, { W, max: 1200 }); return peindre(); }
+          if (j === 'papier') { const r = await plugion('papier', W).scanner({}); if (!r || r.annule || !r.pages.length) return; const ta = f.querySelector('[data-texte]'), t = r.pages.map((x) => x.texte).filter(Boolean).join('\n').trim(); if (t) ta.value = (ta.value ? ta.value + '\n' : '') + t.slice(0, 1800); st.photo = await imageDe(r.pages[0].chemin, { W, max: 1200 }).catch(() => null); return peindre(); }
           if (j === 'lieu') { st.lieu = st.lieu ? null : await nj().position(); return peindre(); }
           if (j === 'ploxion') { st.ploxion = st.ploxion ? null : ici; return peindre(); }
           if (j === 'vocal') {

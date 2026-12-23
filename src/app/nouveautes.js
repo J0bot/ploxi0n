@@ -8,6 +8,15 @@
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 import { versionDite } from './magasin.js';
 export const NOUVEAUTES = [
+  { v: '2.2.0', titre: 'Tout est branché', points: [
+    '▦ Agenda : tes rendez-vous et tes rappels, ceux du téléphone ; il propose le réveil de demain, et nourrit le widget sans le labo',
+    '▤ Le Scanner lit une feuille de papier, la traduit, en fait un PDF, l\'imprime ; il traduit une étiquette et détoure un objet. La Galerie détoure aussi',
+    '⧗ Un tsoin se dicte mot après mot, se dessine, ou se scanne',
+    '♪ Un vrai clavier MIDI joue le Synthé et le Piano ; le rythme se sent dans la main, et la tête tord le son',
+    '⌖ Autour cherche un endroit, te prévient en arrivant, dit la pression de l\'air et nomme les sons',
+    '⟷ Proche mesure la distance au centimètre quand l\'autre dit oui, et traduit un message',
+    '⎓ Sur Android, bion-1 parle par le câble',
+  ] },
   { v: '2.1.0', titre: 'Tout ce que le téléphone sait faire', points: [
     '◈ Plugions : ton agenda, le papier scanné, la traduction, la dictée, les capteurs, le MIDI, l\'écran filmé, les lieux ; chacun s\'essaie d\'un geste',
     '🤖 Android a maintenant ce que l\'iPhone avait : contacts, galerie, réveil, vocal, veille, lecteur, partage, widgets, tuiles, et le câble vers bion-1',

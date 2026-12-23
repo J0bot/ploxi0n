@@ -4,6 +4,7 @@
 // Le son sort par un <audio> (MediaStreamDestination) : iOS le traite comme une lecture (le mode audio d'arrière-plan de l'app) et le routeur
 // ne l'endort pas (un <audio> qui joue). Un minuteur (15, 30, 60 min) baisse le volume doucement puis coupe.
 // boxion_local « reglages/ambiances » = { volumes: { pluie: 0.4, … }, maitre } : le mélange revient à la prochaine ouverture.
+import { plugion } from '../natif/plugion.js';
 export const SONS = [
   ['pluie', 'pluie', '⁝'], ['vent', 'vent', '≋'], ['vagues', 'vagues', '∿'], ['feu', 'feu', '△'],
   ['orage', 'orage', 'ϟ'], ['ruisseau', 'ruisseau', '≈'], ['rose', 'bruit rose', '░'], ['brun', 'bruit brun', '▒'],
@@ -51,9 +52,11 @@ export function creerAmbiances({ W = globalThis.window, boxion, Contexte = W.Aud
     const sons = new Map();
     hote.innerHTML = '<div class="px-page px-ambiances" data-neurones="fin"><p class="px-grave">≈ ambiances</p><p class="px-sous">mélange les sons ; ils continuent quand tu passes à un autre ploxion ou que tu minimises (▁) ; ‹ les coupe</p><div data-amb-sons data-neurone></div>'
       + '<div class="px-amb-b"><label>volume <input type="range" min="0" max="1" step="0.01" data-amb-maitre></label><div class="seg" data-amb-min>' + MINUTEURS.map(m => '<button type="button" data-amb-min="' + m + '" data-neurone' + (m ? '' : ' aria-label="sans fin"') + '>' + (m ? m + ' min' : '∞') + '</button>').join('') + '</div>'
+      + (plugion('ecran', W) ? '<button type="button" data-amb-sortie data-neurone>⇪ sur une enceinte</button>' : '')
       + '<button type="button" data-amb-tout data-neurone>■ tout couper</button></div></div>';
     const liste = hote.querySelector('[data-amb-sons]');
     liste.innerHTML = SONS.map(([k, n, g]) => '<label class="px-amb-l"><span class="g">' + esc(g) + '</span><span class="n">' + esc(n) + '</span><input type="range" min="0" max="1" step="0.01" value="0" data-amb="' + k + '"></label>').join('');
+    const so = hote.querySelector('[data-amb-sortie]'); if (so) so.addEventListener('click', () => plugion('ecran', W).airplay({}).catch((e) => { so.textContent = '⚠ ' + ((e && e.message) || e); }));   // ⇪ (2.2.0) le choix d'Apple ou d'Android
     const demarrer = () => {
       if (ctx || !Contexte) return !!ctx;
       ctx = new Contexte(); tampons = bruits(ctx);

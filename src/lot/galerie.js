@@ -10,6 +10,7 @@
 // celles où il y a des glyphes ; en grand, « ◭ 3d » lève le glyphe de la photo. Ce qui a été regardé reste noté (localStorage) : rien n'est revu.
 
 import { direRefus } from '../app/refus.js';
+import { plugion, imageDe } from '../natif/plugion.js';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const PUCES = [['tout', '▦', 'tout'], ['videos', '▷', 'vidéos'], ['favoris', '♥', 'favoris'], ['lieux', '⌖', 'avec un lieu'], ['cejour', '◷', 'ce jour-là'], ['glyphes', '◈', 'glyphes']];
 const PAGE = 1500, PAR_DESSIN = 240, PAQUET = 60;
@@ -136,7 +137,7 @@ export function creerGalerie({ W = globalThis.window, plugin = null, convertir =
   }
 
   // ---- en grand ----------------------------------------------------------------------------------------------------------------------
-  let voile = null, courantF = null;
+  let voile = null, courantF = null, decoupe = '';
   function fermerGrand() { if (voile) { voile.remove(); voile = null; } grand = -1; courantF = null; }
   async function ouvrirGrand(i) {
     const x = vus[i]; if (!x) return; grand = i; courantF = null; zonesGrand = null;
@@ -151,6 +152,9 @@ export function creerGalerie({ W = globalThis.window, plugin = null, convertir =
         if (k === 'av' || k === 'ap') { ouvrirGrand(grand + (k === 'ap' ? 1 : -1)); return; }
         if (k === 'carte' && carte && y) { carte({ lat: y.lat, lng: y.lng, nom: 'photo du ' + new Date(y.t).toLocaleDateString('fr-CH') }); return; }
         if (k === 'g3d' && glyphesBion) { ouvrir3D(b.getAttribute('data-z')); return; }
+        if (k === 'detourer') { const m = voile.querySelector('[data-glg-media] img:not(.flou)'), D1 = plugion('papier', W); if (!m || !D1) { info('la photo arrive…'); return; } info('◩ je cherche les bords…');
+          try { const r = await D1.detourer({ image: await imageDe(m.src, { W, max: 2000, qualite: 0.92 }) }); decoupe = r.base64; m.src = 'data:image/png;base64,' + decoupe; m.classList.add('damier'); b.setAttribute('data-glg', 'garder-decoupe'); b.textContent = '⤓ dans Photos'; info('◩ ' + r.l + ' × ' + r.h); vibrer('succes'); } catch (er) { info('⚠ ' + ((er && er.message) || er)); } return; }
+        if (k === 'garder-decoupe') { try { await plugion('papier', W).garder({ image: decoupe }); info('✓ dans Photos'); vibrer('succes'); } catch (er) { info('⚠ ' + ((er && er.message) || er)); } return; }
         const f = await fichier(); if (!f) { info('pas encore lue'); return; }
         if (k === 'partager' && partager) { try { await partager(f); } catch (er) { /* annulé */ } return; }
         if (k === 'boxion' && versBoxion) { info('j\'envoie…'); const ok = await versBoxion(f, 'Photos/' + f.name).catch(() => false); info(ok === null ? 'pas de boxion relié' : ok ? '⬡ dans ton boxion (Photos)' : 'pas envoyée'); vibrer(ok ? 'succes' : 'erreur'); }
@@ -159,7 +163,7 @@ export function creerGalerie({ W = globalThis.window, plugin = null, convertir =
     const date = new Date(x.t), lieu = Number.isFinite(x.lat);
     voile.innerHTML = '<div class="px-gl-g-haut"><button type="button" data-glg="fermer">✕</button><span>' + esc(date.toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + date.toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' })) + '</span></div>'
       + '<div class="px-gl-g-media" data-glg-media>' + (vign.get(x.id) ? '<img class="flou" src="' + vign.get(x.id) + '" alt="">' : '') + '</div>'
-      + '<div class="px-gl-g-bas"><button type="button" data-glg="av">‹</button>' + (lieu ? '<button type="button" data-glg="carte">⌖ lieu</button>' : '') + (partager ? '<button type="button" data-glg="partager">⇪ partager</button>' : '') + (versBoxion ? '<button type="button" data-glg="boxion">⬡ boxion</button>' : '') + (glyphesBion && x.type !== 'video' ? '<button type="button" data-glg="g3d">◭ 3d</button>' : '') + '<button type="button" data-glg="ap">›</button></div><div class="px-gl-g-bas" data-glg-zones></div><p class="px-gl-g-info" data-glg-info></p>';
+      + '<div class="px-gl-g-bas"><button type="button" data-glg="av">‹</button>' + (lieu ? '<button type="button" data-glg="carte">⌖ lieu</button>' : '') + (partager ? '<button type="button" data-glg="partager">⇪ partager</button>' : '') + (x.type !== 'video' && plugion('papier', W) ? '<button type="button" data-glg="detourer">◩ détourer</button>' : '') + (versBoxion ? '<button type="button" data-glg="boxion">⬡ boxion</button>' : '') + (glyphesBion && x.type !== 'video' ? '<button type="button" data-glg="g3d">◭ 3d</button>' : '') + '<button type="button" data-glg="ap">›</button></div><div class="px-gl-g-bas" data-glg-zones></div><p class="px-gl-g-info" data-glg-info></p>';
     if (!plugin) return;
     try {
       const r = await plugin.original({ id: x.id }); if (grand !== i || !voile) return;

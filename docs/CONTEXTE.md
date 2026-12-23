@@ -643,6 +643,9 @@ son xerploxion.
 
 ## 4. Les décisions de RS-7 (à ne pas re-demander)
 
+- (23.12) **Jamais un clavier ploxi0n** (« faut jamais un clavier ploxi0n. Jamais, jamais, jamais. On utilise toujours le clavier natif »). **Jamais Firebase** (« c'est mort, jamais de la vie »). Pas de temps d'écran.
+- (23.12) La version complète (TestFlight, mode xeroction) a **tout d'allumé d'office** ; oui à SharePlay, aux suggestions du Journal, à un serveur de notifications à soi, à l'app Apple Watch.
+
 - **(18.10) Plus tard, du Rust uniquement**, « avec du Bevy ou autre truc » : le code neuf vise Rust (WASM et natif) ; le chemin est dans `docs/RUST.md`.
 
 - Santé « connecté » = **les deux** : `jOSSante` pour le hub, ET un résumé sur le boxion, opt-in, éteint par défaut.

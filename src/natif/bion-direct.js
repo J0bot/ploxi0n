@@ -6,6 +6,7 @@
 //   son cerveau  en Rust (rust/ploxi-coeur/src/bion.rs) : la face du dessus, un coup, deux coups, secoué, penché
 //   ses écrans   « mon cubion », « bion 64 », « la xéroction de Rosa » : les ploxions Rust de l'app, d'ici
 // Rien n'est envoyé ailleurs : ni ses mesures, ni son adresse.
+import { creerSerie } from './serie.js';
 import { glyphe } from '../app/glyphes.js';
 import { MAGASIN } from '../app/magasin.js';
 
@@ -78,9 +79,12 @@ export function creerBionDirect({ W = globalThis.window, coeur, requete, plugin 
         if (x.voisins && x.voisins.length) v.push('<p class="px-sous">Ses voisins : ' + x.voisins.map((w) => esc(w.uid) + (w.pi == null ? '' : ' (π ' + w.pi + ')')).join(', ') + '</p>');
         v.push('<form class="px-bd-l" data-bd-cmd><input type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" placeholder="lui parler : ping"><button type="submit">dire</button></form>' + (reponse ? '<pre class="px-xxb-sortie">' + esc(reponse) + '</pre>' : '') + '<div class="px-bd-l">' + b('autre', 'un autre bion') + '</div>');
       }
+      if (cable) v.push(cable.html());
       corps.innerHTML = v.join('') + (dit ? '<p class="px-sous">' + esc(dit) + '</p>' : '');
     }
     const peindre = () => { peindreTete(); peindreCorps(); };
+    // ⎓ (2.2.0) par le câble USB (Android) : ce qu'il écrit, et lui parler sans Wi-Fi
+    const cable = creerSerie({ W, surChange: () => peindreCorps() });
 
     // ---- le direct ----
     function mesures({ paquets }) {
@@ -103,6 +107,7 @@ export function creerBionDirect({ W = globalThis.window, coeur, requete, plugin 
       if (!vivant) return; if (!visible()) { lacher(); return; } if (!bion) return; suivre(); const pour = bion, x = await lireEtat(bion).catch(() => null); if (!vivant || bion !== pour) return; etat = x; peindreCorps();
     }
     const agir = async (ev) => {
+      const ca = ev.target.closest('[data-ca]'); if (ca) { vibrer('selection'); await cable.agir(ca.getAttribute('data-ca'), ca.getAttribute('data-id')); return; }
       const b = ev.target.closest('[data-bd]'); if (!b) return; const a = b.getAttribute('data-bd'); vibrer('selection');
       if (a === 'chercher') trouver(); else if (a === 'prendre') prendre(trouves[+b.dataset.i]);
       else if (a === 'zero' && vue) { await garder({ zero: vue.brut }); e = null; peindre(); } else if (a === 'quart') { await garder({ quart: (((garde && garde.quart) || 0) + 1) % 4 }); e = null; }
@@ -112,7 +117,7 @@ export function creerBionDirect({ W = globalThis.window, coeur, requete, plugin 
     // choisir un glyphe l'échange avec la face qui l'avait : il y en a toujours six
     const changer = async (ev) => { const k = ev.target.getAttribute && ev.target.getAttribute('data-bd-face'); if (!k) return; const f = faces(), g = ev.target.value, autre = Object.keys(f).find((x) => f[x] === g); f[autre] = f[k]; f[k] = g; await garder({ faces: f }); const l = (await boxion.get('reglages', 'bion-faces').catch(() => null)) || {}; await boxion.put('reglages', 'bion-faces', { ...l, [bion.nom]: f }).catch(() => {}); poserFaces(); ev.target.blur(); peindre(); };
     const envoyer = async (ev) => {
-      ev.preventDefault(); const f = ev.target, i = f.querySelector('input'), v = i.value.trim(); if (!v) return; i.blur(); dit = '';
+      ev.preventDefault(); const f = ev.target, i = f.querySelector('input'), v = i.value.trim(); if (!v) return; i.blur(); dit = ''; if (f.hasAttribute('data-ca-dire')) { await cable.dire(v); return; }
       if (f.hasAttribute('data-bd-adresse')) { const a = lireAdresse(v); if (!a) dit = 'une adresse de chez toi : 192.168.…, 10.…, ou un nom en .local'; else { dit = 'je lui parle…'; peindreCorps(); const x = await lireEtat(a, { delai: 4000, essais: 2 }).catch(() => null); if (x) { await prendre({ ...a, nom: x.nom, etat: x }); return; } dit = 'personne ne répond là-bas comme un bion'; } }
       else { reponse = '…'; peindreCorps(); try { const r = await requete({ methode: 'GET', url: 'http://' + bion.hote + (bion.port === 80 ? '' : ':' + bion.port) + '/cmd?l=' + encodeURIComponent(v), delai: 4000, essais: 1 }); reponse = String((r && r.texte) || 'il répond ' + (r && r.status)).slice(0, 2000); } catch (er) { reponse = 'il ne répond pas'; } }
       peindreCorps();
@@ -120,7 +125,7 @@ export function creerBionDirect({ W = globalThis.window, coeur, requete, plugin 
     h.addEventListener('click', agir); h.addEventListener('submit', envoyer); h.addEventListener('change', changer); const surVue = () => { if (D.hidden) lacher(); else battre(); }; D.addEventListener('visibilitychange', surVue);
     minuteurs.push(W.setInterval(battre, 5000), W.setInterval(() => { if (visible()) peindreTete(); }, 400));
     const pret = (async () => { garde = garde || (await boxion.get('reglages', CLE).catch(() => null)) || {}; C = await coeur(); if (vivant) await trouver(); })().catch((er) => { cherche = false; dit = '⚠ ' + String((er && er.message) || er); peindre(); });
-    return { pret, unmount() { vivant = false; lacher(); if (ecoute && ecoute.remove) ecoute.remove(); for (const m of minuteurs) W.clearInterval(m); D.removeEventListener('visibilitychange', surVue); h.removeEventListener('click', agir); h.removeEventListener('submit', envoyer); h.removeEventListener('change', changer); } };
+    return { pret, unmount() { vivant = false; lacher(); if (cable) cable.fermer(); if (ecoute && ecoute.remove) ecoute.remove(); for (const m of minuteurs) W.clearInterval(m); D.removeEventListener('visibilitychange', surVue); h.removeEventListener('click', agir); h.removeEventListener('submit', envoyer); h.removeEventListener('change', changer); } };
   }
   /** ◈ (2.0.9) l'écouter sans son écran (le mode bion) : { vue(v, nom), geste(quoi), faces(f), perdu() } → arrêter ; cherché tant qu'il n'est pas là */
   function ecouter({ vue = () => {}, geste = () => {}, faces = () => {}, perdu = () => {} }) {

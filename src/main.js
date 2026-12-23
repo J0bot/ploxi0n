@@ -111,6 +111,8 @@ import { creerVueXers } from './app/vue-xers.js';
 import { creerApercus } from './natif/apercus.js';
 import { SOCIAUX, surveillerSocial, invitationDuLien, sessionSocial, supprimerCompteSocial } from './natif/social-apple.js';
 import { creerIconeApp } from './natif/icone-app.js';   // ◆ (0.99.68) l'icône de l'app : le logo du xeroction en violet
+import { brancherMidi } from './natif/plugion.js';
+import { creerAgendaPx } from './lot/agenda.js';   // ▦ (2.2.0) les rendez-vous du téléphone
 import { brancherPlugionsNatifs, choses } from './natif/plugions-natifs.js';   // ◈ (2.1.0) agenda, langue, papier, capteurs…
 import { creerMaj } from './natif/maj.js';
 import { creerPlugionsPage } from './lot/plugions-page.js';
@@ -183,7 +185,7 @@ import { envoyerSauvegarde } from './boxion-local/sauvegarde.js';
 import { creerModeBion } from './lot/mode-bion.js';
 import { ASSISTANCE, PAGE_BOXION, VERS_MAGASIN, versionDite, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
 const mur = creerMur({ W: window, ferme: MAGASIN }); if (MAGASIN) window.PLOXI0N_MAGASIN = true;   // pour les ploxions du pack (Jeu)
 
@@ -264,7 +266,7 @@ async function demarrer() {
   }
   pleinEcran(prefs.lire()); prefs.surChangement(pleinEcran);
   barreClavier(prefs.lire().barreClavier !== false); prefs.surChangement((p) => barreClavier(p.barreClavier !== false));
-  installerJosNatif(window); const plugionsNatifs = MAGASIN ? [] : brancherPlugionsNatifs({ W: window }); boot(23, 'jOSNatif · ' + (window.jOSNatif.natif ? 'iPhone' : 'navigateur'));   // ⚡ le bion natif : toutes les capacités de l'iPhone, pour tous les ploxions
+  installerJosNatif(window); const plugionsNatifs = MAGASIN ? [] : brancherPlugionsNatifs({ W: window }); if (!MAGASIN) window.jOSMidi = { brancher: (o) => brancherMidi({ W: window, ...o }) }; boot(23, 'jOSNatif · ' + (window.jOSNatif.natif ? 'iPhone' : 'navigateur'));   // ⚡ le bion natif : toutes les capacités de l'iPhone, pour tous les ploxions
   try { brancherMajAndroid({ W: window, version: VERSION, avant: () => (window.jOSBoxion && window.jOSBoxion.pousser ? window.jOSBoxion.pousser() : null), ouvrir: (u) => (window.jOSNatif && window.jOSNatif.ouvrirLien ? window.jOSNatif.ouvrirLien(u) : window.open(u, '_blank')) }); } catch (e) { /* jamais bloquant */ }   // ⬆ (28.11) Android : l'APK plus récent du labo, en un toucher
   // l'haptique de l'app (ouvrir, revenir, minimiser, les bords, les pages…) : par jOSNatif, coupée dans ⚙ › Apparence
   // 🎞 le lecteur natif : chaque <video>/<audio>/<iframe YouTube> des ploxions (écran verrouillé, AirPlay, PiP, YouTube par https, haptique du son)
@@ -356,6 +358,8 @@ async function demarrer() {
     async ouvrir(id, params) {
       // ⬡ (2.0.11) la version App Store : un ploxion absent ne se cherche pas au labo et ne naît pas d'un mot ; le plus proche s'ouvre, ou l'accueil
       if (MAGASIN && !routeur.connait(id)) { const s = slugMot(id) || id, v = routeur.connait(s) ? s : VERS_MAGASIN[s]; if (v && routeur.connait(v)) return routeur.ouvrir(v, params); routeur.accueil(); return false; }
+      // ▦ (2.2.0) sans le labo, le calendrier (le widget y mène) est celui du téléphone
+      if (/^calend(rier|ar)$/.test(id) && window.jOSNatif.peut && window.jOSNatif.peut('agenda') && !(modeConnecte && compte.etat().connecte)) return routeur.ouvrir('agenda', params);
       // (0.99.3) un BION n'est pas un ploxion (« le chemin » ouvre ses étapes jOSChemin, jOSForge… par jOS.openPloxion) : on ne l'installe pas
       // (« le serveur refuse jOSChemin »), on descend dans son neurone, le palier « bion » de la map
       if (estBion(id) && !routeur.connait(id)) return routeur.ouvrir('map', { palier: 'bion', bion: id });
@@ -655,7 +659,9 @@ async function demarrer() {
   }; })();
   if (window.jOSVeille) { carteWidget(true); window.jOSVeille.sur('visite', () => carteWidget(true)); }
   // ▦ (0.99.78, RS-7 coord #2258 ; le plan de RS-1) l'agenda du widget : les prochains évènements du calendrier du labo → « ploxi0n.agenda »
-  const agendaWidget = creerAgenda({ fetch: (u, o) => window.fetch(u, o), ecrire: (t) => widgetsPx.ecrireBrut('ploxi0n.agenda', t), connecte: () => modeConnecte && compte.etat().connecte && navigator.onLine !== false });
+  const agendaPx = MAGASIN ? null : creerAgendaPx({ W: window, boxion, vibrer: (x) => vibrer(x), reveil: { ajouter: (a) => window.ploxi0n.reveil.ajouter(a), liste: () => (window.ploxi0n.reveil ? window.ploxi0n.reveil.alarmes() : []) }, surEvenements: () => { setTimeout(() => agendaWidget.maj().catch(() => {}), 0); }, tsoin: (t) => tsoinNatif.enregistrer({ ...t, genre: 'fait' }) });
+  if (agendaPx) internes.push(agendaPx.ploxion);
+  const agendaWidget = creerAgenda({ ici: () => (agendaPx ? agendaPx.enSilence() : Promise.resolve([])), fetch: (u, o) => window.fetch(u, o), ecrire: (t) => widgetsPx.ecrireBrut('ploxi0n.agenda', t), connecte: () => modeConnecte && compte.etat().connecte && navigator.onLine !== false });
   setTimeout(() => agendaWidget.maj().catch(() => {}), 12000); setInterval(() => agendaWidget.maj().catch(() => {}), 30 * 60e3);
   // ✦ (0.99.97, RS-7 : « remplacer tout mon écran par des widgets ploxi0n […] horloge, tempion, lever et coucher de soleil, météo, mappion ») ce que
   // les widgets de l'écran d'accueil lisent : le soleil (calculé ici, 14 jours), la météo (WeatherKit), le tempion (src/natif/accueil-widgets.js)
@@ -811,7 +817,7 @@ async function demarrer() {
     jouer: (t) => window.ploxi0n.commande && window.ploxi0n.commande('/joue ' + t), maps: window.jOSNatif && window.jOSNatif.carte ? (o) => window.jOSNatif.carte.ouvrir(o) : null }).ploxion);
   // ◎ (2.0.8, RS-7 : « un appareil scanner qui détecte les objets et trouve les instructions pour n'importe quoi ») les yeux restent sur le téléphone
   internes.push(creerScanner({ W: window, coeur: chargerRust, boxion, vibrer: (x) => vibrer(x), oeil: creerOeil({ W: window, plugin: ploxiIci('PloxiOeil') ? PloxiOeil : null }), sources: creerSourcesObjet({ requete: (q) => reseauLocal.requete(q) }),
-    ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u), tsoin: (t) => tsoinNatif.enregistrer({ ...t, genre: 'fait' }) }).ploxion);
+    ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u), apercu: (o) => window.jOSNatif.apercu(o.chemin), tsoin: (t) => tsoinNatif.enregistrer({ ...t, genre: 'fait' }) }).ploxion);
   // ◈ (2.0.7, RS-7 : « ton propre xer pour que Rosa et toi, vous puissiez aussi utiliser l'application ploxi0n » ; « identité xerxion 1 »)
   const xerxion = creerXerxion({ W: window, routeur: () => routeur, commande: (t) => (window.ploxi0n.commande ? window.ploxi0n.commande(t) : ''), boxion, servir, version: VERSION, vibrer: (x) => vibrer(x), copier: (t) => window.jOSNatif.copier(t) });
   internes.push(xerxion.ploxion); window.ploxi0n.xerxion = xerxion;

@@ -10,6 +10,8 @@
 // effacer (trois touchers sur « ◉ proche »), les commandes /j /m /w. La basse et le son restent d'un hôte à ses voisins directs (l'horloge).
 // Ne pas nuire : rien n'est annoncé avant « démarrer » ; aucun son ne part chez quelqu'un sans son « rejoindre » ; ce qui vient d'à côté est
 // lu comme suspect (paquets bornés, textes échappés, adresses https seulement). La session tient quand on change de ploxion ; ‹ ne la coupe pas.
+import { plugion } from '../natif/plugion.js';
+import { creerDistance, direDistance } from '../bions/distance.js';
 import { creerGarde } from './proche-garde.js';
 import { paquet, lire, ecart, meilleurEcart, partition, notesEntre, kicksEntre, freq, positionA, nomDe, GLYPHES_MSG, NOMS_GLYPHES, MOTIFS } from '../bions/proche.js';
 import { decouper, recolleur } from '../bions/boxion-maille.js';   // ⬡ (0.99.75) le boxion sans serveur : se donner une collection
@@ -268,6 +270,15 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
   }
   const sonder = () => { for (const [id, p] of e.pairs) if (p.etat === 'connecte') envoyer('ping', { t0: maintenant() }, [id]); };
 
+  // ⟷ (2.2.0) la distance au centimètre (la puce UWB) : demandée, acceptée, puis mesurée ; un seul endroit se repeint à chaque mesure
+  const uwb = creerDistance({ plugin: () => plugion('distance', W), envoyer: (id, d) => envoyer('uwb', d, [id]), surChange: () => { vibrer('selection'); peindre('pairs'); }, surMesure: (id, x) => { const z = [...W.document.querySelectorAll('[data-pr-uwb-d]')].find((n) => n.getAttribute('data-pr-uwb-d') === id); if (z) z.textContent = '⟷ ' + direDistance(x); } });
+  const traduits = new Map();   // あ id du message → sa traduction, faite sur le téléphone
+  async function traduire(id, texte) {
+    const L = plugion('langue', W), ici = String((W.navigator && W.navigator.language) || 'fr').split('-')[0]; if (!L || traduits.has(id)) { traduits.delete(id); peindre('messages'); return; }
+    traduits.set(id, '…'); peindre('messages');
+    try { const d = await L.detecter({ texte }); if (d.langue === ici) traduits.set(id, '(déjà dans ta langue)'); else { const r = await L.traduire({ textes: [texte], ...(d.langue ? { de: d.langue } : {}), vers: ici }); traduits.set(id, (r.textes || [])[0] || '?'); } } catch (er) { traduits.set(id, '⚠ ' + String((er && er.message) || er)); }
+    peindre('messages');
+  }
   function surPaquet({ de, donnees }) {
     if (maille && de && maille.recevoir(de, donnees)) return;   // 〰 un paquet du maillage
     const m = lire(donnees); if (!m || !de) return;
@@ -278,6 +289,7 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
     if (m.g === 'pong' && m.d && [m.d.t0, m.d.t1, m.d.t2].every(Number.isFinite)) {
       p.mesures.push(ecart(m.d.t0, m.d.t1, m.d.t2, t)); if (p.mesures.length > 12) p.mesures.shift(); p.ecart = meilleurEcart(p.mesures); peindre('pairs'); return; }
     if (m.g === 'msg' && m.d && typeof m.d.texte === 'string') { ajouterMessage({ de, texte: m.d.texte.slice(0, 500), t }); vibrer('selection'); return; }
+    if (m.g === 'uwb') { if (!(maille && maille.pairs().some((x) => x.bloque && x.nom === nomDe(de)))) uwb.recevoir(de, m.d); return; }
     if (m.g === 'basse') {
       if (m.d == null) { if (e.basseHote === de) { e.basse = null; e.basseHote = null; couperBasse(); peindre(); } return; }
       if (hote === 'basse') return;   // on joue déjà la nôtre
@@ -295,7 +307,7 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
     if (etat === 'erreur') { e.erreur = message || 'le Bluetooth ne répond pas'; peindre(); return; }
     if (!id || id === e.moi) return;
     if (maille && (etat === 'connecte' || etat === 'perdu')) maille.voisin(id, etat);
-    if (etat === 'perdu') { e.pairs.delete(id); if (e.basseHote === id) { e.basse = null; e.basseHote = null; couperBasse(); } if (e.sonHote === id) { e.son = null; e.sonHote = null; couperSon(); } }
+    if (etat === 'perdu') { uwb.perdu(id); e.pairs.delete(id); if (e.basseHote === id) { e.basse = null; e.basseHote = null; couperBasse(); } if (e.sonHote === id) { e.son = null; e.sonHote = null; couperSon(); } }
     else { const p = e.pairs.get(id) || { mesures: [], ecart: null }; p.etat = etat; e.pairs.set(id, p);
       if (etat === 'connecte') { vibrer('selection'); envoyer('ping', { t0: maintenant() }, [id]); W.setTimeout(() => { annoncer(); sonder(); }, 300); } }
     peindre();
@@ -470,6 +482,8 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
         + (maille2 ? ' · maillé : des nœuds sont reliés entre eux, pas seulement à toi' : T.liens.length ? ' · en étoile : tout passe par toi' : '') + ' · ↝ = paquets relayés pour d\'autres</p></div>';
     };
     // (0.99.35) une ligne par personne, ses actions dessus : ✦ pote, écrire (en privé, chiffré), ⊘ bloquer ; ce qui est vu en ᛒ mais pas encore relié en dessous
+    const uwbHtml = (p) => { if (!p.direct || p.bloque || !plugion('distance', W)) return ''; const id = ([...e.pairs.keys()].find((x) => nomDe(x) === p.nom)); if (!id) return ''; const x = uwb.etat(id), b = (k, t, c = '') => '<button type="button" data-pr-uwb="' + k + '" data-id="' + esc(id) + '"' + c + '>' + t + '</button>';
+      return !x ? b('demander', '⟷', ' aria-label="mesurer la distance"') : x.erreur ? b('finir', '⚠ ' + esc(x.erreur)) : x.etat === 'recu' ? '<i class="px-pr-uwb">veut mesurer la distance</i>' + b('accepter', 'oui', ' class="on"') + b('finir', 'non') : x.etat === 'demande' ? b('finir', '⟷ j\'attends son oui…') : '<button type="button" class="on" data-pr-uwb="finir" data-id="' + esc(id) + '" data-pr-uwb-d="' + esc(id) + '">⟷ ' + esc(direDistance(x)) + '</button>'; };
     const pairsHtml = () => {
       const ond = (W && W.jOSOndes) ? W.jOSOndes.appareils().filter(v => v.ploxi).slice(0, 12) : [];
       const l = maille ? maille.pairs() : [];
@@ -481,6 +495,7 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
         return '<li class="' + (p.direct ? 'on' : 'loin') + (p.bloque ? ' bloque' : '') + '"><b>' + (p.direct ? '◉ ' : '○ ') + esc(p.nom || '?') + '</b><small>#' + p.fp.slice(0, 4) + ' · ' + (p.direct ? ms(p) : p.sauts + ' saut' + (p.sauts > 1 ? 's' : '')) + (o ? ' · ~' + o.distance + ' m' : '') + (p.verifie ? ' · ✓' : '') + '</small>'
           + '<button type="button" data-pr-fav="' + p.fp + '" aria-label="' + (p.favori ? 'retirer des potes' : 'ajouter aux potes') + '"' + (p.favori ? ' class="on"' : '') + '>' + (p.favori ? '✦' : '✧') + '</button>'
           + '<button type="button" data-pr-mp="' + p.fp + '"' + (p.cle ? '' : ' disabled') + '>écrire</button>'
+          + uwbHtml(p)
           + '<button type="button" data-pr-bloq="' + p.fp + '" aria-label="' + (p.bloque ? 'débloquer' : 'bloquer') + '">' + (p.bloque ? '↺' : '⊘') + '</button></li>'; }).join('')
         + maille.topologie().noeuds.filter(n => n.muet).map(n => '<li class="muet"><b>◌ relais</b><small>sans nom (il ne s\'annonce pas) · ' + (n.stats ? n.stats.recus + ' reçus · ' + n.stats.relayes + ' relayés' : 'relié') + '</small></li>').join('')
         + ond.filter(v => !l.some(p => p.nom === v.nom)).map(v => '<li class="loin"><b>ᛒ ' + esc(v.nom || 'ploxi') + '</b><small>~' + v.distance + ' m · pas encore relié</small></li>').join('') + '</ul>';
@@ -489,6 +504,7 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
     const messagesHtml = () => fil().filter(m => m.moi || !garde.cache(m.id)).slice(-60).map(m => '<p class="px-pr-m' + (m.moi ? ' moi' : '') + (m.texte == null ? ' ferme' : '') + (m.mention ? ' mention' : '') + '"><b>' + esc(qui(m)) + '</b> '
       + (m.texte == null ? '<i>◈ message fermé (pas le bon mot de passe, ou pas pour toi)</i>' : esc(m.moi ? m.texte : garde.texte(m.texte)))
       + (!m.moi && m.id ? ' <button type="button" class="px-pr-sig" data-pr-signaler="' + esc(m.id) + '" aria-label="signaler ce message">⚑</button>' : '')
+      + (!m.moi && m.id && m.texte && /\p{L}{2}/u.test(m.texte) && plugion('langue', W) ? ' <button type="button" class="px-pr-sig" data-pr-trad="' + esc(m.id) + '" aria-label="traduire ce message">あ</button>' : '') + (traduits.has(m.id) ? '<br><small class="px-pr-trad">' + esc(garde.texte(traduits.get(m.id))) + '</small>' : '')
       + (m.son && m.id ? ' <button type="button" class="px-pr-sonb" data-pr-son="' + esc(m.id) + '">▷ dans le synthé</button>' : '')
       + (m.sauts ? ' <small class="px-pr-sauts">↝' + m.sauts + '</small>' : '') + (m.moi && m.prive ? ' <small' + (m.etat === 'echec' ? ' class="px-pr-echec"' : '') + '>' + (m.etat === 'lu' ? '◉ lu' : m.etat === 'recu' ? '✓✓' : m.etat === 'echec' ? '⚠ pas remis' : '✓') + '</small>' : '') + '</p>').join('') || '<p class="px-sous">aucun message' + (e.salon === PUBLIC ? '' : ' ici') + '</p>';
     const salonsHtml = () => (maille ? [...maille.salons().map(s => [s.salon, s.salon === PUBLIC ? '# tout le monde' : s.salon + (s.ferme ? ' ◈' : '')]), ...maille.conversations().map(c => [c.salon, '@' + (c.nom || c.fp.slice(0, 4))])]
@@ -732,6 +748,8 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
       const mp = ev.target.closest('[data-pr-mp]'); if (mp) { fermerScan(); e.salon = '@' + mp.getAttribute('data-pr-mp'); e.page = 'messages'; e.nonLus = 0; vibrer('selection'); peindre(); const i = $('[data-pr-msg]'); if (i) i.focus(); return; }
       // ⚑ (2.0.9) signaler : le message s'en va, son auteur est bloqué (↺ dans « autour » pour revenir), et l'assistance si c'est grave
       const si = ev.target.closest('[data-pr-signaler]'); if (si) { const m = fil().find(x => x.id === si.getAttribute('data-pr-signaler')); if (m) { garde.signaler(m.id); if (maille && m.de) maille.bloquer(m.de); e.info = '⚑ caché, et ' + qui(m) + ' est bloqué'; } vibrer('fx-refus'); peindre(); return; }
+      const td = ev.target.closest('[data-pr-trad]'); if (td) { const m = fil().find(x => x.id === td.getAttribute('data-pr-trad')); if (m) traduire(m.id, m.texte); vibrer('selection'); return; }
+      const uw = ev.target.closest('[data-pr-uwb]'); if (uw) { const id = uw.getAttribute('data-id'), k = uw.getAttribute('data-pr-uwb'); (k === 'demander' ? uwb.demander(id) : k === 'accepter' ? uwb.accepter(id) : Promise.resolve(uwb.finir(id))).catch((er) => { uwb.finir(id); e.info = '⟷ ' + ((er && er.message) || er); peindre(); }); return; }
       if (ev.target.closest('[data-pr-assistance]')) { if (ouvrirLien) ouvrirLien(assistance); return; }
       if (ev.target.closest('[data-pr-filtre]')) { garde.regler(!garde.filtre()); vibrer('selection'); peindre(); return; }
       const bq = ev.target.closest('[data-pr-bloq]'); if (bq && maille) { const fp = bq.getAttribute('data-pr-bloq'); if (maille.pairs().find(p => p.fp === fp && p.bloque)) maille.debloquer(fp); else maille.bloquer(fp); vibrer('selection'); peindre(); return; }

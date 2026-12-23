@@ -5,6 +5,7 @@
 // Ne pas nuire : seule la case part sur le réseau (son centre), jamais ta position ; « suivre » s'arrête quand on quitte le ploxion.
 // (0.99.15) la boussole : les flèches tournent avec toi (deviceorientation, la boussole de CoreMotion via web-natif) ; les trottinettes et les
 // vélos en direct en Suisse (sharedmobility.ch, la même case ; une minute de fraîcheur, gardés en mémoire seulement).
+import { plugion } from '../natif/plugion.js';
 import { direRefus, estRefus } from '../app/refus.js';
 import { CATEGORIES, cellule, requete, lire, trier, proposer, fleche, metres, plansLien, distance, capBoussole, enSuisse, requeteVehicules, lireVehicules, resumeAutour } from '../bions/autour.js';
 
@@ -116,21 +117,43 @@ export function creerAutour({ W = globalThis.window, boxion, http, position, ouv
     const u = plansLien(l); vibrer('fx-arrivee'); if (ouvrirLien) ouvrirLien(u); else if (W.open) W.open(u, '_blank'); };
 
   function mount(hote) {
-    let vivant = true, vus = [];
+    let vivant = true, vus = [], trouves = [], prevus = [], air = null;
+    const Li = plugion('lieux', W), Ca = plugion('capteurs', W), So = plugion('sons', W, 'sons');   // 〰 nommer les sons : l'iPhone
     hote.innerHTML = '<div class="px-page px-autour" data-neurones="fin"><p class="px-grave">⌖ autour</p>'
       + '<p class="px-sous">Ce qu\'il y a autour de toi (OpenStreetMap), du plus proche au plus loin. Ta position ne part pas : seulement le centre d\'une case d\'un kilomètre.</p>'
       + '<div class="px-au-b"><button type="button" data-au="situer">◎ me situer</button><button type="button" data-au="suivre"></button><button type="button" data-au="poser">＋ poser ici</button>' + (activite ? '<button type="button" data-au="direct"></button>' : '') + (V() ? '<button type="button" data-au="balade"></button>' : '') + '</div>'
       + '<div class="px-au-b px-au-balade" data-au-bal hidden></div>'
+      + (Li ? '<form class="px-au-b px-au-q" data-au-q><input type="search" maxlength="80" placeholder="chercher un endroit" aria-label="chercher un endroit" enterkeyhint="search"><button type="submit">⌕</button></form><div class="px-au-liste" data-au-trouves></div>' : '')
       + '<p class="px-au-etat" data-au-etat></p>'
       + '<button type="button" class="px-au-wc" data-neurone data-au-wc></button>'
       + '<button type="button" class="px-au-wc px-au-tr" data-neurone data-au-tr hidden></button>'
       + '<h3 class="px-au-t">◈ à faire autour</h3><div class="px-au-prop" data-au-prop data-neurones="fin"></div>'
       + '<div class="px-au-puces" data-au-puces></div><div class="px-au-liste" data-au-liste data-ecrit></div>'
+      + (So ? '<h3 class="px-au-t">〰 les sons autour</h3><div class="px-au-b"><button type="button" data-au="sons">◎ écouter</button></div><div class="px-au-liste" data-au-sons data-ecrit><p class="px-sous">l\'oiseau, le train, la pluie : nommés sur le téléphone, rien n\'est enregistré</p></div>' : '')
       + (W.jOSOndes ? '<h3 class="px-au-t">ᛒ les ondes autour</h3><div class="px-au-b"><button type="button" data-au="ondes"></button></div><div class="px-au-liste" data-au-ondes data-ecrit></div>' : '')
       + '</div>';
     const $ = (s) => hote.querySelector(s);
     const f = (l) => '<span data-au-f="' + Math.round(l.cap) + '">' + fleche(l.cap, cap0 || 0) + '</span>';   // la flèche : relative à ta direction si la boussole parle
     const ligne = (l, i) => '<button type="button" class="px-au-l" data-au-aller="' + i + '"><span class="px-au-g">' + esc(l.glyphe) + '</span><span class="px-au-n">' + esc(l.nom) + (l.horaires ? '<small>' + esc(l.horaires) + '</small>' : '') + (l.direct ? '<small>en direct · sharedmobility.ch</small>' : '') + '</span><span class="px-au-d">' + metres(l.d) + ' ' + f(l) + '</span></button>';
+    // ⌕ ◔ (2.2.0) un endroit cherché dans les cartes du téléphone ; et « préviens-moi » : la notification part en arrivant, app fermée
+    const peindreTrouves = () => { const z = $('[data-au-trouves]'); if (!z) return;
+      z.innerHTML = prevus.map((p) => '<div class="px-au-r"><span class="px-au-g">◔</span><span class="px-au-n">' + esc(p.titre) + '<small>je te préviens en arrivant</small></span><button type="button" data-au-oublier="' + esc(p.id) + '" aria-label="ne plus prévenir">✕</button></div>').join('')
+        + trouves.map((l, i) => { const la = prevus.some((p) => p.id === l.id); return '<div class="px-au-r"><button type="button" class="px-au-l" data-au-vers="' + i + '"><span class="px-au-g">◎</span><span class="px-au-n">' + esc(l.nom || l.adresse) + (l.adresse && l.nom ? '<small>' + esc(l.adresse) + '</small>' : '') + '</span><span class="px-au-d">' + (pos ? metres(distance(pos, l)) : '') + '</span></button>' + (la ? '' : '<button type="button" data-au-prevenir="' + i + '" aria-label="me prévenir en arrivant">◔</button>') + '</div>'; }).join(''); };
+    const lirePrevus = () => (Li ? Li.prevus().then((r) => { if (!vivant) return; prevus = (r.lieux || []).filter((x) => String(x.id).startsWith('au-')); peindreTrouves(); }).catch(() => {}) : null);
+    const chercher = async (q) => { if (!q) { trouves = []; peindreTrouves(); return; } etat = '⌕ ' + q + '…'; peindre();
+      try { const r = await Li.chercher({ q, ...(pos ? { autour: { lat: pos.lat, lng: pos.lng }, rayon: 20000 } : {}) }); if (!vivant) return; trouves = (r.lieux || []).slice(0, 12).map((l) => ({ ...l, id: 'au-' + (+l.lat).toFixed(4) + ',' + (+l.lng).toFixed(4) })); if (pos) trouves.sort((a, b) => distance(pos, a) - distance(pos, b)); etat = trouves.length ? '' : 'rien trouvé pour « ' + q + ' »'; } catch (er) { etat = '⌕ ' + ((er && er.message) || er); } peindreTrouves(); peindre(); };
+    // ⌇ la pression de l'air : elle monte, il fait beau ; et de combien tu as grimpé depuis l'ouverture
+    const offAir = Ca ? Ca.sur('mesure', (m) => { if (m.quoi !== 'barometre' || !vivant) return; const avant = air; air = m; if (!avant || Math.abs(avant.monte - m.monte) > 0.5) direAir(); }) : () => {};
+    const direAir = () => { const z = $('[data-au-etat]'); if (z && air && !z.querySelector('[data-au-air]')) z.insertAdjacentHTML('beforeend', ' <span data-au-air></span>'); const s = $('[data-au-air]'); if (s && air) s.textContent = '· ' + air.hPa.toFixed(0) + ' hPa' + (Math.abs(air.monte) >= 1 ? ' · ' + (air.monte > 0 ? '↑ ' : '↓ ') + Math.abs(air.monte).toFixed(0) + ' m' : ''); };
+    if (Ca) Ca.debut({ quoi: ['barometre'] }).catch(() => {});
+    // 〰 les sons : le micro ne s'ouvre qu'au toucher, et se ferme en sortant
+    const entendus = new Map(); let sonsOn = false, offSons = null;
+    const peindreSons = () => { const z = $('[data-au-sons]'), b = $('[data-au="sons"]'); if (!z) return; b.textContent = sonsOn ? '■ arrêter' : '◎ écouter'; b.classList.toggle('on', sonsOn);
+      const l = [...entendus.values()].sort((a, c) => c.t - a.t).slice(0, 12); if (sonsOn || l.length) z.innerHTML = l.map((x) => '<div class="px-au-l"><span class="px-au-g">〰</span><span class="px-au-n">' + esc(x.nom) + '<small>' + new Date(x.t).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' }) + '</small></span><span class="px-au-d">' + Math.round(x.s * 100) + ' %</span></div>').join('') || '<p class="px-sous">j\'écoute…</p>'; };
+    const nommerSon = (x) => { const L = plugion('langue', W), ici = String((W.navigator && W.navigator.language) || 'fr').split('-')[0]; if (L && ici !== 'en') L.traduire({ textes: [x.nom], de: 'en', vers: ici }).then((r) => { if ((r.textes || [])[0]) { x.nom = r.textes[0].toLowerCase(); if (vivant) peindreSons(); } }).catch(() => {}); };
+    const sons = async (oui) => { if (!So) return; if (!oui) { sonsOn = false; if (offSons) { offSons(); offSons = null; } So.fin().catch(() => {}); if (vivant) peindreSons(); return; }
+      offSons = So.sur('son', (s) => { let x = entendus.get(s.n); if (!x) { x = { nom: String(s.n).replace(/_/g, ' '), s: s.s, t: 0 }; entendus.set(s.n, x); nommerSon(x); } const t = maintenant(), neuf = t - x.t > 1500; x.t = t; x.s = Math.max(s.s, x.s * 0.9); if (neuf && vivant) peindreSons(); });
+      try { await So.debut({ seuil: 0.5 }); sonsOn = true; } catch (er) { if (offSons) { offSons(); offSons = null; } etat = '〰 ' + ((er && er.message) || er); peindre(); } peindreSons(); };
     let tour = 0;
     const tourner = () => { tour = 0; for (const x of hote.querySelectorAll('[data-au-f]')) x.textContent = fleche(+x.getAttribute('data-au-f'), cap0 || 0); };
     const boussole = (e) => { const c = capBoussole(e); if (c == null) return; const d = cap0 == null ? 999 : Math.abs(((c - cap0 + 540) % 360) - 180);
@@ -155,7 +178,7 @@ export function creerAutour({ W = globalThis.window, boxion, http, position, ouv
       const bd = $('[data-au="direct"]'); if (bd) { bd.textContent = direct ? '■ plus en direct' : '◉ en direct'; bd.classList.toggle('on', direct); }
       const bb = $('[data-au="balade"]'); if (bb) { bb.textContent = balade ? '■ finir la balade' : '🏝 balade'; bb.classList.toggle('on', !!balade); }
       const bl = $('[data-au-bal]'); if (bl) { bl.hidden = !balade; bl.innerHTML = balade ? '<span class="px-sous">🏝 ' + (balade.cible ? 'vers ' + esc(balade.cible.nom) : 'touche un lieu : il te guide depuis l\'écran verrouillé') + '</span>' + (balade.cible ? '<button type="button" data-au="plans">↗ Plans</button><button type="button" data-au="sans">✕ cible</button>' : '') : ''; }
-      $('[data-au-etat]').textContent = etat || (pos ? ((lieux.size + vehicules.length) + ' lieux autour' + (suivi ? ' · je te suis' : '') + (cap0 != null ? ' · boussole' : '')) : 'touche « me situer »');
+      $('[data-au-etat]').textContent = etat || (pos ? ((lieux.size + vehicules.length) + ' lieux autour' + (suivi ? ' · je te suis' : '') + (cap0 != null ? ' · boussole' : '')) : 'touche « me situer »'); direAir();
       $('[data-au-puces]').innerHTML = CATEGORIES.map(c => '<button type="button" data-au-genre="' + c[0] + '"' + (genres && genres.includes(c[0]) ? ' class="on"' : '') + '>' + esc(c[1]) + ' ' + esc(c[2]) + '</button>').join('') + '<button type="button" data-au-genre="mien"' + (genres && genres.includes('mien') ? ' class="on"' : '') + '>◉ les miens</button>';
       if (!pos) { $('[data-au-wc]').hidden = true; $('[data-au-prop]').innerHTML = ''; $('[data-au-liste]').innerHTML = ''; return; }
       const wc = trier(tous(), pos, { genres: ['toilettes'], max: 1 })[0], b = $('[data-au-wc]');
@@ -176,15 +199,19 @@ export function creerAutour({ W = globalThis.window, boxion, http, position, ouv
       const al = e.target.closest('[data-au-aller]'); if (al) { const l = vus[+al.getAttribute('data-au-aller')]; if (l) aller(l); return; }
       const id = (e.target.closest('[data-au-id]') || {}).dataset; if (id && id.auId) { const l = tous().find(x => x.id === id.auId); if (l) aller(l); return; }
       const wc = e.target.closest('[data-au-wc],[data-au-tr]'); if (wc) { const l = tous().find(x => x.id === wc.dataset.id); if (l) aller(l); return; }
-      const b = e.target.closest('[data-au]'); if (!b) return; const a = b.getAttribute('data-au');
+      const ve = e.target.closest('[data-au-vers]'); if (ve) { const l = trouves[+ve.getAttribute('data-au-vers')]; if (l) aller(l); return; }
+      const pv = e.target.closest('[data-au-prevenir]'); if (pv) { const l = trouves[+pv.getAttribute('data-au-prevenir')]; if (l) Li.prevenir({ id: l.id, lat: l.lat, lng: l.lng, rayon: 200, titre: l.nom || l.adresse, texte: 'tu y es' }).then(() => { vibrer('succes'); return lirePrevus(); }).catch((er) => { etat = '◔ ' + ((er && er.message) || er); peindre(); }); return; }
+      const ou = e.target.closest('[data-au-oublier]'); if (ou) { Li.oublier({ id: ou.getAttribute('data-au-oublier') }).then(lirePrevus).catch(() => {}); vibrer('selection'); return; }
+      const b = e.target.closest('[data-au]'); if (!b) return; const a = b.getAttribute('data-au'); if (a === 'sons') { sons(!sonsOn); vibrer('selection'); return; }
       if (a === 'situer') situer(); else if (a === 'suivre') suivre(!suivi); else if (a === 'poser') poser('mien', ''); else if (a === 'ondes') ondes(!ondesOn);
       else if (a === 'balade') baladeOnOff(null);
       else if (a === 'direct') enDirect(!direct);
       else if (a === 'plans' && balade && balade.cible) { const u = plansLien(balade.cible); if (ouvrirLien) ouvrirLien(u); else if (W.open) W.open(u, '_blank'); }
       else if (a === 'sans' && balade) { const B = V(); if (B) B.cible(null).then(() => { balade.cible = null; peindre(); }).catch(() => {}); }
     });
+    const fq = $('[data-au-q]'); if (fq) fq.addEventListener('submit', (e) => { e.preventDefault(); const i = fq.querySelector('input'); i.blur(); chercher(i.value.trim()); }); lirePrevus();
     if (!pos) situer();
-    return { unmount() { vivant = false; suivre(false); if (ondesOn) ondes(false); if (tOndes) W.clearTimeout(tOndes); W.removeEventListener('deviceorientation', boussole); if (tour) W.cancelAnimationFrame(tour); peindre = () => {}; hote.innerHTML = ''; } };
+    return { unmount() { vivant = false; offAir(); if (Ca) Ca.fin().catch(() => {}); if (sonsOn) sons(false); suivre(false); if (ondesOn) ondes(false); if (tOndes) W.clearTimeout(tOndes); W.removeEventListener('deviceorientation', boussole); if (tour) W.cancelAnimationFrame(tour); peindre = () => {}; hote.innerHTML = ''; } };
   }
   if (W) { W.jOSApps = W.jOSApps || {}; W.jOSApps.autour = { manifest: { id: 'autour', name: 'Autour', icon: '⌖' }, mount }; }
   /** 🎛 (0.99.43) le bouton « Toilettes » du Centre de contrôle : les plus proches, guidées depuis l'écran verrouillé (la balade) */

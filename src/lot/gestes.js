@@ -8,6 +8,7 @@
 // où l'akinator relit tes tsoins) ; appris tout de suite par l'akinator (apprendre, src/natif/vers-devin.js) ; une ligne dans ton journal ⧗ ; copié ou partagé pour coord.
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cssEsc = (W, v) => (W.CSS && W.CSS.escape ? W.CSS.escape(v) : String(v).replace(/["\\]/g, '\\$&'));
+import { plugion } from '../natif/plugion.js';
 export const ACTIONS_REJEU = ['aller', 'ouvrir', 'clicDans', 'clic', 'saisir', 'molette', 'etape'];
 
 /** le sélecteur d'un élément, le plus court qui le désigne seul (un id, un data-…, sinon le chemin) — la règle du labo */
@@ -84,8 +85,10 @@ export function creerGestes({ W = globalThis.window, boxion = null, courant = ()
   }
 
   /** démarrer : le chrono part, chaque geste est noté */
+  let filmer = false, film = null;   // ▣ (2.2.0) l'écran filmé avec les gestes : null | 'tourne' | le chemin
   function demarrer(nom) {
     if (enr || enRejeu) return false;
+    film = null; if (filmer && plugion('ecran', W)) plugion('ecran', W).filmer({}).then(() => { film = 'tourne'; if (!enr) finirFilm(); }).catch(() => { film = null; });
     devant = page(); enr = { nom: String(nom || 'tsoin du ' + new Date().toLocaleString('fr-CH', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })), page: devant, debut: Date.now(), actions: [{ t: Date.now(), f: 'aller', args: [devant] }], etapes: [] };
     brancher(true); tic = W.setInterval(() => { suivreDevant(); peindrePastille(); }, 1000); peindrePastille(); vibrer('selection');
     return true;
@@ -95,11 +98,12 @@ export function creerGestes({ W = globalThis.window, boxion = null, courant = ()
     if (!enr) return false; const ms = Date.now() - enr.debut, n = String(nom || 'étape ' + (enr.etapes.length + 1));
     enr.etapes.push({ nom: n, ms }); noter('etape', [n]); peindrePastille(); vibrer('selection'); return true;
   }
+  async function finirFilm() { if (film !== 'tourne') return null; film = null; try { film = (await plugion('ecran', W).arreter()).chemin || null; } catch (e) { film = null; } const b = D.querySelector('[data-gs-f="film"]'); if (b) b.hidden = !film; return film; }
   /** arrêter : le tsoin rendu, et la feuille pour le nommer, le garder, l'envoyer, le rejouer */
   function arreter({ feuille = true } = {}) {
     if (!enr) return null;
     brancher(false); W.clearInterval(tic); const ts = tsoinDe(enr); enr = null; peindrePastille(); vibrer('succes');
-    if (feuille) ouvrirFeuille(ts);
+    if (feuille) ouvrirFeuille(ts); finirFilm();
     return ts;
   }
   /** garder : sur le téléphone, au boxion du compte (connecté), une ligne dans le journal ⧗ */
@@ -122,12 +126,13 @@ export function creerGestes({ W = globalThis.window, boxion = null, courant = ()
     f.innerHTML = '<div class="px-tiroir px-gs-feuille"><p class="px-ft">⧗● un tsoin de gestes</p><p class="px-sous">' + (ts.duree_ms / 1000).toFixed(1) + ' s · ' + ts.actions.length + ' gestes' + (ts.etapes.length ? ' · ' + ts.etapes.length + ' étapes' : '') + '</p>'
       + '<input data-gs-nom value="' + esc(ts.nom) + '" aria-label="son nom" enterkeyhint="done">'
       + '<div class="px-gs-acts"><button type="button" data-gs-f="garder">◆ garder</button><button type="button" data-gs-f="copier">⧉ copier</button>'
-      + (partager ? '<button type="button" data-gs-f="partager">↗ partager</button>' : '') + '<button type="button" data-gs-f="rejouer">▶ rejouer</button><button type="button" data-gs-f="jeter">✕ jeter</button></div></div>';
+      + (partager ? '<button type="button" data-gs-f="partager">↗ partager</button>' : '') + '' + (plugion('papier', W) ? '<button type="button" data-gs-f="film" hidden>▣ le film dans Photos</button>' : '') + '<button type="button" data-gs-f="rejouer">▶ rejouer</button><button type="button" data-gs-f="jeter">✕ jeter</button></div></div>';
     D.body.appendChild(f);
     let garde = false;
     f.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-gs-f]'); if (!b && e.target !== f) return;
       ts.nom = String(f.querySelector('[data-gs-nom]').value || ts.nom).trim() || ts.nom;
+      if (b && b.getAttribute('data-gs-f') === 'film') { try { await plugion('papier', W).garder({ chemin: film }); b.textContent = '✓ dans Photos'; } catch (er) { b.textContent = '⚠ ' + ((er && er.message) || er); } return; }
       const k = b ? b.getAttribute('data-gs-f') : 'garder';   // toucher à côté : gardé (rien ne se perd)
       if (k === 'jeter') { f.remove(); return; }
       if (!garde) { garde = true; await garder(ts); }
@@ -182,11 +187,13 @@ export function creerGestes({ W = globalThis.window, boxion = null, courant = ()
     hote = h;
     h.innerHTML = '<div class="px-page px-gs"><p class="px-grave">⧗● tsoins de gestes</p><p class="px-sous">tes gestes, notés et rejouables : l\'app les refait toute seule</p>'
       + '<button type="button" class="px-gros" data-gs-l="demarrer"><b>● enregistrer un tsoin</b><small>chaque toucher, chaque saisie (jamais un mot de passe), chaque ploxion ouvert ; ◆ une étape, ■ pour finir</small></button>'
+      + (plugion('ecran', W) ? '<div class="px-bd-l"><button type="button" data-gs-l="filmer" aria-pressed="' + filmer + '"' + (filmer ? ' class="p"' : '') + '>▣ filmer l\'écran avec</button></div>' : '')
       + '<div data-gs-liste></div></div>';
     pret.then(peindreListe);
     h.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-gs-l]'); if (!b) return; const k = b.getAttribute('data-gs-l'), x = liste.find(y => y.id === b.getAttribute('data-id'));
       if (k === 'demarrer') { demarrer(); return; }
+      if (k === 'filmer') { filmer = !filmer; b.classList.toggle('p', filmer); b.setAttribute('aria-pressed', String(filmer)); vibrer('selection'); return; }
       if (!x) return;
       if (k === 'rejouer') rejouer(x); else if (k === 'oublier') oublier(x.id);
       else if (k === 'copier' && copier) { const { id, ...ts } = x; try { await copier(JSON.stringify(ts)); b.textContent = '✓'; } catch (er) { /* */ } }
