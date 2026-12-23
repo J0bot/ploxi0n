@@ -131,7 +131,7 @@ export function creerReveil({ W = globalThis.window, boxion = null, natif = null
     hote = h;
     h.innerHTML = '<div class="px-page px-rv"><p class="px-grave">☀ réveil</p><p class="px-rv-pro" data-rv-pro></p>'
       + '<form class="px-rv-f" data-rv-f><input type="time" data-rv-h value="07:00" required aria-label="l\'heure"><div class="px-rv-j">' + JOURS.map(([n, l, nom]) => '<button type="button" data-rv-j="' + n + '" aria-pressed="false" aria-label="' + nom + '">' + l + '</button>').join('') + '</div>'
-      + '<input data-rv-nom placeholder="son nom (le labo, le train…)" maxlength="40" aria-label="son nom"><button type="submit" class="px-gros"><b>＋ poser le réveil</b></button></form>'
+      + '<input data-rv-nom placeholder="son nom (le train, la sieste…)" maxlength="40" aria-label="son nom"><button type="submit" class="px-gros"><b>＋ poser le réveil</b></button></form>'
       + '<div data-rv-liste></div><p class="px-sous" data-rv-mode></p></div>';
     h.querySelectorAll('[data-rv-j]').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true')));
     h.querySelector('[data-rv-f]').addEventListener('submit', async (e) => {

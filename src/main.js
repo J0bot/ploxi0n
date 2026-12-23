@@ -172,11 +172,12 @@ import { creerXerXerboxion } from './app/xer-xerboxion.js';   // ⬡ (0.99.63) l
 import { creerChillSynth } from './chill/chill-synth.js';
 import { creerTutoHud } from './app/tuto-hud.js';
 import { glyphe as G, glyphePloxion } from './app/glyphes.js';
-import { filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
+import { creerGarde } from './lot/proche-garde.js';
+import { ASSISTANCE, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.0.8';
+const VERSION = '2.0.9';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
-const mur = creerMur({ W: window });
+const mur = creerMur({ W: window, ferme: MAGASIN });
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -385,7 +386,7 @@ async function demarrer() {
   };
   // ⬡ (2.0.3, RS-7 : « on a plus le labo.j0bot.ch ») TES boxions, à plusieurs, puis le labo s'il est là ; httpNu : jamais le jeton du labo ailleurs
   const httpNu = creerHttp(window, async () => ({}));
-  const mesBoxions = creerMesBoxions({ W: window, boxion, requete: (q) => httpNu.requete(q, fetchOrigine), labo: distant, vibrer: (x) => vibrer(x) });
+  const mesBoxions = creerMesBoxions({ W: window, boxion, requete: (q) => httpNu.requete(q, fetchOrigine), labo: MAGASIN ? null : distant, vibrer: (x) => vibrer(x), ferme: MAGASIN && plateforme() !== 'web' });   // la page qu'un téléphone sert à un navigateur, elle, se relie à lui
   await mesBoxions.pret; mur.exempter(() => mesBoxions.adresses());
   // ⬡ (2.0.5, RS-7 : « on a déjà un labo local qu'on peut serve ») ce téléphone répond à tes autres appareils, si tu l'allumes (⚙ › Boxions)
   let nomIci = 'ploxi0n'; if (window.jOSNatif && window.jOSNatif.natif) window.jOSNatif.appareil().then((i) => { if (i && i.modele) nomIci = 'ploxi0n · ' + i.modele; }).catch(() => {});
@@ -522,7 +523,7 @@ async function demarrer() {
     // ⬡ (0.82) le registre, puis les retouches du labo pour tous, puis les tiennes au labo, puis celles de l'atelier de l'app (src/app/icones-labo.js)
     const xk = (id) => { const o = Object.assign({}, (cat.get(id) || {}).xerkion, iconesLabo.tous(id), specPerso(iconesLabo.mien(id)), specPerso(perso[id])); return Object.keys(o).length ? o : null; };
     const liste = [...installes.map(p => ({ id: p.id, nom: p.nom, icone: p.icone, categorie: (cat.get(p.id) || {}).categorie || 'Autres', cat_icone: (cat.get(p.id) || {}).cat_icone || '📦', bions: p.bions || [], cat: (cat.get(p.id) || {}).cat || null, type: (cat.get(p.id) || {}).type || null, koins: (cat.get(p.id) || {}).koins, centre: (cat.get(p.id) || {}).centre || null, xerkion: xk(p.id) })),
-      ...internes.map(p => ({ categorie: 'ploxi0n', cat_icone: '◇', ...p })), ...(motsRef ? motsRef.ploxions() : [])];   // ◇ (0.99.95) les mots devenus ploxions
+      ...duBuild(internes).map(p => ({ categorie: 'ploxi0n', cat_icone: '◇', ...p })), ...(motsRef ? motsRef.ploxions() : [])];   // ◇ (0.99.95) les mots devenus ploxions
     routeur.majCatalogue(liste, o);
     if (raccourcis) raccourcis.publier(liste).catch(() => {});   // l'app Raccourcis et Siri proposent les ploxions installés
   }
@@ -620,7 +621,7 @@ async function demarrer() {
   if (natifLot) { try { if (ploxiIci('PloxiVeille')) window.jOSVeille = creerVeille({ plugin: PloxiVeille, activites: () => prefs.lire().activites !== false, quand: (on) => controles({ balade: on }), quandVeille: (on) => controles({ veille: on }) }); if (ploxiIci('PloxiOndes')) window.jOSOndes = creerOndes({ plugin: PloxiOndes }); } catch (e) { /* le reste de l'app vit sans */ } }
   // ◉ (0.99.1) Proche, l'ultimate Bluetooth : les téléphones autour, sans internet (MultipeerConnectivity sur l'iPhone, un BroadcastChannel ailleurs)
   tuyauProche = creerTuyauProche({ W: window, plugin: natifLot && ploxiIci('PloxiProche') ? PloxiProche : null, ble: natifLot && ploxiIci('PloxiBLE') ? PloxiBLE : null });
-  const proche = creerProche({ W: window, boxion, vibrer: (x) => vibrer(x), tuyau: tuyauProche, position: () => window.jOSNatif.position(), ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u),
+  const proche = creerProche({ garde: creerGarde({ boxion, defaut: MAGASIN }), assistance: ASSISTANCE, W: window, boxion, vibrer: (x) => vibrer(x), tuyau: tuyauProche, position: () => window.jOSNatif.position(), ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u),
     activite: { debut: (o) => { controles({ proche: true }); return activites.debut('proche', { ...o, genre: 'proche', ploxion: 'proche' }); }, maj: (o) => activites.maj('proche', o), fin: () => { controles({ proche: false }); return activites.fin('proche'); } } });   // 🏝 (0.99.43)
   if (window.jOSVeille) window.jOSVeille.etat().then(r => controles({ balade: !!(r && r.balade), veille: !!(r && r.actif) })).catch(() => {}); else controles({});   // 🎛 l'état réel au lancement (une balade survit à l'app tuée)
   // 🗺 (0.99.59, RS-7 : « pour le mappion, la mini map pour voir les zones autour ») : les zones de la veille → « ploxi0n.carte » (l'App Group) →
@@ -1073,7 +1074,7 @@ async function demarrer() {
   const modes = creerModes({ cadres, connecter: (c) => connexionLabo.adresse(c), prefs, ouvrir: (id) => routeurProxy.ouvrir(id), connait: (id) => !!(routeur && routeur.connait(id)), source: SOURCE, chemin: '/xer/chill-tekk', vibrer: (x) => vibrer(x), controleur: controleur.api, xerboxion: xerXbx });   // ⬡ (0.99.55) le xer xerboxion = le xer chill-tekk du labo
   modes.attacher(racine);
   let coupesConnues = new Set();   // les bions coupés (⚙ › Bions), relus à chaque ouverture ; gardés pour brancher les plugions sans attendre
-  routeur = creerRouteur({ habiller: (id, hote) => (XERS_PLOXIONS[id] && prefs.lire().xerPloxions !== false ? XERS_PLOXIONS[id](hote, { W: window, vibrer: (x) => vibrer(x) }) : null), sonDe: (id) => (gel ? gel.aDuSon(id) : false), surChercher: () => (chercheur ? chercheur.ouvrir() : routeur.ouvrir('marketplace', { chercher: '1' })), surXers: () => (vueXers ? vueXers.ouvrir() : routeur.carte()), panneau: () => modes.panneau(), racine, catalogue: internes, boxion, vibrer, doubleBord: () => routeurProxy.ouvrir('portion'), surVocal: () => vocal.basculer(), ouvrirExterne: (id, p) => routeurProxy.ouvrir(id, p), prefs: () => prefs.lire(), usage: () => boxion.get('usage', 'stats'), retirer: async (id) => { await depot.retirer(id); await majAccueil(); }, verrou: window.jOSVerrou, bundleLocal: (id) => depot.bundle(id, { deja: bionsCharges, present: (b) => window[b] != null }), apresChargement: (id) => { brancherPlugions(window, coupesConnues); /* (0.99.21) avant le montage : jOSZone a sa zone dès la première ouverture */ boxion.get('reglages', 'bions-coupes').then(c => { coupesConnues = new Set(c || []); brancherPlugions(window, coupesConnues); }).catch(() => {}); socialApple(id); }, hud, ecranAccueil, surUsage: (id, s) => surUsage(id, s).catch(() => {}),
+  routeur = creerRouteur({ styleDuPack: (id) => pack.some((p) => p.id === id && p.css), habiller: (id, hote) => (XERS_PLOXIONS[id] && prefs.lire().xerPloxions !== false ? XERS_PLOXIONS[id](hote, { W: window, vibrer: (x) => vibrer(x) }) : null), sonDe: (id) => (gel ? gel.aDuSon(id) : false), surChercher: () => (chercheur ? chercheur.ouvrir() : routeur.ouvrir('marketplace', { chercher: '1' })), surXers: () => (vueXers ? vueXers.ouvrir() : routeur.carte()), panneau: () => modes.panneau(), racine, catalogue: internes, boxion, vibrer, doubleBord: () => routeurProxy.ouvrir('portion'), surVocal: () => vocal.basculer(), ouvrirExterne: (id, p) => routeurProxy.ouvrir(id, p), prefs: () => prefs.lire(), usage: () => boxion.get('usage', 'stats'), retirer: async (id) => { await depot.retirer(id); await majAccueil(); }, verrou: window.jOSVerrou, bundleLocal: (id) => depot.bundle(id, { deja: bionsCharges, present: (b) => window[b] != null }), apresChargement: (id) => { brancherPlugions(window, coupesConnues); /* (0.99.21) avant le montage : jOSZone a sa zone dès la première ouverture */ boxion.get('reglages', 'bions-coupes').then(c => { coupesConnues = new Set(c || []); brancherPlugions(window, coupesConnues); }).catch(() => {}); socialApple(id); }, hud, ecranAccueil, surUsage: (id, s) => surUsage(id, s).catch(() => {}),
     miniDocks: { surVivants: () => miniDocks.planifier(), surFermeture: (id) => { miniDocks.surFermeture(id); if (gel) gel.liberer(id); }, page: () => miniDocks.ouvrirPage() },
     surMontrer: (id) => { if (gel) gel.degeler(id); },
     surTuto: (id) => (tutoHud ? tutoHud.ouvrir(id) : null),   // ◎ (0.63) haut gauche : le HUD de tuto
@@ -1341,7 +1342,7 @@ async function demarrer() {
   raccourcis.publier(routeur.catalogue()).catch(() => {});   // le catalogue est déjà là : seulement le publier vers Raccourcis
   // 🧭 (0.95) le guide : apprendre en faisant (une fois par version du guide), les astuces au bon moment, « c'est quoi ça ? » ;
   // ⚙ › À propos › « revoir le guide »
-  const tuto = creerGuide({ boxion, routeur: () => routeur, vibrer: (x) => vibrer(x), demo, connecter: () => compte.connecter() });
+  const tuto = creerGuide({ boxion, routeur: () => routeur, vibrer: (x) => vibrer(x), demo, connecter: MAGASIN ? null : () => compte.connecter() });
   window.ploxi0nTuto = tuto;
   // ✦ après une mise à jour : ce qui a changé (pas au tout premier lancement : le tuto)
   const nouveautes = creerNouveautes({ liste: nouveautesDuBuild(NOUVEAUTES), boxion, version: VERSION, vibrer: (x) => vibrer(x), essayer: (nom) => demo.jouer(nom) });

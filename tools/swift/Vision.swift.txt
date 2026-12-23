@@ -1,0 +1,14 @@
+import Foundation
+import UIKit
+open class VNObservation { public var confidence: Float { 0 } }
+public class VNClassificationObservation: VNObservation { public var identifier: String { "" } }
+public class VNRecognizedText { public var string: String { "" }; public var confidence: Float { 0 } }
+public class VNRecognizedTextObservation: VNObservation { public func topCandidates(_ n: Int) -> [VNRecognizedText] { [] } }
+public class VNBarcodeObservation: VNObservation { public var payloadStringValue: String? { nil } }
+open class VNRequest { public init() {} }
+public class VNClassifyImageRequest: VNRequest { public var results: [VNClassificationObservation]? { nil } }
+public enum VNRequestTextRecognitionLevel { case accurate, fast }
+public class VNRecognizeTextRequest: VNRequest { public var recognitionLevel = VNRequestTextRecognitionLevel.accurate; public var recognitionLanguages: [String] = []; public var usesLanguageCorrection = true; public var results: [VNRecognizedTextObservation]? { nil } }
+public class VNDetectBarcodesRequest: VNRequest { public var results: [VNBarcodeObservation]? { nil } }
+public struct VNImageOption: Hashable {}
+public class VNImageRequestHandler { public init(cgImage: CGImage, orientation: CGImagePropertyOrientation, options: [VNImageOption: Any] = [:]) {}; public func perform(_ requests: [VNRequest]) throws {} }

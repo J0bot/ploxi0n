@@ -7,13 +7,14 @@
 //   ta mémoire  l'espace « objets » du téléphone : un nom, l'empreinte, ta note. Appris une fois, il le reconnaît
 // La caméra ne s'allume que par ton geste, et s'éteint dès qu'il a trouvé, qu'on s'en va, ou au bout d'une minute.
 import { glyphe } from '../app/glyphes.js';
+import { MAGASIN } from '../app/magasin.js';
 import { lienNotice } from './scanner-sources.js';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const SORTES = { connu: 'à toi', livre: 'un livre', produit: 'un produit', modele: 'un appareil', chose: 'une chose', marque: 'une marque', inconnu: 'je ne sais pas' };
 const MAX_REGARDS = 5, VEILLE = 60e3;
 
 /** coeur() → Promise<{ appel }> ; oeil : creerOeil ; sources : creerSourcesObjet ; boxion ; ouvrirLien(url) ; tsoin({ texte, ploxion }) */
-export function creerScanner({ W = globalThis.window, coeur, oeil, sources, boxion, ouvrirLien = () => {}, tsoin = async () => {}, vibrer = () => {}, maintenant = () => Date.now() }) {
+export function creerScanner({ W = globalThis.window, coeur, oeil, sources, boxion, ouvrirLien = () => {}, tsoin = async () => {}, vibrer = () => {}, maintenant = () => Date.now(), reparerIci = !MAGASIN }) {
   const D = W && W.document;
   async function mesObjets() { const l = await boxion.list('objets').catch(() => []), out = []; for (const { key } of l) { const o = await boxion.get('objets', key).catch(() => null); if (o && o.nom) out.push({ id: key, ...o }); } return out; }
   /** apprendre : un nom, des empreintes (huit au plus, les dernières) ; le même nom complète le même objet */
@@ -69,6 +70,8 @@ export function creerScanner({ W = globalThis.window, coeur, oeil, sources, boxi
       else if (a === 'plutot') { cru = { quoi: 'chose', nom: x.dataset.n, en: x.dataset.en, chercher: x.dataset.n, sur: 1, pourquoi: 'c\'est toi qui le dis', sinon: cru.sinon }; feuille = ''; peindre(); }
       else if (a === 'infos') chercher(async (c) => (await sources.infos(c)).map(carte).join(''), 'je n\'ai rien trouvé sur lui') ;
       else if (a === 'servir') { feuille = '<p class="px-sous">La notice s\'ouvre dans ton navigateur : ' + (cru.modele ? 'avec le modèle exact.' : 'si tu me montres son étiquette, je chercherai le modèle exact.') + '</p>' + notice(); peindre(); }
+      // ⬡ (2.0.9) les guides d'iFixit sont CC BY-NC-SA : dans une app payante on ne les recopie pas, on y emmène (leur site, dans ton navigateur)
+      else if (a === 'reparer' && !reparerIci) ouvrirLien('https://www.ifixit.com/Search?query=' + encodeURIComponent(cru.chercher || cru.nom));
       else if (a === 'reparer') chercher(async (c) => { const l = await sources.reparer(c); return l.map((g) => b('guide', esc(g.titre), 'px-sc-g', ' data-g="' + g.id + '"')).join(''); }, 'iFixit n\'a pas de guide pour lui');
       else if (a === 'guide') chercher(async () => { const g = await sources.guide(+x.dataset.g); return g ? guideHtml(g) : ''; }, 'ce guide ne s\'ouvre pas'); else if (a === 'lien') ouvrirLien(x.dataset.u);
       else if (a === 'garder') { await tsoin({ texte: 'objet : ' + cru.nom, ploxion: 'scanner' }); dit = '⧗ gardé'; peindre(); }

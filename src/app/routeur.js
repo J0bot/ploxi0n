@@ -16,6 +16,7 @@ import { svgXerkion, glypheCategorie } from './xerkion-icone.js';
 import { creerFractale, glisser } from './fractale.js';
 import { lireXerbion, htmlXerbion } from './xerbion.js';
 import { creerBande, placerDansOrdre } from './bande.js';
+import { MAGASIN } from './magasin.js';
 import { ploxionsDelegues } from '../shim/apps-a-la-demande.js';
 import { creerZoomIcone } from './zoom-icone.js';   // 🔍 (0.99.48) ouvrir depuis l'icône, refermer dans l'icône
 const R = [440, 400, 360, 320, 280, 240, 200, 160, 120, 80];
@@ -27,7 +28,7 @@ const LOGO = '<svg class="px-logo" viewBox="0 0 1024 1024" aria-hidden="true"><p
 export const ACTIONS_BORDS = [['precedente', '← app précédente'], ['suivante', 'app suivante →'], ['accueil', '⌂ accueil'], ['minimiser', '▁ minimiser'], ['basculer', '⧉ basculer'],
   ['chercher', 'chercher'], ['reglages', 'réglages'], ['portion', '◈ portion'], ['tsoin', '⧗ noter un tsoin'], ['freefall', '◇ freefall (gyroscope)'], ['bion', '◈ l\'iPhone devient un bion'], ['natifs', '⧉ les ploxions en Rust'], ['tsoins', '⧗ la machine à tsoins'], ['engine', '⧗ le tsoin engine (ton Qwen)'], ['akinatormed', '✚ préparer ta consultation (akinator médical)'],
   ['etat', '▣ l\'état : plein écran, pip, cadre'], ['tuto', '◎ le tuto ici'], ['carte', '⊞ tout le xerboxion'], ['holo', '◈ le xerploxion (l\'hologramme)'], ['cube', '▣ ses pages, dans le cube'], ['bande', '▥ la bande : vue d\'ensemble'], ['map', '▦ la map (les hubs)'], ['xers', '⊡ les xers à côté (aperçus, 4 directions)'], ['inviter', '✉ inviter quelqu\'un · partager'], ['mes-xers', '§ changer de xer'], ['rien', '— rien']];
-export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false, surChercher = null, surXers = null, racine, catalogue = [], base = '/ploxions/', delai = 10000, boxion = null, verrou = null, bundleLocal = null, hud = null, surUsage = null, ecranAccueil = null, usage = null, retirer = null, prefs = () => ({}), apresChargement = null, vibrer = () => {}, doubleBord = null, ouvrirExterne = null, surVocal = null, surSession = null, tsoin = null, panneau = null, miniDocks = null, surMontrer = null, surTuto = null, partager = null, silence = PLOXIONS_QUI_FUIENT, toucherRapide = null, boutonsBarre = null, habiller = null, surInconnu = null } = {}) {
+export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false, surChercher = null, surXers = null, racine, catalogue = [], base = '/ploxions/', delai = 10000, styleDuPack = () => false, boxion = null, verrou = null, bundleLocal = null, hud = null, surUsage = null, ecranAccueil = null, usage = null, retirer = null, prefs = () => ({}), apresChargement = null, vibrer = () => {}, doubleBord = null, ouvrirExterne = null, surVocal = null, surSession = null, tsoin = null, panneau = null, miniDocks = null, surMontrer = null, surTuto = null, partager = null, silence = PLOXIONS_QUI_FUIENT, toucherRapide = null, boutonsBarre = null, habiller = null, surInconnu = null } = {}) {
   // ▤ (0.51) les mini docks : miniDocks = { surVivants(), surFermeture(id), page() } — ⧉ ouvre leur page, ils remplacent « en arrière-plan »
   const W = fenetre, D = W.document;
   let parId = new Map(catalogue.map(p => [p.id, p]));
@@ -447,7 +448,8 @@ export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false,
     if (charges.has(id)) return charges.get(id);
     const p = (async () => {
       const js = bundleLocal ? await bundleLocal(id) : null;
-      if (js) { await prechargerComposes(id, js, new Set([id])); executer(id, js); if (W.jOSApps && W.jOSApps[id]) return W.jOSApps[id]; throw new Error('le ploxion ' + id + ' ne s\'est pas enregistré'); }
+      if (js) { await prechargerComposes(id, js, new Set([id])); if (styleDuPack(id) && !D.head.querySelector('link[data-ploxion="' + id + '"]')) { const css = D.createElement('link'); css.rel = 'stylesheet'; css.href = base + encodeURIComponent(id) + '/app.css'; css.dataset.ploxion = id; D.head.appendChild(css); }   /* (2.0.9) posé par le pack, il s'ouvrait sans sa feuille de style (Piano, Horloge, Couleurs…) */
+        executer(id, js); if (W.jOSApps && W.jOSApps[id]) return W.jOSApps[id]; throw new Error('le ploxion ' + id + ' ne s\'est pas enregistré'); }
       return new Promise((ok, ko) => {
         const css = D.createElement('link'); css.rel = 'stylesheet'; css.href = base + encodeURIComponent(id) + '/app.css'; css.dataset.ploxion = id; D.head.appendChild(css);
         const s = D.createElement('script'); s.src = base + encodeURIComponent(id) + '/app.js'; s.dataset.ploxion = id;
@@ -529,7 +531,7 @@ export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false,
   // ○ (0.99.82, RS-7 : « le ui xer de xerion de base, un humain classique qui utiliserait le truc, et il faut que tout soit simple ») L'ACCUEIL
   // DU XERION : un téléphone ordinaire. La date, une recherche, les ploxions du quotidien en grandes icônes (tes épinglés, tes plus utilisés,
   // puis ceux de tous les jours), le reste replié dans « tous les ploxions » (une liste, par nom). Pas de modes, de vues, de pages, de koins.
-  const QUOTIDIEN = ['proche', 'contacts', 'galerie', 'musique', 'trip', 'map', 'mappion', 'autour', 'notes', 'agenda', 'meteo', 'ambiances', 'sante', 'journal-tsoins', 'notifs', 'marketplace', 'reglages-app'];
+  const QUOTIDIEN = MAGASIN ? ['scanner', 'epsylaeu', 'journal-tsoins', 'autour', 'ambiances', 'galerie', 'contacts', 'proche', 'reveil', 'sante', 'synthe', 'clickion', 'reglages-app'] : ['proche', 'contacts', 'galerie', 'musique', 'trip', 'map', 'mappion', 'autour', 'notes', 'agenda', 'meteo', 'ambiances', 'sante', 'journal-tsoins', 'notifs', 'marketplace', 'reglages-app'];
   // (0.99.84) les ploxions restés ouverts : une rangée en haut de l'accueil du xerion (la pastille ▤ +N des mini docks, flottante, mordait sur la grille)
   function ouvertsXerion() {
     const l = [...vivants.values()].filter(v => v !== courant).slice(0, 8);

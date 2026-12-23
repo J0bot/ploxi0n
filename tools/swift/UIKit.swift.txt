@@ -1,0 +1,4 @@
+import Foundation
+public class CGImage {}
+public class UIImage { public init?(data: Data) { return nil }; public var cgImage: CGImage? { nil } }
+public enum CGImagePropertyOrientation { case up }

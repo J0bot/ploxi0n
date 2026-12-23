@@ -19,6 +19,7 @@ export function courbe(serie, max, largeur = 30) {
 export const jauge = (f, n = 16) => { const k = Math.max(0, Math.min(n, Math.round((f || 0) * n))); return '█'.repeat(k) + '░'.repeat(n - k); };
 const THERMIQUE = { nominal: ['nominal', 'ok'], tiede: ['tiède', 'ok'], chaud: ['chaud', 'mi'], critique: ['critique', 'ko'], inconnu: ['—', ''] };
 
+import { MAGASIN } from '../app/magasin.js';
 /** lire() → { fps, … } ; deps injectables pour les tests */
 export function creerSysteme({ W = globalThis.window, systeme = null, appareil = null, batterie = null, reseau = null, sonder = null, ploxions = () => ({ vivants: [], endormis: [] }), ouvrir = () => {}, periode = 2000 } = {}) {
   const D = W.document;
@@ -37,9 +38,9 @@ export function creerSysteme({ W = globalThis.window, systeme = null, appareil =
     let vivant = true, minuteur = 0, raf = 0, images = 0, t0 = W.performance.now(), latence = null, enSonde = false;
     const hist = { fps: [], mem: [], lat: [] };
     hote.innerHTML = '<div class="px-page px-btop" data-neurones><p class="px-grave">▤ système</p><div data-btop></div>'
-      + '<div class="px-btop-b"><button type="button" class="px-gros" data-neurone data-btop-xerminal><b>❯_ le xerminal</b><small>le fastfetch du xerboxion, au labo</small></button></div></div>';
+      + (MAGASIN ? '' : '<div class="px-btop-b"><button type="button" class="px-gros" data-neurone data-btop-xerminal><b>❯_ le xerminal</b><small>le fastfetch du xerboxion, au labo</small></button></div>') + '</div>';
     const zone = hote.querySelector('[data-btop]');
-    hote.querySelector('[data-btop-xerminal]').addEventListener('click', () => ouvrir('xerminal'));
+    if (!MAGASIN) hote.querySelector('[data-btop-xerminal]').addEventListener('click', () => ouvrir('xerminal'));
     // la fluidité : les images peintes par seconde (un rAF qui compte ; il s'arrête avec le ploxion)
     const compter = () => { if (!vivant) return; images++; raf = W.requestAnimationFrame(compter); };
     raf = W.requestAnimationFrame(compter);
@@ -68,7 +69,7 @@ export function creerSysteme({ W = globalThis.window, systeme = null, appareil =
         + ligne('batterie', x.b.niveau == null ? '—' : Math.round(x.b.niveau * 100) + ' %' + (x.b.enCharge ? ' ⚡' : ''), x.b.niveau == null ? '' : '<code>' + jauge(x.b.niveau) + '</code>', x.b.niveau != null && x.b.niveau < 0.2 && !x.b.enCharge ? 'ko' : '')
         + ligne('disque', disque == null ? '—' : esc(octets(x.s.disqueLibre)) + ' libres / ' + esc(octets(x.s.disqueTotal)), disque == null ? '' : '<code>' + jauge(disque) + '</code>', disque != null && disque > 0.92 ? 'ko' : '')
         + ligne('réseau', x.r.connecte === false ? 'hors ligne' : esc(x.r.type || (x.r.connecte ? 'connecté' : '—')), '', x.r.connecte === false ? 'ko' : '')
-        + ligne('labo', latence == null ? '—' : latence + ' ms', hist.lat.length ? '<code>' + courbe(hist.lat) + '</code>' : '', latence != null && latence > 800 ? 'mi' : '')
+        + (MAGASIN ? '' : ligne('labo', latence == null ? '—' : latence + ' ms', hist.lat.length ? '<code>' + courbe(hist.lat) + '</code>' : '', latence != null && latence > 800 ? 'mi' : ''))
         + '</div>';
     }
     peindre(); minuteur = W.setInterval(peindre, periode);

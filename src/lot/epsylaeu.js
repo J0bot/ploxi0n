@@ -10,7 +10,8 @@ import { glyphe } from '../app/glyphes.js';
 const loupe = glyphe('chercher');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const FAMILLES = { systeme: ['système', '#3987e5'], jeu: ['jeu', '#d95926'], son: ['son', '#199e70'], temps: ['temps', '#c98500'], savoir: ['savoir', '#d55181'], lieux: ['lieux', '#008300'], parler: ['parler', '#9085e9'], faire: ['faire', '#e66767'], autre: ['autre', '#8b84a0'] };
-export const CLES = [['famille', 'catégorie'], ['rs', 'RS'], ['lignes', 'lignes'], ['complexite', 'complexité'], ['etat', 'état'], ['genre', 'genre'], ['mois', 'mois'], ['jour', 'jour'], ['heure', 'heure'], ['lieu', 'lieu'], ['son', 'son']];
+import { MAGASIN } from '../app/magasin.js';
+export const CLES = [['famille', 'catégorie'], ['rs', 'RS'], ['lignes', 'lignes'], ['complexite', 'complexité'], ['etat', 'état'], ['genre', 'genre'], ['mois', 'mois'], ['jour', 'jour'], ['heure', 'heure'], ['lieu', 'lieu'], ['son', 'son']].filter(([k]) => !MAGASIN || !['rs', 'lignes', 'complexite', 'etat'].includes(k));   // ⬡ (2.0.9) dans la 1.0, tes moments à toi : personne n'y a de lignes de code
 export const VUES = [['etoile', 'étoile'], ['temps', 'temps'], ['carte', 'carte'], ['liste', 'liste']];
 const FORMES = [['ploxion', 'ploxion', 'M0-5 5 0 0 5-5 0Z'], ['bion', 'bion, outil', 'M-4-4H4V4H-4Z'], ['commit', 'commit', 'M-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0'], ['tsoin', 'tsoin', 'M-4-5H4L-4 5H4Z']];
 const GENRES = { ploxion: 'ploxions', bion: 'bions', outil: 'outils', commit: 'commits', tsoin: 'tsoins', commande: 'commandes xb', version: 'versions' };
@@ -25,7 +26,7 @@ export function nomDe(cle, k) {
 }
 const nb = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
 /** les lignes d'un groupe : celles qui existent ; s'il n'y a que des commits, celles qu'ils ont écrites (jamais les deux ensemble : le même code) */
-const lignesDe = (x) => (x.lignes || !x.ecrites ? nb(x.lignes) + ' lignes' : nb(x.ecrites) + ' lignes écrites');
+const lignesDe = (x) => (MAGASIN && !x.lignes && !x.ecrites ? 'par catégorie, par mois, par lieu' : x.lignes || !x.ecrites ? nb(x.lignes) + ' lignes' : nb(x.ecrites) + ' lignes écrites');
 const quand = (t, o = { day: 'numeric', month: 'short', year: 'numeric' }) => new Date(t).toLocaleDateString('fr-CH', o);
 
 /** coeur() → Promise<{ appel }> ; sources : src/bions/epsylaeu-sources.js ; ouvrir(id) si `connait(id)` ; jouer(texte) : la commande /joue */
@@ -106,9 +107,11 @@ export function creerEpsylaeu({ W = globalThis.window, coeur, sources, vibrer = 
       const fam = [...new Set(V.i.map((i) => table.f[i]))].sort((a, b) => Object.keys(FAMILLES).indexOf(a) - Object.keys(FAMILLES).indexOf(b)); $('[data-ep-legende]').innerHTML = fam.length > 1 || cle !== 'famille' ? fam.map((f) => '<span><i style="background:' + (FAMILLES[f] || FAMILLES.autre)[1] + '"></i>' + esc((FAMILLES[f] || [f])[0]) + '</span>').join('') : '';
       // les formes aussi (RS-B 22.12 : « il faut le deviner ») : celles qui sont là, et plein ou vide
       const gen = new Set(V.i.map((i) => ({ version: 'ploxion', outil: 'bion', commande: 'bion' }[table.g[i]] || table.g[i]))), vides = V.i.some((i) => !plein(i)), pleins = V.i.some(plein); $('[data-ep-legende]').innerHTML += '<b>' + FORMES.filter(([k]) => gen.has(k)).map(([, n, d]) => '<span><svg viewBox="-6 -6 12 12"><path d="' + d + '"/></svg>' + n + '</span>').join('') + (vides && pleins ? '<span><svg viewBox="-6 -6 12 12" class="p"><path d="' + FORMES[1][2] + '"/></svg>en Rust, ou vécu</span>' : '') + '</b>';
-      const li = $('[data-ep-liste]'); li.hidden = vue !== 'liste'; toile.hidden = vue === 'liste'; toile.setAttribute('aria-label', V.total + ' moments, par ' + (CLES.find((c) => c[0] === cle) || [0, ''])[1] + ' : ' + V.groupes.slice(0, 6).map((g) => nomDe(cle, g.k) + ' ' + g.n).join(', '));
+      inviter(); const li = $('[data-ep-liste]'); li.hidden = vue !== 'liste'; toile.hidden = vue === 'liste'; toile.setAttribute('aria-label', V.total + ' moments, par ' + (CLES.find((c) => c[0] === cle) || [0, ''])[1] + ' : ' + V.groupes.slice(0, 6).map((g) => nomDe(cle, g.k) + ' ' + g.n).join(', '));
       if (vue === 'liste') { const max = Math.max(1, ...V.groupes.map((g) => g.n)); li.innerHTML = V.groupes.length === 1 ? V.i.slice(-400).reverse().map((i) => { const m = C.appel('epsylaeu.moment', { i }); return '<button type="button" data-ep-moment="' + i + '"><span><i style="background:' + (FAMILLES[m.f] || FAMILLES.autre)[1] + '"></i>' + esc(m.n) + '</span><small>' + quand(m.t) + (m.l != null ? ' · ' + nb(m.l) + ' lignes' : '') + '</small></button>'; }).join('') : V.groupes.map((g, j) => '<button type="button" data-ep-bras="' + j + '"><span>' + esc(nomDe(cle, g.k)) + '</span><small>' + nb(g.n) + ' · ' + lignesDe(g) + '</small><em style="width:' + (g.n / max * 100).toFixed(1) + '%"></em></button>').join(''); }
     }
+    // (2.0.9) rien encore : dire ce qui va arriver ici, et par où commencer
+    function inviter() { const rien = !!V && !V.total && !chemin.length; let b = $('[data-ep-rien]'); if (!rien) { if (b) b.remove(); return; } if (b) return; b = D.createElement('div'); b.className = 'px-ep-rien'; b.setAttribute('data-ep-rien', ''); b.innerHTML = '<p>Chaque tsoin que tu notes devient un point ici, avec son heure et son lieu.</p><button type="button" class="p">noter mon premier tsoin</button>'; b.querySelector('button').onclick = () => { vibrer('selection'); ouvrir('journal-tsoins'); }; toile.parentNode.appendChild(b); }
     const suivante = () => { const pris = new Set(chemin.map((e) => e.etape.cle)); for (const [k] of [['famille'], ['rs'], ['genre'], ['mois'], ['lignes'], ['complexite'], ['etat'], ['heure'], ['lieu'], ['son']]) if (!pris.has(k) && demander({ cle: k }).groupes.length > 1) return k; return cle; };
     function plonger(j, depuis = null) { const g = V.groupes[j]; if (!g) return; if (V.groupes.length === 1 && !g.etape.sauf) { if (V.total === 1) montrer(V.i[0]); return; } vibrer('selection'); chemin.push({ etape: g.etape, nom: nomDe(cle, g.k), cle }); cle = g.etape.sauf ? cle : suivante(); voir({ depuis }); }
     function remonter(n) { if (n >= chemin.length) return; cle = chemin[n].cle; chemin = chemin.slice(0, n); vibrer('selection'); voir(); }

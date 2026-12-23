@@ -269,7 +269,7 @@ export function creerControleur({ W = globalThis.window, boxion = null, reseau, 
       p.innerHTML = '<p class="tx-titre">🤖 XERB0T · le monde physique</p>'
         + (l.length ? '' : '<p class="tx-vide">Rien encore. ＋ ajouter : Home Assistant, WLED, ESPHome, Tasmota, un Raspberry Pi, un boxion, un Arduino en Bluetooth… Ils se trouvent souvent seuls (chercher sur le réseau).</p>')
         + '<div class="xb-liste">' + tous.map(a => { const r = etats.get(a.id); const g = a.type === 'homekit' ? '⌂' : a.type === 'ble' ? 'ᛒ' : (TYPES[a.type] || {}).glyphe || '◇'; return '<button type="button" class="xb-app" data-xb-ouvrir="' + esc(a.id) + '"><span class="g">' + g + '</span><span><b>' + esc(a.nom) + '</b><small>' + esc(r ? (r.erreur || r.resume || '') : '…') + '</small></span>' + point(r) + '</button>'; }).join('') + '</div>'
-        + '<p class="tx-vide">Les lumières et les prises sont aussi sur le bus xerbot (ha-…, wled-…) : le centre xerbot et cublumiere du labo les pilotent.</p>';
+        + '<p class="tx-vide">Les lumières et les prises sont aussi sur le bus xerbot (ha-…, wled-…) : tes autres ploxions peuvent les piloter.</p>';
     }
     function peindreAjouter(trouves = null, msg = '') {
       const p = $('[data-page-cube-panneau="ajouter"]');

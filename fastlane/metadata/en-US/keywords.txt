@@ -1,0 +1,1 @@
+scanner,object,manual,repair,journal,diary,synth,piano,ambient,timer,alarm,widgets,offline,french

@@ -10,6 +10,7 @@
 // effacer (trois touchers sur « ◉ proche »), les commandes /j /m /w. La basse et le son restent d'un hôte à ses voisins directs (l'horloge).
 // Ne pas nuire : rien n'est annoncé avant « démarrer » ; aucun son ne part chez quelqu'un sans son « rejoindre » ; ce qui vient d'à côté est
 // lu comme suspect (paquets bornés, textes échappés, adresses https seulement). La session tient quand on change de ploxion ; ‹ ne la coupe pas.
+import { creerGarde } from './proche-garde.js';
 import { paquet, lire, ecart, meilleurEcart, partition, notesEntre, kicksEntre, freq, positionA, nomDe, GLYPHES_MSG, NOMS_GLYPHES, MOTIFS } from '../bions/proche.js';
 import { decouper, recolleur } from '../bions/boxion-maille.js';   // ⬡ (0.99.75) le boxion sans serveur : se donner une collection
 import { normaliser } from '../bions/son.js';   // (0.99.10) la basse peut porter le son du synthé (ses 33 réglages)
@@ -29,7 +30,7 @@ export const PAGES = [['autour', '◉', 'autour'], ['messages', '≡', 'messages
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const httpsSeul = (u) => { try { const x = new URL(String(u)); return x.protocol === 'https:' ? x.href : null; } catch (e) { return null; } };
 
-export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () => {}, Contexte = W && (W.AudioContext || W.webkitAudioContext), maintenant = () => Date.now(), position = null, ouvrirLien = null, activite = null }) {
+export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () => {}, Contexte = W && (W.AudioContext || W.webkitAudioContext), maintenant = () => Date.now(), position = null, ouvrirLien = null, activite = null, garde = creerGarde(), assistance = '' }) {
   const e = { nom: '', salle: 'xerboxion', actif: false, moi: null, pairs: new Map(), messages: [],
     basse: null, basseHote: null, son: null, sonHote: null, ecoute: { basse: false, son: false }, erreur: '', salon: PUBLIC, info: '',
     page: null, nonLus: 0, carteEnAttente: null, scan: null };   // (0.99.35) la page ouverte (null : autour si éteint, messages sinon), ce qui est arrivé ailleurs, une carte reçue par un lien
@@ -485,8 +486,9 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
         + ond.filter(v => !l.some(p => p.nom === v.nom)).map(v => '<li class="loin"><b>ᛒ ' + esc(v.nom || 'ploxi') + '</b><small>~' + v.distance + ' m · pas encore relié</small></li>').join('') + '</ul>';
     };
     const qui = (m) => (m.moi ? 'toi' : (m.nom || nomDe(m.de)) + (m.de && /^[0-9a-f]{16}$/.test(m.de) ? '#' + m.de.slice(0, 4) : ''));
-    const messagesHtml = () => fil().slice(-60).map(m => '<p class="px-pr-m' + (m.moi ? ' moi' : '') + (m.texte == null ? ' ferme' : '') + (m.mention ? ' mention' : '') + '"><b>' + esc(qui(m)) + '</b> '
-      + (m.texte == null ? '<i>◈ message fermé (pas le bon mot de passe, ou pas pour toi)</i>' : esc(m.texte))
+    const messagesHtml = () => fil().filter(m => m.moi || !garde.cache(m.id)).slice(-60).map(m => '<p class="px-pr-m' + (m.moi ? ' moi' : '') + (m.texte == null ? ' ferme' : '') + (m.mention ? ' mention' : '') + '"><b>' + esc(qui(m)) + '</b> '
+      + (m.texte == null ? '<i>◈ message fermé (pas le bon mot de passe, ou pas pour toi)</i>' : esc(m.moi ? m.texte : garde.texte(m.texte)))
+      + (!m.moi && m.id ? ' <button type="button" class="px-pr-sig" data-pr-signaler="' + esc(m.id) + '" aria-label="signaler ce message">⚑</button>' : '')
       + (m.son && m.id ? ' <button type="button" class="px-pr-sonb" data-pr-son="' + esc(m.id) + '">▷ dans le synthé</button>' : '')
       + (m.sauts ? ' <small class="px-pr-sauts">↝' + m.sauts + '</small>' : '') + (m.moi && m.prive ? ' <small' + (m.etat === 'echec' ? ' class="px-pr-echec"' : '') + '>' + (m.etat === 'lu' ? '◉ lu' : m.etat === 'recu' ? '✓✓' : m.etat === 'echec' ? '⚠ pas remis' : '✓') + '</small>' : '') + '</p>').join('') || '<p class="px-sous">aucun message' + (e.salon === PUBLIC ? '' : ' ici') + '</p>';
     const salonsHtml = () => (maille ? [...maille.salons().map(s => [s.salon, s.salon === PUBLIC ? '# tout le monde' : s.salon + (s.ferme ? ' ◈' : '')]), ...maille.conversations().map(c => [c.salon, '@' + (c.nom || c.fp.slice(0, 4))])]
@@ -625,6 +627,7 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
         + '<p class="px-sous">ta carte : ta clé publique et ton nom, rien d\'autre. Qui la scanne en face de toi t\'ajoute comme pote vérifié ; fais pareil avec la sienne.</p>';
       else if (!m) h += '<p class="px-sous">démarre Proche (page autour) : ta carte apparaît ici.</p>';
       h += '<h3 class="px-pr-t">✦ mes potes</h3>' + (potes.length ? '<ul class="px-pr-liste">' + potes.map(f => '<li><b>' + esc(f.nom || f.fp.slice(0, 4)) + '</b><small>#' + f.fp.slice(0, 4) + (f.verifie ? ' · ✓ vérifié' : '') + (f.la ? ' · là' : '') + '</small><button type="button" data-pr-mp="' + f.fp + '"' + (f.cle ? '' : ' disabled') + '>écrire</button><button type="button" data-pr-fav="' + f.fp + '" aria-label="retirer des potes">×</button></li>').join('') + '</ul>' : '<p class="px-sous">aucun pote pour l\'instant : scanne leur carte, ou ✦ quelqu\'un dans la page autour</p>');
+      h += '<button type="button" class="px-pr-b" data-pr-filtre>' + (garde.filtre() ? '◉ les insultes sont voilées' : '○ voiler les insultes') + '</button>' + (assistance ? '<button type="button" class="px-pr-b" data-pr-assistance>quelqu\'un te fait du mal : écrire à l\'assistance</button>' : '');
       if (m) h += '<p class="px-pr-moi">' + moiHtml() + '</p><button type="button" class="px-pr-b px-pr-danger" data-pr-effacer>tout effacer (une nouvelle empreinte, plus aucun message)</button>';
       return h;
     };
@@ -727,6 +730,10 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
       const ve = ev.target.closest('[data-pr-verif]'); if (ve && maille) { maille.verifier(ve.getAttribute('data-pr-verif')); vibrer('succes'); peindre(); return; }
       const sa = ev.target.closest('[data-pr-salon]'); if (sa) { e.salon = sa.getAttribute('data-pr-salon'); e.info = ''; vibrer('selection'); peindre(); return; }
       const mp = ev.target.closest('[data-pr-mp]'); if (mp) { fermerScan(); e.salon = '@' + mp.getAttribute('data-pr-mp'); e.page = 'messages'; e.nonLus = 0; vibrer('selection'); peindre(); const i = $('[data-pr-msg]'); if (i) i.focus(); return; }
+      // ⚑ (2.0.9) signaler : le message s'en va, son auteur est bloqué (↺ dans « autour » pour revenir), et l'assistance si c'est grave
+      const si = ev.target.closest('[data-pr-signaler]'); if (si) { const m = fil().find(x => x.id === si.getAttribute('data-pr-signaler')); if (m) { garde.signaler(m.id); if (maille && m.de) maille.bloquer(m.de); e.info = '⚑ caché, et ' + qui(m) + ' est bloqué'; } vibrer('fx-refus'); peindre(); return; }
+      if (ev.target.closest('[data-pr-assistance]')) { if (ouvrirLien) ouvrirLien(assistance); return; }
+      if (ev.target.closest('[data-pr-filtre]')) { garde.regler(!garde.filtre()); vibrer('selection'); peindre(); return; }
       const bq = ev.target.closest('[data-pr-bloq]'); if (bq && maille) { const fp = bq.getAttribute('data-pr-bloq'); if (maille.pairs().find(p => p.fp === fp && p.bloque)) maille.debloquer(fp); else maille.bloquer(fp); vibrer('selection'); peindre(); return; }
       const g = ev.target.closest('[data-pr-glyphe]'); if (g) { envoyerMessage(g.getAttribute('data-pr-glyphe')); return; }
       const mo = ev.target.closest('[data-pr-motif]'); if (mo) { hebergerBasse({ motif: mo.getAttribute('data-pr-motif') }); vibrer('selection'); return; }

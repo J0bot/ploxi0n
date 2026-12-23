@@ -34,7 +34,7 @@ export const CENTRES = ['wormion', 'portion', 'kion'];
 // (0.99.68, RS-7 23.11 « tous les icônes doivent être les mêmes que ceux du xer du labo ») : le kion du labo (src/app/kion-icone.js), le style de base
 export const STYLES = ['kion', 'apple', 'xerboxion', 'glyphe', '3d'];   // (0.99.84) 3d : le style du xer de xerion
 export const STYLE_BASE = 'kion';
-const NOMS_STYLES = { kion: 'kion (comme le labo)', apple: 'à l\'Apple', xerboxion: 'xerboxion', glyphe: 'glyphe seul', '3d': 'en 3D' };
+const NOMS_STYLES = { kion: 'kion', apple: 'à l\'Apple', xerboxion: 'xerboxion', glyphe: 'glyphe seul', '3d': 'en 3D' };
 /** le nom d'un style, pour les réglages et l'atelier */
 export const nomStyle = (s) => NOMS_STYLES[s] || s;
 

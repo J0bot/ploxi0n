@@ -152,7 +152,7 @@ export function creerGalerie({ W = globalThis.window, plugin = null, convertir =
         if (k === 'g3d' && glyphesBion) { ouvrir3D(b.getAttribute('data-z')); return; }
         const f = await fichier(); if (!f) { info('pas encore lue'); return; }
         if (k === 'partager' && partager) { try { await partager(f); } catch (er) { /* annulé */ } return; }
-        if (k === 'boxion' && versBoxion) { info('j\'envoie…'); const ok = await versBoxion(f, 'Photos/' + f.name).catch(() => false); info(ok === null ? 'pas connecté au labo' : ok ? '⬡ dans ton boxion (Photos)' : 'pas envoyée'); vibrer(ok ? 'succes' : 'erreur'); }
+        if (k === 'boxion' && versBoxion) { info('j\'envoie…'); const ok = await versBoxion(f, 'Photos/' + f.name).catch(() => false); info(ok === null ? 'pas de boxion relié' : ok ? '⬡ dans ton boxion (Photos)' : 'pas envoyée'); vibrer(ok ? 'succes' : 'erreur'); }
       });
     }
     const date = new Date(x.t), lieu = Number.isFinite(x.lat);
@@ -179,7 +179,7 @@ export function creerGalerie({ W = globalThis.window, plugin = null, convertir =
       const r = voile.querySelector('[data-glg-zones]'); if (r) r.innerHTML = zonesGrand.length > 1 ? zonesGrand.map((x, j) => '<button type="button" data-glg="g3d" data-z="' + j + '"' + (j === i ? ' class="on"' : '') + '>◭ ' + (j + 1) + '</button>').join('') : '';
       info(zonesGrand.length ? zonesGrand.length + ' glyphe' + (zonesGrand.length > 1 ? 's' : '') + ' dans cette photo' : 'pas de glyphe trouvé : toute la photo en 3d');
       G.ouvrir(zone ? G.decouper(m, zone) : m, { titre: zone ? '◭ glyphe ' + (i + 1) : '◭ la photo en 3d' });
-    } catch (e) { info('le 3d ne répond pas (le labo est loin ?)'); }
+    } catch (e) { info('le 3d ne répond pas'); }
   }
   async function fichier() {
     if (!courantF) return null;

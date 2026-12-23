@@ -15,7 +15,8 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '
 // de tes ploxions (les familles sur l'anneau, les ploxions sur le tube) ; il n'est là que si l'app sait le monter (portion fourni)
 // ◈ (0.99.98, RS-7 : « en tant que xeroction je dois contrôler tous les xerbots et les cubions depuis ploxi0n ») Xerbots : le xer de xerbot
 // (src/lot/xer-xerbot.js), monté par l'app (xerbots fourni) : les xerbots du labo, tes appareils, tes cubions
-export const ONGLETS = [['bureau', '△', 'Bureau'], ['xerbots', '◈', 'Xerbots'], ['portion', '▣', 'Portion'], ['labo', '⬡', 'Labo'], ['capteurs', '◉', 'Capteurs & bions'], ['quetes', '⧗', 'Quêtes'], ['xers', '⊠', 'Xers']];
+import { MAGASIN } from './magasin.js';
+export const ONGLETS = [['bureau', '△', 'Bureau'], ['xerbots', '◈', 'Xerbots'], ['portion', '▣', 'Portion'], ['labo', '⬡', 'Labo'], ['capteurs', '◉', 'Capteurs & bions'], ['quetes', '⧗', 'Quêtes'], ['xers', '⊠', 'Xers']].filter(([k]) => !MAGASIN || ['bureau', 'capteurs', 'xers'].includes(k));   // ⬡ (2.0.9) la 1.0 : ni xerbots, ni labo
 const NATIF = /proche|autour|sante|veille|lampe|nfc|bluetooth|regard|controleur|cape|trackpad|banc|systeme|haptique|camera|photo|ondes|carplay|meteo/i;
 
 /** trier et filtrer : le texte cherché dans le nom, l'id, la catégorie, la description */

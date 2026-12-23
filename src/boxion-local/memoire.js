@@ -29,6 +29,11 @@ export function creerMemoire({ horloge = () => Date.now() } = {}) {
       return logs.filter(e => e.log === log && e.seq > depuis && (!kind || (e.entry && e.entry.kind === kind)))
         .slice(0, Math.max(0, limite)).map(e => ({ seq: e.seq, t: e.t, entry: copie(e.entry) }));
     },
+    async tout() { return { kv: [...kv].map(([k, v]) => { const [ns, key] = k.split('\u0000'); return { ns, key, valeur: copie(v.valeur), maj: v.maj }; }), logs: logs.map((e) => ({ log: e.log, t: e.t, entry: copie(e.entry) })) }; },
+    async remettre({ kv: l = [], logs: j = [] }) {
+      for (const x of l) { verifierNs(x.ns); verifierCle(x.key); } for (const x of j) verifierLog(x.log);
+      for (const x of l) { kv.set(x.ns + '\u0000' + x.key, { valeur: copie(x.valeur), maj: x.maj }); subs.emettre(x.ns, x.key, x.valeur); } for (const x of j) logs.push({ seq: ++seq, log: x.log, t: x.t, entry: copie(x.entry) });
+    },
     async fermer() { subs.vider(); },
     _abonnes: () => subs.taille(),
   };

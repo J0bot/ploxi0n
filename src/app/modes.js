@@ -25,7 +25,8 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '
 import { glyphe as G, versGlyphe } from './glyphes.js';   // ◇ (0.54) des glyphes, plus d'emoji
 import { modeNormal } from './prefs.js';
 export { modeNormal };
-export const MODES = [['xerion', 'compte', 'xerion'], ['organique', 'neurone', 'organique'], ['chill-tekk', 'chilltekk', 'chill-tekk'], ['xerboxion', 'xerboxion', 'xerboxion'], ['xerbot', 'xerbot', 'xerbot'], ['xeroction', 'xeroction', 'xeroction']];   // (0.99.69) xerbot revient, xeroction est un xer à part
+import { xersDuBuild } from './magasin.js';
+export const MODES = xersDuBuild([['xerion', 'compte', 'xerion'], ['organique', 'neurone', 'organique'], ['chill-tekk', 'chilltekk', 'chill-tekk'], ['xerboxion', 'xerboxion', 'xerboxion'], ['xerbot', 'xerbot', 'xerbot'], ['xeroction', 'xeroction', 'xeroction']]);   // (0.99.69) xerbot revient, xeroction est un xer à part
 
 export function creerModes({ W = globalThis.window, prefs, ouvrir = () => {}, connait = () => false, source = 'https://labo.j0bot.ch', chemin = '/home', vibrer = () => {}, cadres = null, controleur = null, connecter = null, xerboxion = null }) {
   const D = W.document, N = () => W.jOSNatif || {};

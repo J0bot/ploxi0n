@@ -1112,6 +1112,7 @@ html.px-calme .px-vx-t{transition:none}html.px-calme .px-vx-eclair{animation:non
 .px-pr-bd{font:700 2.2rem/1 var(--mono);color:var(--txt);margin:4px 0}.px-pr-bn{font:500 12px var(--mono);color:var(--muted);margin:4px 0 8px}
 .px-pr-dm{font:500 11px/1.5 var(--mono);color:var(--muted);margin:0 0 6px}.px-pr-dm[hidden]{display:none}.px-pr-dm button{min-height:28px;padding:0 8px;font:600 10px var(--mono)}.px-pr-dm b{color:var(--bio)}
 .px-pr-m.mention{border-left:3px solid var(--bio);padding-left:6px}
+.px-pr-sig{min-height:30px;min-width:30px;padding:0 6px;border:0;background:none;color:var(--muted);opacity:.6;font-size:12px}
 .px-pr-sonb{min-height:30px;padding:0 10px;margin-left:4px;font:600 11px var(--mono);color:var(--bio);border-color:var(--bio)}
 .px-pr-m.ferme i{color:var(--muted)}.px-pr-m small{font:500 9px var(--mono);color:var(--grave)}
 
@@ -2429,6 +2430,7 @@ html:not(.px-telecommande) .px-hote[data-ploxion="navigateur"]>.px-nv{padding-to
 /* ⧗ (2.0.7) l'epsylaeu (src/lot/epsylaeu.js) : la toile prend tout, les commandes sont sous le pouce */
 .px-ep{display:flex;flex-direction:column;height:100%;min-height:420px;box-sizing:border-box;padding:10px 0 8px;background:#07050c;color:var(--txt)}.px-ep button{background:transparent;color:inherit;border:0;box-shadow:none}
 .px-ep>header{padding:0 16px}.px-ep>header>p{margin:2px 0 0;font:11px var(--mono,ui-monospace,monospace);color:var(--grave)}.px-ep>header>p>b{color:var(--txt);font-weight:600}
+.px-ep-rien{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(210px,56%);text-align:center}.px-ep-rien p{margin:0 0 12px;font-size:.88rem;line-height:1.45;color:var(--txt)}.px-ep-rien button{min-height:44px;padding:0 14px;border-radius:14px}
 .px-ep-fil{display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.px-ep-fil button{min-height:44px;padding:0 6px;font:600 17px var(--police);color:var(--acc)}.px-ep-fil button:first-child{padding-left:0}.px-ep-fil button:disabled{color:var(--txt);opacity:1}.px-ep-fil i{font-style:normal;color:var(--grave)}
 .px-ep-scene{position:relative;flex:1;min-height:220px}.px-ep-scene>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}.px-ep-scene>canvas[hidden]{display:none}
 .px-ep-liste{position:absolute;inset:0;overflow-y:auto;padding:4px 16px}.px-ep-liste>button{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:8px 2px;border-bottom:1px solid var(--bord);text-align:left;font:15px var(--police)}.px-ep-liste span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.px-ep-liste small{flex:none;font:12px var(--mono,ui-monospace,monospace);color:var(--grave)}.px-ep-liste em{position:absolute;left:0;bottom:-1px;height:2px;background:var(--acc)}

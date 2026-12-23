@@ -13,11 +13,12 @@
 import { ACTIONS_BORDS } from './routeur.js';
 import { PUBLIC } from './liens-publics.js';
 import { modeNormal } from './prefs.js';
+import { MAGASIN, XERS_MAGASIN, xersDuBuild } from './magasin.js';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** les préférences qui sont l'interface (un xer les porte) ; les autres restent celles de l'iPhone */
 export const PREFS_XER = ['mode', 'ecriture', 'variante', 'police', 'styleIcones', 'glyphes', 'icones', 'contraste', 'dock', 'plaque', 'barreHaut', 'pleinEcran', 'pxChill', 'themeVivant', 'fractale', 'pagesCote', 'gestes', 'grain', 'miniDocks', 'bords', 'telecommande'];
-const MODES = ['xerion', 'organique', 'chill-tekk', 'xerboxion', 'xerbot', 'xeroction'];
+const MODES = xersDuBuild(['xerion', 'organique', 'chill-tekk', 'xerboxion', 'xerbot', 'xeroction']);
 const ACTIONS = new Set(ACTIONS_BORDS.map(a => a[0]));
 const ID = /^[A-Za-z0-9._-]{1,80}$/;
 /** des modèles, posés par-dessus une copie de ton xer */
@@ -29,7 +30,7 @@ export const MODELES = [
   { id: 'xerboxion', nom: 'xerboxion', icone: '⬡', desc: 'le xer du labo et tout le xer des koins (plus de dock)', prefs: { mode: 'xerboxion' } },
   { id: 'organique', nom: 'organique', icone: '〰', desc: 'le xer vivant : des membranes, des neurones, tout se zoome', prefs: { mode: 'organique', themeVivant: true, grain: true } },
   { id: 'chill-tekk', nom: 'chill-tekk', icone: '◇', desc: 'le xer classique, calme (celui d\'avant la 0.94)', prefs: { mode: 'chill-tekk', themeVivant: true, grain: true } },
-];
+].filter((m) => !MAGASIN || !m.prefs.mode || XERS_MAGASIN.includes(m.prefs.mode));
 
 // ---- nettoyer ce qui vient d'ailleurs (un lien reçu) : seulement des clés connues, des types connus ----
 const chaine = (v, n = 60) => (typeof v === 'string' ? v.slice(0, n) : '');

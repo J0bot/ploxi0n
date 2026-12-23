@@ -1,0 +1,13 @@
+import Foundation
+public typealias JSObject = [String: JSValue]
+public protocol JSValue {}
+extension String: JSValue {}; extension Int: JSValue {}; extension Double: JSValue {}; extension Bool: JSValue {}; extension Dictionary: JSValue where Key == String, Value == JSValue {}; extension Array: JSValue where Element == JSValue {}
+public typealias PluginCallResultData = [String: Any]
+public let CAPPluginReturnPromise = "promise"
+public class CAPPluginMethod { public init(name: String, returnType: String?) {} }
+public protocol CAPBridgedPlugin { var identifier: String { get }; var jsName: String { get }; var pluginMethods: [CAPPluginMethod] { get } }
+open class CAPPlugin { public init() {}; public func notifyListeners(_ eventName: String, data: [String: Any]?) {}; public func notifyListeners(_ eventName: String, data: [String: Any]?, retainUntilConsumed: Bool) {} }
+public class CAPPluginCall {
+  public func getString(_ k: String) -> String? { nil }; public func getString(_ k: String, _ d: String) -> String { d }; public func getInt(_ k: String) -> Int? { nil }; public func getDouble(_ k: String) -> Double? { nil }; public func getBool(_ k: String) -> Bool? { nil }; public func getObject(_ k: String) -> JSObject? { nil }
+  public func resolve() {}; public func resolve(_ d: PluginCallResultData = [:]) {}; public func reject(_ message: String, _ code: String? = nil, _ error: Error? = nil, _ data: PluginCallResultData? = nil) {}
+}

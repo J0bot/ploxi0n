@@ -1,0 +1,40 @@
+import Foundation
+import Dispatch
+public enum NWError: Error { case posix(Int32), dns(Int32), tls(Int32); public var localizedDescription: String { "" } }
+public class NWInterface {}
+public struct NWTXTRecord {}
+public enum NWEndpoint: Hashable {
+  public enum Host: Hashable, CustomDebugStringConvertible { case name(String, Int?), ipv4(Int), ipv6(Int); public init(_ s: String) { self = .name(s, nil) }; public var debugDescription: String { "" } }
+  public struct Port: Hashable, RawRepresentable { public let rawValue: UInt16; public init?(rawValue: UInt16) { self.rawValue = rawValue } }
+  case hostPort(host: Host, port: Port), service(name: String, type: String, domain: String, interface: NWInterfaceBox?), unix(path: String), url(URL)
+}
+public struct NWInterfaceBox: Hashable {}
+public class NWProtocolOptions {}
+public class NWProtocolIP { public class Options: NWProtocolOptions { public enum Version { case any, v4, v6 }; public var version: Version = .any } }
+public class NWParameters { public init() {}; public class var tcp: NWParameters { NWParameters() }; public class var udp: NWParameters { NWParameters() }; public var allowLocalEndpointReuse = false
+  public class ProtocolStack { public var internetProtocol: NWProtocolOptions? }; public var defaultProtocolStack = ProtocolStack() }
+public struct NWPath { public var remoteEndpoint: NWEndpoint? }
+public final class NWConnection {
+  public enum State { case setup, waiting(NWError), preparing, ready, failed(NWError), cancelled }
+  public class ContentContext { public static let defaultMessage = ContentContext(), finalMessage = ContentContext(), defaultStream = ContentContext() }
+  public enum SendCompletion { case contentProcessed((_ error: NWError?) -> Void), idempotent }
+  public init(to: NWEndpoint, using: NWParameters) { endpoint = to }; public init(host: NWEndpoint.Host, port: NWEndpoint.Port, using: NWParameters) { endpoint = .hostPort(host: host, port: port) }
+  public let endpoint: NWEndpoint; public var currentPath: NWPath? { nil }; public var stateUpdateHandler: ((_ state: State) -> Void)?
+  public func start(queue: DispatchQueue) {}; public func cancel() {}
+  public func receive(minimumIncompleteLength: Int, maximumLength: Int, completion: @escaping (_ content: Data?, _ contentContext: ContentContext?, _ isComplete: Bool, _ error: NWError?) -> Void) {}
+  public func receiveMessage(completion: @escaping (_ completeContent: Data?, _ contentContext: ContentContext?, _ isComplete: Bool, _ error: NWError?) -> Void) {}
+  public func send<Content: DataProtocol>(content: Content?, contentContext: ContentContext = .defaultMessage, isComplete: Bool = true, completion: SendCompletion) {}
+}
+public final class NWListener {
+  public enum State { case setup, waiting(NWError), ready, failed(NWError), cancelled }
+  public struct Service { public init(name: String? = nil, type: String, domain: String? = nil, txtRecord: Data? = nil) {} }
+  public init(using: NWParameters, on: NWEndpoint.Port = NWEndpoint.Port(rawValue: 0)!) throws {}
+  public var service: Service?; public var port: NWEndpoint.Port? { nil }; public var newConnectionHandler: ((_ connection: NWConnection) -> Void)?; public var stateUpdateHandler: ((_ newState: State) -> Void)?
+  public func start(queue: DispatchQueue) {}; public func cancel() {}
+}
+public final class NWBrowser {
+  public enum Descriptor { case bonjour(type: String, domain: String?), bonjourWithTXTRecord(type: String, domain: String?) }
+  public struct Result: Hashable { public enum Change: Hashable { case identical }; public let endpoint: NWEndpoint }
+  public init(for: Descriptor, using: NWParameters) {}; public var browseResultsChangedHandler: ((_ newResults: Set<Result>, _ changes: Set<Result.Change>) -> Void)?
+  public func start(queue: DispatchQueue) {}; public func cancel() {}
+}

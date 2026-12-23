@@ -56,6 +56,15 @@ export async function creerSqlite(ex, { horloge = () => Date.now() } = {}) {
         : await ex.query('SELECT seq, t, entry FROM logs WHERE log = ? AND seq > ? ORDER BY seq LIMIT ?', [log, depuis, limite]);
       return r.map(x => ({ seq: Number(x.seq), t: Number(x.t), entry: JSON.parse(x.entry) }));
     },
+    async tout() {
+      const k = await ex.query('SELECT ns, key, valeur, maj FROM kv ORDER BY ns, key', []), l = await ex.query('SELECT log, t, entry FROM logs ORDER BY seq', []);
+      return { kv: k.map((x) => ({ ns: x.ns, key: x.key, valeur: JSON.parse(x.valeur), maj: Number(x.maj) })), logs: l.map((x) => ({ log: x.log, t: Number(x.t), entry: JSON.parse(x.entry) })) };
+    },
+    async remettre({ kv = [], logs = [] }) {
+      for (const x of kv) { verifierNs(x.ns); verifierCle(x.key); } for (const x of logs) verifierLog(x.log);
+      for (const x of kv) { await ex.run('INSERT INTO kv (ns, key, valeur, maj) VALUES (?, ?, ?, ?) ON CONFLICT(ns, key) DO UPDATE SET valeur = excluded.valeur, maj = excluded.maj', [x.ns, x.key, JSON.stringify(copie(x.valeur)), x.maj]); subs.emettre(x.ns, x.key, x.valeur); }
+      for (const x of logs) { const e = copie(x.entry), kind = e && typeof e === 'object' && typeof e.kind === 'string' ? e.kind : null; await ex.run('INSERT INTO logs (log, t, kind, entry) VALUES (?, ?, ?, ?)', [x.log, x.t, kind, JSON.stringify(e)]); }
+    },
     async fermer() { subs.vider(); if (ex.fermer) await ex.fermer(); },
   };
 }

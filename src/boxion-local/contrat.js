@@ -9,6 +9,8 @@
 //   watch(ns, fn)              → off()          fn({ ns, key, valeur }) à chaque put/del de ce ns (« * » = tous)
 //   append(log, entry)         → { seq, t }     journal append-only horodaté ('xion', 'tsoins'…) : la file de sync quand un Boxion est appairé
 //   lire(log, { depuis, limite, kind }) → [{ seq, t, entry }]   dans l'ordre, après la séquence `depuis`
+//   tout()                     → { kv: [{ ns, key, valeur, maj }], logs: [{ log, t, entry }] }   (2.0.9) la sauvegarde (sauvegarde.js)
+//   remettre({ kv, logs })     → void           écrit avec les dates d'origine
 //   fermer()
 //
 // Trois implémentations, un seul contrat (tests/contrat-boxion.test.mjs les passe toutes) :

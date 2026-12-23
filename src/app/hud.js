@@ -8,8 +8,10 @@ import { glyphe as G } from './glyphes.js';
 import { svgXerkion } from './xerkion-icone.js';   // ◇ (0.54) des glyphes, plus d'emoji
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+import { MAGASIN } from './magasin.js';
 export const ELEMENTS = [['compte', '👤 compte'], ['vocal', '🎙 vocal (enregistrer, transcrire)'], ['tsoin', '⧗ noter un tsoin'], ['reseau', '📶 réseau et mode connecté'], ['heure', '🕐 heure'], ['chercher', '🔎 chercher un ploxion'], ['epingles', '📌 ploxions épinglés']];
 export const HUD_DEFAUT = { elements: ELEMENTS.map(([k]) => ({ k, on: k === 'compte' || k === 'epingles' || k === 'reseau' || k === 'vocal' || k === 'tsoin' })), epingles: [] };
+if (MAGASIN) { for (const k of ['compte', 'reseau']) { ELEMENTS.splice(ELEMENTS.findIndex((x) => x[0] === k), 1); HUD_DEFAUT.elements.splice(HUD_DEFAUT.elements.findIndex((x) => x.k === k), 1); } }   // ⬡ (2.0.9) la 1.0 n'a ni compte ni labo
 
 const teinte = (id) => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 160 + (h % 160); };
 export function creerHud({ W = globalThis.window, compte, boxion = null, trouver = () => null, modeConnecte = () => true, vocalEnCours = () => false, prefs = () => ({}) }) {

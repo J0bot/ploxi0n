@@ -121,7 +121,7 @@ export function creerGestes({ W = globalThis.window, boxion = null, courant = ()
     const f = D.createElement('div'); f.className = 'px-voile px-gs-voile'; f.setAttribute('data-xb-hors', '');
     f.innerHTML = '<div class="px-tiroir px-gs-feuille"><p class="px-ft">⧗● un tsoin de gestes</p><p class="px-sous">' + (ts.duree_ms / 1000).toFixed(1) + ' s · ' + ts.actions.length + ' gestes' + (ts.etapes.length ? ' · ' + ts.etapes.length + ' étapes' : '') + '</p>'
       + '<input data-gs-nom value="' + esc(ts.nom) + '" aria-label="son nom" enterkeyhint="done">'
-      + '<div class="px-gs-acts"><button type="button" data-gs-f="garder">◆ garder</button><button type="button" data-gs-f="copier">⧉ copier (pour coord)</button>'
+      + '<div class="px-gs-acts"><button type="button" data-gs-f="garder">◆ garder</button><button type="button" data-gs-f="copier">⧉ copier</button>'
       + (partager ? '<button type="button" data-gs-f="partager">↗ partager</button>' : '') + '<button type="button" data-gs-f="rejouer">▶ rejouer</button><button type="button" data-gs-f="jeter">✕ jeter</button></div></div>';
     D.body.appendChild(f);
     let garde = false;
@@ -131,7 +131,7 @@ export function creerGestes({ W = globalThis.window, boxion = null, courant = ()
       const k = b ? b.getAttribute('data-gs-f') : 'garder';   // toucher à côté : gardé (rien ne se perd)
       if (k === 'jeter') { f.remove(); return; }
       if (!garde) { garde = true; await garder(ts); }
-      if (k === 'copier' && copier) { try { await copier(JSON.stringify(ts)); b.textContent = '⧉ copié : colle-le dans coord'; } catch (er) { /* */ } return; }
+      if (k === 'copier' && copier) { try { await copier(JSON.stringify(ts)); b.textContent = '⧉ copié'; } catch (er) { /* */ } return; }
       if (k === 'partager' && partager) { try { await partager(JSON.stringify(ts)); } catch (er) { /* */ } return; }
       f.remove(); if (k === 'rejouer') rejouer(ts);
     });
@@ -180,7 +180,7 @@ export function creerGestes({ W = globalThis.window, boxion = null, courant = ()
   }
   function mount(h) {
     hote = h;
-    h.innerHTML = '<div class="px-page px-gs"><p class="px-grave">⧗● tsoins de gestes</p><p class="px-sous">tes gestes, notés et rejouables, ici et au labo (le format de xb.enregistrer)</p>'
+    h.innerHTML = '<div class="px-page px-gs"><p class="px-grave">⧗● tsoins de gestes</p><p class="px-sous">tes gestes, notés et rejouables : l\'app les refait toute seule</p>'
       + '<button type="button" class="px-gros" data-gs-l="demarrer"><b>● enregistrer un tsoin</b><small>chaque toucher, chaque saisie (jamais un mot de passe), chaque ploxion ouvert ; ◆ une étape, ■ pour finir</small></button>'
       + '<div data-gs-liste></div></div>';
     pret.then(peindreListe);
@@ -198,5 +198,5 @@ export function creerGestes({ W = globalThis.window, boxion = null, courant = ()
   return { pret, demarrer, etape, arreter, garder, rejouer, mount, enCours: () => !!enr, chrono, liste: () => liste.slice(),
     /** le koin : démarrer, ou arrêter si ça tourne */
     basculer: () => (enr ? arreter() : demarrer()),
-    ploxion: { id: 'tsoins-gestes', nom: 'Tsoins de gestes', icone: '⧗', interne: true, cat: 'outils', description: 'Enregistre tes gestes dans ploxi0n (un tsoin rejouable, le format du labo) : garde-les, envoie-les dans coord, rejoue-les' } };
+    ploxion: { id: 'tsoins-gestes', nom: 'Tsoins de gestes', icone: '⧗', interne: true, cat: 'outils', description: 'Enregistre tes gestes dans ploxi0n (un tsoin rejouable) : garde-les, partage-les, rejoue-les' } };
 }

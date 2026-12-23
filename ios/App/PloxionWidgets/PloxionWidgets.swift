@@ -698,7 +698,7 @@ struct WidgetAgenda: Widget {
             VueAgenda(e: e).containerBackground(for: .widget) { FondHUD() }
         }
         .configurationDisplayName("Agenda")
-        .description("Tes prochains évènements, du calendrier de ploxi0n (le labo, les trajets CFF).")
+        .description("Tes prochains évènements, du calendrier de ploxi0n.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }

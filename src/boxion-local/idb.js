@@ -59,6 +59,15 @@ export async function creerIdb({ nom = 'ploxi0n-boxion', indexedDB = globalThis.
       });
       return out;
     },
+    async tout() {
+      const tx = db.transaction(['kv', 'logs']), [k, l] = await Promise.all([req(tx.objectStore('kv').getAll()), req(tx.objectStore('logs').getAll())]);
+      return { kv: k.map((x) => ({ ns: x.ns, key: x.key, valeur: x.valeur, maj: x.maj })), logs: l.map((x) => ({ log: x.log, t: x.t, entry: x.entry })) };
+    },
+    async remettre({ kv = [], logs = [] }) {
+      for (const x of kv) { verifierNs(x.ns); verifierCle(x.key); } for (const x of logs) verifierLog(x.log);
+      const tx = db.transaction(['kv', 'logs'], 'readwrite'); for (const x of kv) tx.objectStore('kv').put({ ns: x.ns, key: x.key, valeur: copie(x.valeur), maj: x.maj }); for (const x of logs) tx.objectStore('logs').add({ log: x.log, t: x.t, entry: copie(x.entry) });
+      await fin(tx); for (const x of kv) subs.emettre(x.ns, x.key, x.valeur);
+    },
     async fermer() { subs.vider(); db.close(); },
   };
 }

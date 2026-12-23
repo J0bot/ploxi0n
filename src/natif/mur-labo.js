@@ -23,10 +23,11 @@ const CLES_PERMISES = new Set(['ids', 'maj', 'v', 't', '_']);   // une version, 
 const GESTES = [/^\/api\/app\/bother(\/|$)/, /^\/api\/app\/deconnexion$/];
 
 /** le jugement d'une requête : 'passe' (telle quelle) · 'nu' (sans jeton) · 'non' ; pur */
-export function juger({ url, methode = 'GET', base = 'http://localhost/' }, { ouvert = false, miens = [], social = false } = {}) {
+export function juger({ url, methode = 'GET', base = 'http://localhost/' }, { ouvert = false, miens = [], social = false, ferme = false } = {}) {
   let u; try { u = new URL(String(url), base); } catch (e) { return 'passe'; }
   if (!estLabo(u.hostname) || !/^(https?|wss?):$/.test(u.protocol)) return 'passe';
   if (miens.some((m) => u.href === m || u.href.startsWith(m.replace(/\/+$/, '') + '/'))) return 'passe';
+  if (ferme) return 'non';   // ⬡ (2.0.9) le build de l'App Store : pas de labo du tout, même le code public
   if (ouvert) return 'passe';
   const p = u.pathname, m = String(methode || 'GET').toUpperCase();
   if (/^api\./i.test(u.hostname)) return social && /^\/api\/v1\//.test(p) ? 'passe' : /^\/api\/v1\/auth\//.test(p) ? 'passe' : 'non';   // le social : ton compte là-bas, tes messages à tes amis
@@ -39,10 +40,10 @@ export function juger({ url, methode = 'GET', base = 'http://localhost/' }, { ou
 const sansJeton = (h) => { const o = {}; const it = h && typeof h.forEach === 'function' && !Array.isArray(h) ? (() => { const x = {}; h.forEach((v, k) => { x[k] = v; }); return x; })() : Array.isArray(h) ? Object.fromEntries(h) : h || {}; for (const k in it) if (!/^(authorization|cookie|x-ploxi0n|x-xer-jeton|x-csrf-token)$/i.test(k)) o[k] = it[k]; return o; };
 
 /** pose le mur sur window ; ouvert() se lit à chaque requête ; miens() = les adresses de tes boxions */
-export function creerMur({ W = globalThis.window, ouvert = false } = {}) {
+export function creerMur({ W = globalThis.window, ouvert = false, ferme = false } = {}) {
   let ouverte = !!ouvert, miens = () => []; const journal = []; let retenus = 0;
   const social = () => { try { return !!W.localStorage.getItem('jos_social_token'); } catch (e) { return false; } };
-  const avis = (url, methode) => juger({ url, methode, base: (W.location && W.location.href) || 'http://localhost/' }, { ouvert: ouverte, miens: miens(), social: social() });
+  const avis = (url, methode) => juger({ url, methode, base: (W.location && W.location.href) || 'http://localhost/' }, { ouvert: ouverte, miens: miens(), social: social(), ferme });
   const retenir = (url, methode) => { retenus++; let p = ''; try { const u = new URL(String(url), 'http://localhost/'); p = u.hostname + u.pathname; } catch (e) { /* */ } journal.unshift({ t: Date.now(), methode: String(methode || 'GET').toUpperCase(), quoi: p.slice(0, 120) }); journal.length = Math.min(journal.length, 60); return new TypeError('retenu ici : le labo est coupé (' + p.slice(0, 80) + ')'); };
 
   // 1. le pont natif : tout CapacitorHttp y passe, d'où qu'il soit appelé
@@ -75,7 +76,7 @@ export function creerMur({ W = globalThis.window, ouvert = false } = {}) {
   for (const nom of ['WebSocket', 'EventSource']) { const K = W[nom]; if (typeof K !== 'function') continue; try { W[nom] = new Proxy(K, { construct(T, args) { if (avis(args[0], 'POST') !== 'passe') throw retenir(args[0], nom); return new T(...args); } }); } catch (e) { /* */ } }
 
   return {
-    ouvert: () => ouverte, regler(v) { ouverte = !!v; return ouverte; },
+    ouvert: () => ouverte, regler(v) { ouverte = !!v && !ferme; return ouverte; },
     /** les adresses de tes boxions : jamais le labo, même chez lui */
     exempter(g) { miens = g; },
     /** une image, une tuile (le navigateur les charge lui-même) : a-t-on le droit de la demander ? */

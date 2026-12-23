@@ -1,0 +1,22 @@
+ploxi0n is about thirty small apps in one, called ploxions. Each does one thing, and everything you put in them stays on your iPhone. No account, no ads, nothing to set up. The interface is in French.
+
+POINT AT AN OBJECT
+The Scanner tells you what it is. It also reads the label and the barcode to find the exact model, product or book, then takes you to its manual and repair guides. Recognition happens on your phone: no picture leaves it. You can teach it your own objects too.
+
+KEEP WHAT YOU LIVE
+A tsoin is a moment noted in one gesture: an idea, a mood, a photo, a transcribed voice note. The epsylaeu shows them all at once, in a hexagon you dive into: by month, by hour, by place.
+
+MAKE SOUND
+A synth you play by tilting the phone, a piano, and ambient sounds that keep playing on the lock screen, with a sleep timer.
+
+LOOK AROUND
+Drinking fountains, toilets, stops, shared bikes and more, nearest first. And Proche: messages between nearby phones, without internet, private ones encrypted.
+
+EVERY DAY
+Alarm, timer, world clock, contacts, calls, gallery, colours, your health data (read from Apple Health, never sent), an idle clicker game.
+
+YOURS
+Three looks, icons and colours to draw, widgets to adjust, Shortcuts and Siri, Face ID for each ploxion.
+
+AT HOME
+Your data lives on your iPhone. Export everything to a file and bring it back elsewhere whenever you want.

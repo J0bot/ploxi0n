@@ -1,15 +1,21 @@
-ploxi0n is a personal workspace made of small tools ("ploxions"). Each tool does one thing, and all of them keep their data on the iPhone (the local "boxion"). No account is needed: the built-in tools, the time machine ("tsoins"), the Health summary and the settings work offline.
+ploxi0n is a collection of 29 small tools ("ploxions") in one app. There is no account and no sign-in: every feature is available right after launch, and everything the user enters stays on the iPhone. The interface is in French.
 
-The demo account (in the fields of this form) shows the connected mode: the same tools synced with the user's own server.
+Where to start: tap "Scanner", allow the camera, and point at a mug, a book barcode or an appliance label. Then open "Tsoins" (moments journal) and "Epsylaeu" (all moments at once).
 
-Some features are optional and need the user's own equipment (a computer running the free companion tool, a small home robot). They are clearly marked and can be skipped; the rest of the app works without them.
+What leaves the phone, and only when the user asks:
+- Scanner: the name or barcode of the object goes to Wikipedia, Open Food Facts or Open Library to fetch its description. Never the picture. Repair guides open on iFixit's website in the browser.
+- Autour ("around me"): the centre of a 1 km square goes to OpenStreetMap (Overpass) and, in Switzerland, to the public shared-mobility API.
+- Weather widget: Apple WeatherKit.
+We run no server and collect no data.
 
-HealthKit: read only, and only when the user asks for it. The summary stays on the device unless the user sends it to their own server.
+No code is downloaded: all tools are embedded in the app, and the page's content security policy refuses remote scripts.
+
+Proche (messages between nearby phones, no internet, no server): messages have a report button (it hides the message and blocks its author), people can be blocked, offensive words are masked by default, and the support page is linked from the same screen. To test it, two devices on the same Wi-Fi are needed.
+
+HealthKit: read only, on request, shown in "Santé iPhone". Nothing is sent.
 
 Background modes:
-- audio: ambient sounds and the music player keep playing when the screen is locked.
-- location: the optional "veille" (off by default) keeps visited places on the device only; sharing a position with friends is opt-in and end-to-end encrypted.
+- audio: ambient sounds and voice notes keep going with the screen locked.
+- location: only while the user walks to a friend in Proche ("balade"), started by hand, with the system indicator and a Live Activity.
 
-Notifications: all of them are chosen by the user (Settings > Notifications). There are no marketing notifications.
-
-The app's interface is in French.
+Local network: Proche, home devices (Home Assistant, WLED, HomeKit) in "XERB0T · le contrôleur", and "Boxions", which lets the user open their own data from a browser on the same Wi-Fi with a six-digit code. All off until the user starts them.

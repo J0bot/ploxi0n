@@ -7,6 +7,12 @@
 // tsoins, on peut aller en arrière et tester les features ; le jeu c'est le tuto ») un point peut se JOUER : ▶ essayer lance sa démo
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 export const NOUVEAUTES = [
+  { v: '2.0.9', titre: 'Prêt pour l\'App Store', points: [
+    '⬡ La version App Store : 29 ploxions qui marchent seuls sur le téléphone, ni compte ni labo. Celle-ci, TestFlight, garde tout',
+    '▤ ⚙ › Données : tout sauvegarder dans un fichier à toi, et le reprendre sur un autre téléphone',
+    '♫ Piano, Horloge et Couleurs ont retrouvé leur allure : ils s\'ouvraient sans leur feuille de style',
+    '⚑ Proche : signaler un message le cache et bloque son auteur ; les insultes peuvent être voilées (▣ carte)',
+  ] },
   { v: '2.0.8', titre: 'Le scanner', points: [
     '◎ Le ploxion Scanner : pointe un objet, il te dit ce que c\'est. Il reconnaît ici, sur ton téléphone : aucune image ne sort',
     '▤ Son étiquette ou son code-barres : le modèle exact, le produit, le livre, la notice, et les guides pour le réparer',

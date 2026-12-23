@@ -446,6 +446,17 @@ def modes_magasin
   Xcodeproj::Plist.write_to_path(info, plist)
   UI.success("build magasin, en arrière-plan : #{info["UIBackgroundModes"].join(', ')}")
 end
+# ⬡ (2.0.9) la 1.0 n'a ni compte, ni labo, ni push : les autorisations qui n'y servent à rien s'en vont (le profil peut en avoir plus que l'app). Lancé même
+# avec PLOXI0N_BLE. Restent : Santé, Wi-Fi, HomeKit (le contrôleur), la météo, Game Center (Clickion), la mémoire, le groupe des widgets.
+HORS_MAGASIN = %w[com.apple.developer.applesignin com.apple.developer.associated-domains aps-environment com.apple.developer.usernotifications.communication]
+def autorisations_magasin
+  require "xcodeproj"
+  ent = File.expand_path("../ios/App/App/App.entitlements", __dir__)
+  e = Xcodeproj::Plist.read_from_path(ent)
+  HORS_MAGASIN.each { |k| e.delete(k) }
+  Xcodeproj::Plist.write_to_path(e, ent)
+  UI.success("build magasin, autorisations : #{e.keys.map { |k| k.split('.').last }.join(', ')}")
+end
 
 # 🚗 (0.99.31, RS-7 : « ploxion sur CarPlay ») CARPLAY, option PLOXI0N_CARPLAY=1 : la condition de compilation (le Swift de PloxiCarPlay),
 # l'autorisation dans App.entitlements (com.apple.developer.carplay-<type> ; PLOXI0N_CARPLAY_TYPE = audio, le défaut, ou driving-task), la scène
@@ -519,6 +530,7 @@ platform :ios do
     ajouter_vlc if VLC
     retirer_ar if SANS_AR
     modes_magasin if MAGASIN && !BLE
+    autorisations_magasin if MAGASIN
     ajouter_ble if BLE
     ajouter_carplay if CARPLAY
     if WIDGETS

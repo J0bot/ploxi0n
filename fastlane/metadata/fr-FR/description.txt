@@ -1,13 +1,22 @@
-ploxi0n met les ploxions du xerboxion sur ton iPhone : de petites apps qui tournent sur le téléphone, même en mode avion, et qui parlent à ton boxion quand tu es connecté.
+ploxi0n, c'est une trentaine de petites apps en une : des ploxions. Chacune fait une chose, et tout ce que tu y mets reste sur ton iPhone. Pas de compte, pas de pub, rien à configurer.
 
-LE NATIF, PARTOUT
-Chaque ploxion utilise l'iPhone pour de vrai, sans être réécrit : le Taptic Engine, la position, les notifications, la dictée, les codes QR, le gyroscope, Bluetooth, NFC, le partage et le presse-papiers d'iOS.
+POINTE UN OBJET
+Le Scanner te dit ce que c'est. Il lit aussi l'étiquette et le code-barres pour trouver le modèle exact, le produit ou le livre, puis t'emmène vers sa notice et ses guides de réparation. L'objet est reconnu sur ton téléphone : aucune image n'en sort. Et tu peux lui apprendre tes objets à toi.
 
-TES DONNÉES CHEZ TOI
-Tout reste sur le téléphone (chiffré par iOS quand il est verrouillé). Connecté à ton compte xerboxion.org, tes ploxions retrouvent leur historique ; hors ligne, une file envoie tout au retour.
+GARDE CE QUE TU VIS
+Un tsoin, c'est un moment noté d'un geste : une idée, une humeur, une photo, un vocal transcrit. L'epsylaeu les montre tous d'un coup, dans un hexagone où l'on plonge : par mois, par heure, par lieu.
 
-SANTÉ
-Pas, sommeil, cœur, entraînements, tes appareils : lus dans Apple Santé, sur le téléphone. Si tu le choisis, un résumé part sur ton propre boxion — jamais les mesures brutes, jamais de pub.
+FAIS DU SON
+Un synthé que tu joues en penchant le téléphone, un piano, et des ambiances qui continuent écran verrouillé, avec un minuteur pour dormir.
 
-ET AUSSI
-Widgets, Raccourcis et Siri (« Dis à ploxi0n… »), les vocaux transcrits sur le téléphone, les tsoins, Face ID par ploxion, le plein écran, les gestes des bords, un thème vivant qui suit le téléphone, un marketplace de ploxions.
+REGARDE AUTOUR
+Les fontaines, les toilettes, les arrêts, les vélos libres et le reste, du plus proche au plus loin. Et Proche : des messages entre téléphones voisins, sans internet, chiffrés en privé.
+
+TOUS LES JOURS
+Réveil, minuteur, horloge du monde, contacts, appels, galerie, couleurs, ta santé (lue dans Apple Santé, jamais envoyée), un jeu de clics qui avance sans toi.
+
+À TA MAIN
+Trois allures : xerion (simple), chill-tekk (la grille), xeroction (tout à portée). Des icônes et des couleurs à dessiner, des widgets à régler, des raccourcis et Siri, Face ID par ploxion.
+
+CHEZ TOI
+Tes données vivent sur ton iPhone. Tu peux tout exporter dans un fichier et le reprendre ailleurs quand tu veux.

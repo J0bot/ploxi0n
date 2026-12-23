@@ -12,9 +12,12 @@ const ilYa = (ms) => (ms < 90e3 ? 'à l\'instant' : ms < 5400e3 ? 'il y a ' + Ma
  * requete({ methode, url, headers, corps, delai }) → { status, texte } : le HTTP natif SANS le jeton du labo.
  * labo = { actif(), connecte(), appel(m, chemin, corps, o), compte() → nom } ou null.
  */
-export function creerMesBoxions({ W = globalThis.window, boxion, requete, labo = null, enLigne = () => W.navigator.onLine !== false, maintenant = () => Date.now(), scanner = null, vibrer = () => {}, periode = 15 * 60e3 }) {
+export function creerMesBoxions({ W = globalThis.window, boxion, requete, labo = null, enLigne = () => W.navigator.onLine !== false, maintenant = () => Date.now(), scanner = null, vibrer = () => {}, periode = 15 * 60e3, ferme = false }) {
   let miens = []; const cles = new Map(), abonnes = new Set(); let dernier = 0, minuteur = 0;
+  // ⬡ (2.0.9, RS-7 23.12 : « version magasin on peut pas se connecter à un labo, il faut la version TestFlight pour avoir la connexion à un boxion, ou que
+  // l'iPhone lui-même soit un boxion ») ferme : aucun autre boxion, même un déjà gardé (TestFlight puis App Store : sa clé attend, elle ne sert pas)
   const pret = (async () => {
+    if (ferme) return;
     const l = await boxion.get('redon', 'boxions').catch(() => null);
     for (const b of Array.isArray(l) ? l : []) { const c = await boxion.get('redon-cles', b.id).catch(() => null); if (b && b.url && c) { miens.push(b); cles.set(b.id, String(c)); } }
   })().catch(() => {});
@@ -50,6 +53,7 @@ export function creerMesBoxions({ W = globalThis.window, boxion, requete, labo =
 
   /** un lien « ploxi-boxion:… » → { ok, message } ; une clé refusée n'est pas gardée, un boxion éteint l'est (il recevra tout à son réveil) */
   async function ajouter(lien, nom = '') {
+    if (ferme) return { ok: false, message: 'cette version ne se relie pas à un autre boxion : ce téléphone est le tien' };
     await pret; const a = adresseBoxion(lien, { ici: W.location.origin }); if (!a) return { ok: false, message: /^(ploxi-boxion:)?http:/i.test(String(lien || '').trim()) ? 'ce lien n\'est pas bon : http seulement chez toi (réseau local, xion), sinon https' : 'ce n\'est pas un lien de boxion (ploxi-boxion:…)' };
     let etat = 'éteint'; try { const r = await appel(a.url, a.cle, 'GET', '/px/boxion/load?ns=ploxi0n&key=temoin'); etat = r.status === 200 && r.data && typeof r.data === 'object' ? 'là' : r.status === 401 || r.status === 403 ? 'refus' : 'pas un boxion'; } catch (e) { /* éteint */ }
     if (etat === 'refus') return { ok: false, message: 'il répond, mais refuse cette clé' };
@@ -66,7 +70,7 @@ export function creerMesBoxions({ W = globalThis.window, boxion, requete, labo =
   async function retirer(id) { const n = miens.length; miens = miens.filter(b => b.id !== id); cles.delete(id); await boxion.del('redon-cles', id); await garder(); await redondance.oublier(id); return miens.length < n; }
 
   // ---- ⚙ › Boxions ----
-  const html = () => '<div data-mb><p class="msg">⬡ …</p></div>';
+  const html = () => ferme ? '' : '<div data-mb><p class="msg">⬡ …</p></div>';
   function brancher(zone) {
     const hote = zone.querySelector('[data-mb]'); if (!hote) return () => {};
     let scan = null, dit = '', corbeille = null, vivant = true;

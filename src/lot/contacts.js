@@ -55,7 +55,7 @@ export function creerContacts({ W = globalThis.window, boxion, plugin = null, fi
           + '<p class="px-sous">' + esc(f.sources.join(' · ')) + (f.org ? ' · ' + esc(f.org) : '') + '</p>'
           + [...f.tel.map(t => ['☏', t]), ...f.mail.map(m => ['@', m]), ...Object.entries(f.social).map(([k, v]) => [k, v]), ...(f.anniversaire ? [['✦', f.anniversaire]] : []), ...(f.adresse ? [['⌖', f.adresse]] : [])].map(([k, v]) => '<p class="px-ct-l"><b>' + esc(k) + '</b> ' + esc(v) + '</p>').join('')
           + '<h4>écrire</h4><div class="px-ct-ecrire">' + (ch.map((c, k) => '<button type="button" data-ct-ecrire="' + k + '">' + esc(c.nom) + '</button>').join('') || '<p class="px-sous">aucun chemin : ni numéro, ni e-mail, ni pseudo</p>') + '</div>'
-          + '<h4>lier au xerboxion</h4><label class="px-ct-lien">xerion <input data-ct-lien="xerion" data-ecrit placeholder="RS-3, un pseudo du labo" value="' + esc((f.lien && f.lien.xerion) || '') + '"></label>'
+          + '<h4>lier au xerboxion</h4><label class="px-ct-lien">xerion <input data-ct-lien="xerion" data-ecrit placeholder="son pseudo" value="' + esc((f.lien && f.lien.xerion) || '') + '"></label>'
           + '<label class="px-ct-lien">pote de Proche <input data-ct-lien="proche" data-ecrit placeholder="sa clé (Proche › potes)" value="' + esc((f.lien && f.lien.proche) || '') + '"></label>';
         corps.__ch = ch; return;
       }
