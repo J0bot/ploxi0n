@@ -1,5 +1,9 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1798038343000,"Ce qui manque pour finir les plugions (docs/PLUGIONS.md) ; le Bluetooth de Proche et VLC peuvent revenir dans les builds lancés par un push"],
+export const COMMITS = [[1798040739000,"La maquette du test de la sonnette suit l'écran d'appel"],
+  [1798040692000,"La sonnette : un boxion qui joint ses téléphones, app fermée, sans Firebase"],
+  [1798040069000,"Le build complet d'un seul mot, SharePlay dans Proche, les moments du Journal"],
+  [1798039576000,"2.2.0 : les plugions branchés dans leurs ploxions"],
+  [1798038343000,"Ce qui manque pour finir les plugions (docs/PLUGIONS.md) ; le Bluetooth de Proche et VLC peuvent revenir dans les builds lancés par un push"],
   [1798033095000,"Le mode bion s'ouvre sur l'accueil normal ; l'écran au téléphone couché s'appelle « Écran couché »"],
   [1798032407000,"Les deux sorties du 1er janvier : le mode bion sur l'App Store, le mode xeroction sur invitation ; chaque version dit son nom, et l'APK sait prendre une clé fix"],
   [1798016899000,"Le build complet 355 (2.1.0) est chez Apple"],

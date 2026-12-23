@@ -27,6 +27,7 @@ Une case qui manque ne casse plus le build : le plugion sort, le reste part, et 
 | distance | Proche, une fois acceptée des deux côtés |
 | dessin | un tsoin |
 | ensemble (SharePlay) | Proche : les mêmes messages, la même basse, avec des amis loin, pendant un appel FaceTime |
+| montre | l'app Apple Watch (`ios/App/PloxionMontre`) : le présent, dire un tsoin, la journée ; ses tsoins arrivent même si le téléphone était loin |
 | journal | un tsoin : un moment que l'iPhone propose (lieu, musique, photo, l'heure où il a eu lieu) |
 | écran | filmer avec les gestes ; les Ambiances sur une enceinte |
 | câble | bion-1 (Android) |
@@ -34,7 +35,7 @@ Une case qui manque ne casse plus le build : le plugion sort, le reste part, et 
 | recherche | les ploxions dans la recherche de l'iPhone (2.1.0) |
 
 ## 3. À écrire (décidé par RS-7 le 23.12)
-L'app Apple Watch · la couche Image Playground, l'AR d'Android (ARCore), Android Auto.
+Image Playground, l'AR d'Android (ARCore), Android Auto.
 
 ## Jamais (RS-7, 23.12)
 Un clavier ploxi0n : toujours le clavier du téléphone. Firebase. Le temps d'écran.

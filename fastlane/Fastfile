@@ -654,6 +654,41 @@ def retirer_extension(nom)
   produit&.remove_from_project
   projet.save
 end
+# ⌚ (2.2.0) L'APP DE LA MONTRE (ios/App/PloxionMontre) : une cible watchOS embarquée dans l'app (Watch/), ajoutée ICI, idempotent. Son identifiant doit commencer par celui de l'app.
+MON_ID = "#{APP_ID}.watchkitapp"
+MONTRE = voulu("MONTRE") && PLUGIONS
+def ajouter_montre
+  require "xcodeproj"
+  projet = Xcodeproj::Project.open(File.expand_path("../#{PROJET}", __dir__))
+  return UI.message("cible PloxionMontre déjà là") if projet.targets.any? { |t| t.name == "PloxionMontre" }
+  app = projet.targets.find { |t| t.name == "App" }
+  version = app.build_configurations.first.build_settings["MARKETING_VERSION"] || "1.0"
+  build = app.build_configurations.first.build_settings["CURRENT_PROJECT_VERSION"] || "1"
+  cible = projet.new_target(:application, "PloxionMontre", :watchos, "10.0", nil, :swift)
+  groupe = projet.main_group.new_group("PloxionMontre", "PloxionMontre")
+  cible.add_file_references([groupe.new_reference("PloxionMontre.swift")])
+  cible.add_resources([groupe.new_reference("Assets.xcassets")])
+  groupe.new_reference("Info.plist")
+  cible.build_configurations.each do |c|
+    c.build_settings.merge!(
+      "PRODUCT_BUNDLE_IDENTIFIER" => MON_ID, "PRODUCT_NAME" => "PloxionMontre", "INFOPLIST_FILE" => "PloxionMontre/Info.plist", "GENERATE_INFOPLIST_FILE" => "NO",
+      "SDKROOT" => "watchos", "SUPPORTED_PLATFORMS" => "watchos watchsimulator", "TARGETED_DEVICE_FAMILY" => "4", "WATCHOS_DEPLOYMENT_TARGET" => "10.0", "SWIFT_VERSION" => "5.0",
+      "ASSETCATALOG_COMPILER_APPICON_NAME" => "AppIcon", "MARKETING_VERSION" => version, "CURRENT_PROJECT_VERSION" => build, "SKIP_INSTALL" => "YES", "DEVELOPMENT_TEAM" => ENV["APPLE_TEAM_ID"]
+    )
+    c.build_settings.delete("IPHONEOS_DEPLOYMENT_TARGET")
+  end
+  app.add_dependency(cible)
+  embarquer = app.new_copy_files_build_phase("Embed Watch Content")
+  embarquer.symbol_dst_subfolder_spec = :products_directory
+  embarquer.dst_path = "$(CONTENTS_FOLDER_PATH)/Watch"
+  embarquer.add_file_reference(cible.product_reference).settings = { "ATTRIBUTES" => ["RemoveHeadersOnCopy"] }
+  projet.save
+  UI.success("cible PloxionMontre ajoutée (#{MON_ID}, watchOS 10, #{version} (#{build}))")
+end
+def identifiant_montre
+  bundle_exact(MON_ID) || asc(:post, "bundleIds", { data: { type: "bundleIds", attributes: { identifier: MON_ID, name: "ploxi0n montre", platform: "IOS" } } })
+end
+
 # les droits que porte un profil d'Apple (après match) ; nil s'il ne se lit pas
 def droits_du_profil(ident)
   c = ENV["sigh_#{ident}_appstore_profile-path"].to_s
@@ -747,6 +782,10 @@ platform :ios do
       droit_coffre_app
       regenerer = true if capacite_coffre_app
     end
+    if MONTRE
+      ajouter_montre
+      identifiant_montre
+    end
     if TUNNEL
       ajouter_tunnel
       identifiant_tunnel
@@ -757,8 +796,8 @@ platform :ios do
       regenerer = true
       sleep(45)   # Apple propage une capacité neuve : un profil régénéré tout de suite ne l'aurait pas (le coffre, 02.12)
     end
-    ids = [APP_ID] + (WIDGETS ? [WID_ID] : []) + (NOTIFS ? [NOT_ID] : []) + (PARTAGE ? [PAR_ID] : []) + (COFFRE ? [COF_ID] : []) + (TUNNEL ? [TUN_ID] : [])
-    cibles = ["App"] + (WIDGETS ? ["PloxionWidgets"] : []) + (NOTIFS ? ["PloxionNotifs"] : []) + (PARTAGE ? ["PloxionPartage"] : []) + (COFFRE ? ["PloxionCoffre"] : []) + (TUNNEL ? ["PloxionTunnel"] : [])
+    ids = [APP_ID] + (WIDGETS ? [WID_ID] : []) + (NOTIFS ? [NOT_ID] : []) + (PARTAGE ? [PAR_ID] : []) + (COFFRE ? [COF_ID] : []) + (TUNNEL ? [TUN_ID] : []) + (MONTRE ? [MON_ID] : [])
+    cibles = ["App"] + (WIDGETS ? ["PloxionWidgets"] : []) + (NOTIFS ? ["PloxionNotifs"] : []) + (PARTAGE ? ["PloxionPartage"] : []) + (COFFRE ? ["PloxionCoffre"] : []) + (TUNNEL ? ["PloxionTunnel"] : []) + (MONTRE ? ["PloxionMontre"] : [])
 
     if ENV["MATCH_GIT_URL"].to_s.empty?
       # signature gérée par Apple (cloud-managed) : xcodebuild s'authentifie avec la clé API, aucun dépôt de certificats
@@ -850,8 +889,25 @@ platform :ios do
         update_code_signing_settings(path: PROJET, use_automatic_signing: false, team_id: ENV["APPLE_TEAM_ID"], targets: ["PloxionTunnel"],
                                      code_sign_identity: "Apple Distribution", profile_name: profils[TUN_ID], build_configurations: ["Release"])
       end
-      build_app(project: PROJET, scheme: "App", configuration: "Release", output_directory: "build", export_method: "app-store",
-                export_options: { signingStyle: "manual", teamID: ENV["APPLE_TEAM_ID"], provisioningProfiles: profils })
+      if MONTRE
+        profils[MON_ID] = ENV["sigh_#{MON_ID}_appstore_profile-name"]
+        update_code_signing_settings(path: PROJET, use_automatic_signing: false, team_id: ENV["APPLE_TEAM_ID"], targets: ["PloxionMontre"],
+                                     code_sign_identity: "Apple Distribution", profile_name: profils[MON_ID], build_configurations: ["Release"])
+      end
+      construire = lambda do
+        build_app(project: PROJET, scheme: "App", configuration: "Release", output_directory: "build", export_method: "app-store",
+                  export_options: { signingStyle: "manual", teamID: ENV["APPLE_TEAM_ID"], provisioningProfiles: profils })
+      end
+      begin
+        construire.call
+      rescue => e
+        # ⌚ la montre a son propre système (le Mac de la CI peut ne pas l'avoir) : elle ne doit jamais empêcher l'app de partir. Un deuxième essai, sans elle
+        raise unless MONTRE && COMPLET
+        UI.important("⚠ le build a raté avec l'app de la montre (#{e.message.to_s[0, 200]}) : je le refais SANS elle ; le journal du premier dit pourquoi")
+        retirer_extension("PloxionMontre")
+        profils.delete(MON_ID)
+        construire.call
+      end
     end
 
     upload_to_testflight(api_key: cle, skip_waiting_for_build_processing: true)

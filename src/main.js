@@ -112,6 +112,7 @@ import { creerApercus } from './natif/apercus.js';
 import { SOCIAUX, surveillerSocial, invitationDuLien, sessionSocial, supprimerCompteSocial } from './natif/social-apple.js';
 import { creerIconeApp } from './natif/icone-app.js';   // ◆ (0.99.68) l'icône de l'app : le logo du xeroction en violet
 import { brancherMidi } from './natif/plugion.js';
+import { creerMontre, pourMontre } from './natif/montre.js';   // ⌚ (2.2.0) l'Apple Watch
 import { creerSonnettePx } from './lot/sonnette-px.js';   // 🔔 (2.2.0) être joignable, et l'appel de ploxi0n à ploxi0n
 import { creerAgendaPx } from './lot/agenda.js';   // ▦ (2.2.0) les rendez-vous du téléphone
 import { brancherPlugionsNatifs, choses } from './natif/plugions-natifs.js';   // ◈ (2.1.0) agenda, langue, papier, capteurs…
@@ -664,6 +665,11 @@ async function demarrer() {
   const agendaPx = MAGASIN ? null : creerAgendaPx({ W: window, boxion, vibrer: (x) => vibrer(x), reveil: { ajouter: (a) => window.ploxi0n.reveil.ajouter(a), liste: () => (window.ploxi0n.reveil ? window.ploxi0n.reveil.alarmes() : []) }, surEvenements: () => { setTimeout(() => agendaWidget.maj().catch(() => {}), 0); }, tsoin: (t) => tsoinNatif.enregistrer({ ...t, genre: 'fait' }) });
   if (agendaPx) internes.push(agendaPx.ploxion);
   const agendaWidget = creerAgenda({ ici: () => (agendaPx ? agendaPx.enSilence() : Promise.resolve([])), fetch: (u, o) => window.fetch(u, o), ecrire: (t) => widgetsPx.ecrireBrut('ploxi0n.agenda', t), connecte: () => modeConnecte && compte.etat().connecte && navigator.onLine !== false });
+  // ⌚ (2.2.0) la montre : ses tsoins arrivent, le présent y part (l'agenda du widget, les tsoins du jour, le soleil)
+  const lireJson = async (k) => { try { const { Preferences } = await import('@capacitor/preferences'); return JSON.parse((await Preferences.get({ key: k })).value); } catch (e) { return null; } };   // ce que lisent déjà les widgets
+  const montre = MAGASIN ? null : creerMontre({ W: window, enregistrer: (t) => tsoinNatif.enregistrer(t), surArrivee: (n) => { if (routeur) routeur.signaler('⧗ ' + n + ' tsoin' + (n > 1 ? 's' : '') + ' de ta montre'); },
+    donnees: async () => pourMontre({ ev: ((await lireJson('ploxi0n.agenda')) || {}).evenements || [], tsoins: await tsoinNatif.liste(200).catch(() => []), soleil: await lireJson('ploxi0n.soleil') }) });
+  if (montre) { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') montre.poser(); else montre.relever().catch(() => {}); }); setTimeout(() => montre.poser(), 16000); }
   setTimeout(() => agendaWidget.maj().catch(() => {}), 12000); setInterval(() => agendaWidget.maj().catch(() => {}), 30 * 60e3);
   // ✦ (0.99.97, RS-7 : « remplacer tout mon écran par des widgets ploxi0n […] horloge, tempion, lever et coucher de soleil, météo, mappion ») ce que
   // les widgets de l'écran d'accueil lisent : le soleil (calculé ici, 14 jours), la météo (WeatherKit), le tempion (src/natif/accueil-widgets.js)

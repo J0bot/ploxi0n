@@ -19,6 +19,7 @@ export const NOUVEAUTES = [
     '◉ Un moment que l\'iPhone te propose devient un tsoin',
     '☏ Appeler de ploxi0n à ploxi0n, la voix ou l\'image, sans numéro : ton boxion fait sonner, même app fermée (il lui faut sa sonnette)',
     '⎓ Sur Android, bion-1 parle par le câble',
+    '◷ ploxi0n sur l\'Apple Watch : le présent, dire un tsoin, la journée',
   ] },
   { v: '2.1.0', titre: 'Tout ce que le téléphone sait faire', points: [
     '◈ Plugions : ton agenda, le papier scanné, la traduction, la dictée, les capteurs, le MIDI, l\'écran filmé, les lieux ; chacun s\'essaie d\'un geste',

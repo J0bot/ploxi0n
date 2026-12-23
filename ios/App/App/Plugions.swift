@@ -9,6 +9,7 @@
 //   PloxiMaj        une nouvelle version de la partie web, sans nouveau build
 //   PloxiEcran      filmer l'écran, AirPlay                 PloxiLieux      chercher, un chemin, prévenir en arrivant
 //   PloxiSonnette   un appel de ploxi0n à ploxi0n qui sonne app fermée (PushKit, CallKit), par ton boxion
+//   PloxiMontre     l'app de la montre : ses tsoins arrivent ici, le présent y part (WatchConnectivity)
 //   PloxiEnsemble   SharePlay (option PLOXI0N_ENSEMBLE)     PloxiJournal    les suggestions du Journal (option PLOXI0N_JOURNAL)
 #if PLOXI0N_PLUGIONS
 import UIKit
@@ -40,6 +41,7 @@ import UserNotifications
 import PushKit
 import CallKit
 import Security
+import WatchConnectivity
 #if canImport(Translation)
 import Translation
 #endif
@@ -65,7 +67,7 @@ private func nouveauFichier(_ dossier: String, _ ext: String) -> URL {
 }
 /// tous les plugions, pour PloxionVC.capacitorDidLoad
 func ploxiPlugions() -> [CAPPlugin & CAPBridgedPlugin] {
-    var l: [CAPPlugin & CAPBridgedPlugin] = [PloxiAgenda(), PloxiLangue(), PloxiDocument(), PloxiCapteurs(), PloxiEcoute(), PloxiToucher(), PloxiMidi(), PloxiDistance(), PloxiDessin(), PloxiSpotlight(), PloxiEcran(), PloxiLieux(), PloxiMaj(), PloxiSonnette()]
+    var l: [CAPPlugin & CAPBridgedPlugin] = [PloxiAgenda(), PloxiLangue(), PloxiDocument(), PloxiCapteurs(), PloxiEcoute(), PloxiToucher(), PloxiMidi(), PloxiDistance(), PloxiDessin(), PloxiSpotlight(), PloxiEcran(), PloxiLieux(), PloxiMaj(), PloxiSonnette(), PloxiMontre()]
     #if PLOXI0N_ENSEMBLE
     l.append(PloxiEnsemble())
     #endif
@@ -646,6 +648,7 @@ final class SonnetteCentre: NSObject, PKPushRegistryDelegate, CXProviderDelegate
     private struct Appel { let de: String, nom: String, video: Bool; var repondu = false, sortant = false }
     private var registre: PKPushRegistry?, appels: [UUID: Appel] = [:], attente: [(String, [String: Any])] = []
     private let commande = CXCallController()
+    private lazy var reseau = URLSession(configuration: .ephemeral, delegate: SansRedirection(), delegateQueue: nil)   // la clé du boxion ne suit jamais une redirection
     weak var plugin: PloxiSonnette? { didSet { let l = attente; attente = []; for (e, d) in l { plugin?.notifyListeners(e, data: d, retainUntilConsumed: true) } } }
     private lazy var fournisseur: CXProvider = {
         let c = CXProviderConfiguration(); c.supportsVideo = true; c.maximumCallsPerCallGroup = 1; c.maximumCallGroups = 1; c.supportedHandleTypes = [.generic]; c.includesCallsInRecents = false   // l'app Téléphone n'en garde pas la liste
@@ -688,7 +691,7 @@ final class SonnetteCentre: NSObject, PKPushRegistryDelegate, CXProviderDelegate
         u.queryItems = [URLQueryItem(name: "id", value: c.id), URLQueryItem(name: "de", value: String(n)), URLQueryItem(name: "attente", value: "20")]
         guard let url = u.url else { return }
         var q = URLRequest(url: url, timeoutInterval: 28); q.setValue("Bearer " + c.cle, forHTTPHeaderField: "Authorization"); q.setValue("1", forHTTPHeaderField: "X-Ploxi0n")
-        URLSession.shared.dataTask(with: q) { d, _, _ in
+        reseau.dataTask(with: q) { d, _, _ in
             let o = d.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any], l = o?["l"] as? [[String: Any]] ?? []
             DispatchQueue.main.async {
                 guard let a = self.appels[id], !a.repondu else { return }
@@ -700,7 +703,7 @@ final class SonnetteCentre: NSObject, PKPushRegistryDelegate, CXProviderDelegate
         guard let c = Coffret.lire(), let url = URL(string: c.url + "/px/boxion/sonnette/envoyer") else { return }
         var q = URLRequest(url: url, timeoutInterval: 10); q.httpMethod = "POST"; q.setValue("Bearer " + c.cle, forHTTPHeaderField: "Authorization"); q.setValue("application/json", forHTTPHeaderField: "Content-Type"); q.setValue("1", forHTTPHeaderField: "X-Ploxi0n")
         q.httpBody = try? JSONSerialization.data(withJSONObject: ["a": a.de, "de": c.id, "type": "fin", "appel": id.uuidString.lowercased(), "raison": "refusé"])
-        URLSession.shared.dataTask(with: q).resume()
+        reseau.dataTask(with: q).resume()
     }
     func providerDidReset(_ provider: CXProvider) { for id in appels.keys { dire("raccroche", ["appel": id.uuidString.lowercased()]) }; appels = [:] }
     func provider(_ provider: CXProvider, perform action: CXStartCallAction) { action.fulfill(); provider.reportOutgoingCall(with: action.callUUID, startedConnectingAt: Date()) }
@@ -715,6 +718,9 @@ final class SonnetteCentre: NSObject, PKPushRegistryDelegate, CXProviderDelegate
         action.fulfill()
     }
     func provider(_ provider: CXProvider, perform action: CXSetMutedCallAction) { dire("muet", ["appel": action.callUUID.uuidString.lowercased(), "muet": action.isMuted]); action.fulfill() }
+}
+private final class SansRedirection: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) { completionHandler(nil) }
 }
 /// l'adresse et la clé du boxion qui sonne, au trousseau : lisibles téléphone verrouillé (après le premier déverrouillage), jamais sauvegardées ailleurs
 enum Coffret {
@@ -747,6 +753,33 @@ public class PloxiSonnette: CAPPlugin, CAPBridgedPlugin {
     @objc func depart(_ call: CAPPluginCall) { guard let id = appel(call) else { return }; DispatchQueue.main.async { SonnetteCentre.commun.depart(id, nom: call.getString("nom") ?? "ploxi0n", video: call.getBool("video") ?? false); call.resolve() } }
     @objc func relie(_ call: CAPPluginCall) { guard let id = appel(call) else { return }; DispatchQueue.main.async { SonnetteCentre.commun.relie(id); call.resolve() } }
     @objc func fin(_ call: CAPPluginCall) { guard let id = appel(call) else { return }; DispatchQueue.main.async { SonnetteCentre.commun.fini(id); call.resolve() } }
+}
+
+// ---- ⌚ LA MONTRE (2.2.0) : ios/App/PloxionMontre. Ce qu'elle envoie est gardé ici jusqu'à ce que la page l'ait vraiment rangé : lire() → { file: [{ id, tsoin, genre, le }] }, puis
+// vu({ ids }). poser({ donnees }) : ce que la montre montre (elle garde le dernier). « arrive » : quelque chose attend.
+@objc(PloxiMontre)
+public class PloxiMontre: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
+    public let identifier = "PloxiMontre", jsName = "PloxiMontre"
+    public let pluginMethods: [CAPPluginMethod] = methodes("etat", "poser", "lire", "vu")
+    private let cle = "ploxi.montre.file", verrou = NSLock()
+    override public func load() { if WCSession.isSupported() { WCSession.default.delegate = self; WCSession.default.activate() } }
+    private var file: [[String: Any]] { get { UserDefaults.standard.array(forKey: cle) as? [[String: Any]] ?? [] } set { UserDefaults.standard.set(newValue, forKey: cle) } }
+    @objc func etat(_ call: CAPPluginCall) { let s = WCSession.default; call.resolve(["la": WCSession.isSupported() && s.activationState == .activated && s.isPaired, "app": WCSession.isSupported() && s.activationState == .activated && s.isWatchAppInstalled]) }
+    @objc func poser(_ call: CAPPluginCall) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isWatchAppInstalled, let d = call.getString("donnees")?.data(using: .utf8), d.count < 60_000, let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { call.resolve(["pose": false]); return }
+        do { try WCSession.default.updateApplicationContext(o); call.resolve(["pose": true]) } catch { call.reject("la montre : " + error.localizedDescription) }
+    }
+    @objc func lire(_ call: CAPPluginCall) { verrou.lock(); let l = file; verrou.unlock(); call.resolve(["file": l]) }
+    @objc func vu(_ call: CAPPluginCall) { let ids = Set(call.getArray("ids", String.self) ?? []); verrou.lock(); file = file.filter { !ids.contains($0["id"] as? String ?? "") }; verrou.unlock(); call.resolve() }
+    public func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard let id = userInfo["id"] as? String, let t = userInfo["tsoin"] as? String else { return }
+        let o: [String: Any] = ["id": id, "tsoin": t, "genre": userInfo["genre"] as? String ?? "fait", "le": userInfo["le"] as? Double ?? Date().timeIntervalSince1970 * 1000]
+        verrou.lock(); if !file.contains(where: { $0["id"] as? String == id }) { file = Array((file + [o]).suffix(300)) }; verrou.unlock()
+        notifyListeners("arrive", data: [:], retainUntilConsumed: true)
+    }
+    public func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) { notifyListeners("arrive", data: [:], retainUntilConsumed: true) }
+    public func sessionDidBecomeInactive(_ session: WCSession) {}
+    public func sessionDidDeactivate(_ session: WCSession) { session.activate() }   // une autre montre
 }
 
 // ---- ◈ ENSEMBLE (2.2.0) : SharePlay. Le même tuyau que Proche, mais pour des amis loin : un appel FaceTime, et les paquets passent (chiffrés par Apple, de bout en bout).

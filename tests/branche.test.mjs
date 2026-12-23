@@ -10,6 +10,7 @@ import { lignesDe } from '../src/natif/serie.js';
 import { paquet, lire } from '../src/bions/proche.js';
 import { creerTuyauProche, estLoin } from '../src/natif/proche-natif.js';
 import { momentVersTsoin } from '../src/bions/moment.js';
+import { creerMontre, pourMontre } from '../src/natif/montre.js';
 
 const tic = () => new Promise((ok) => setTimeout(ok, 0));
 /** un faux natif : chaque geste noté, les événements à la main */
@@ -72,4 +73,12 @@ test('SharePlay : le troisième tuyau de Proche ; rien ne passe tant que Proche 
 test('un moment du Journal devient un tsoin : ses mots, son lieu, son heure ; annulé, rien', () => {
   assert.equal(momentVersTsoin({ annule: true }), null); const m = momentVersTsoin({ titre: 'Au lac', debut: 1e12, lieux: [{ nom: 'Au lac', ville: '' }, { nom: 'Les Prés', ville: 'Fribourg', lat: 46.8, lng: 7.1 }], chansons: [{ titre: 'Spastik', artiste: 'Plastikman' }, { titre: 'Spastik', artiste: 'Plastikman' }], avec: ['RS-3'], photos: ['/tmp/a.jpg'], question: '', seance: '' });
   assert.deepEqual(m, { texte: 'Au lac\n◎ Au lac · Les Prés, Fribourg\n♫ Spastik, Plastikman\navec RS-3', lieu: { lat: 46.8, lng: 7.1 }, quand: 1e12, photo: '/tmp/a.jpg' }); assert.deepEqual(momentVersTsoin({}), { texte: '', lieu: null, quand: null, photo: null });
+});
+test('la montre : un tsoin dit au poignet se range une fois, avec son heure ; si le rangement rate, il reste dans la file', async () => {
+  const T0 = Date.now(); let file = [{ id: 'a', tsoin: 'au lac', genre: 'fait', le: 1e12 }, { id: 'b', tsoin: 'dodo', genre: 'inconnu', le: 1e12 + 5 }], rate = true, pose = null; const gardes = [], n = [];
+  const F = faux('ios', { 'PloxiMontre.lire': () => ({ file }), 'PloxiMontre.vu': (o) => { file = file.filter((x) => !o.ids.includes(x.id)); return {}; }, 'PloxiMontre.etat': () => ({ la: true, app: true }), 'PloxiMontre.poser': (o) => { pose = JSON.parse(o.donnees); return { pose: true }; } });
+  const M = creerMontre({ W: F.W, surArrivee: (x) => n.push(x), enregistrer: async (t) => { if (rate && t.texte === 'dodo') throw new Error('plein'); gardes.push(t); }, donnees: async () => pourMontre({ ev: [{ id: 1, titre: 'train', debut: 5 }], tsoins: [{ d: 'au lac', le: new Date().toISOString() }], soleil: { jours: [{ coucher: T0 - 1 }, { coucher: T0 + 9e6 }] } }) });
+  for (let i = 0; i < 10; i++) await tic(); assert.deepEqual(gardes, [{ texte: 'au lac', genre: 'fait', quand: 1e12 }]); assert.deepEqual(file.map((x) => x.id), ['b']); rate = false; F.dire('PloxiMontre.arrive', {}); F.dire('PloxiMontre.arrive', {}); for (let i = 0; i < 30; i++) await tic();
+  assert.deepEqual(gardes.map((g) => g.texte + ' ' + g.genre), ['au lac fait', 'dodo fait']); assert.equal(file.length, 0); assert.equal(pose.nombre, 1); assert.equal(pose.dernier, 'au lac'); assert.ok(pose.coucher > Date.now()); assert.deepEqual(pose.agenda, [{ id: '1', titre: 'train', lieu: '', debut: 5, fin: 36e5 + 5, journee: false }]); assert.equal(creerMontre({ W: faux('android').W }), null);
+  const avant = F.dits.filter((d) => d[1] === 'poser').length; await M.poser(); assert.equal(F.dits.filter((d) => d[1] === 'poser').length, avant, 'rien de neuf : rien ne part');
 });
