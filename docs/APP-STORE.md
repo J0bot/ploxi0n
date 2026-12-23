@@ -16,10 +16,10 @@ bion, il faut que déjà ça marche […] dès qu'on a acheté un boxion, on peu
 | les captures | ✅ `fastlane/screenshots/` : 8 écrans, iPhone 6,9" et iPad 13", fr et en ; refaire : captures-magasin.mjs puis captures-legendes.mjs |
 | les notes pour le vérificateur | ✅ `fastlane/metadata/review_information/notes.txt` (pas de compte : cocher « connexion non requise ») |
 | les pages web (confidentialité, assistance) | ⚠ écrites dans `site/` ; ❌ à héberger, avec une adresse de contact : RS-7 |
-| le build `[build] [magasin] [widgets]` | ❌ attend le « go » de RS-7 |
+| le build market (les étiquettes build, magasin, widgets) | ⏳ « go pour les deux build » (RS-7, 23.12) : lancé en premier, celui de tous les jours juste après |
 
 ### Ce que RS-7 seul peut faire
-1. Dire **go** pour le build de la version magasin, puis l'essayer sur son iPhone. Apple n'a rien annoncé qu'on ait trouvé pour décembre 2026, mais ses revues
+1. **Essayer** le build market sur son iPhone (TestFlight, le numéro le plus bas des deux du 23.12). Apple n'a rien annoncé qu'on ait trouvé pour décembre 2026, mais ses revues
    ralentissent d'habitude du 23 au 27.12 : soumettre le 27 au plus tard, le 26 pour garder un aller-retour.
 2. Une **adresse de contact** pour la page d'assistance (Apple l'exige), et héberger `site/` : les deux adresses de la fiche sont sur xerboxion.org, qui ne répond plus.
 3. Dans App Store Connect : le **prix** (2 CHF, donc le contrat « Apps payantes », la banque et les impôts signés), les réponses ci-dessous, « soumettre ».
