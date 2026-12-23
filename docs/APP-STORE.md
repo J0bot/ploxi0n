@@ -16,6 +16,8 @@ version xeroction […] la version publique actuelle de TestFlight, c'est censé
 | le prix | gratuit le 1er janvier, 2 CHF dès le 2 | gratuit : TestFlight ne vend rien |
 | ça dure | tant qu'il est en vente | **90 jours par build** : le 355 s'éteint vers le 23 mars, il faut en renvoyer un avant |
 
+**Le mode bion s'ouvre sur l'accueil normal** (RS-7, 23.12). L'écran au téléphone couché, qui s'appelait aussi « mode bion », est un ploxion à part : « Écran couché ».
+
 **Deux groupes dans TestFlight, un lien chacun** (App Store Connect › TestFlight ; c'est RS-7 qui le fait) :
 1. Le groupe externe d'aujourd'hui devient « mode xeroction » : il ne reçoit que les 2.x (le 355). Lui mettre une limite de places (« Tester Limit ») : un lien TestFlight marche pour toute personne qui l'a, un
    ami peut le faire suivre, et Apple ne sait pas vérifier un code.
@@ -45,7 +47,7 @@ La règle de RS-7, passée par RS-B le 23.12 : « c'est seulement les trucs qui 
 | proche | avec un deuxième téléphone : se voir, un message dans chaque sens, mode avion compris |
 | reveil | dans deux minutes, téléphone en silencieux et verrouillé : il sonne |
 | controleur | une lampe HomeKit ou WLED s'allume |
-| bion-1, mode-bion | bion-1 allumé sur le même Wi-Fi : il est trouvé, le pencher fait glisser |
+| bion-1, l'écran couché | bion-1 allumé sur le même Wi-Fi : il est trouvé, le pencher fait glisser |
 
 Ce qui n'aura pas été vu marcher le **25.12** sort de `DANS_MAGASIN` (une ligne chacun) et reste dans le mode xeroction. Les captures et les textes de la fiche suivent.
 

@@ -1019,7 +1019,7 @@
 {"id":"ploxi0n/tools/faux-iphone/parcours-boite.mjs","t":1797990650000,"g":"outil","n":"parcours-boite","f":"lieux","r":"xerxion 1","l":15,"c":6,"e":"js"},
 {"id":"ploxi0n:0932a6d","t":1797991102000,"g":"commit","n":"Le mode bion : le téléphone couché, le wormion à gauche, le portion à droite, le trou au milieu quand le bion est là","f":"systeme","r":"xerxion 1","l":354,"fi":36,"e":"fait"},
 {"id":"ploxi0n/rust/ploxi-coeur/src/duo.rs","t":1797991102000,"g":"bion","n":"duo","f":"systeme","r":"xerxion 1","l":131,"c":43,"e":"rust"},
-{"id":"ploxi0n/src/lot/mode-bion.js","t":1797991102000,"g":"ploxion","n":"mode-bion : le téléphone couché devient un bion : le wormion à gauche (tourner : s'approcher), le portion à droite (glisser : se déplacer), les deux : le trion","f":"systeme","r":"xerxion 1","l":98,"c":135,"e":"js"},
+{"id":"ploxi0n/src/lot/mode-bion.js","t":1797991102000,"g":"ploxion","n":"mode-bion : le téléphone couché devient un bion : le wormion à gauche (tourner : s'approcher), le portion à droite (glisser : se déplacer), les deux : le trion","f":"systeme","r":"xerxion 1","l":99,"c":135,"e":"js"},
 {"id":"ploxi0n/tests/mode-bion.test.mjs","t":1797991102000,"g":"outil","n":"mode-bion.test","f":"systeme","r":"xerxion 1","l":38,"c":7,"e":"js"},
 {"id":"ploxi0n/tools/faux-iphone/parcours-mode-bion.mjs","t":1797991102000,"g":"outil","n":"parcours-mode-bion","f":"systeme","r":"xerxion 1","l":21,"c":10,"e":"js"},
 {"id":"ploxi0n:9ae5f81","t":1797991287000,"g":"commit","n":"2.0.9, la version App Store : 31 ploxions, ni compte ni labo, tes boxions et ton bion s'y relient","f":"systeme","r":"xerxion 1","l":4,"fi":1,"e":"fait"},
@@ -1078,5 +1078,6 @@
 {"id":"ploxi0n:7be2f6f","t":1798012626000,"g":"commit","n":"2.1.0 : les trois défauts trouvés par RS-B (la clé de Proche dans la sauvegarde, la musique effacée, l'IPv6), et un APK fermé, deux fois plu","f":"son","r":"xerxion 1","l":206,"fi":16,"e":"fait"},
 {"id":"ploxi0n/android/app/src/androidTest/java/ch/j0bot/ploxi0n/OeilTest.java","t":1798012626000,"g":"bion","n":"OeilTest","f":"systeme","r":"xerxion 1","l":31,"c":2,"e":"natif"},
 {"id":"ploxi0n:0ac2d5d","t":1798015915000,"g":"commit","n":"2.1.0 : le build xeroction complet, avec tous les plugions","f":"autre","r":"xerxion 1","l":2,"fi":1,"e":"fait"},
-{"id":"ploxi0n:7f5acc3","t":1798016899000,"g":"commit","n":"Le build complet 355 (2.1.0) est chez Apple","f":"autre","r":"xerxion 1","l":2,"fi":1,"e":"fait"}
+{"id":"ploxi0n:7f5acc3","t":1798016899000,"g":"commit","n":"Le build complet 355 (2.1.0) est chez Apple","f":"autre","r":"xerxion 1","l":2,"fi":1,"e":"fait"},
+{"id":"ploxi0n:917b951","t":1798032407000,"g":"commit","n":"Les deux sorties du 1er janvier : le mode bion sur l'App Store, le mode xeroction sur invitation ; chaque version dit son nom, et l'APK sait","f":"systeme","r":"xerxion 1","l":143,"fi":14,"e":"fait"}
 ]}

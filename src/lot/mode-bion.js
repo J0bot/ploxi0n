@@ -1,4 +1,5 @@
 // @bion mode-bion — le téléphone couché devient un bion : le wormion à gauche (tourner : s'approcher), le portion à droite (glisser : se déplacer), les deux : le trion | api: creerModeBion
+// (23.12) il s'appelle « Écran couché » : « mode bion » est maintenant le nom de la version App Store, et elle s'ouvre sur l'accueil normal (RS-7). L'id ne change pas.
 // ◈ (2.0.9). RS-7, relayé par RS-B le 22.12 : « téléphone couché, le wormion à gauche, le portion à droite, collés ; quand le bion est branché, il apparaît au
 // milieu, il s'ouvre un trou, et les deux faces s'adaptent autour. Toucher les deux en même temps, c'est le trion : on se déplace et on zoome à la fois. »
 //   le monde   tes ploxions, un par hexagone, les familles côte à côte ; s'approcher jusqu'au bout de celui de devant, c'est y entrer
@@ -18,9 +19,9 @@ export function creerModeBion({ W = globalThis.window, coeur, ploxions = () => [
   function monter(h) {
     let vivant = true, C = null, raf = 0, dernier = 0, e = {}, devant = -1, L = 0, H = 0, debout = false, vue = null, finBion = null, nomBion = '', trion = false, sorti = false;
     const g = { wormion: null, portion: null }, images = new Map(); let touche = null;
-    h.innerHTML = '<div class="px-page"><p class="px-sous">le mode bion est ouvert</p></div>';
-    const c = D.createElement('div'); c.className = 'px-mb'; c.tabIndex = 0; c.setAttribute('role', 'application'); c.setAttribute('aria-label', 'mode bion : à gauche, tourne pour t\'approcher ; à droite, glisse pour te déplacer');
-    c.innerHTML = '<div class="px-mb-c"><canvas></canvas><div class="px-mb-bion" hidden><div class="px-bd-vue"><div class="px-bd-cube">' + Object.entries(FACES).map(([f, [gl, t]]) => '<i data-face="' + f + '" style="transform:' + t + ' translateZ(' + COTE / 2 + 'px)">' + glyphe(gl) + '</i>').join('') + '</div></div></div><p class="px-mb-n" aria-live="polite"><b></b><small></small></p><button type="button" class="px-mb-x" aria-label="sortir du mode bion">' + glyphe('fermer') + '</button><button type="button" class="px-mb-o">ouvrir</button></div>';
+    h.innerHTML = '<div class="px-page"><p class="px-sous">l\'écran couché est ouvert</p></div>';
+    const c = D.createElement('div'); c.className = 'px-mb'; c.tabIndex = 0; c.setAttribute('role', 'application'); c.setAttribute('aria-label', 'écran couché : à gauche, tourne pour t\'approcher ; à droite, glisse pour te déplacer');
+    c.innerHTML = '<div class="px-mb-c"><canvas></canvas><div class="px-mb-bion" hidden><div class="px-bd-vue"><div class="px-bd-cube">' + Object.entries(FACES).map(([f, [gl, t]]) => '<i data-face="' + f + '" style="transform:' + t + ' translateZ(' + COTE / 2 + 'px)">' + glyphe(gl) + '</i>').join('') + '</div></div></div><p class="px-mb-n" aria-live="polite"><b></b><small></small></p><button type="button" class="px-mb-x" aria-label="sortir de l\'écran couché">' + glyphe('fermer') + '</button><button type="button" class="px-mb-o">ouvrir</button></div>';
     const boite = c.firstElementChild, toile = c.querySelector('canvas'), x2 = toile.getContext ? toile.getContext('2d') : null, nom = c.querySelector('.px-mb-n b'), sous = c.querySelector('.px-mb-n small'), cube = c.querySelector('.px-bd-cube'), scene = c.querySelector('.px-mb-bion');
     const l = ploxions().filter((p) => p && p.id && p.id !== 'mode-bion').map((p) => ({ id: p.id, nom: p.nom || p.id, f: familleDuMoment({ id: p.id, n: (p.nom || '') + ' : ' + (p.description || '') }), g: glyphePloxion(p) }));
     const ordre = ['temps', 'savoir', 'son', 'lieux', 'parler', 'jeu', 'faire', 'systeme', 'autre']; l.sort((a, b) => ordre.indexOf(a.f) - ordre.indexOf(b.f) || String(a.nom).localeCompare(String(b.nom), 'fr')); let places = [];
@@ -87,11 +88,11 @@ export function creerModeBion({ W = globalThis.window, coeur, ploxions = () => [
       if (bion && bion.ecouter) finBion = bion.ecouter({ faces: (f) => { for (const i of cube.children) i.innerHTML = glyphe(f[i.dataset.face]); },
         vue: (v, n) => { const neuf = !vue; vue = v; nomBion = n; cube.style.transform = 'matrix3d(' + v.matrice.map((x) => +x.toFixed(5)).join(',') + ')'; cube.dataset.haut = v.haut; if (neuf) { vibrer('fx-arrivee'); dire(); } reveiller(); },
         geste: (x) => { if (x === 'coup') W.setTimeout(() => { if (!doubles) entrer(); doubles = 0; }, 420); else if (x === 'deux-coups') { doubles = 1; reculer(); } }, perdu: () => { vue = null; nomBion = ''; dire(); reveiller(); } });
-    })().catch((er) => { nom.textContent = 'le mode bion ne s\'ouvre pas'; sous.textContent = esc(String((er && er.message) || er)); });
+    })().catch((er) => { nom.textContent = 'l\'écran couché ne s\'ouvre pas'; sous.textContent = esc(String((er && er.message) || er)); });
     let doubles = 0;
     return { pret, etat: () => ({ ...e, devant: l[devant] && l[devant].id, trion, bion: nomBion, debout, L, H }), unmount: fermer };
   }
-  const ploxion = { id: 'mode-bion', nom: 'Mode bion', icone: '◈', interne: true, cat: 'outils', description: 'Couche ton téléphone : le wormion à gauche, le portion à droite, tes ploxions autour ; ton bion au milieu s\'il est là' };
+  const ploxion = { id: 'mode-bion', nom: 'Écran couché', icone: '◈', interne: true, cat: 'outils', description: 'Couche ton téléphone : le wormion à gauche, le portion à droite, tes ploxions autour ; ton bion au milieu s\'il est là' };
   if (W) { W.jOSApps = W.jOSApps || {}; W.jOSApps[ploxion.id] = { manifest: { id: ploxion.id, name: ploxion.nom, icon: '◈' }, mount(h) { const v = monter(h); this.vue = v; return v; } }; }
   return { monter, ploxion };
 }
