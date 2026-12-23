@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1797967139000,"2.0.8 : le scanner (RS-7 : « un appareil scanner qui détecte les objets et trouve les instructions pour n'importe quoi »)"],
+export const COMMITS = [[1797989677000,"2.0.9 : la version App Store, sans compte ni labo ; la sauvegarde en un fichier ; le style des ploxions du pack"],
+  [1797967139000,"2.0.8 : le scanner (RS-7 : « un appareil scanner qui détecte les objets et trouve les instructions pour n'importe quoi »)"],
   [1797941221000,"lore : RS-7 confirme, chaque xer est une peau du cubion"],
   [1797940596000,"lore : la vidéo du cube qui enfile des peaux"],
   [1797940510000,"2.0.7 : l'epsylaeu et xerxion 1 (RS-7 : « trier tout, partout » ; « que tu te fasses ton propre xer pour que Rosa et toi, vous puissiez aussi utiliser l'applica"],

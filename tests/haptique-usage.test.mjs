@@ -1,6 +1,7 @@
 // 🫧 L'HAPTIQUE SELON L'USAGE (0.63, RS-7 : « il faut que ça soit plus smooth et plein haptics selon l'utilisation ») : le niveau, les classes
 // (tic · marque · acte), le débit à l'horloge truquée, les motifs de l'app, la migration « page = rien », la densité, la signature par fx-ouvrir,
 // la session de crans de jOSNatif (le module des Haptics gardé, UN selectionChanged par cran) et navigator.vibrate qui passe par jOSNatif.
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
@@ -238,6 +239,6 @@ test('(0.99.26) chaque nom passé à vibrer(…) dans l\'app existe : un événe
     for (const m of readFileSync(p, 'utf8').matchAll(/\bvibrer\(\s*([^,)]*)/g)) for (const l of m[1].matchAll(/(?<![=!]==\s*|\w\()'([a-z][a-z0-9:-]*)'/g)) {   /* les valeurs, pas les comparaisons (etat === 'slider') */
       const n = l[1].replace(/^motif:/, ''); if (!connus.has(n)) inconnus.push(l[1] + ' (' + p + ')');
     } } } };
-  parcourir(new URL('../src', import.meta.url).pathname);
+  parcourir(fileURLToPath(new URL('../src', import.meta.url)));   // (RS-B 23.12) sous Windows, .pathname donne /Y:/…
   assert.deepEqual(inconnus, []);
 });

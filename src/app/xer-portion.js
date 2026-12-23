@@ -5,6 +5,7 @@
 // Pac-Man. Les cases sont celles du labo (contours emboîtés en étages, coins vifs, rien de rempli) ; dedans, l'objet 3D du ploxion quand il en a un
 // (public/icons/3d), sinon son glyphe en traits fins. Le bion est porté par l'app (src/app/bande3d, hors ligne) et chargé seulement ici.
 import { categorieDe } from './xerkion-icone.js';
+import { ANNEAUX, MAGASIN } from './magasin.js';
 
 // les familles portent SES glyphes (ceux de jOSBande3D.G : wormion, portion, koins, ion, sablier, trion, losange, x, page)
 const FAMILLES = {
@@ -14,7 +15,8 @@ const FAMILLES = {
 };
 
 /** les onglets du donut : [{ id, n, g, koins: [{ id, n, g }] }] ; devant = le quotidien (dans son ordre), puis les familles des autres */
-export function famillesPortion(devant, tous, { categorie = categorieDe, max = 7 } = {}) {
+export function famillesPortion(devant, tous, { categorie = categorieDe, max = 7, anneaux = MAGASIN ? ANNEAUX : null } = {}) {
+  if (anneaux) { const par = new Map([...devant, ...tous].map((p) => [p.id, p])); return anneaux.map(([id, n, g, l]) => ({ id, n, g, koins: l.filter((x) => par.has(x)).map((x) => ({ id: x, n: String(par.get(x).nom || x), g: 'px:' + x })) })).filter((f) => f.koins.length); }
   const pris = new Set(devant.map(p => p.id)), parCat = new Map();
   for (const p of tous) { if (pris.has(p.id)) continue; const c = FAMILLES[categorie(p)] ? categorie(p) : 'autres'; if (!parCat.has(c)) parCat.set(c, []); parCat.get(c).push(p); }
   let cats = [...parCat.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));

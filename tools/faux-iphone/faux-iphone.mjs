@@ -415,8 +415,10 @@ function repondre0({ pluginId, methodName, options, callbackId }) {
 const navigateur = await (process.env.CHROMIUM ? chromium.launch({ executablePath: process.env.CHROMIUM }) : chromium.launch()).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' }))
   // (0.99.105) le Chromium du serveur (celui de la balade), WebGL par logiciel : les ploxions en Rust (egui) dessinent en WebGL
   .catch(() => chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] }));
+// (2.0.9) ECRAN=440x956@3 (iPhone 6,9") ou 1032x1376@2 (iPad 13") : les captures de l'App Store
+const ECRAN = /^(\d+)x(\d+)@([\d.]+)$/.exec(process.env.ECRAN || '');
 const ctx = await navigateur.newContext({
-  viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'fr-CH',   // (RS-B 20.12, xeroction : tous les tests en iPhone 14)
+  viewport: ECRAN ? { width: +ECRAN[1], height: +ECRAN[2] } : { width: 390, height: 844 }, deviceScaleFactor: ECRAN ? +ECRAN[3] : 3, isMobile: true, hasTouch: true, locale: 'fr-CH',   // (RS-B 20.12, xeroction : tous les tests en iPhone 14)
   userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
 });
 const journal = [];

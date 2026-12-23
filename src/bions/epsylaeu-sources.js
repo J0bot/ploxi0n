@@ -6,6 +6,7 @@
 //   LES SONS     ce que l'app joue, noté au fil de l'eau · ton historique Spotify, un fichier que tu donnes (le titre, l'artiste, l'heure ; ni l'adresse
 //                IP, ni le pays, ni l'appareil : jetés à la lecture)
 import { familleKion } from '../app/kion-icone.js';
+import { MAGASIN } from '../app/magasin.js';
 
 export const NS_ECOUTES = 'ecoutes';
 // le dossier quand le nom ne dit rien (RS-B 22.12 : « autre » était le plus gros groupe)
@@ -15,6 +16,12 @@ export function familleDuMoment(m) {
   const id = String(m.id || ''), b = id.split('/').pop().replace(/\.(test\.)?[a-z]+$/, '').replace(/^(parcours|essai|faux|test)-/, ''), i = String(m.n || '').indexOf(' : '), nom = i > 0 ? m.n.slice(0, i) : m.n || '', role = i > 0 ? m.n.slice(i + 3) : '';
   const f = familleKion({ id: b, name: nom, provides: [role] }); if (f !== 'autre') return f; const g = familleKion({ id: b + '-dit', name: role }); if (g !== 'autre') return g; const d = DOSSIERS.find(([r]) => r.test(id)); return d ? d[1] : 'autre';
 }
+// (2.0.9) un tsoin à toi : ce qu'il raconte (des mots de tous les jours), puis le ploxion d'où il vient, puis son genre. Avant, ils tombaient tous dans « temps »
+const VECU = [['son', /musi|chanson|concert|écout|piano|guitare|synthé|album|vinyle|chant/], ['parler', /appel|téléphon|discut|parlé|message|\bami(e|s|es)?\b|\bpotes?\b|famille|anniversaire|maman|papa|sœur|frère|apéro/], ['jeu', /\bjou(er|é|e)\b|\bjeux?\b|partie de|match|échecs|cartes/],
+  ['lieux', /balade|march(e|é)\b|train|voyage|\blac\b|montagne|forêt|\bparc\b|\bville\b|musée|plage|vélo|arrivé|café|resto/], ['faire', /cuisin|répar|constru|dessin|bricol|jardin|plant|peint|\bfini\b|rangé|cousu|soud|impression|recette/], ['savoir', /\blu\b|\blire\b|livre|appris|apprend|cours|étudi|idée|compris|film|question/], ['systeme', /\bcod(er|é)\b|serveur|ordi|logiciel|ploxion|build/]];
+const D_OU = { synthe: 'son', ambiances: 'son', autour: 'lieux', proche: 'parler', contacts: 'parler', scanner: 'savoir', galerie: 'faire', couleurs: 'faire' };
+const PAR_GENRE = { fait: 'faire', but: 'faire', idee: 'savoir', note: 'savoir' }, GENRE_DIT = { fait: 'fait', idee: 'idée', note: 'note', humeur: 'humeur', but: 'but', dodo: 'dodo', reveil: 'réveil' };
+export function familleDuTsoin(x) { const d = String(x.d || '').toLowerCase(), v = d && VECU.find(([, r]) => r.test(d)); if (v) return v[0]; const f = x.ploxion && x.ploxion !== 'journal-tsoins' ? D_OU[x.ploxion] || familleKion({ id: String(x.ploxion) }) : 'autre'; return f !== 'autre' ? f : PAR_GENRE[x.genre] || 'temps'; }
 const moisDe = (t) => new Date(t).toISOString().slice(0, 7);
 /** l'heure d'ici, une fois pour toutes (l'été, l'hiver) : le cœur Rust n'a pas d'horloge */
 const local = (m) => { const d = new Date(m.t); return { ...m, m: d.getFullYear() * 12 + d.getMonth(), j: (d.getDay() + 6) % 7, h: d.getHours() }; };
@@ -52,7 +59,7 @@ export function creerSources({ boxion, lire, tsoins = async () => [], veille = (
       const ajouter = (nom, l) => { const v = (Array.isArray(l) ? l : []).filter((m) => m && m.id && Number.isFinite(+m.t)); if (v.length) { sources.push([nom, v.length]); for (const m of v) moments.push(local({ ...m, id: String(m.id), t: +m.t, f: m.f && m.f !== 'autre' ? m.f : familleDuMoment(m) })); } };
       for (const f of ['nexus', 'labo']) { try { const r = await lire('/epsylaeu/' + f + '.json'); if (r && r.ok) { const d = await r.json(); ajouter(d.source || f, d.moments); } } catch (e) { /* pas embarqué */ } }
       try { for (const { key } of await boxion.list('box:epsylaeu')) { const d = await boxion.get('box:epsylaeu', key), x = d && d.data; if (x && x.v === 1) { ajouter(String(x.source || key).slice(0, 40), x.moments); if (Array.isArray(x.lieux)) lieux.push(...x.lieux); if (Array.isArray(x.sons)) sons.push(...x.sons); } } } catch (e) { /* aucun */ }
-      const ts = await tsoins().catch(() => []); ajouter('tes tsoins', ts.map((x) => { const l = x.lieu && x.lieu.lat != null ? { la: +x.lieu.lat, lo: +(x.lieu.lng != null ? x.lieu.lng : x.lieu.lon) } : {}, t = Date.parse(x.le) || x.t; if (l.la != null) lieux.push({ t, ...l }); return { id: 'tsoin:' + x.id, t, g: 'tsoin', n: x.d || x.genre || 'un tsoin', f: x.ploxion ? familleKion(x.ploxion) : 'temps', r: 'toi', e: 'vécu', ...l }; }));
+      const ts = await tsoins().catch(() => []); ajouter('tes tsoins', ts.map((x) => { const l = x.lieu && x.lieu.lat != null ? { la: +x.lieu.lat, lo: +(x.lieu.lng != null ? x.lieu.lng : x.lieu.lon) } : {}, t = Date.parse(x.le) || x.t; if (l.la != null) lieux.push({ t, ...l }); return { id: 'tsoin:' + x.id, t, g: 'tsoin', n: x.d || x.genre || 'un tsoin', f: familleDuTsoin(x), r: 'toi', e: MAGASIN ? GENRE_DIT[x.genre] || 'fait' : 'vécu', ...l }; }));
       // ce que Rosa et l'agent ont fait dans l'app (src/natif/xerxion.js)
       const xx = await boxion.lire('xerxion', { limite: 5000 }).catch(() => []); ajouter('xerxion 1', xx.filter((x) => x.entry && x.entry.kind === 'xerxion' && x.entry.ok).map((x) => ({ id: 'xerxion:' + x.seq, t: x.t, g: 'tsoin', n: x.entry.agent + ' : ' + x.entry.quoi, f: x.entry.ou && x.entry.ou !== 'accueil' ? familleKion(x.entry.ou) : 'systeme', r: 'xerxion 1', e: 'vécu' })));
       const V = veille(); if (V) { try { const { visites = [], points = [] } = await V.lire(0); for (const v of visites) lieux.push({ a: v.a, d: v.d || maintenant(), la: v.la, lo: v.lo }); for (const p of eclaircir(points.map((q) => [q.t, q.la, q.lo]))) lieux.push({ t: p[0], la: p[1], lo: p[2] }); } catch (e) { /* éteinte */ } }

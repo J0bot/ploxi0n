@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { creerMemoire } from '../src/boxion-local/memoire.js';
 import { chargerCoeur } from '../src/coeur/rust.js';
-import { creerSources, lireSpotify, eclaircir } from '../src/bions/epsylaeu-sources.js';
+import { creerSources, lireSpotify, eclaircir, familleDuTsoin } from '../src/bions/epsylaeu-sources.js';
 import { creerEpsylaeu, nomDe, CLES, FAMILLES } from '../src/lot/epsylaeu.js';
 import { choix, qui } from '../tools/epsylaeu.mjs';
 const wasm = chargerCoeur(readFileSync(new URL('../public/coeur/ploxi_coeur.wasm', import.meta.url))), T = Date.UTC(2026, 11, 22, 10), pause = (ms = 20) => new Promise((r) => setTimeout(r, ms));
@@ -40,4 +40,8 @@ test('l\'écran : trier, plonger, remonter, chercher, un moment et ses trous ; u
 test('les moments livrés avec l\'app : chacun un nom, une date, une famille connue ; et ce qui les mesure', () => {
   const d = JSON.parse(readFileSync(new URL('../public/epsylaeu/nexus.json', import.meta.url), 'utf8')); assert.equal(d.v, 1); assert.ok(d.moments.length > 900); assert.equal(new Set(d.moments.map((m) => m.id)).size, d.moments.length); for (const m of d.moments) assert.ok(m.n && m.t > 1.7e12 && FAMILLES[m.f] && m.r && m.l >= 0, m.id);
   assert.equal(choix('if (a && b) { c ? d : e } // if while\n/* for */ a?.b'), 3); assert.equal(qui('rs-1 ploxi0n x', 'Claude'), 'RS-1'); assert.equal(qui('x', 'rs-b'), 'RS-B'); assert.equal(qui('x', 'J0bot'), 'RS-7'); assert.equal(nomDe('mois', String(2026 * 12 + 11)), 'déc. 26');
+});
+
+test('un tsoin à toi : rangé par ce qu\'il raconte, puis par son ploxion, puis par son genre', () => {
+  for (const [d, genre, ploxion, f] of [['écouté tout l\'album dans le noir', 'fait', null, 'son'], ['un café au bord du lac', 'fait', null, 'lieux'], ['appelé ma sœur', 'fait', null, 'parler'], ['réparé la lampe', 'fait', null, 'faire'], ['compris les fractales', 'note', null, 'savoir'], ['', 'humeur', null, 'temps'], ['calme', 'humeur', null, 'temps'], ['ça y est', 'fait', null, 'faire'], ['', 'fait', 'synthe', 'son'], ['', 'dodo', 'journal-tsoins', 'temps']]) assert.equal(familleDuTsoin({ d, genre, ploxion }), f, d || genre);
 });

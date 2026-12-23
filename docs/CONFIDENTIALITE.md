@@ -1,3 +1,5 @@
+> (2.0.9) La version App Store a sa propre page, plus courte : `site/confidentialite.html`. Celle-ci vaut pour la version TestFlight, qui peut se relier à un labo ou à un boxion.
+
 # ploxi0n — politique de confidentialité
 
 *À publier sur https://xerboxion.org/confidentialite (l'URL déclarée à l'App Store, `fastlane/metadata/fr-FR/privacy_url.txt`).*

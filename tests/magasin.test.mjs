@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { filtrerPack, nouveautesDuBuild, DANS_MAGASIN, HORS_CODE, duBuild, MAGASIN, CSP_MAGASIN, balisesMagasin, sujetsDuBuild, CONFIDENTIALITE } from '../src/app/magasin.js';
+import { filtrerPack, nouveautesDuBuild, ANNEAUX, DANS_MAGASIN, HORS_CODE, duBuild, MAGASIN, CSP_MAGASIN, balisesMagasin, sujetsDuBuild, CONFIDENTIALITE } from '../src/app/magasin.js';
 import { creerMemoire } from '../src/boxion-local/memoire.js';
 import { creerDepot } from '../src/marketplace/depot.js';
 import { creerCadresLabo } from '../src/natif/cadres-labo.js';
@@ -25,6 +25,7 @@ test('le build magasin : ni coord ni bother, une seule note', () => {
   // la liste blanche (2.0.9) : rien du labo, du PC, des machines de RS-7 ; et rien qui ferait changer l'âge ou les droits
   for (const id of ['coord', 'bother', 'marketplace', 'compte', 'rosa', 'xerxion-1', 'xerbots', 'xion', 'appareil-xb', 'bion-1', 'navigateur', 'hors-ligne', 'terrax', 'map']) assert.ok(!DANS_MAGASIN.has(id), id);
   assert.deepEqual(duBuild([{ id: 'scanner' }, { id: 'rosa' }, 'piano', 'coord'], true), [{ id: 'scanner' }, 'piano']); assert.equal(duBuild([{ id: 'rosa' }]).length, 1);
+  assert.deepEqual([...new Set(ANNEAUX.flatMap((a) => a[3]))].sort(), [...DANS_MAGASIN].sort(), 'chaque ploxion de la 1.0 est sur un anneau, une fois'); assert.equal(ANNEAUX.flatMap((a) => a[3]).length, DANS_MAGASIN.size); assert.equal(ANNEAUX[0][3][0], 'scanner');
   const nv = readFileSync(new URL('../src/app/nouveautes.js', import.meta.url), 'utf8'), vide = HORS_CODE['src/app/nouveautes.js'](nv); assert.match(vide, /export const NOUVEAUTES = \[\];/); assert.ok(vide.length < nv.length / 5 && /export function creerNouveautes/.test(vide), 'le journal de fabrication est vidé, le code reste');
   const n = nouveautesDuBuild([{ v: '0.99.105', points: ['TestFlight', 'Android'] }], true);
   assert.equal(n.length, 1);
@@ -113,5 +114,5 @@ test('la confidentialité : la même adresse dans l\'app et sur la fiche de l\'A
 test('magasin : la CI passe l\'option à fastlane, qui retire le Bluetooth d\'arrière-plan sans code', () => {
   const y = readFileSync(new URL('../.github/workflows/ios.yml', import.meta.url), 'utf8'), f = readFileSync(new URL('../fastlane/Fastfile', import.meta.url), 'utf8');
   assert.equal(y.match(/PLOXI0N_MAGASIN: \$\{\{ contains\(github\.event\.head_commit\.message, '\[magasin\]'\)/g).length, 2, 'au build web et à fastlane');
-  assert.match(f, /modes_magasin if MAGASIN && !BLE\n {4}autorisations_magasin if MAGASIN\n {4}ajouter_ble if BLE/); for (const k of ['applesignin', 'associated-domains', 'aps-environment']) assert.match(f, new RegExp('HORS_MAGASIN = .*' + k)); assert.match(f, /- \["bluetooth-central", "bluetooth-peripheral"\]/);
+  assert.match(f, /modes_magasin if MAGASIN && !BLE\n {4}autorisations_magasin if MAGASIN\n {4}ajouter_ble if BLE/); for (const k of ['NOTIFS', 'COFFRE', 'TUNNEL']) assert.match(f, new RegExp('^' + k + ' = .*&& !HORS_1_0', 'm')); for (const k of ['applesignin', 'associated-domains', 'aps-environment']) assert.match(f, new RegExp('HORS_MAGASIN = .*' + k)); assert.match(f, /- \["bluetooth-central", "bluetooth-peripheral"\]/);
 });

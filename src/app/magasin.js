@@ -27,11 +27,15 @@ export const duBuild = (l, magasin = MAGASIN) => (magasin ? l.filter((p) => DANS
 /** les xers de la 1.0 : ceux qui marchent sans le labo (organique et xerboxion montrent ses koins, xerbot ses robots) */
 export const XERS_MAGASIN = ['xerion', 'chill-tekk', 'xeroction'];
 export const xersDuBuild = (l, cle = (x) => (Array.isArray(x) ? x[0] : x), magasin = MAGASIN) => (magasin ? l.filter((x) => XERS_MAGASIN.includes(cle(x))) : l);
+/** l'accueil du xerion dans la 1.0 : six anneaux de quatre à six ploxions, le scanner devant. Rangés par le labo, il n'y en avait qu'un ou deux par anneau, et
+ *  l'anneau qui boucle montrait cinq fois le même (la capture du 23.12) ; [id, nom, glyphe du donut, ploxions] */
+export const ANNEAUX = [['regarder', 'regarder', 'losange', ['scanner', 'epsylaeu', 'autour', 'galerie', 'couleurs']], ['temps', 'le temps', 'sablier', ['journal-tsoins', 'reveil', 'minuteur', 'horloge', 'sante', 'passe']], ['son', 'le son', 'wormion', ['synthe', 'ambiances', 'piano', 'tsoins-gestes']],
+  ['parler', 'parler', 'koins', ['proche', 'contacts', 'appel', 'appel-video']], ['jouer', 'jouer', 'ion', ['clickion', 'xp', 'cube-interieur', 'controleur']], ['regler', 'régler', 'trion', ['reglages-app', 'atelier-peaux', 'mes-xers', 'notifs', 'systeme', 'gestion']]];
 /** les pages de ⚙ qui n'existent pas dans la 1.0 : le compte, le labo ; et celles qui parlent à qui fabrique des ploxions, ou d'un lecteur vidéo que rien n'ouvre */
 export const HORS_REGLAGES = ['compte', 'reseau', 'lecteur', 'bions', 'natif'];
 /** ce que vite.config.js efface du dossier construit, et les fichiers de code qu'il vide : les ploxions en Rust (l'akinator médical, les robots, les écrans de
  *  la machine de RS-7 : un seul wasm, on ne peut pas y choisir), le journal de fabrication (des centaines de phrases de RS-7), les pages du navigateur */
-export const HORS_DOSSIER = ['natifs', 'epsylaeu', 'navigateur', 'marketplace', 'oeil/mesure.wasm'];
+export const HORS_DOSSIER = ['natifs', 'epsylaeu', 'navigateur', 'marketplace', 'oeil/mesure.wasm', 'vendor/js'];   // vendor/js : openpgp, webtorrent, xlsx… aucun ploxion de la 1.0 ne s'en sert
 export const HORS_CODE = { 'src/app/tsoins-nexus.js': () => 'export const COMMITS = [];\nexport const PALIERS_EXISTENCE = [];\n', 'src/app/nouveautes.js': (c) => c.replace(/export const NOUVEAUTES = \[[\s\S]*?\n\];/, 'export const NOUVEAUTES = [];') };
 
 /** la politique de sécurité de la page, dans le build magasin seulement. « unsafe-inline » et « unsafe-eval » : le routeur pose le code des

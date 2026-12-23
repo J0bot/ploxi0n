@@ -1,5 +1,41 @@
 # Publier ploxi0n sur l'App Store (la sortie du 1er janvier 2027)
 
+## La 1.0, où on en est (23.12.2026, 2.0.9)
+
+RS-7, 23.12 : « Pas encore de build […] je te laisse tryhard le reste, on doit sortir le 1er janvier » ; « version magasin on peut pas se connecter à un labo,
+il faut la version TestFlight pour avoir la connexion à un boxion, ou que l'iPhone lui-même soit un boxion ». **Cette partie remplace les tableaux plus bas**
+(gardés pour l'histoire) : sans compte ni labo, le compte de démo, la suppression du compte et les données collectées n'ont plus d'objet.
+
+| quoi | état |
+| --- | --- |
+| le contenu | ✅ 29 ploxions (`DANS_MAGASIN`, src/app/magasin.js) ; le reste est effacé du dossier construit |
+| vérifié | ✅ au faux iPhone : chaque ploxion, chaque page de ⚙, chaque xer, chaque bouton des koins ; aucune erreur, aucune requête au labo. ❌ jamais sur un vrai iPhone |
+| le Swift ajouté depuis la 2.0.4 (servir, l'œil) | ⚠ syntaxe et types vérifiés sans Mac (tools/swift/verifier.sh) ; ❌ jamais compilé par Xcode |
+| les textes, fr et en | ✅ `fastlane/metadata/` |
+| les captures | ✅ `fastlane/screenshots/` : 8 écrans, iPhone 6,9" et iPad 13", fr et en ; refaire : captures-magasin.mjs puis captures-legendes.mjs |
+| les notes pour le vérificateur | ✅ `fastlane/metadata/review_information/notes.txt` (pas de compte : cocher « connexion non requise ») |
+| les pages web (confidentialité, assistance) | ⚠ écrites dans `site/` ; ❌ à héberger, avec une adresse de contact : RS-7 |
+| le build `[build] [magasin] [widgets]` | ❌ attend le « go » de RS-7 |
+
+### Ce que RS-7 seul peut faire
+1. Dire **go** pour le build de la version magasin, puis l'essayer sur son iPhone. Apple n'a rien annoncé qu'on ait trouvé pour décembre 2026, mais ses revues
+   ralentissent d'habitude du 23 au 27.12 : soumettre le 27 au plus tard, le 26 pour garder un aller-retour.
+2. Une **adresse de contact** pour la page d'assistance (Apple l'exige), et héberger `site/` : les deux adresses de la fiche sont sur xerboxion.org, qui ne répond plus.
+3. Dans App Store Connect : le **prix** (2 CHF, donc le contrat « Apps payantes », la banque et les impôts signés), les réponses ci-dessous, « soumettre ».
+
+### Les réponses à donner dans App Store Connect
+- **Confidentialité de l'app** : « Nous ne collectons aucune donnée » (le manifeste du build magasin dit la même chose, fastlane `autorisations_magasin`).
+- **Chiffrement** : « aucun des algorithmes mentionnés ». Proche chiffre ses messages avec WebCrypto, fourni par iOS, et le reste passe en https ; Apple n'exige pas de
+  document quand le chiffrement est celui de son système (« Complying with encryption export regulations »). D'où `ITSAppUsesNonExemptEncryption` à NO. Ce n'est vrai que
+  sans WireGuard, qui apporte son propre chiffrement : fastlane l'écarte du build magasin, avec le coffre et les notifications riches. C'est ma lecture : la réponse engage le compte de RS-7.
+- **Âge** : messagerie = oui (Proche) ; contenu d'utilisateurs diffusé largement = non (des messages entre voisins, aucun fil public) ; réseau social = non ; position
+  partagée = oui (les potes, Proche) ; navigateur sans limite = non ; santé et bien-être = oui (la page Santé, lecture seule) ; pub, achats, jeux d'argent, violence = non.
+- **Droits sur le contenu** : « contient du contenu de tiers », avec les droits : OpenStreetMap (ODbL), Open Food Facts (ODbL), Wikipédia (CC BY-SA), cités dans
+  ⚙ › À propos. Les guides d'iFixit sont interdits à l'usage commercial (CC BY-NC-SA) : l'app payante ouvre leur site, elle ne les recopie pas.
+- **Catégorie** : Productivité, puis Utilitaires.
+
+## L'histoire
+
 RS-7 (12.10.2026), capture d'App Store Connect « Unable to Add for Review » — ce qu'Apple exige avant la revue :
 
 | Exigé | Où | Proposition |

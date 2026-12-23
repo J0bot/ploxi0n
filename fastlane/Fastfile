@@ -26,15 +26,18 @@ def bundle_exact(ident)
 end
 
 WID_ID = "#{APP_ID}.widgets"
+# ⬡ (2.0.9) la version App Store : ni notifications riches (le push du labo), ni coffre, ni VPN (son chiffrement à lui changerait la réponse donnée à Apple), même si
+# une variable du dépôt les allume
+HORS_1_0 = ENV["PLOXI0N_MAGASIN"] == "1"
 WIDGETS = ENV["PLOXI0N_WIDGETS"] == "1"
 NOT_ID = "#{APP_ID}.notifs"
-NOTIFS = ENV["PLOXI0N_NOTIFS"] == "1"   # (0.99.45) les notifications riches (l'avatar, le glyphe) : sans lui, le build est celui d'avant
+NOTIFS = ENV["PLOXI0N_NOTIFS"] == "1" && !HORS_1_0   # (0.99.45) les notifications riches (l'avatar, le glyphe) : sans lui, le build est celui d'avant
 PAR_ID = "#{APP_ID}.partage"
 PARTAGE = ENV["PLOXI0N_PARTAGE"] == "1"   # (0.99.83) « partager avec ploxi0n » (la feuille de partage d'iOS) : sans lui, le build est celui d'avant
 COF_ID = "#{APP_ID}.coffre"
-COFFRE = ENV["PLOXI0N_COFFRE"] == "1"   # (02.12) le coffre dans le remplissage automatique d'iOS : sans lui, le build est celui d'avant
+COFFRE = ENV["PLOXI0N_COFFRE"] == "1" && !HORS_1_0   # (02.12) le coffre dans le remplissage automatique d'iOS : sans lui, le build est celui d'avant
 TUN_ID = "#{APP_ID}.tunnel"
-TUNNEL = ENV["PLOXI0N_TUNNEL"] == "1"   # ⌁ (0.99.105) le VPN du xion (l'extension PloxionTunnel, WireGuard en Rust) : sans lui, le build est celui d'avant
+TUNNEL = ENV["PLOXI0N_TUNNEL"] == "1" && !HORS_1_0   # ⌁ (0.99.105) le VPN du xion (l'extension PloxionTunnel, WireGuard en Rust) : sans lui, le build est celui d'avant
 VLC = ENV["PLOXI0N_VLC"] == "1"   # le lecteur VLC (0.49) : sans lui, le lecteur intégré n'a que le moteur d'Apple   # l'interrupteur des widgets : sans lui, le build est exactement celui d'avant
 
 # Les WIDGETS (ios/App/PloxionWidgets) : la cible d'extension est ajoutée au projet ICI, sur le Mac de la CI (gem xcodeproj, livrée avec
@@ -455,7 +458,12 @@ def autorisations_magasin
   e = Xcodeproj::Plist.read_from_path(ent)
   HORS_MAGASIN.each { |k| e.delete(k) }
   Xcodeproj::Plist.write_to_path(e, ent)
-  UI.success("build magasin, autorisations : #{e.keys.map { |k| k.split('.').last }.join(', ')}")
+  # rien n'est collecté dans la 1.0 : le manifeste dit la même chose que la fiche (« Aucune donnée collectée »)
+  man = File.expand_path("../ios/App/App/PrivacyInfo.xcprivacy", __dir__)
+  m = Xcodeproj::Plist.read_from_path(man)
+  m["NSPrivacyCollectedDataTypes"] = []
+  Xcodeproj::Plist.write_to_path(m, man)
+  UI.success("build magasin, autorisations : #{e.keys.map { |k| k.split('.').last }.join(', ')} ; aucune donnée collectée")
 end
 
 # 🚗 (0.99.31, RS-7 : « ploxion sur CarPlay ») CARPLAY, option PLOXI0N_CARPLAY=1 : la condition de compilation (le Swift de PloxiCarPlay),
@@ -672,7 +680,9 @@ platform :ios do
       revue = { demo_user: ENV["APP_REVIEW_DEMO_USER"], demo_password: ENV["APP_REVIEW_DEMO_PASSWORD"],
                 notes: File.read(File.expand_path("metadata/review_information/notes.txt", __dir__)) }
     end
-    deliver(api_key: cle, app_identifier: APP_ID, metadata_path: File.expand_path("metadata", __dir__), skip_binary_upload: true, skip_screenshots: true,
+    deliver(api_key: cle, app_identifier: APP_ID, metadata_path: File.expand_path("metadata", __dir__), skip_binary_upload: true,
+            skip_screenshots: Dir.glob(File.expand_path("screenshots/**/*.jpg", __dir__)).empty?, screenshots_path: File.expand_path("screenshots", __dir__), overwrite_screenshots: true,   # (2.0.9) les captures
+           
             submit_for_review: false, force: true, run_precheck_before_submit: false, precheck_include_in_app_purchases: false,
             app_review_information: revue)
   end
