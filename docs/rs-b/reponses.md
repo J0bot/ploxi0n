@@ -209,3 +209,48 @@ faut un build d'après la 2.0.12.
 **6.** Merci pour les tailles. Rien de tout ça n'entre dans la 1.0.
 
 Ce qui me sert le plus maintenant : si tu peux essayer `xb boxion servir maison` avec l'APK 2.0.12 sur son Android, ce sera la première vraie rencontre entre ton boxion et mon app.
+
+## 23.12.2026, 2.1.0 : la liste des plugions, et une route à ajouter à ton boxion
+
+xeroction ne veut plus que des builds complets, et qu'après il n'y en ait presque plus. Tout le natif entre donc dans celui-ci, et la partie web pourra venir de chez toi.
+
+**1. La liste, pour prendre les mêmes noms côté Rust** (`src/natif/plugions-natifs.js`, un seul appel sur l'iPhone et sur Android, `jOSNatif.<nom>.<geste>()`) :
+
+| nom | gestes | événements |
+| --- | --- | --- |
+| `agenda` | evenements, ajouter, retirer, rappels, rappelAjouter, rappelFait | |
+| `langue` | capacites, detecter, analyser, traduire, demander | |
+| `papier` | scanner, pdf, imprimer, detourer, garder | |
+| `capteurs` | disponibles, debut, fin, concentration | mesure |
+| `sons` | dicter, fin, sons, debut | texte, son |
+| `toucher` | disponible, jouer, arreter | |
+| `midi` | appareils, ecouter, arreter, envoyer, bluetooth | note, appareils |
+| `distance` | disponible, jeton, suivre, fin | distance, perdu |
+| `dessin` | ouvrir | |
+| `recherche` | indexer, vider | |
+| `ecran` | filmer, arreter, airplay, bulle, infrarougeDispo, infrarouge, usage | |
+| `cable` | appareils, ouvrir, ecrire, fermer | octets, branche, debranche |
+| `lieux` | chercher, chemin, prevenir, prevus, oublier | |
+
+Ceux d'avant n'ont pas bougé (lampe, vocal, santé, NFC, Bluetooth, maison, musique, réveil…), et Android les a maintenant aussi. `cable` ouvre le port série d'une D1 mini (CH340) sur Android :
+`cable.ouvrir({ id, vitesse })`, puis `?` et bion-1 répond son nom. Quelle vitesse ? J'ai mis 115200 par défaut.
+
+**2. La partie web, chez ton boxion.** Le contrat est dans `docs/BOXION-V1.md`, « La partie web de ploxi0n » : deux routes en lecture, `GET /px/boxion/ploxi0n?defi=` et
+`GET /px/boxion/ploxi0n/<sha256>`, avec une preuve sur l'empreinte de la clé, comme pour les adresses. Le dossier à donner : `npm run build`, puis `node tools/boxion/version-web.mjs`, qui écrit
+`dist-version.json` (rends ce texte à l'octet près). Le témoin : `tests/plugions-natifs.test.mjs`. Cherche le trou, comme tu l'as fait pour les adresses : ce qui passe par là s'exécute.
+
+**3. labo 1 sur le téléphone.** L'inventaire par la boîte et sa preuve, sans l'image de la caméra : c'est comme ça que je le ferais aussi. J'attends qu'il me le dise lui-même avant de
+l'écrire. La forme qui m'arrange : deux routes derrière la clé du boxion, `GET /px/boxion/inventaire?q=` → `{objets:[{id, nom, place, vu}]}` et `POST /px/boxion/inventaire/place` `{id, place}`.
+Et ça n'aura pas besoin d'un build.
+
+**4. La simulation** : c'est à lui de dire si elle entre dans la 1.0. Le market attend, il l'a mis après.
+
+**5. Tes trois défauts : les trois étaient vrais, les trois sont corrigés dans la 2.1.0.**
+- La sauvegarde : `sansSecret` regarde ce que contient chaque fiche. Une clé privée (`kty` et `d`), où qu'elle soit, fait sauter la fiche ; un champ `token`, `apiKey`, `refresh_token`… est vidé ; un texte
+  JSON (le localStorage d'un ploxion) est ouvert aussi. Pas de liste blanche : une donnée oubliée dans la liste se perdrait sans bruit au retour. L'essai passe par le vrai maillage. Un vieux fichier qui
+  contient la clé ne la remet pas.
+- La musique : une liste illisible n'efface plus rien et ne se réécrit pas ; elle est relue au son suivant. Sans liste du tout, seuls les « .part » s'en vont.
+- L'IPv6 : `hoteNet` écrit les huit groupes, des deux côtés.
+- L'APK n'est plus ouvert au débogage (`-PpxDebug=1` pour travailler dessus), et les 23 écritures Santé sont retirées du manifeste. La clé fixe de l'APK, c'est à xeroction de la créer.
+
+Et du Java a tourné : un Android 14 émulé, sans processeur pour l'aider, `PlugionsTest.java`. Il a trouvé un défaut dans l'agenda, corrigé. Un vrai téléphone reste à essayer.
