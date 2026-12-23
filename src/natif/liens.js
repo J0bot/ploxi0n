@@ -27,6 +27,8 @@ export function brancherLiens({ W = globalThis.window, routeur, compte = null, s
       if (u.host === 'lecture') { if (lecture) lecture(u.pathname.replace(/^\/+/, '').split('/')[0]); return; }   // ♫ les boutons du widget « À l'écoute » (0.48)
       // les liens universels (Associated Domains, 0.27) : https://labo.j0bot.ch/px/<id>… et /app/ouvrir/<id>
       const r = lienRecu(e.url);   // (0.76) …/px/<id>?…, /app/ouvrir/<id>, ?px=<id>, /join?inv=…, ploxi0n://px/<id>?…
+      // 🔔 (2.2.0) la notification d'appel d'Android : ploxi0n://px/appel?sonne=<id>&repondu=1
+      if (r && r.id === 'appel' && /[?&]sonne=/.test(r.lien || '') && actions.sonnerie) { aller('appel'); try { actions.sonnerie(Object.fromEntries(new URLSearchParams(r.lien))); } catch (er) { /* */ } return; }
       if (r) { try { surLien(r); } catch (er) { /* */ } aller(r.id, r.lien); return; }   // (0.84) surLien : une invitation du social est gardée
       if (/^https?:$/.test(u.protocol)) { routeur.accueil(); return; }
       const m = (u.host === 'px' ? u.pathname : u.pathname.replace(/^\/px/, '')).replace(/^\/+/, ''); aller(decodeURIComponent(m.split('/')[0]));

@@ -360,7 +360,6 @@ async function demarrer() {
     async ouvrir(id, params) {
       // ⬡ (2.0.11) la version App Store : un ploxion absent ne se cherche pas au labo et ne naît pas d'un mot ; le plus proche s'ouvre, ou l'accueil
       if (MAGASIN && !routeur.connait(id)) { const s = slugMot(id) || id, v = routeur.connait(s) ? s : VERS_MAGASIN[s]; if (v && routeur.connait(v)) return routeur.ouvrir(v, params); routeur.accueil(); return false; }
-      if (id === 'appel' && params && params.sonne && window.ploxi0n && window.ploxi0n.sonnette && window.ploxi0n.sonnette.lien(params)) return true;   // 🔔 la notification d'appel d'Android
       // ▦ (2.2.0) sans le labo, le calendrier (le widget y mène) est celui du téléphone
       if (/^calend(rier|ar)$/.test(id) && window.jOSNatif.peut && window.jOSNatif.peut('agenda') && !(modeConnecte && compte.etat().connecte)) return routeur.ouvrir('agenda', params);
       // (0.99.3) un BION n'est pas un ploxion (« le chemin » ouvre ses étapes jOSChemin, jOSForge… par jOS.openPloxion) : on ne l'installe pas
@@ -1327,7 +1326,7 @@ async function demarrer() {
   });
   brancherLiens({ routeur, compte, surLien: (r) => { const c = invitationDuLien(r); if (c) boxion.put('social', 'invitation', { code: c, le: Date.now() }).catch(() => {}); }, installer: (id) => routeurProxy.ouvrir(id), lecture: (c) => maintenant.commander(c), lire: (o) => lecteurNatif.ouvrir(o.url, o).catch(() => {}),
     // ☾ (0.64) ploxi0n://dodo et ploxi0n://reveil : un raccourci, le Toucher au dos, ou l'automatisation « quand Sommeil s'active » d'iOS le notent seuls
-    actions: { partage: () => partageRecu.relever({ nouveau: true }).catch(() => {}),
+    actions: { sonnerie: (p) => { if (sonnettePx) sonnettePx.lien(p); }, partage: () => partageRecu.relever({ nouveau: true }).catch(() => {}),
       // ◷ (0.99.97) les boutons du widget Tempion : ploxi0n://tempion/<ralentit|accelere|arrete|boucle> → un tsoin (et l'akinator l'apprend)
       tempion: (u) => { widgetsAccueil.ressenti(u.pathname.replace(/^\/+/, '').split('/')[0]).then((x) => { if (!x) { routeurProxy.ouvrir('tempion'); return; } tsoinNatif.enregistrer({ texte: x.texte, genre: 'fait', ploxion: 'tempion' }).catch(() => {}); routeur.signaler(x.texte + ' : noté'); }).catch(() => {}); }, dodo: () => tsoinNatif.dodo().then(() => routeur.signaler('☾ dodo noté')).catch(() => {}), reveil: () => tsoinNatif.reveil().catch(() => {}),
       // ⇄ (0.99.67) ploxi0n://cff?lien=… : « partager » un trajet de l'app CFF vers ploxi0n (une action de Raccourcis) → le calendrier, le rappel

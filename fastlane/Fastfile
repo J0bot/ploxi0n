@@ -902,7 +902,10 @@ platform :ios do
         construire.call
       rescue => e
         # ⌚ la montre a son propre système (le Mac de la CI peut ne pas l'avoir) : elle ne doit jamais empêcher l'app de partir. Un deuxième essai, sans elle
-        raise unless MONTRE && COMPLET
+        # seulement si c'est ELLE : une erreur dans l'app raterait deux fois, et les minutes du Mac se paient
+        erreurs = Dir.glob(File.expand_path("~/Library/Logs/gym/*.log")).map { |f| File.read(f, encoding: "UTF-8", invalid: :replace, undef: :replace).lines.grep(/error:/i) }.flatten
+        elle = erreurs.any? { |l| l =~ /PloxionMontre|watchos|watchkit/i }
+        raise unless MONTRE && COMPLET && (elle || erreurs.empty?)
         UI.important("⚠ le build a raté avec l'app de la montre (#{e.message.to_s[0, 200]}) : je le refais SANS elle ; le journal du premier dit pourquoi")
         retirer_extension("PloxionMontre")
         profils.delete(MON_ID)

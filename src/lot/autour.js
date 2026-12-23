@@ -153,7 +153,7 @@ export function creerAutour({ W = globalThis.window, boxion, http, position, ouv
     const nommerSon = (x) => { const L = plugion('langue', W), ici = String((W.navigator && W.navigator.language) || 'fr').split('-')[0]; if (L && ici !== 'en') L.traduire({ textes: [x.nom], de: 'en', vers: ici }).then((r) => { if ((r.textes || [])[0]) { x.nom = r.textes[0].toLowerCase(); if (vivant) peindreSons(); } }).catch(() => {}); };
     const sons = async (oui) => { if (!So) return; if (!oui) { sonsOn = false; if (offSons) { offSons(); offSons = null; } So.fin().catch(() => {}); if (vivant) peindreSons(); return; }
       offSons = So.sur('son', (s) => { let x = entendus.get(s.n); if (!x) { x = { nom: String(s.n).replace(/_/g, ' '), s: s.s, t: 0 }; entendus.set(s.n, x); nommerSon(x); } const t = maintenant(), neuf = t - x.t > 1500; x.t = t; x.s = Math.max(s.s, x.s * 0.9); if (neuf && vivant) peindreSons(); });
-      try { await So.debut({ seuil: 0.5 }); sonsOn = true; } catch (er) { if (offSons) { offSons(); offSons = null; } etat = '〰 ' + ((er && er.message) || er); peindre(); } peindreSons(); };
+      try { await So.debut({ seuil: 0.5 }); if (!vivant) { So.fin().catch(() => {}); if (offSons) offSons(); offSons = null; return; } sonsOn = true; } catch (er) { if (offSons) { offSons(); offSons = null; } etat = '〰 ' + ((er && er.message) || er); peindre(); } peindreSons(); };
     let tour = 0;
     const tourner = () => { tour = 0; for (const x of hote.querySelectorAll('[data-au-f]')) x.textContent = fleche(+x.getAttribute('data-au-f'), cap0 || 0); };
     const boussole = (e) => { const c = capBoussole(e); if (c == null) return; const d = cap0 == null ? 999 : Math.abs(((c - cap0 + 540) % 360) - 180);

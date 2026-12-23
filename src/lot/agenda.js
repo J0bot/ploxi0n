@@ -28,6 +28,7 @@ export function creerAgendaPx({ W = globalThis.window, boxion = null, vibrer = (
     const demain = () => { const d = premierDemain(l, maintenant()); if (!d || !reveil) return d; const t = new Date(d.debut - 36e5); return reveil.liste && reveil.liste().some((a) => a.actif && a.h === t.getHours() && a.m === t.getMinutes()) ? null : d; };   // déjà posé : on ne le propose plus
     function peindre() {
       if (!vivant) return; if (!p) { z.innerHTML = '<p class="px-sous">ton agenda : dans l\'app, sur un téléphone</p>'; return; }
+      const ecrit = ajout ? [...z.querySelectorAll('[data-ag-f] input')].map((x) => x.value) : [], foyer = ajout && W.document.activeElement ? [...z.querySelectorAll('[data-ag-f] input')].indexOf(W.document.activeElement) : -1;   // ce qu'on écrit survit à la page qui se redessine
       const j = parJour(l, maintenant()), d = demain(), avant = d ? new Date(d.debut - 36e5) : null;
       z.innerHTML = (d && reveil ? '<div class="px-pn"><div class="px-pn-l"><span>demain, ' + hhmm(d.debut) + ' : ' + esc(d.titre) + '<small>un réveil une heure avant, à ' + hhmm(avant) + ' ?</small></span><button type="button" data-ag-a="reveil">poser</button></div></div>' : '')
         + (dit ? '<p class="px-pn-t">' + esc(dit) + '</p>' : '')
@@ -35,6 +36,7 @@ export function creerAgendaPx({ W = globalThis.window, boxion = null, vibrer = (
         + (j.length ? j.map((x) => '<p class="px-pn-t">' + esc(jourDit(x.t, maintenant())) + '</p><div class="px-pn">' + x.l.map((e) => '<div class="px-pn-l' + (e.debut <= maintenant() && (e.fin || 0) > maintenant() ? ' en-cours' : '') + '"><span><b>' + (e.journee ? 'la journée' : hhmm(e.debut)) + '</b> ' + esc(e.titre || '(sans titre)') + (e.lieu || e.agenda ? '<small>' + esc([e.lieu, e.agenda].filter(Boolean).join(' · ')) + '</small>' : '') + '</span>' + (e.ploxi0n ? '<button type="button" data-ag-a="retirer" data-id="' + esc(e.id) + '" aria-label="enlever ' + esc(e.titre) + '">✕</button>' : '') + '</div>').join('') + '</div>').join('')
           : '<p class="px-sous">' + (charge ? 'rien de prévu dans les 30 jours' : 'je lis ton agenda…') + '</p>')
         + (rappels ? '<p class="px-pn-t">tes rappels</p><div class="px-pn">' + (rappels.length ? rappels.slice(0, 40).map((r) => '<div class="px-pn-l"><span>' + esc(r.titre) + '<small>' + esc([r.echeance ? jourDit(r.echeance, maintenant()) + ' ' + hhmm(r.echeance) : '', r.liste].filter(Boolean).join(' · ')) + '</small></span><button type="button" data-ag-a="fait" data-id="' + esc(r.id) + '" aria-label="fait : ' + esc(r.titre) + '">○</button></div>').join('') : '<div class="px-pn-l"><span>rien à faire</span></div>') + '</div>' : '');
+      if (ecrit.length) { const c = [...z.querySelectorAll('[data-ag-f] input')]; c.forEach((x, i) => { if (ecrit[i]) x.value = ecrit[i]; }); if (foyer >= 0 && c[foyer]) c[foyer].focus(); }
       if (ajout) { const q = z.querySelector('[data-ag-quand]'), t = new Date(maintenant() + 36e5); t.setMinutes(0, 0, 0); if (!q.value) q.value = cleJour(t) + 'T' + String(t.getHours()).padStart(2, '0') + ':00'; }
     }
     const tout = async () => { try { await lire(); if (dit.startsWith('⚠')) dit = ''; } catch (e) { dit = '⚠ ' + String((e && e.message) || e); charge = true; } peindre(); await lireRappels(); peindre(); };
@@ -51,7 +53,7 @@ export function creerAgendaPx({ W = globalThis.window, boxion = null, vibrer = (
       ev.preventDefault(); const v = (k) => z.querySelector('[data-ag-' + k + ']').value.trim(), titre = v('titre'), t = new Date(v('quand')).getTime(); if (!titre || !Number.isFinite(t)) return;
       try { await p.ajouter({ titre, debut: t, fin: t + 36e5, lieu: v('lieu'), rappelMin: 15 }); ajout = false; dit = '✓ ' + titre + ', ' + jourDit(t, maintenant()) + ' à ' + hhmm(t); vibrer('succes'); if (tsoin) tsoin({ texte: 'rendez-vous : ' + titre, ploxion: 'agenda' }).catch(() => {}); await tout(); } catch (e) { dit = '⚠ ' + String((e && e.message) || e); vibrer('erreur'); peindre(); }
     }
-    h.addEventListener('click', clic); h.addEventListener('submit', envoyer); peindre(); if (p) tout(); const m = W.setInterval(peindre, 60e3);
+    h.addEventListener('click', clic); h.addEventListener('submit', envoyer); peindre(); if (p) tout(); const m = W.setInterval(() => { if (!ajout) peindre(); }, 60e3);   // jamais pendant qu'on écrit
     return { unmount() { vivant = false; W.clearInterval(m); h.removeEventListener('click', clic); h.removeEventListener('submit', envoyer); h.innerHTML = ''; } };
   }
   if (W) { W.jOSApps = W.jOSApps || {}; W.jOSApps.agenda = { manifest: { id: 'agenda', name: 'Agenda', icon: '▦' }, mount }; }

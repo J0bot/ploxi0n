@@ -7,12 +7,14 @@ const direMicro = (e) => { const n = String((e && (e.name || e.message)) || e); 
 const temps = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
 /** sonnette() → creerSonnetteApp ; natif : { sonner, depart, relie, fin } de PloxiSonnette, ou null ; surFin(x) : l'appel est fini (un tsoin) */
-export function creerAppelXb({ W = globalThis.window, sonnette, moi = () => 'quelqu\'un', natif = null, vibrer = () => {}, surFin = () => {}, maintenant = () => Date.now(), Pair = W.RTCPeerConnection, media = (o) => W.navigator.mediaDevices.getUserMedia(o), attenteMax = 45e3 }) {
+export function creerAppelXb({ W = globalThis.window, sonnette, moi = () => 'quelqu\'un', natif = null, vibrer = () => {}, surFin = () => {}, maintenant = () => Date.now(), Pair = W.RTCPeerConnection, media = (o) => W.navigator.mediaDevices.getUserMedia(o), attenteMax = 45e3, lienMax = 30e3 }) {
   const D = W.document; let a = null, voile = null, tic = 0;   // a = { id, avec, nom, video, sens, etat, pc, flux, glaces, debut, muet }
   const envoyer = (type, x = {}) => sonnette().envoyer(a.avec, { type, appel: a.id, ...x }), signal = (d) => envoyer('signal', { d }).catch(() => {});
   const N = (g, o) => { if (natif && natif[g]) Promise.resolve(natif[g](o)).catch(() => {}); };
-  function etat(e) { if (!a) return; a.etat = e; if (e === 'en cours' && !a.debut) { a.debut = maintenant(); vibrer('succes'); N('relie', { appel: a.id }); } peindre(); }
-  async function ouvrirMicro() { a.flux = await media({ audio: { echoCancellation: true, noiseSuppression: true }, video: a.video ? { facingMode: 'user' } : false }); }
+  function etat(e) { if (!a) return; a.etat = e; if (e === 'en cours') W.clearTimeout(a.limite); if (e === 'en cours' && !a.debut) { a.debut = maintenant(); vibrer('succes'); N('relie', { appel: a.id }); } peindre(); }
+  /** répondu, mais jamais reliés (il avait déjà raccroché, un réseau perdu) : le micro ne reste pas ouvert pour rien */
+  const borner = (ici) => { W.clearTimeout(ici.limite); ici.limite = W.setTimeout(() => { if (a === ici && a.etat !== 'en cours') finir('je ne l\'ai pas trouvé', true); }, lienMax); };
+  async function ouvrirMicro() { const ici = a, f = await media({ audio: { echoCancellation: true, noiseSuppression: true }, video: a.video ? { facingMode: 'user' } : false }); ici.flux = f; if (ici.muet) for (const t of f.getAudioTracks()) t.enabled = false; }
   function relier() {
     const pc = a.pc = new Pair({ iceServers: sonnette().ice() }), ici = a; for (const t of a.flux.getTracks()) pc.addTrack(t, a.flux);
     pc.onicecandidate = (e) => { if (e.candidate && a === ici) signal({ glace: e.candidate.toJSON ? e.candidate.toJSON() : e.candidate }); };
@@ -31,11 +33,11 @@ export function creerAppelXb({ W = globalThis.window, sonnette, moi = () => 'que
     a = { id: m.appel, avec: m.de, nom: m.nom || 'quelqu\'un', video: !!m.video, sens: 'arrive', etat: 'sonne', glaces: [], cache: !!(natif && natif.sonner) }; const ici = a; a.limite = W.setTimeout(() => { if (a === ici && a.etat === 'sonne') finir('manqué'); }, attenteMax);
     if (a.cache) N('sonner', { appel: a.id, de: a.avec, nom: a.nom, video: a.video }); else { vibrer('notification'); a.bat = W.setInterval(() => { if (a === ici && a.etat === 'sonne') vibrer('notification'); }, 1600); } if (repondu) repondre(); else peindre();
   }
-  async function repondre() { if (!a || a.etat !== 'sonne') return; const ici = a; a.cache = false; W.clearTimeout(a.limite); W.clearInterval(a.bat); etat('j\'ouvre le micro…'); try { await ouvrirMicro(); if (a !== ici) return couperFlux(ici); relier(); etat('je le rejoins…'); await signal({ oui: 1 }); } catch (e) { if (a === ici) finir(direMicro(e), true); } }
+  async function repondre() { if (!a || a.etat !== 'sonne') return; const ici = a; a.cache = false; borner(ici); W.clearInterval(a.bat); N('silence', { appel: a.id }); etat('j\'ouvre le micro…'); try { await ouvrirMicro(); if (a !== ici) return couperFlux(ici); relier(); etat('je le rejoins…'); await signal({ oui: 1 }); } catch (e) { if (a === ici) finir(direMicro(e), true); } }
   async function surSignal(d) {
     if (!a || !d) return; const ici = a;
     try {
-      if (d.oui && a.sens === 'pars' && !a.pc) { W.clearTimeout(a.limite); relier(); etat('je le rejoins…'); const o = await a.pc.createOffer(); await a.pc.setLocalDescription(o); await signal({ sdp: { type: o.type, sdp: o.sdp } }); }
+      if (d.oui && a.sens === 'pars' && !a.pc) { borner(ici); relier(); etat('je le rejoins…'); const o = await a.pc.createOffer(); await a.pc.setLocalDescription(o); await signal({ sdp: { type: o.type, sdp: o.sdp } }); }
       else if (d.sdp && a.pc) { await a.pc.setRemoteDescription(d.sdp); if (a !== ici) return; for (const g of a.glaces.splice(0)) await a.pc.addIceCandidate(g).catch(() => {}); if (d.sdp.type === 'offer') { const r = await a.pc.createAnswer(); await a.pc.setLocalDescription(r); await signal({ sdp: { type: r.type, sdp: r.sdp } }); } }
       else if (d.glace) { if (a.pc && a.pc.remoteDescription) await a.pc.addIceCandidate(d.glace).catch(() => {}); else if (a.glaces.length < 60) a.glaces.push(d.glace); }
     } catch (e) { if (a === ici) finir('l\'appel n\'a pas pris : ' + ((e && e.message) || e), true); }
@@ -48,6 +50,8 @@ export function creerAppelXb({ W = globalThis.window, sonnette, moi = () => 'que
   }
   const fermer = () => { if (!a && voile) { voile.remove(); voile = null; W.clearInterval(tic); } };
   const raccrocher = () => finir('', true);
+  /** couper ou rouvrir le micro (aussi depuis l'écran d'appel de l'iPhone) */
+  function muet(oui) { const t = a && a.flux && a.flux.getAudioTracks()[0]; if (a) a.muet = !!oui; if (t) { t.enabled = !oui; peindre(); } }
   /** un message de la sonnette (appel, fin, signal) */
   function recevoir(m) { if (m.type === 'appel') sonne(m); else if (a && m.appel === a.id) { if (m.type === 'signal') surSignal(m.d); else if (m.type === 'fin') finir(m.raison || (a.debut ? '' : 'a raccroché')); } }
   function montrer() { const v = voile && voile.querySelector('[data-ax-leur]'), m = voile && voile.querySelector('[data-ax-moi]'); if (v && a.leur && v.srcObject !== a.leur) { v.classList.add('la'); v.srcObject = a.leur; Promise.resolve(v.play && v.play()).catch(() => {}); } if (m && a.flux && m.srcObject !== a.flux) { m.classList.add('la'); m.srcObject = a.flux; Promise.resolve(m.play && m.play()).catch(() => {}); } }
@@ -57,5 +61,5 @@ export function creerAppelXb({ W = globalThis.window, sonnette, moi = () => 'que
     if (!voile.querySelector('[data-ax-corps]')) voile.innerHTML = '<video data-ax-leur playsinline autoplay></video><video data-ax-moi playsinline autoplay muted></video><div data-ax-corps></div>';
     voile.querySelector('[data-ax-corps]').innerHTML = '<p class="px-ax-n">' + esc(a.nom) + '</p><p class="px-ax-e">' + esc(sonneIci ? (a.video ? 'appel vidéo' : 'appel') + ' de ploxi0n' : a.debut && a.etat === 'en cours' ? temps(maintenant() - a.debut) : a.etat) + '</p><div class="px-ax-b">' + (sonneIci ? b('fin', '✕ refuser', 'non') + b('repondre', '☏ répondre', 'oui') : (f ? b('micro', on(f.getAudioTracks()) ? '♪ micro' : '✕ muet', on(f.getAudioTracks()) ? '' : 'on') + (a.video ? b('image', on(f.getVideoTracks()) ? '◉ image' : '✕ caché', on(f.getVideoTracks()) ? '' : 'on') : '') : '') + b('fin', '■ raccrocher', 'non')) + '</div>'; montrer();
   }
-  return { appeler, recevoir, sonne, repondre, raccrocher, refuser: () => finir('refusé', true), en: () => (a ? { id: a.id, nom: a.nom, etat: a.etat, video: a.video, sens: a.sens } : null) };
+  return { appeler, recevoir, sonne, repondre, raccrocher, muet, refuser: () => finir('refusé', true), en: () => (a ? { id: a.id, nom: a.nom, etat: a.etat, video: a.video, sens: a.sens } : null) };
 }

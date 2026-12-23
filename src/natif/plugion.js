@@ -7,12 +7,13 @@ export const plugion = (id, W = globalThis.window, geste = '') => { const n = W 
 export function dicterDans(champ, { W = globalThis.window, surEtat = () => {}, mots = [] } = {}) {
   const S = plugion('sons', W); if (!S) return null; let on = false, off = null, avant = '';
   const finir = () => { if (off) off(); off = null; if (on) { on = false; surEtat(false); } };
-  return { enCours: () => on, fin: () => (on ? S.fin() : Promise.resolve()),
+  let parti = false;
+  return { enCours: () => on, fin: () => (on ? S.fin() : Promise.resolve()), quitter: () => { parti = true; return on ? S.fin() : Promise.resolve(); },   // quitter : même si la permission arrive après
     async basculer() {
       if (on) { await S.fin(); return; }
       const c0 = champ(); avant = c0 ? c0.value.replace(/\s+$/, '') : '';
       off = S.sur('texte', (e) => { const c = champ(); if (c && e && e.texte) { c.value = (avant ? avant + ' ' : '') + e.texte; c.dispatchEvent(new W.Event('input', { bubbles: true })); } if (e && e.fini) finir(); });
-      try { await S.dicter({ langue: (W.navigator && W.navigator.language) || 'fr-FR', mots }); on = true; surEtat(true); } catch (er) { finir(); throw er; }
+      try { await S.dicter({ langue: (W.navigator && W.navigator.language) || 'fr-FR', mots }); if (parti) { S.fin().catch(() => {}); finir(); return; } on = true; surEtat(true); } catch (er) { finir(); throw er; }
     } };
 }
 

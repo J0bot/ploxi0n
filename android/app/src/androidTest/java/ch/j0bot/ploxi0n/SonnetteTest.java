@@ -68,6 +68,13 @@ public class SonnetteTest {
     @Test public void lAppDevantLeServiceSeTait() throws Exception {
         SonnetteService.devant = true; ami("appel", "appel-0004", "nom", "RS-3"); Thread.sleep(6000); assertNull("c'est l'écran de l'app qui sonne", vue("appel"));
     }
+    @Test public void uneAutreMachineALaMemeAdresseNeRecoitJamaisLaCle() throws Exception {
+        parler("POST", "/essai-faux", new JSONObject().put("faux", true)); try { SonnetteService.prefs(C).edit().putBoolean("active", false).commit(); SonnetteService.regler(C); Thread.sleep(3000); parler("POST", "/essai-faux", new JSONObject().put("faux", true)); SonnetteService.prefs(C).edit().putBoolean("active", true).commit(); SonnetteService.regler(C);
+            Thread.sleep(12000); assertEquals("aucune clé donnée", 0, parler("GET", "/essai-cles", null).getInt("recues")); } finally { parler("POST", "/essai-faux", new JSONObject().put("faux", false)); }
+    }
+    @Test public void laPageALuLeServiceNeLeReditPas() throws Exception {
+        SonnetteService.devant = true; ami("note", null, "titre", "déjà lue"); long lu = parler("GET", "/ecoute?id=" + MOI + "&de=0", null).getLong("n"); SonnetteService.vu(C, lu); SonnetteService.devant = false; jusqua("il réécoute", () -> ecoute()); Thread.sleep(3000); assertNull(vue("boxion"));
+    }
     @Test public void leBoxionEteintPuisRallume() throws Exception {
         parler("POST", "/essai-panne", new JSONObject().put("ms", 6000)); Thread.sleep(8000); ami("appel", "appel-0005", "nom", "RS-3"); jusqua("ça sonne après la panne", () -> vue("appel")); assertFalse(SonnetteService.devant);
     }

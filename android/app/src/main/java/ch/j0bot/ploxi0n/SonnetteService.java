@@ -60,6 +60,8 @@ public class SonnetteService extends Service {
         vivant = false; HttpURLConnection l = lien; if (l != null) new Thread(l::disconnect).start(); synchronized (reveil) { reveil.notifyAll(); }
         if (reseau != null) try { getSystemService(ConnectivityManager.class).unregisterNetworkCallback(reseau); } catch (Exception e) { /* */ } super.onDestroy();
     }
+    /** jusqu'où on a lu, l'app ou le service : rien ne sonne deux fois */
+    static synchronized void vu(Context c, long n) { SharedPreferences p = prefs(c); if (n > p.getLong("n", 0)) p.edit().putLong("n", n).commit(); }
     private void reveiller() { synchronized (reveil) { reveil.notifyAll(); } }
     private void dormir(long ms) { synchronized (reveil) { try { reveil.wait(ms); } catch (InterruptedException e) { /* */ } } }
 
@@ -70,15 +72,22 @@ public class SonnetteService extends Service {
             SharedPreferences p = prefs(this);
             try {
                 JSONObject r = demander(this, "GET", "/ecoute?id=" + Uri.encode(p.getString("id", "")) + "&de=" + p.getLong("n", 0) + "&attente=50", null, 65000); if (r == null) throw new Exception("pas de réponse");
-                rate = 0; JSONArray l = r.optJSONArray("l"); if (r.has("n")) p.edit().putLong("n", r.optLong("n")).apply();
+                rate = 0; JSONArray l = r.optJSONArray("l"); if (r.has("n")) vu(this, r.optLong("n"));
                 if (l != null && l.length() > 0) { eveil.acquire(20000); for (int k = 0; k < l.length(); k++) try { recevoir(this, l.getJSONObject(k)); } catch (Exception e) { /* un message illisible ne bloque pas les autres */ } } else dormir(200);
             } catch (Exception e) { rate = Math.min(rate + 1, 9); dormir(Math.min(300000L, 1000L << rate)); }   // éteint, hors réseau : de plus en plus rarement, cinq minutes au plus
         }
     }
     /** une question au boxion ; null s'il ne répond pas 200 */
     private JSONObject demander(Context c, String methode, String chemin, JSONObject corps, int delai) throws Exception { HttpURLConnection h = ouvrir(c, methode, chemin, corps, delai); lien = h; try { return lire(h); } finally { lien = null; h.disconnect(); } }
+    private static String sha(String s) throws Exception { StringBuilder o = new StringBuilder(); for (byte b : java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8))) o.append(String.format("%02x", b)); return o.toString(); }
+    /** est-ce bien LUI ? En https, le certificat le dit. En http, 192.168.1.20 existe dans toutes les maisons : la preuve de docs/BOXION-V1.md d'abord, sans la clé */
+    static void estLui(String url, String cle) throws Exception {
+        if (url.startsWith("https://")) return; byte[] h = new byte[16]; new java.security.SecureRandom().nextBytes(h); StringBuilder d = new StringBuilder(); for (byte b : h) d.append(String.format("%02x", b));
+        String e = sha(cle), hote = url.substring("http://".length()); HttpURLConnection c = (HttpURLConnection) new URL(url + "/healthz?qui=" + sha("ploxi-qui|" + e).substring(0, 12) + "&defi=" + d).openConnection(); c.setConnectTimeout(6000); c.setReadTimeout(6000); c.setInstanceFollowRedirects(false);
+        try { JSONObject o = lire(c); if (o == null || !sha(sha("ploxi-chemin|" + e + "|" + d + "|" + hote)).equals(o.optString("preuve"))) throw new Exception("à cette adresse, ce n'est pas lui"); } finally { c.disconnect(); }
+    }
     private static HttpURLConnection ouvrir(Context c, String methode, String chemin, JSONObject corps, int delai) throws Exception {
-        SharedPreferences p = prefs(c); HttpURLConnection h = (HttpURLConnection) new URL(p.getString("url", "") + "/px/boxion/sonnette" + chemin).openConnection(); h.setRequestMethod(methode); h.setConnectTimeout(10000); h.setReadTimeout(delai); h.setInstanceFollowRedirects(false);   // la clé ne suit jamais une redirection
+        SharedPreferences p = prefs(c); estLui(p.getString("url", ""), p.getString("cle", "")); HttpURLConnection h = (HttpURLConnection) new URL(p.getString("url", "") + "/px/boxion/sonnette" + chemin).openConnection(); h.setRequestMethod(methode); h.setConnectTimeout(10000); h.setReadTimeout(delai); h.setInstanceFollowRedirects(false);   // la clé ne suit jamais une redirection
         h.setRequestProperty("Authorization", "Bearer " + p.getString("cle", "")); h.setRequestProperty("X-Ploxi0n", "1"); h.setRequestProperty("Accept", "application/json");
         if (corps != null) { h.setDoOutput(true); h.setRequestProperty("Content-Type", "application/json"); h.getOutputStream().write(corps.toString().getBytes(StandardCharsets.UTF_8)); } return h;
     }

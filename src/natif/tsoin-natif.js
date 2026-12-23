@@ -64,7 +64,7 @@ export function creerTsoinNatif({ W = globalThis.window, boxion, vibrer = () => 
           + '<div class="px-tuto-btn"><button data-j="annuler">annuler</button><button class="p" data-j="ok">noter</button></div></div>';
       };
       const msg = (m) => { const p = f.querySelector('[data-msg]'); if (p) p.textContent = m; };
-      const fermer = (r) => { if (dictee && dictee.enCours()) dictee.fin().catch(() => {}); f.remove(); fin(r); if (W.jOSMiniDock) W.jOSMiniDock.retirer('tsoin-brouillon'); };
+      const fermer = (r) => { if (dictee) dictee.quitter().catch(() => {}); f.remove(); fin(r); if (W.jOSMiniDock) W.jOSMiniDock.retirer('tsoin-brouillon'); };
       // ▤ (0.51) toucher à côté avec du texte = le MINIMISER : un mini dock « ⧗ brouillon » le rouvre tel quel (annuler = le jeter)
       const minimiser = () => {
         const texte = (f.querySelector('[data-texte]') || {}).value || '', genre = st.genre;

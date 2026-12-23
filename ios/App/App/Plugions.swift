@@ -646,7 +646,7 @@ public class PloxiDistance: CAPPlugin, CAPBridgedPlugin, NISessionDelegate {
 final class SonnetteCentre: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
     static let commun = SonnetteCentre()
     private struct Appel { let de: String, nom: String, video: Bool; var repondu = false, sortant = false }
-    private var registre: PKPushRegistry?, appels: [UUID: Appel] = [:], attente: [(String, [String: Any])] = []
+    private var registre: PKPushRegistry?, appels: [UUID: Appel] = [:], finis: [UUID] = [], attente: [(String, [String: Any])] = []
     private let commande = CXCallController()
     private lazy var reseau = URLSession(configuration: .ephemeral, delegate: SansRedirection(), delegateQueue: nil)   // la clé du boxion ne suit jamais une redirection
     weak var plugin: PloxiSonnette? { didSet { let l = attente; attente = []; for (e, d) in l { plugin?.notifyListeners(e, data: d, retainUntilConsumed: true) } } }
@@ -654,13 +654,14 @@ final class SonnetteCentre: NSObject, PKPushRegistryDelegate, CXProviderDelegate
         let c = CXProviderConfiguration(); c.supportsVideo = true; c.maximumCallsPerCallGroup = 1; c.maximumCallGroups = 1; c.supportedHandleTypes = [.generic]; c.includesCallsInRecents = false   // l'app Téléphone n'en garde pas la liste
         let f = CXProvider(configuration: c); f.setDelegate(self, queue: .main); return f
     }()
-    static var active: Bool { get { UserDefaults.standard.bool(forKey: "ploxi.sonnette") } set { UserDefaults.standard.set(newValue, forKey: "ploxi.sonnette") } }
+    /// active = le trousseau a un boxion. JAMAIS les préférences : l'app est en protection « complète », elles sont illisibles téléphone verrouillé, et un push d'appel sans écran d'appel tue l'app
+    static var active: Bool { Coffret.lire() != nil }
     /// au lancement de l'app (même réveillée en arrière-plan) et quand on l'active
     func demarrer() {
         guard SonnetteCentre.active, registre == nil else { return }
         _ = fournisseur; let r = PKPushRegistry(queue: .main); r.delegate = self; r.desiredPushTypes = [.voIP]; registre = r
     }
-    func arreter() { SonnetteCentre.active = false; registre?.desiredPushTypes = []; registre = nil; Coffret.garder(nil) }
+    func arreter() { registre?.desiredPushTypes = []; registre = nil; Coffret.garder(nil) }
     var jeton: String { registre?.pushToken(for: .voIP).map { $0.map { String(format: "%02x", $0) }.joined() } ?? "" }
     private func dire(_ e: String, _ d: [String: Any]) { if let p = plugin { p.notifyListeners(e, data: d, retainUntilConsumed: true) } else { attente = (attente + [(e, d)]).suffix(20).map { $0 } } }
 
@@ -673,10 +674,14 @@ final class SonnetteCentre: NSObject, PKPushRegistryDelegate, CXProviderDelegate
     }
     /// la vidéo est toujours annoncée : iOS demande alors de déverrouiller et ouvre l'app en répondant (le micro de la page ne s'ouvre qu'à l'écran)
     func sonner(_ id: UUID, de: String, nom: String, video: Bool, _ fait: @escaping () -> Void = {}) {
-        if appels[id] != nil { fait(); return }
-        appels[id] = Appel(de: de, nom: nom, video: video)
+        let connu = appels[id] != nil, fini = finis.contains(id)   // un push en double, ou en retard : iOS veut quand même qu'on lui déclare un appel
+        if !connu && !fini { appels[id] = Appel(de: de, nom: nom, video: video) }
         let m = CXCallUpdate(); m.remoteHandle = CXHandle(type: .generic, value: nom); m.localizedCallerName = nom; m.hasVideo = true; m.supportsHolding = false; m.supportsGrouping = false; m.supportsDTMF = false
-        fournisseur.reportNewIncomingCall(with: id, update: m) { e in if e != nil { self.appels[id] = nil }; fait() }   // refusé par iOS : « ne pas déranger », ou un contact bloqué
+        fournisseur.reportNewIncomingCall(with: id, update: m) { e in
+            if fini { self.fournisseur.reportCall(with: id, endedAt: Date(), reason: .remoteEnded) } else if e != nil && !connu { self.appels[id] = nil }
+            fait()
+        }
+        if connu || fini { return }   // refusé par iOS : « ne pas déranger », ou un contact bloqué
         DispatchQueue.main.asyncAfter(deadline: .now() + 45) { if let a = self.appels[id], !a.repondu, !a.sortant { self.fini(id, .unanswered) } }
     }
     func depart(_ id: UUID, nom: String, video: Bool) {
@@ -684,26 +689,38 @@ final class SonnetteCentre: NSObject, PKPushRegistryDelegate, CXProviderDelegate
         let a = CXStartCallAction(call: id, handle: CXHandle(type: .generic, value: nom)); a.isVideo = video; commande.request(CXTransaction(action: a)) { _ in }
     }
     func relie(_ id: UUID) { if appels[id]?.sortant == true { fournisseur.reportOutgoingCall(with: id, connectedAt: Date()) } }
-    func fini(_ id: UUID, _ raison: CXCallEndedReason = .remoteEnded) { if appels.removeValue(forKey: id) != nil { fournisseur.reportCall(with: id, endedAt: Date(), reason: raison) } }
+    private func retenir(_ id: UUID) { finis = Array((finis + [id]).suffix(50)) }
+    func fini(_ id: UUID, _ raison: CXCallEndedReason = .remoteEnded) { retenir(id); if appels.removeValue(forKey: id) != nil { fournisseur.reportCall(with: id, endedAt: Date(), reason: raison) } }
+    /// est-ce bien LUI ? En https, le certificat le dit. En http, 192.168.1.20 existe dans toutes les maisons : la preuve de docs/BOXION-V1.md d'abord, sans la clé
+    private func estLui(_ c: Coffret.Lien, _ suite: @escaping () -> Void) {
+        if c.url.hasPrefix("https://") { suite(); return }
+        func sha(_ s: String) -> String { SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined() }
+        let e = sha(c.cle), q = String(sha("ploxi-qui|" + e).prefix(12)), d = (0..<16).map { _ in String(format: "%02x", Int.random(in: 0...255)) }.joined(), hote = String(c.url.dropFirst(7))
+        guard let u = URL(string: c.url + "/healthz?qui=" + q + "&defi=" + d) else { return }
+        reseau.dataTask(with: URLRequest(url: u, timeoutInterval: 6)) { b, _, _ in
+            let o = b.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+            if o?["preuve"] as? String == sha(sha("ploxi-chemin|" + e + "|" + d + "|" + hote)) { suite() }
+        }.resume()
+    }
     /// l'autre a pu raccrocher avant qu'on réponde, app fermée : une question au boxion, sans attendre la page
     private func veiller(_ id: UUID, depuis n: Int, tours: Int) {
         guard tours > 0, let c = Coffret.lire(), var u = URLComponents(string: c.url + "/px/boxion/sonnette/ecoute") else { return }
         u.queryItems = [URLQueryItem(name: "id", value: c.id), URLQueryItem(name: "de", value: String(n)), URLQueryItem(name: "attente", value: "20")]
         guard let url = u.url else { return }
         var q = URLRequest(url: url, timeoutInterval: 28); q.setValue("Bearer " + c.cle, forHTTPHeaderField: "Authorization"); q.setValue("1", forHTTPHeaderField: "X-Ploxi0n")
-        reseau.dataTask(with: q) { d, _, _ in
+        estLui(c) { self.reseau.dataTask(with: q) { d, _, _ in
             let o = d.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any], l = o?["l"] as? [[String: Any]] ?? []
             DispatchQueue.main.async {
                 guard let a = self.appels[id], !a.repondu else { return }
                 if l.contains(where: { $0["type"] as? String == "fin" && ($0["appel"] as? String)?.lowercased() == id.uuidString.lowercased() }) { self.fini(id) } else { self.veiller(id, depuis: o?["n"] as? Int ?? n, tours: tours - 1) }
             }
-        }.resume()
+        }.resume() }
     }
     private func refuser(_ id: UUID, _ a: Appel) {   // la page dort peut-être : c'est le téléphone qui le dit à l'autre
         guard let c = Coffret.lire(), let url = URL(string: c.url + "/px/boxion/sonnette/envoyer") else { return }
         var q = URLRequest(url: url, timeoutInterval: 10); q.httpMethod = "POST"; q.setValue("Bearer " + c.cle, forHTTPHeaderField: "Authorization"); q.setValue("application/json", forHTTPHeaderField: "Content-Type"); q.setValue("1", forHTTPHeaderField: "X-Ploxi0n")
         q.httpBody = try? JSONSerialization.data(withJSONObject: ["a": a.de, "de": c.id, "type": "fin", "appel": id.uuidString.lowercased(), "raison": "refusé"])
-        reseau.dataTask(with: q).resume()
+        let r = q; estLui(c) { self.reseau.dataTask(with: r).resume() }
     }
     func providerDidReset(_ provider: CXProvider) { for id in appels.keys { dire("raccroche", ["appel": id.uuidString.lowercased()]) }; appels = [:] }
     func provider(_ provider: CXProvider, perform action: CXStartCallAction) { action.fulfill(); provider.reportOutgoingCall(with: action.callUUID, startedConnectingAt: Date()) }
@@ -714,6 +731,7 @@ final class SonnetteCentre: NSObject, PKPushRegistryDelegate, CXProviderDelegate
         dire("repondu", ["appel": action.callUUID.uuidString.lowercased(), "de": a.de, "nom": a.nom, "video": a.video]); action.fulfill()
     }
     func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
+        retenir(action.callUUID)
         if let a = appels.removeValue(forKey: action.callUUID) { if !a.repondu { refuser(action.callUUID, a) }; dire("raccroche", ["appel": action.callUUID.uuidString.lowercased()]) }
         action.fulfill()
     }
@@ -746,7 +764,7 @@ public class PloxiSonnette: CAPPlugin, CAPBridgedPlugin {
     @objc func etat(_ call: CAPPluginCall) { DispatchQueue.main.async { call.resolve(["active": SonnetteCentre.active, "voip": SonnetteCentre.commun.jeton]) } }
     @objc func activer(_ call: CAPPluginCall) {
         guard let url = call.getString("url"), url.hasPrefix("http"), let cle = call.getString("cle"), !cle.isEmpty, let id = call.getString("id"), !id.isEmpty else { call.reject("sonnette : l'adresse, la clé et l'id"); return }
-        DispatchQueue.main.async { Coffret.garder(.init(url: url, cle: cle, id: id)); SonnetteCentre.active = true; SonnetteCentre.commun.demarrer(); call.resolve(["voip": SonnetteCentre.commun.jeton]) }
+        DispatchQueue.main.async { Coffret.garder(.init(url: url, cle: cle, id: id)); SonnetteCentre.commun.demarrer(); call.resolve(["voip": SonnetteCentre.commun.jeton]) }
     }
     @objc func arreter(_ call: CAPPluginCall) { DispatchQueue.main.async { SonnetteCentre.commun.arreter(); call.resolve() } }
     @objc func sonner(_ call: CAPPluginCall) { guard let id = appel(call) else { return }; DispatchQueue.main.async { SonnetteCentre.commun.sonner(id, de: call.getString("de") ?? "", nom: call.getString("nom") ?? "ploxi0n", video: call.getBool("video") ?? false) { call.resolve() } } }
@@ -761,20 +779,24 @@ public class PloxiSonnette: CAPPlugin, CAPBridgedPlugin {
 public class PloxiMontre: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     public let identifier = "PloxiMontre", jsName = "PloxiMontre"
     public let pluginMethods: [CAPPluginMethod] = methodes("etat", "poser", "lire", "vu")
-    private let cle = "ploxi.montre.file", verrou = NSLock()
+    // un fichier par tsoin, lisible après le premier déverrouillage : la montre livre souvent téléphone verrouillé, et une liste illisible à ce moment-là se serait réécrite vide
+    private let dossier: URL = { let d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("montre", isDirectory: true); try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]); return d }()
+    private func fichier(_ id: String) -> URL { dossier.appendingPathComponent(id.filter { $0.isLetter || $0.isNumber || $0 == "-" }.prefix(64) + ".json") }
     override public func load() { if WCSession.isSupported() { WCSession.default.delegate = self; WCSession.default.activate() } }
-    private var file: [[String: Any]] { get { UserDefaults.standard.array(forKey: cle) as? [[String: Any]] ?? [] } set { UserDefaults.standard.set(newValue, forKey: cle) } }
     @objc func etat(_ call: CAPPluginCall) { let s = WCSession.default; call.resolve(["la": WCSession.isSupported() && s.activationState == .activated && s.isPaired, "app": WCSession.isSupported() && s.activationState == .activated && s.isWatchAppInstalled]) }
     @objc func poser(_ call: CAPPluginCall) {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isWatchAppInstalled, let d = call.getString("donnees")?.data(using: .utf8), d.count < 60_000, let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { call.resolve(["pose": false]); return }
         do { try WCSession.default.updateApplicationContext(o); call.resolve(["pose": true]) } catch { call.reject("la montre : " + error.localizedDescription) }
     }
-    @objc func lire(_ call: CAPPluginCall) { verrou.lock(); let l = file; verrou.unlock(); call.resolve(["file": l]) }
-    @objc func vu(_ call: CAPPluginCall) { let ids = Set(call.getArray("ids", String.self) ?? []); verrou.lock(); file = file.filter { !ids.contains($0["id"] as? String ?? "") }; verrou.unlock(); call.resolve() }
+    @objc func lire(_ call: CAPPluginCall) {
+        let l = ((try? FileManager.default.contentsOfDirectory(at: dossier, includingPropertiesForKeys: nil)) ?? []).compactMap { (try? Data(contentsOf: $0)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] }
+        call.resolve(["file": l.sorted { ($0["le"] as? Double ?? 0) < ($1["le"] as? Double ?? 0) }])
+    }
+    @objc func vu(_ call: CAPPluginCall) { for id in call.getArray("ids", String.self) ?? [] { try? FileManager.default.removeItem(at: fichier(id)) }; call.resolve() }
     public func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         guard let id = userInfo["id"] as? String, let t = userInfo["tsoin"] as? String else { return }
         let o: [String: Any] = ["id": id, "tsoin": t, "genre": userInfo["genre"] as? String ?? "fait", "le": userInfo["le"] as? Double ?? Date().timeIntervalSince1970 * 1000]
-        verrou.lock(); if !file.contains(where: { $0["id"] as? String == id }) { file = Array((file + [o]).suffix(300)) }; verrou.unlock()
+        if let d = try? JSONSerialization.data(withJSONObject: o) { try? d.write(to: fichier(id), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
         notifyListeners("arrive", data: [:], retainUntilConsumed: true)
     }
     public func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) { notifyListeners("arrive", data: [:], retainUntilConsumed: true) }
