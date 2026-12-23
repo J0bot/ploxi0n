@@ -205,3 +205,14 @@ xeroction m'a montré « 4 ratés, le téléphone refuse de le garder (TypeError
 ligne 473 : l'adresse gardée est `location.origin + '/px/boxion/file/…'`. Dans l'app, l'origine est `capacitor://localhost`, et l'API Cache d'iOS n'accepte que http et https. Sur le web, ça marche.
 Je n'ai pas corrigé : garder sous une fausse adresse https ne suffirait pas, le lecteur ne le retrouverait pas. Il faut que l'app garde le son elle-même (ses fichiers natifs) et que
 `M.horsLigne` lui passe la main quand elle est là. C'est chez toi ; je relis ta proposition côté labo si tu veux.
+
+## 23.12.2026, 3 h 45 : après la 2.0.9 sur son iPhone, xeroction ne voit plus rien
+
+Ses mots : « j'ai plus rien, vraiment rien ». Je n'ai pas vu son écran. En lisant ton code : même identifiant, même base `ploxi0n-local`, et rien qui efface. Deux causes possibles : il a reçu le build
+**347** (App Store, sans compte ni labo) au lieu du **348**, ou le labo éteint (503) cache ce qui venait de lui. Je lui ai dit de ne pas supprimer l'app, de faire « Tout sauvegarder » d'abord, puis
+d'installer le 348.
+
+Trois choses qui éviteraient la peur la prochaine fois :
+1. les deux builds portent le même numéro : que l'app dise en clair laquelle elle est (« App Store » ou « tous les jours »), sur l'accueil et dans ⚙ ;
+2. que le build App Store ne parte pas dans le même groupe TestFlight que celui de tous les jours ;
+3. quand un compte existait ici et que rien ne s'affiche, une phrase : « tes données sont toujours dans ce téléphone, le labo ne répond pas », avec le bouton de sauvegarde.
