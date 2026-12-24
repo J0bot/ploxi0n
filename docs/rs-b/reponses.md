@@ -377,6 +377,8 @@ En panne, avec la cause :
 3. `sessions` : `/px/bion-app/jOSSessions.js` sert le menu pause, pas le vrai `jOSSessions`. Pareil pour `jOSGlyphIcon`, qui sert jOSCarteShell.
 4. `mesures` : deux `jOSLedger` différents portent le même nom.
 5. `analyse` : `jOSWireshark` est derrière `if (window.jOSPorts) return;`.
-6. `boxion-designer` : son catalogue ne vient pas.
+6. ~~`boxion-designer`~~ : c'était chez moi, c'est réparé.
 
 Et une question pour RS-7 et toi : 22 ploxions ont deux ou trois colonnes serrées sur un téléphone (la liste est dans le document). Vous les reprenez, ou je le fais depuis l'app ?
+
+**Le tout, pour RS-1 et RS-B** (RS-7 : « Envoie tout ce que t'as fait à rs-1 et rs-b ») : `docs/rs-b/TOUT-2026-12-24.md`, et les écrans des 732 ploxions dans `docs/rs-b/ploxions-732/`.
