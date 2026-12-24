@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { Script } from 'node:vm';
-const RACINE = new URL('../', import.meta.url).pathname;
+import { fileURLToPath } from 'node:url';
+const RACINE = fileURLToPath(new URL('../', import.meta.url));   // sous Windows, pathname donnait « /Y:/… »
 const construire = (magasin) => new Promise((ok) => execFile(process.execPath, ['--input-type=module', '-e', "import { build } from 'vite'; await build({ logLevel: 'silent', build: { write: false } });"], { cwd: RACINE, env: { ...process.env, PLOXI0N_MAGASIN: magasin ? '1' : '' }, maxBuffer: 1e8 }, (e, o, err) => ok(e ? String(err || e.message).replace(/\x1b\[[0-9;]*m/g, '').slice(0, 800) : '')));
 const dedans = () => { try { return readdirSync(RACINE + 'dist/ploxions').sort(); } catch (e) { return null; } };
 test('l\'app se construit, la complète et celle du magasin ; et le dossier déjà construit n\'y perd rien', async () => { const avant = dedans(); assert.deepEqual(await Promise.all([construire(false), construire(true)]), ['', '']); assert.deepEqual(dedans(), avant); });

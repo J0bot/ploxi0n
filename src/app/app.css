@@ -2320,6 +2320,11 @@ html:not(.px-telecommande) .px-hote[data-ploxion="navigateur"]>.px-nv{padding-to
    et la place pour finir la page au-dessus d'elle */
 .px-hote .mq-b3.mq-b3--koins{background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.92) 34%,#000);padding-top:14px}
 .px-hote .mq:has(.mq-b3--koins) .mq-corps{padding-bottom:132px}
+/* (2.4.0, la capture de RS-7 du 24.12) hors des koins aussi : la bande d'onglets de Musique était posée, transparente, sur les titres de la liste */
+.px-hote .mq-b3:not(.mq-b3--koins){background:linear-gradient(rgba(0,0,0,0),rgba(6,4,11,.94) 22%,#06040b);padding-top:14px;z-index:3}
+/* ▣ (2.4.0) le puits : plein écran, entre l'encoche et la barre du bas ; la flèche ramène à l'app */
+.px-puits{position:fixed;inset:0;z-index:2147483100;background:#020203;padding:var(--safe-area-inset-top, env(safe-area-inset-top,0px)) var(--safe-area-inset-right, env(safe-area-inset-right,0px)) var(--safe-area-inset-bottom, env(safe-area-inset-bottom,0px)) var(--safe-area-inset-left, env(safe-area-inset-left,0px));display:flex}.px-puits iframe{flex:1;width:100%;border:0;background:#020203}
+.px-puits>button{position:absolute;left:calc(6px + var(--safe-area-inset-left, env(safe-area-inset-left,0px)));top:calc(40px + var(--safe-area-inset-top, env(safe-area-inset-top,0px)));width:44px;height:44px;padding:0;border:0;border-radius:0;background:none;color:#e6e2f4;opacity:.62}.px-puits>button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;filter:drop-shadow(0 0 3px #b89ae0) drop-shadow(0 1px 2px #000)}
 /* le bouton PORTION d'un xerkion du labo (jOSXerkionHub), sur un fond de hub vide qui se voyait à travers Musique : la portion de l'app est au koin */
 .px-hote-labo .xkbw .a3-plat[aria-label="la portion des xerkions"]{display:none!important}
 /* (2.3.2) un xerkion à cinq portails ou plus (core, découverte, espace…) : la rangée des portails passait SOUS les boutons ⌖ et +, et sous le portail du haut. Une seule

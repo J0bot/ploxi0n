@@ -135,7 +135,7 @@ export function ouvrirNatifs({ W = globalThis.window, id = '', tsoins = false, r
   const D = W.document;
   const p = D.createElement('div');
   p.className = 'px-natifs';
-  p.style.cssText = 'position:fixed;inset:0;z-index:2147483100;background:#07050c;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)';   // au-dessus de xb (.px-xerminal, 2147483000)
+  p.style.cssText = 'position:fixed;inset:0;z-index:2147483100;background:#07050c;display:flex;flex-direction:column;padding-top:var(--safe-area-inset-top, env(safe-area-inset-top,0px));padding-bottom:var(--safe-area-inset-bottom, env(safe-area-inset-bottom,0px))';   // au-dessus de xb (.px-xerminal, 2147483000) ; (2.4.0) la barre du téléphone ne couvre plus le bas
   const lien = lienEnregistre(W);
   const bouton = 'background:none;border:1px solid #6a4fa0;border-radius:8px;color:inherit;font:13px system-ui;padding:4px 10px';
   p.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;color:#e8e0f0;font:15px system-ui;padding:8px 14px"><b>⧉ les ploxions en Rust</b><span style="display:flex;gap:8px;align-items:center">${lien ? `<button type="button" data-tsoins style="${bouton}">⧗ tsoins du PC</button>` : ''}<button type="button" data-fermer style="background:none;border:0;color:inherit;font-size:22px">✕</button></span></div><div data-etat style="color:#b8a8d0;font:12px ui-monospace,monospace;padding:0 14px 6px;display:none"></div>`;

@@ -1,5 +1,5 @@
 // ♫ (2.3.1) LE BOUTON ⇣ DE MUSIQUE, avec le VRAI lecteur du labo (js/musique.js, tel qu'il est en ligne) : un son descend, il est entier, il joue labo coupé et sans réseau.
-//   node tools/faux-iphone/faux-iphone.mjs http://localhost:4173/ <sortie> --labo <dossier> --script tools/faux-iphone/parcours-musique.mjs     (<dossier>/px/musique.html, <dossier>/js/musique.js)
+//   node tools/faux-iphone/faux-iphone.mjs http://localhost:4173/ <sortie> --labo <dossier> --script tools/faux-iphone/parcours-musique.mjs     (<dossier>/px/musique.html, <dossier>/js/musique.js) ; PX_SON_S=100 : de vrais titres, plus de 4 Mo
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 const DOSSIER = process.argv[process.argv.indexOf('--labo') + 1], A = 'https://labo.j0bot.ch', JETON = 'jeton-0123456789';
@@ -7,7 +7,7 @@ const DOSSIER = process.argv[process.argv.indexOf('--labo') + 1], A = 'https://l
 const wav = (sec, hz) => { const n = 22050 * sec, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(22050, 24); b.writeUInt32LE(44100, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(9000 * Math.sin(2 * Math.PI * hz * i / 22050)), 44 + i * 2); return b; };
 export default async function ({ page, ecrire }) {
   const r = {}, erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message).slice(0, 160)));
-  const SONS = { '0123456789abcdef': wav(8, 220), 'aaaabbbbccccdddd': wav(8, 330), 'eeeeffff00001111': wav(8, 440) }; let mort = false, demandesYt = 0;
+  const S0 = +process.env.PX_SON_S || 8, SONS = { '0123456789abcdef': wav(S0, 220), 'aaaabbbbccccdddd': wav(S0, 330), 'eeeeffff00001111': wav(S0, 440) }; let mort = false, demandesYt = 0;
   // le disque de l'iPhone, avec ses manies : downloadFile ne connaît que CACHE et LIBRARY, le reste va dans Documents sans rien dire
   const disque = new Map(), cle = (d, p) => ({ CACHE: 'Caches', LIBRARY: 'Library', LIBRARY_NO_CLOUD: 'Library/NoCloud', DATA: 'Documents' }[d] || 'Documents') + '/' + p, lire = (k) => { if (!disque.has(k)) throw new Error('File does not exist'); return disque.get(k); };
   globalThis.fauxNatif = { ...(globalThis.fauxNatif || {}), Filesystem: {

@@ -77,6 +77,8 @@ import { creerSourcesObjet } from './lot/scanner-sources.js';
 import { creerXerxion } from './natif/xerxion.js';   // ◈ (2.0.7) le xer de Rosa et de l'agent
 import { creerEpsylaeu } from './lot/epsylaeu.js';   // ⧗ (2.0.7) tous les tsoins en un instant
 import { creerSources } from './bions/epsylaeu-sources.js';
+import { creerPuits } from './lot/puits.js';   // ▣ (2.4.0) le monde 3D du 24.12
+import { creerCataploxion } from './lot/cataploxion.js';   // ✺ (2.4.0) les sept ploxions Rust de la Cataploxion
 import { creerRosa } from './lot/rosa.js';   // ◈ (2.0.6) le système Rosa
 import { creerXerXerbot } from './lot/xer-xerbot.js';   // ◈ (0.99.98) le xer de xerbot
 import { creerXion } from './natif/xion-vpn.js';   // ⌁ (0.99.105) le VPN du xion
@@ -195,7 +197,7 @@ import { envoyerSauvegarde } from './boxion-local/sauvegarde.js';
 import { creerModeBion } from './lot/mode-bion.js';
 import { ASSISTANCE, PAGE_BOXION, VERS_MAGASIN, versionDite, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.3.2';
+const VERSION = '2.4.0';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
 // ⬡ (2.2.1) PLUSIEURS LABOS : si labo.j0bot.ch tombe, un autre sert (src/natif/labos.js) ; la même porte
 const labos = MAGASIN ? null : creerLabos({ W: window, liste: accesConnu(window) ? LABOS : PUBLICS });   // (2.3.0) sans invitation : xerboxion.org, la partie publique
@@ -869,6 +871,10 @@ async function demarrer() {
   // ◈ (2.0.7, RS-7 : « ton propre xer pour que Rosa et toi, vous puissiez aussi utiliser l'application ploxi0n » ; « identité xerxion 1 »)
   const xerxion = creerXerxion({ W: window, routeur: () => routeur, commande: (t) => (window.ploxi0n.commande ? window.ploxi0n.commande(t) : ''), boxion, servir, version: VERSION, vibrer: (x) => vibrer(x), copier: (t) => window.jOSNatif.copier(t) });
   internes.push(xerxion.ploxion); window.ploxi0n.xerxion = xerxion;
+  // ▣ (2.4.0, RS-7 : « Go build pour ploxi0n dès cette version ») le puits ; mode xeroction seulement
+  internes.push(creerPuits({ W: window, vibrer: (x) => vibrer(x), quitter: () => routeur && routeur.fermerPloxion('le-puits') }).ploxion);
+  // ✺ (2.4.0, RS-7 : « tu peux send sur ploxi0n ») les sept de la Cataploxion ; mode xeroction seulement (duBuild les retire de la version App Store)
+  internes.push(creerCataploxion({ W: window, vibrer: (x) => vibrer(x), ouvrirNatif: (o) => import('./bions/natifs-rust.js').then((m) => m.ouvrirNatifs({ W: window, ...o })) }).ploxion);
   // ◈ (2.0.6, RS-7 : « aussi tout le système rosa ») ses écrans (les ploxions Rust de l'app), son état lu sur ton PC par le lien du bion
   internes.push(creerRosa({ W: window, requete: (q) => reseauLocal.requete(q), vibrer: (x) => vibrer(x), ouvrir: (id) => routeurProxy.ouvrir(id), relier: () => import('./bions/iphone-bion.js').then((m) => m.ouvrirBion({ W: window })),
     ouvrirNatif: (o) => import('./bions/natifs-rust.js').then((m) => m.ouvrirNatifs({ W: window, ...o })) }).ploxion);
@@ -930,7 +936,7 @@ async function demarrer() {
       if (sansLabo) throw new Error('le labo est sur invitation'); if (!modeConnecte) throw new Error('le labo est coupé : rallume-le dans ⚙ › Réseau'); if (!compte.etat().connecte) throw new Error('connecte-toi au labo : ⚙ › Compte'); if (navigator.onLine === false) throw new Error('pas de réseau');
       const u = await mediaSigne(chemin); return u ? { url: u } : { url: labos.vers(SOURCE + chemin), headers: await enTetes() }; },
     voir: async ({ url, headers }) => { const { CapacitorHttp } = await import('@capacitor/core'); const r = await CapacitorHttp.request({ method: 'HEAD', url, headers: headers || {} }), h = {}; for (const k in (r.headers || {})) h[k.toLowerCase()] = r.headers[k]; return { status: r.status, type: h['content-type'] || '', octets: +h['content-length'] || 0 }; } }) : null;
-  if (sons) { sonsRef = sons; sons.installerCache(window); window.ploxiSons = { garder: sons.garder, adresse: sons.adresse };
+  if (sons) { sonsRef = sons; sons.installerCache(window);   // (2.4.0) window.ploxiSons n'est plus posé : un lecteur du labo qui s'en sert remonte le son dans la page, et un vrai titre (plus de 4 Mo) n'y passe pas
     // le bouton ⇣ de Musique (jOSMusique.horsLigne) : ce qu'il fait descendre a sa liste dans Hors ligne, et dans la voiture
     const suivre = (M) => { if (!M || typeof M.horsLigne !== 'function' || M.horsLigne.__ploxi) return M; const brut = M.horsLigne, faux = function (liste, prog) {
       const vus = [], cle = (c) => (c.biblio ? 'b:' + c.biblio : c.source + ':' + c.id), p = brut.call(M, liste.map((x) => () => Promise.resolve(typeof x === 'function' ? x() : x).then((c) => { if (c) vus.push({ it: { ...c }, cle: cle(c) }); return c; })), prog);

@@ -8,6 +8,11 @@
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 import { versionDite } from './magasin.js';
 export const NOUVEAUTES = [
+  { v: '2.4.0', titre: 'Le puits', points: [
+    '▣ Le puits : un monde entier fait de cubes de 16 mm. Un pouce avance, l\'autre regarde, deux doigts qui se pincent changent de niveau',
+    '◇ La frise du bas : les lunettes, les portes (le seption, le vaisseau, Pourriture-4), entrer, fabriquer, revenir',
+    '△ La Cataploxion : sept ploxions en Rust sur une page, de l\'idée au hoodie',
+    '♫ La bande d\'onglets de Musique ne se pose plus sur les titres' ] },
   { v: '2.3.2', titre: 'Tout le marketplace, passé en revue', points: [
     '✦ La 3D des ploxions du labo s\'allume : le baby-foot, le cube, les ateliers, les 221 objets de 3D files ; même sans réseau pour la plupart',
     '⬡ Les ploxions reçoivent tous leurs bions : la veille, les films, le banc de test, l\'atelier des glyphes s\'ouvrent enfin',
