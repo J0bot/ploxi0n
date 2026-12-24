@@ -67,6 +67,7 @@ function laboFaux(url) {
     return r(200, JSON.stringify({ results: [V('tier:1', 0.0004, -0.0003, { provider_id: 'tier', vehicle_type: ['E-Scooter'], available: true, pickup_type: 'free_floating' }),
       V('voi:2', -0.0012, 0.0009, { provider_id: 'voi', vehicle_type: ['E-Scooter'], available: true }), V('publibike:3', 0.0009, 0.0011, { provider_id: 'publibike', vehicle_type: ['E-Bike'], available: true, station_name: 'Riponne' }),
       V('mobility:4', 0.0002, 0.0001, { provider_id: 'mobility', vehicle_type: ['Car'], available: true }), V('tier:5', 0.0001, 0.0001, { provider_id: 'tier', vehicle_type: ['E-Scooter'], available: false })] }), 'application/json'); }
+  if (u.hostname === 'www.xerboxion.org' && opts.includes('--neuf')) return laboFaux('https://labo.j0bot.ch' + u.pathname + u.search);   // (2.3.0) la partie publique, pour qui n'a pas d'invitation
   if (u.hostname !== 'labo.j0bot.ch') throw new Error('Could not connect to the server.');
   // (0.99.80) --labo <dossier> : les VRAIS fichiers du labo, téléchargés à l'avance (<dossier>/px/<id>/app.js, <dossier>/px/bion-app/<nom>.js) :
   // pour faire tourner un vrai ploxion du labo (le trip, ses bions) dans le faux iPhone ou le faux Android
@@ -113,7 +114,9 @@ const natif = {
     echo: (o) => ({ value: o.value }), checkConnectionsConsistency: () => ({ result: false }), isConnection: () => ({ result: false }),
     createConnection: (o) => { base(o.database); return {}; }, open: () => ({}), close: () => ({}), closeConnection: () => ({}), isDBOpen: () => ({ result: true }),
     isDatabase: () => ({ result: true }), getVersion: () => ({ version: 1 }),
-    run: (o) => { const st = base(o.database).prepare(o.statement); const r = st.run(...(o.values || [])); return { changes: { changes: Number(r.changes), lastId: Number(r.lastInsertRowid) } }; },
+    // ⬡ (2.3.0) ce faux iPhone est à quelqu'un qui a déjà le labo ; --neuf : une installation toute neuve, sans invitation (parcours-invitation) ; --avant : une version d'avant, un compte connecté, la porte pas encore décidée
+    run: (o) => { const st = base(o.database).prepare(o.statement); const r = st.run(...(o.values || []));
+      if (/CREATE TABLE IF NOT EXISTS kv/.test(o.statement) && !opts.includes('--neuf')) { const poser = (ns, k, v) => base(o.database).prepare('INSERT OR IGNORE INTO kv (ns, key, valeur, maj) VALUES (?, ?, ?, ?)').run(ns, k, JSON.stringify(v), 1); if (opts.includes('--avant')) poser('compte', 'courant', { jeton: 'jeton-d-avant-0123', compte: { nom: 'Zoé', palier: 'bion' }, le: '2026-12-01T00:00:00Z' }); else poser('reglages', 'acces-labo', { par: 'deja' }); } return { changes: { changes: Number(r.changes), lastId: Number(r.lastInsertRowid) } }; },
     execute: (o) => { base(o.database).exec(o.statements); return { changes: { changes: 0 } }; },
     query: (o) => ({ values: base(o.database).prepare(o.statement).all(...(o.values || [])).map(x => ({ ...x })) }),
   },
@@ -221,7 +224,7 @@ const natif = {
   // (0.81) le labo simulé pour les ploxions composés (le vrai ultimate-social, ses onglets) et le wiki (le vrai article « xerboxion »)
   // (2.0.10) globalThis.fauxLaboMort = true : le labo éteint, comme depuis le 22.12 (503)
   // ⬡ (2.2.1) globalThis.fauxLabos = { 'https://labo.j0bot.ch': async (o, u) => réponse | null, … } : plusieurs labos, chacun ses documents, qu'on tue à volonté (parcours-labos)
-  CapacitorHttp: { get: (o) => fauxLabo(o, 'GET') || (globalThis.fauxLaboMort && /j0bot\.ch|xerboxion\.org/.test(o.url) ? { status: 503, data: '<html>Service Unavailable</html>', headers: {}, url: o.url } : laboFaux(o.url)),
+  CapacitorHttp: { post: (o) => fauxLabo(o, 'POST') || {}, get: (o) => fauxLabo(o, 'GET') || (globalThis.fauxLaboMort && /j0bot\.ch|xerboxion\.org/.test(o.url) ? { status: 503, data: '<html>Service Unavailable</html>', headers: {}, url: o.url } : laboFaux(o.url)),
     request: (o) => { const u = new URL(o.url);
     { const l = fauxLabo(o, o.method); if (l) return l; }
     if (globalThis.fauxLaboMort && /(^|\.)(j0bot\.ch|xerboxion\.org)$/.test(u.hostname)) return { status: 503, data: '<html>Service Unavailable</html>', headers: {}, url: o.url };

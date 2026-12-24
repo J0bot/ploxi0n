@@ -26,6 +26,7 @@ export function brancherLiens({ W = globalThis.window, routeur, compte = null, s
       if (u.host === 'lire') { const p = u.searchParams; if (lire && p.get('url')) lire({ url: p.get('url'), titre: p.get('titre') || '', position: p.has('position') ? +p.get('position') : undefined, sousTitres: p.getAll('sous') }); return; }
       if (u.host === 'lecture') { if (lecture) lecture(u.pathname.replace(/^\/+/, '').split('/')[0]); return; }   // ♫ les boutons du widget « À l'écoute » (0.48)
       // les liens universels (Associated Domains, 0.27) : https://labo.j0bot.ch/px/<id>… et /app/ouvrir/<id>
+      if (actions.invitation && actions.invitation(e.url)) return;   // ⬡ (2.3.0) une invitation du labo, sur un téléphone qui ne l'a pas
       const r = lienRecu(e.url);   // (0.76) …/px/<id>?…, /app/ouvrir/<id>, ?px=<id>, /join?inv=…, ploxi0n://px/<id>?…
       // 🔔 (2.2.0) la notification d'appel d'Android : ploxi0n://px/appel?sonne=<id>&repondu=1
       if (r && r.id === 'appel' && /[?&]sonne=/.test(r.lien || '') && actions.sonnerie) { aller('appel'); try { actions.sonnerie(Object.fromEntries(new URLSearchParams(r.lien))); } catch (er) { /* */ } return; }

@@ -23,7 +23,7 @@ export async function creerInvitation({ W, requete, label = '' }) {
   return { code, lien: PUBLIC + '/px/invite?code=' + encodeURIComponent(code) };
 }
 
-export function creerPartage({ W = globalThis.window, routeur = () => null, qr = null, requete, natif = () => W.jOSNatif || {}, vibrer = () => {}, racine = null } = {}) {
+export function creerPartage({ W = globalThis.window, routeur = () => null, qr = null, requete, natif = () => W.jOSNatif || {}, vibrer = () => {}, racine = null, invitation = null } = {}) {
   const D = W.document;
   /** la feuille : un titre, un QR, le lien ; ↗ partager, copier */
   async function feuille({ titre, lien, texte = '', sous = '', qr: avecQr = true }) {
@@ -69,6 +69,7 @@ export function creerPartage({ W = globalThis.window, routeur = () => null, qr =
   }
   /** un lien reçu (collé) → ouvert ici ; rend vrai s'il a été reconnu */
   async function ouvrirLien(texte) {
+    if (invitation && invitation(texte)) return true;   // ⬡ (2.3.0) une invitation du labo
     const l = lienRecu(texte); if (!l) return false;
     const r = routeur(); if (!r) return false;
     await r.ouvrir(l.id, l.lien ? { lien: l.lien } : undefined);

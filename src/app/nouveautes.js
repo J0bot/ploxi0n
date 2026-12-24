@@ -8,6 +8,10 @@
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 import { versionDite } from './magasin.js';
 export const NOUVEAUTES = [
+  { v: '2.3.0', titre: 'Le labo est sur invitation', points: [
+    '⬡ Le marketplace vient de xerboxion.org, pour tout le monde, sans compte',
+    '◈ Le labo s\'ouvre avec un QR d\'invitation, à partir du rang zion : l\'accueil › Invitation',
+    '◉ Tu avais déjà le labo ? Il est toujours là' ] },
   { v: '2.2.1', titre: 'Le labo est de retour', points: [
     '⬡ Le labo se rallume d\'un geste ; ce que tu as écrit pendant la coupure reste là, et part chez lui',
     '⟷ Si labo.j0bot.ch tombe, un autre labo de xerboxion.org prend le relais, et reçoit tout ce que garde ce téléphone',

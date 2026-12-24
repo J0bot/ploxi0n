@@ -45,5 +45,5 @@ test('posé : le pont natif, fetch, XHR, sendBeacon, WebSocket ; aucun jeton sur
 test('câblé : le mur est posé avant tout, fermé de base, aussi pour les installations d\'avant', () => {
   const m = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   const pose = m.indexOf('const mur = creerMur('); assert.ok(pose > 0 && pose < m.indexOf('window.fetch.bind(window)') && pose < m.indexOf('async function demarrer'), 'avant le démarrage et avant toute copie de fetch');
-  assert.match(m, /'labo-coupe-v1'/); assert.match(m, /let modeConnecte = \(await boxion\.get\('reglages', 'mode-connecte'\)\) === true;/);
+  assert.match(m, /'labo-coupe-v1'/); assert.match(m, /let modeConnecte = \(await boxion\.get\('reglages', 'mode-connecte'\)\) === true && !sansLabo;/);
 });

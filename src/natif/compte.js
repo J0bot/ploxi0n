@@ -26,8 +26,8 @@ import { SOURCE } from '../marketplace/depot.js';
 const b64url = (octets) => btoa(String.fromCharCode(...octets)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 /** (2.2.1) labos (src/natif/labos.js) : la page de connexion s'ouvre chez le labo qui sert, et on garde qui a donné le jeton */
-export function creerCompte({ W = globalThis.window, boxion, http, source = SOURCE, labos = null }) {
-  const quiSert = () => (labos ? labos.courant() : source), chezQui = (o) => (o !== source ? { chez: o } : {});
+export function creerCompte({ W = globalThis.window, boxion, http, source = SOURCE, labos = null, portier = null }) {
+  const quiSert = () => (labos && !(labos.publics && labos.publics()) ? labos.courant() : source), chezQui = (o) => (o !== source ? { chez: o } : {});
   const natif = () => !!(W.Capacitor && W.Capacitor.isNativePlatform && W.Capacitor.isNativePlatform());
   let etat = { connecte: false }, verifier = null;
   const abonnes = new Set();
@@ -59,16 +59,20 @@ export function creerCompte({ W = globalThis.window, boxion, http, source = SOUR
     return { status: r.status, data: await r.json().catch(() => ({})) };
   }
 
+  /** (2.3.0) le labo est sur invitation (src/natif/acces-labo.js) : un compte trop petit rend son jeton, et rien n'est gardé */
+  async function passerLaPorte(d, o) { const non = portier ? portier.juger(d.compte) : ''; if (non) { await poster('/api/app/deconnexion', {}, d.jeton, o).catch(() => {}); throw new Error(non); } }
+
   return {
     pret, etat: () => etat,
     /** (0.72) la feuille Apple seule (le social s'en sert pour les comptes j0bot : src/natif/social-apple.js) */
     jetonApple: () => jetonApple(),
     surChangement(f) { abonnes.add(f); return () => abonnes.delete(f); },
-    async connecter() {
+    /** chez : le labo qui a donné l'invitation (sa page garde la session) */
+    async connecter({ chez = '' } = {}) {
       const a = new Uint8Array(32); W.crypto.getRandomValues(a); verifier = b64url(a);
       await boxion.put('compte', 'verifier', verifier);   // l'app peut être tuée pendant le login
       const h = new Uint8Array(await W.crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-      const o = quiSert(); await boxion.put('compte', 'verifier-chez', o);
+      const o = chez || quiSert(); await boxion.put('compte', 'verifier-chez', o);
       const url = o + '/app/connexion?challenge=' + b64url(h) + '&retour=' + encodeURIComponent('ploxi0n://connexion');
       if (natif()) { const { Browser } = await import('@capacitor/browser'); await Browser.open({ url, presentationStyle: 'popover' }); }
       else W.open(url, '_blank', 'noopener');
@@ -80,9 +84,10 @@ export function creerCompte({ W = globalThis.window, boxion, http, source = SOUR
       const o = (await boxion.get('compte', 'verifier-chez')) || source, r = await poster('/api/app/jeton', { code, verifier: v }, null, o);
       await boxion.del('compte', 'verifier'); verifier = null;
       if (r.status !== 200 || !r.data.jeton) throw new Error((r.data && r.data.message) || 'connexion refusée');
+      await passerLaPorte(r.data, o);
       await boxion.put('compte', 'courant', { jeton: r.data.jeton, compte: r.data.compte, le: new Date().toISOString(), ...chezQui(o) }); if (labos) labos.compteChange();
       await boxion.append('tsoins', { kind: 'compte', action: 'connecter', palier: r.data.compte && r.data.compte.palier });
-      etat = { connecte: true, ...r.data.compte }; signaler();
+      etat = { connecte: true, ...r.data.compte }; signaler(); if (portier) await portier.entrer(r.data.compte);
       return etat;
     },
     /** SE CONNECTER AVEC APPLE (12.10) : la feuille native d'Apple ; un nonce aléatoire (son sha256 part chez Apple, le brut au labo, qui
@@ -92,9 +97,10 @@ export function creerCompte({ W = globalThis.window, boxion, http, source = SOUR
       const nom = [x.givenName, x.familyName].filter(Boolean).join(' ');
       const o = quiSert(), rep = await poster('/api/app/apple', { identity_token: x.identityToken, nonce: brut, nom }, null, o);
       if (rep.status !== 200 || !rep.data.jeton) throw new Error((rep.data && rep.data.message) || 'connexion Apple refusée');
+      await passerLaPorte(rep.data, o);
       await boxion.put('compte', 'courant', { jeton: rep.data.jeton, compte: rep.data.compte, le: new Date().toISOString(), via: 'apple', ...chezQui(o) }); if (labos) labos.compteChange();
       await boxion.append('tsoins', { kind: 'compte', action: 'connecter-apple', palier: rep.data.compte && rep.data.compte.palier });
-      etat = { connecte: true, ...rep.data.compte }; signaler();
+      etat = { connecte: true, ...rep.data.compte }; signaler(); if (portier) await portier.entrer(rep.data.compte);
       return etat;
     },
     /** LIER son Apple ID au compte connecté (RS-7 12.10 : « connecté en labo.j0bot.ch, il faut aussi pouvoir se connecter avec Apple ID —

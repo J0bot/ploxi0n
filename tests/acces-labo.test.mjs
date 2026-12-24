@@ -1,0 +1,57 @@
+// ⬡ (2.3.0) le labo est sur invitation (src/natif/acces-labo.js) : fermé pour les nouveaux, ouvert par un QR à partir de zion, gardé par ceux qui l'ont déjà
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
+import { creerMemoire } from '../src/boxion-local/memoire.js';
+import { RANGS, rangSuffit, lireInvitation, creerAcces, accesConnu } from '../src/natif/acces-labo.js';
+import { creerMur, juger } from '../src/natif/mur-labo.js';
+import { creerCompte } from '../src/natif/compte.js';
+import { creerLabos, LABOS, PUBLICS } from '../src/natif/labos.js';
+import { creerHud } from '../src/app/hud.js';
+const L = 'https://labo.j0bot.ch', QR = L + '/join?inv=AB12cd34&niv=zion', pause = (ms = 5) => new Promise((r) => setTimeout(r, ms));
+const fenetre = () => new JSDOM('<!doctype html><body></body>', { url: 'https://localhost/' }).window;
+
+test('le QR du labo : son code, son rang ; à partir de zion ; rien d\'autre n\'est une invitation', () => {
+  assert.deepEqual(lireInvitation(QR), { code: 'AB12cd34', niv: 'zion', suffit: true, chez: L, page: QR }); assert.equal(lireInvitation('https://www.xerboxion.org/join?inv=AB12cd34&niv=Mion').page, 'https://www.xerboxion.org/join?inv=AB12cd34&niv=Mion'); assert.equal(lireInvitation('ploxi0n://px/invitation?code=AB12cd34&niv=xerion').suffit, true); assert.equal(lireInvitation(L + '/px/invitation?code=AB12cd34').suffit, true, 'sans rang écrit : le labo dira');
+  for (const n of RANGS) assert.equal(lireInvitation(L + '/join?inv=AB12cd34&niv=' + n).suffit, RANGS.indexOf(n) >= 4, n); assert.equal(rangSuffit('Mion'), true); assert.equal(rangSuffit(''), false); assert.equal(rangSuffit('zionn'), false);
+  for (const t of ['', 'bonjour', L + '/join', L + '/join?inv=ab', L + '/px/invite?code=AB12cd34', 'https://labo.j0bot.ch.exemple.org/join?inv=AB12cd34&niv=zion', 'http://labo.j0bot.ch/join?inv=AB12cd34&niv=zion', 'https://exemple.org/join?inv=AB12cd34&niv=zion', L + '/join?inv=<script>&niv=zion', 'ploxi0n://px/proche?code=AB12cd34']) assert.equal(lireInvitation(t), null, t);
+});
+test('sans invitation : la partie publique, chez xerboxion.org, sans jeton ; pas un mot à labo.j0bot.ch ; le reste du monde ne change pas', async () => {
+  const j = (url, methode = 'GET', o = {}) => juger({ url, methode }, { sansLabo: true, ...o }); for (const u of ['/px/registry.json', '/px/piano/app.js', '/fonts/monocraft.ttf', '/img/a.png', '/wiki/tsoin?fragment=1', '/wiki']) assert.equal(j(L + u), 'nu', u); for (const u of ['/api/app/moi', '/api/app/bother', '/px/boxion/list', '/px/tuile/15/1/1.png', '/wiki?q=mon+secret', '/wiki/x?fragment=secret', '/coord']) assert.equal(j(L + u, 'GET', { ouvert: true }), 'non', u + ', même le mode connecté allumé'); assert.equal(j(L + '/wiki/x', 'POST'), 'non');
+  assert.equal(j(L + '/api/app/jeton', 'POST'), 'passe', 'le retour d\'une connexion demandée'); assert.equal(j('https://api.j0bot.ch/api/v1/auth/login', 'POST'), 'passe'); assert.equal(j('https://exemple.org/x', 'POST'), 'passe'); assert.equal(j('https://boxion.j0bot.ch/b/px/boxion/save', 'POST', { miens: ['https://boxion.j0bot.ch/b'] }), 'passe'); assert.equal(juger({ url: L + '/wiki/x' }, {}), 'non', 'qui a le labo, coupé : comme avant');
+  // à la porte : le même code (labo.j0bot.ch partout), et c'est xerboxion.org qui répond ; il tombe, son autre nom prend le relais ; jamais labo.j0bot.ch
+  const W = fenetre(), partis = []; let mort = ''; W.Capacitor = { isNativePlatform: () => true, nativePromise: async (p, m, o) => { const u = new URL(o.url); partis.push([u.origin, u.pathname, o.headers]); if (u.origin === mort) throw new Error('mort'); return { status: 200, data: '{"ploxions":{}}' }; } };
+  const labos = creerLabos({ W, liste: PUBLICS, lent: 50, delai: 40, sursis: 10, patience: 100 }), mur = creerMur({ W, sansLabo: true, labos }), lire = (u) => W.Capacitor.nativePromise('CapacitorHttp', 'get', { url: L + u, headers: { Authorization: 'Bearer x', Accept: 'a' } });
+  await lire('/px/registry.json'); assert.deepEqual(partis, [['https://www.xerboxion.org', '/px/registry.json', { Accept: 'a' }]]); mort = PUBLICS[0]; await lire('/px/piano/app.js'); assert.equal(labos.courant(), PUBLICS[1]); assert.equal(labos.vers(L + '/img/a.png'), PUBLICS[1] + '/img/a.png'); await assert.rejects(lire('/px/boxion/list'), /sur invitation/); assert.ok(partis.every((x) => x[0] !== L));
+  // l'invitation arrive : la même porte, vers son labo d'abord
+  mort = ''; mur.inviter(true); labos.regler(LABOS); partis.length = 0; await lire('/px/registry.json'); assert.equal(partis[0][0], L); assert.equal(labos.publics(), false); W.close();
+});
+test('ceux qui l\'ont déjà le gardent, déconnectés ou pas ; une installation neuve, non ; décidé une seule fois', async () => {
+  const essai = async (preparer) => { const W = fenetre(), boxion = creerMemoire(); await preparer(boxion); const a = creerAcces({ W, boxion }), r = await a.pret; return { r, boxion, W, connu: accesConnu(W) }; };
+  assert.equal((await essai(async () => {})).r, false); assert.equal((await essai((b) => b.put('compte', 'courant', { jeton: 'j' }))).r, true); assert.equal((await essai((b) => b.put('redon', 'adopte:labo-zoe', { le: 1 }))).r, true); const d = await essai((b) => b.append('tsoins', { kind: 'compte', action: 'connecter-apple' })); assert.equal(d.r, true); assert.equal(d.connu, true); assert.equal((await essai((b) => b.append('tsoins', { kind: 'compte', action: 'deconnecter' }))).r, false);
+  const n = await essai(async () => {}); await n.boxion.append('tsoins', { kind: 'compte', action: 'connecter' }); assert.equal(await creerAcces({ W: n.W, boxion: n.boxion }).pret, false, 'un essai d\'après cette version ne compte pas'); assert.equal(accesConnu(n.W), false);
+  // une base qui ne se lit pas : fermé, mais rien n'est décidé
+  const W = fenetre(), b = creerMemoire(); await b.put('compte', 'courant', { jeton: 'j' }); let casse = true; const x = { ...b, get: (ns, k) => (casse && ns === 'compte' ? Promise.reject(new Error('base')) : b.get(ns, k)) }; assert.equal(await creerAcces({ W, boxion: x }).pret, false); casse = false; assert.equal(await creerAcces({ W, boxion: x }).pret, true);
+});
+test('le QR scanné : la page du labo, puis la connexion, puis le rang que DIT le labo ouvre la porte ; un rang trop petit rend son jeton', async () => {
+  const W = fenetre(), boxion = creerMemoire(), vus = []; let palier = 'zion', relance = 0, surCode = null, fermerPage = null;
+  const portier = creerAcces({ W, boxion, version: '2.3.0', page: (u) => { vus.push('page ' + u); return new Promise((ok) => { fermerPage = ok; }); }, connecter: async (o) => { vus.push('connexion ' + ((o && o.chez) || '')); }, redemarrer: () => { relance++; }, scanner: (o) => { surCode = o.surCode; return { arreter() { vus.push('caméra éteinte'); } }; } }); assert.equal(await portier.pret, false);
+  W.setTimeout = (f) => { f(); return 0; };
+  const compte = creerCompte({ W: { fetch: async (u, o) => { vus.push(o.method + ' ' + u); return { status: 200, json: async () => (/jeton$/.test(u) ? { jeton: 'j1', compte: { nom: 'Ana', palier } } : {}) }; }, crypto: globalThis.crypto, open() {} }, boxion, http: null, portier }); await compte.pret;
+  const f = portier.feuille(), q = (s) => f.querySelector(s); assert.match(f.textContent, /sur invitation.*zion/); q('[data-ac="scanner"]').click(); surCode('https://exemple.org'); await pause(); assert.match(f.textContent, /pas une invitation du labo/); q('[data-ac="scanner"]').click(); surCode(L + '/join?inv=AB12cd34&niv=ploxion'); await pause(); assert.match(f.textContent, /est ploxion.*à partir de zion/); assert.deepEqual(vus, []);
+  q('[data-ac="scanner"]').click(); surCode(QR); await pause(); assert.deepEqual(vus, ['page ' + QR], 'la page s\'ouvre toute seule'); fermerPage(); await pause(); assert.deepEqual(vus.splice(0), ['page ' + QR, 'connexion ' + L], 'fermée : la connexion suit'); assert.equal(portier.ouvert(), false, 'le QR seul n\'ouvre rien');
+  await boxion.put('compte', 'verifier', 'v'); palier = 'bion'; await assert.rejects(compte.recevoirCode('c'), /ton compte est bion.*à partir de zion/); assert.equal(compte.etat().connecte, false); assert.equal(await boxion.get('compte', 'courant'), null); assert.deepEqual(vus.splice(0), ['POST ' + L + '/api/app/jeton', 'POST ' + L + '/api/app/deconnexion']); assert.equal(relance, 0);
+  await boxion.put('compte', 'verifier', 'v'); palier = 'zion'; await compte.recevoirCode('c'); assert.equal(portier.ouvert(), true); assert.equal(relance, 1); assert.equal((await boxion.get('reglages', 'acces-labo')).par, 'invitation'); assert.equal(await boxion.get('reglages', 'mode-connecte'), true); assert.equal(accesConnu(W), true); assert.equal(portier.lien(QR), false, 'il a déjà le labo : le lien suit son chemin'); W.close();
+});
+test('une invitation reçue par un lien : la feuille, mais rien ne s\'ouvre sans un geste ; un compte d\'avant garde le sien, quel que soit son rang', async () => {
+  const W = fenetre(), vus = []; const a = creerAcces({ W, boxion: creerMemoire(), page: async (u) => { vus.push(u); }, connecter: async () => { vus.push('connexion'); } }); await a.pret; assert.equal(a.lien(QR), true); await pause(); assert.deepEqual(vus, []); assert.match(W.document.querySelector('.px-acces').textContent, /Ton invitation zion/); assert.equal(a.lien(QR), true); assert.equal(W.document.querySelectorAll('.px-acces').length, 1); W.document.querySelector('[data-ac="page"]').click(); await pause(); assert.deepEqual(vus, [QR, 'connexion']); assert.equal(a.lien('https://exemple.org'), false);
+  const b = creerMemoire(); await b.put('compte', 'courant', { jeton: 'j' }); const d = creerAcces({ W, boxion: b }); await d.pret; assert.equal(d.juger({ palier: 'bion' }), ''); assert.match(a.juger({ palier: 'bion' }), /bion/); assert.match(a.juger(null), /sans rang/); assert.equal(a.juger({ palier: 'xeroction' }), ''); W.close();
+});
+test('l\'accueil dit « Invitation », et la connexion se fait chez le labo qui invite, jamais chez xerboxion.org public', async () => {
+  const W = fenetre(); let ouverte = 0; const h = creerHud({ W, compte: { etat: () => ({ connecte: false }), surChangement() {} }, acces: { ouvert: () => false, feuille: () => { ouverte++; } } }); assert.match(h.html(false), /Invitation/); assert.doesNotMatch(h.html(false), /Se connecter/); h.ouvrir(); assert.equal(ouverte, 1);
+  const ouverts = [], c = creerCompte({ W: { open: (u) => ouverts.push(new URL(u).origin), crypto: globalThis.crypto }, boxion: creerMemoire(), http: null, labos: { publics: () => true, courant: () => PUBLICS[0] } }); await c.connecter(); await c.connecter({ chez: PUBLICS[0] }); assert.deepEqual(ouverts, [L, PUBLICS[0]]); W.close();
+});
+test('câblé : fermé avant la base, la porte lue avant le premier mot au labo', () => {
+  const m = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'); assert.match(m, /sansLabo: !MAGASIN && !accesConnu\(window\)/); assert.match(m, /liste: accesConnu\(window\) \? LABOS : PUBLICS/); assert.match(m, /labos\.regler\(sansLabo \? PUBLICS : LABOS\)/); const p = m.indexOf('const sansLabo = MAGASIN || !(await acces.pret)'); assert.ok(p > 0 && p < m.indexOf("SOURCE + '/px/bion-app/jOSPolice.js'") && p < m.indexOf('creerDepot({') && p < m.indexOf('labos.demarrer()')); assert.match(m, /portier: acces/); assert.match(m, /modeConnecte = !!v && !sansLabo/);
+});

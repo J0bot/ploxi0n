@@ -8,6 +8,8 @@
 //     où tu regardes) ;
 //   - passe encore, SANS jeton : le code et le catalogue des ploxions, leurs images, leurs polices (les mêmes pour tout le monde).
 // OUVERT (⚙ › Réseau, ou en te connectant au labo : c'est toi qui le demandes) : comme avant.
+// SANS INVITATION (2.3.0, src/natif/acces-labo.js) : toujours fermé, et la partie publique vient de xerboxion.org (labos.js, PUBLICS), jamais de labo.j0bot.ch ; seul passe chez lui le retour
+// d'une connexion que la personne a demandée. Le social (api.) suit sa propre règle : c'est un autre serveur, avec ses propres comptes.
 // Toujours permis, parce que c'est un geste à toi vers quelqu'un : bother me (chiffré de bout en bout), le social si tu y as un compte, et
 // révoquer ton jeton. Tes boxions à toi (⚙ › Boxions) ne sont pas le labo, même s'ils ont une adresse là-bas.
 const HOTES = /(^|\.)(j0bot\.ch|xerboxion\.org)$/i;
@@ -23,17 +25,22 @@ const CLES_PERMISES = new Set(['ids', 'maj', 'v', 't', '_']);   // une version, 
 const GESTES = [/^\/api\/app\/bother(\/|$)/, /^\/api\/app\/deconnexion$/];
 
 /** le jugement d'une requête : 'passe' (telle quelle) · 'nu' (sans jeton) · 'non' ; pur */
-export function juger({ url, methode = 'GET', base = 'http://localhost/' }, { ouvert = false, miens = [], social = false, ferme = false } = {}) {
+// (2.3.0) la partie publique de xerboxion.org : lire une page du wiki, sans compte
+const PAGE_PUBLIQUE = /^\/wiki(\/[A-Za-z0-9%._~-]+){0,3}$/;
+const PORTE = /^\/api\/app\/(jeton|deconnexion)$/;
+export function juger({ url, methode = 'GET', base = 'http://localhost/' }, { ouvert = false, miens = [], social = false, ferme = false, sansLabo = false } = {}) {
   let u; try { u = new URL(String(url), base); } catch (e) { return 'passe'; }
   if (!estLabo(u.hostname) || !/^(https?|wss?):$/.test(u.protocol)) return 'passe';
   if (miens.some((m) => u.href === m || u.href.startsWith(m.replace(/\/+$/, '') + '/'))) return 'passe';
   if (ferme) return /^(GET|HEAD)$/i.test(String(methode || 'GET')) && !u.search && u.pathname === '/healthz' ? 'nu' : 'non';   // … sauf « qui es-tu ? », sans rien dire de toi : xerboxion.org est un boxion Nexus (RS-7 23.12)
     // ⬡ (2.0.9) le build de l'App Store : pas de labo du tout, même le code public
+  if (sansLabo) { if (PORTE.test(u.pathname)) return 'passe'; ouvert = false; }
   if (ouvert) return 'passe';
   const p = u.pathname, m = String(methode || 'GET').toUpperCase();
   if (/^api\./i.test(u.hostname)) return social && /^\/api\/v1\//.test(p) ? 'passe' : /^\/api\/v1\/auth\//.test(p) ? 'passe' : 'non';   // le social : ton compte là-bas, tes messages à tes amis
-  if (GESTES.some((g) => g.test(p))) return 'passe';
+  if (!sansLabo && GESTES.some((g) => g.test(p))) return 'passe';
   if (m !== 'GET' && m !== 'HEAD') return 'non';
+  if (sansLabo && PAGE_PUBLIQUE.test(p) && [...u.searchParams].every(([k, v]) => k === 'fragment' && v === '1')) return 'nu';
   for (const k of u.searchParams.keys()) if (!CLES_PERMISES.has(k)) return 'non';
   return DONNEES_PUBLIQUES.test(p) || CODE.test(p) || FICHIER.test(p) || SONDE.test(p) ? 'nu' : 'non';
 }
@@ -42,11 +49,11 @@ const sansJeton = (h) => { const o = {}; const it = h && typeof h.forEach === 'f
 
 /** pose le mur sur window ; ouvert() se lit à chaque requête ; miens() = les adresses de tes boxions */
 /** labos (2.2.1, src/natif/labos.js) : la même porte choisit le labo qui sert, après le jugement du mur ; ses sondes passent dessous, sans jeton */
-export function creerMur({ W = globalThis.window, ouvert = false, ferme = false, labos = null } = {}) {
-  let ouverte = !!ouvert, miens = () => []; const journal = []; let retenus = 0;
+export function creerMur({ W = globalThis.window, ouvert = false, ferme = false, labos = null, sansLabo = false } = {}) {
+  let ouverte = !!ouvert, sans = !!sansLabo, miens = () => []; const journal = []; let retenus = 0;
   const social = () => { try { return !!W.localStorage.getItem('jos_social_token'); } catch (e) { return false; } };
-  const avis = (url, methode) => juger({ url, methode, base: (W.location && W.location.href) || 'http://localhost/' }, { ouvert: ouverte, miens: miens(), social: social(), ferme });
-  const retenir = (url, methode) => { retenus++; let p = ''; try { const u = new URL(String(url), 'http://localhost/'); p = u.hostname + u.pathname; } catch (e) { /* */ } journal.unshift({ t: Date.now(), methode: String(methode || 'GET').toUpperCase(), quoi: p.slice(0, 120) }); journal.length = Math.min(journal.length, 60); return new TypeError('retenu ici : le labo est coupé (' + p.slice(0, 80) + ')'); };
+  const avis = (url, methode) => juger({ url, methode, base: (W.location && W.location.href) || 'http://localhost/' }, { ouvert: ouverte, miens: miens(), social: social(), ferme, sansLabo: sans });
+  const retenir = (url, methode) => { retenus++; let p = ''; try { const u = new URL(String(url), 'http://localhost/'); p = u.hostname + u.pathname; } catch (e) { /* */ } journal.unshift({ t: Date.now(), methode: String(methode || 'GET').toUpperCase(), quoi: p.slice(0, 120) }); journal.length = Math.min(journal.length, 60); return new TypeError('retenu ici : le labo est ' + (sans ? 'sur invitation' : 'coupé') + ' (' + p.slice(0, 80) + ')'); };
 
   // l'en-tête « à cette adresse-là » (la copie d'un labo précis) ne sort jamais ; sans lui, labo.j0bot.ch devient le labo qui sert
   const avecJeton = (h) => !!h && Object.keys(h).some((k) => /^(authorization|x-xer-jeton)$/i.test(k)), aMoi = (url) => { const u = String(url); return miens().some((m) => u === m || u.startsWith(m.replace(/\/+$/, '') + '/')); };   // un boxion à toi sous le nom du labo : sa clé ne va qu'à lui
@@ -95,6 +102,8 @@ export function creerMur({ W = globalThis.window, ouvert = false, ferme = false,
   if (labos) labos.brancher(sonde || (async (url, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await f(url, { headers: { Accept: 'application/json' }, credentials: 'omit', redirect: 'error', signal: c.signal }); return { status: r.status, data: await r.text() }; } finally { clearTimeout(t); } }));
   return {
     ouvert: () => ouverte, regler(v) { ouverte = !!v && !ferme; return ouverte; },
+    /** (2.3.0) ce téléphone a-t-il le labo ? */
+    inviter(v) { sans = !v && !ferme; return !sans; },
     /** les adresses de tes boxions : jamais le labo, même chez lui */
     exempter(g) { miens = g; },
     /** une image, une tuile (le navigateur les charge lui-même) : a-t-on le droit de la demander ? */

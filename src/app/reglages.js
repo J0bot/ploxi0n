@@ -35,7 +35,7 @@ export const GROUPES = [   // [page, glyphe (src/app/glyphes.js), nom]
 ];
 export const SOUS = { gestes: 'navigation', 'haptique-motifs': 'haptique', 'haptique-evenements': 'haptique', 'haptique-fractale': 'haptique', 'haptique-ploxions': 'haptique' };
 
-export function enregistrerReglages({ labos = null, sons = null, W = globalThis.window, compte, social = null, remontee = null, hud, routeur, depot, boxion, modeConnecte, notifs = null, prefs = null, vibrer = () => {}, haptique = null, lecteur = null, lecteurNatif = null, sante = null, cube = null, valeurs = () => ({}), version = '?', maj = null, iconeApp = null, mesBoxions = null, servir = null, mur = null }) {
+export function enregistrerReglages({ acces = null, labos = null, sons = null, W = globalThis.window, compte, social = null, remontee = null, hud, routeur, depot, boxion, modeConnecte, notifs = null, prefs = null, vibrer = () => {}, haptique = null, lecteur = null, lecteurNatif = null, sante = null, cube = null, valeurs = () => ({}), version = '?', maj = null, iconeApp = null, mesBoxions = null, servir = null, mur = null }) {
   const ELS = { tsoin: '⧗ noter un tsoin', vocal: 'vocal', compte: 'compte', reseau: 'réseau et mode connecté', heure: 'heure', chercher: 'chercher un ploxion', epingles: 'ploxions épinglés' };
   function mount(hote) {
     let vivant = true, q = '', composition = [], page = null;   // page : null = l'accueil des réglages
@@ -109,8 +109,8 @@ export function enregistrerReglages({ labos = null, sons = null, W = globalThis.
               + '<div class="l"><span class="ic">◇</span><span>ploxi0n<small>une valeur : tes tsoins du jour, la musique, ton compte ; aussi sur l\'écran verrouillé</small></span></div>'
               + '<div class="l"><span>État de la copie vers les widgets<small data-widgets-etat>…</small></span><button data-a="widgets">republier</button></div></div>'
               + '<p class="msg">Le gyroscope en direct n\'existe pas pour un widget : Apple ne leur donne ni capteurs ni animation continue. Le cube de l\'app, lui, suit le téléphone.</p>'); })() : '')
-        + section('compte', 'Compte', '<div class="bloc"><div class="l"><span>' + (e.connecte ? esc((e.glyphe || '·') + ' ' + e.nom) + '<small>rang ' + esc(e.palier) + ' · labo.j0bot.ch</small>' : 'Pas connecté<small>tout reste sur ton téléphone ; te connecter au labo lui ouvre tes données</small>') + '</span>'
-          + (e.connecte ? '<button data-a="sortir">se déconnecter</button>' : '<button class="p" data-a="connecter">se connecter</button>') + '</div>'
+        + section('compte', 'Compte', '<div class="bloc"><div class="l"><span>' + (e.connecte ? esc((e.glyphe || '·') + ' ' + e.nom) + '<small>rang ' + esc(e.palier) + ' · labo.j0bot.ch</small>' : acces && !acces.ouvert() ? 'Le labo est sur invitation<small>sans lui, tu as tout ploxi0n et le marketplace de xerboxion.org ; il s\'ouvre avec un QR d\'invitation, à partir du rang zion</small>' : 'Pas connecté<small>tout reste sur ton téléphone ; te connecter au labo lui ouvre tes données</small>') + '</span>'
+          + (e.connecte ? '<button data-a="sortir">se déconnecter</button>' : acces && !acces.ouvert() ? '<button class="p" data-a="invitation">j\'ai une invitation</button>' : '<button class="p" data-a="connecter">se connecter</button>') + '</div>'
           // (0.52) règle App Store 5.1.1(v) : supprimer son compte DEPUIS l'app → la page du labo où la suppression se termine
           + (e.connecte ? '<div class="l"><span>Supprimer mon compte<small>sur labo.j0bot.ch : ton compte, ton boxion en ligne, tes tsoins partagés. Ce téléphone garde ses données (› Données pour les effacer).</small></span><button class="danger" data-a="supprimer-compte">supprimer…</button></div>' : '')
           + '</div>'
@@ -118,9 +118,9 @@ export function enregistrerReglages({ labos = null, sons = null, W = globalThis.
           + ((() => { const so = social && social.etat(); if (!so) return ''; const n = (so.user && so.user.username) || 'ton compte';
             return '<div class="bloc"><div class="l"><span>🎉 le social : ' + esc(n) + '<small>ton compte j0bot (api.j0bot.ch) : tes spaces, tes messages, tes amis, tes invitations</small></span></div>'
               + '<div class="l"><span>Supprimer ce compte du social<small>pour de bon, tout de suite : ses spaces (et leurs salons), ses messages, ses invitations, ses amitiés</small></span><button class="danger" data-a="supprimer-social">supprimer…</button></div></div>'; })()))
-        + section('reseau', 'Réseau', '<div class="bloc">' + bascule('data-t="mode"', modeConnecte(), 'Le labo', modeConnecte() ? 'ouvert : les ploxions lui parlent' + (e.connecte ? ' avec ton compte' : '') + ', tes données y vont' : 'coupé : rien de toi n\'y part ; seulement le code et les images des ploxions, sans ton compte')
+        + section('reseau', 'Réseau', '<div class="bloc">' + (acces && !acces.ouvert() ? '<div class="l"><span>xerboxion.org<small>le marketplace et la partie publique ; sans compte, rien de toi n\'y part</small></span></div>' : bascule('data-t="mode"', modeConnecte(), 'Le labo', modeConnecte() ? 'ouvert : les ploxions lui parlent' + (e.connecte ? ' avec ton compte' : '') + ', tes données y vont' : 'coupé : rien de toi n\'y part ; seulement le code et les images des ploxions, sans ton compte'))
           + (mur && mur.retenus() ? '<div class="l"><span>Retenu ici depuis l\'ouverture : ' + mur.retenus() + '<small>' + esc([...new Set(mur.journal().map(x => x.quoi.replace(/^labo\.j0bot\.ch/, '')))].slice(0, 4).join(' · ')) + '</small></span></div>' : '')
-          + (labos ? '</div><p class="msg">Les labos : si le premier tombe, un autre prend le relais</p><div class="bloc">' + labos.etat().map((l) => '<div class="l"><span>' + (l.la === true ? '●' : '○') + ' ' + esc(l.nom) + '<small>' + esc([l.sert ? 'il sert en ce moment' : '', l.la === false ? 'ne répond pas' : l.la === null ? 'pas encore demandé' : l.sert ? '' : 'prêt',
+          + (labos ? '</div><p class="msg">' + (acces && !acces.ouvert() ? 'Ses adresses' : 'Les labos') + ' : si le premier tombe, un autre prend le relais</p><div class="bloc">' + labos.etat().map((l) => '<div class="l"><span>' + (l.la === true ? '●' : '○') + ' ' + esc(l.nom) + '<small>' + esc([l.sert ? 'il sert en ce moment' : '', l.la === false ? 'ne répond pas' : l.la === null ? 'pas encore demandé' : l.sert ? '' : 'prêt',
             { meme: 'le même labo, sous un autre nom : si la machine tombe, lui aussi', autre: 'un autre labo : s\'il prend le relais, il reçoit ce que garde ce téléphone', refus: 'il ne connaît pas ton compte' }[l.sorte] || ''].filter(Boolean).join(' · ')) + '</small></span></div>').join('') + '<div class="l"><span data-labos-dit>Qui répond ?</span><button data-a="labos">vérifier</button></div></div>'
             : '<div class="l"><span>Source<small>labo.j0bot.ch (le marketplace, les bions, le mode connecté)</small></span></div></div>')
           + (remontee ? '<p class="msg">⧗ tes tsoins (0.86)</p>' + remontee.html() : ''))
@@ -259,7 +259,8 @@ export function enregistrerReglages({ labos = null, sons = null, W = globalThis.
           + '<div class="l ls"><span>D\'où ça vient<small>autour de toi : © les contributeurs d\'OpenStreetMap · les objets : Wikipédia (CC BY-SA), Open Food Facts (ODbL), Open Library, iFixit' + (MAGASIN ? '' : ' (CC BY-NC-SA)') + ' · la météo : \uF8FF Weather · reconnaître un objet hors ligne : MediaPipe (Apache 2.0)</small></span><div class="seg">' + [['OpenStreetMap', 'https://www.openstreetmap.org/copyright'], ['Open Food Facts', 'https://world.openfoodfacts.org/terms-of-use'], ['iFixit', 'https://www.ifixit.com/Info/Licensing'], ['Weather', 'https://weatherkit.apple.com/legal-attribution.html']].map(([n, u]) => '<button data-lien="' + u + '">' + n + '</button>').join('') + '</div></div>'
           + (MAGASIN ? '' : '<div class="l"><span>Banc iPhone</span><button data-ouvrir="banc">ouvrir</button></div><div class="l"><span>Bother me (un souci, une idée)</span><button data-ouvrir="bother">ouvrir</button></div>') + '</div>')
         + '<p class="msg" data-msg></p>';
-      if (MAGASIN) for (const k of HORS_REGLAGES) for (const x of zone.querySelectorAll('[data-s="' + k + '"],[data-rg-aller="' + k + '"]')) x.remove();   // ⬡ (2.0.9) la 1.0 n'a ni compte ni labo
+      if (MAGASIN) for (const k of HORS_REGLAGES) for (const x of zone.querySelectorAll('[data-s="' + k + '"],[data-rg-aller="' + k + '"]')) x.remove();
+   // ⬡ (2.0.9) la 1.0 n'a ni compte ni labo
       filtrer();
       if (lecteurNatif) lecteurNatif.moteurs().then(m => { const el = zone.querySelector('[data-moteurs]'); if (el && m) el.textContent = 'ce build : Apple ' + (m.apple ? '✓' : '—') + ' · VLC ' + (m.vlc ? '✓ (MKV, DTS, sous-titres)' : '— (build avec l\'option « vlc » pour l\'avoir)'); }).catch(() => {});
       if (servir) servir.brancher(zone);
@@ -378,6 +379,7 @@ export function enregistrerReglages({ labos = null, sons = null, W = globalThis.
         else if (a === 'clavier') { await testerClavier({ W, version }); }
         else if (a === 'notif') { await notifs.tester(); msg('✓ elle arrive dans 5 secondes'); }
         else if (a === 'apps') { if (W.jOSEcranAccueil) await W.jOSEcranAccueil(); }
+        else if (a === 'invitation') acces.feuille();
         else if (a === 'labos') { b.disabled = true; b.textContent = '…'; await labos.regarder(); if (mesBoxions && modeConnecte() && compte.etat().connecte) { await mesBoxions.accorder({ fort: true }).catch(() => {}); await mesBoxions.comparerLabos().catch(() => {}); } await peindre(); }
         else if (a === 'connecter') await compte.connecter();
         else if (a === 'confidentialite') await W.jOSNatif.navigateur(CONFIDENTIALITE);

@@ -2485,4 +2485,4 @@ html.px-xx-on{--px-haut:calc(var(--safe-area-inset-top, env(safe-area-inset-top,
 .px-ax video{display:none;background:#000}.px-ax.video [data-ax-leur].la{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.px-ax.video [data-ax-moi].la{display:block;position:absolute;right:16px;top:calc(var(--safe-area-inset-top, env(safe-area-inset-top,0px)) + 16px);width:104px;height:148px;object-fit:cover;border-radius:16px;border:2px solid var(--bord2,#3a3052);transform:scaleX(-1);z-index:1}
 .px-ap [data-ap-xb]{margin:0 0 18px}.px-ap .px-gros{width:100%;margin:0 0 12px}
 /* ⬡ (2.2.1) la carte « quelle version, le labo est de retour » : au-dessus du xerminal, qui couvre l'accueil au lancement (elle y était, invisible) */
-.px-voile.px-edition{z-index:2147483150}
+.px-voile.px-edition{z-index:2147483150}   /* (2.3.0) la feuille d'invitation aussi */

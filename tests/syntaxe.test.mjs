@@ -6,5 +6,6 @@ import { execFile } from 'node:child_process';
 import { Script } from 'node:vm';
 const RACINE = new URL('../', import.meta.url).pathname;
 const construire = (magasin) => new Promise((ok) => execFile(process.execPath, ['--input-type=module', '-e', "import { build } from 'vite'; await build({ logLevel: 'silent', build: { write: false } });"], { cwd: RACINE, env: { ...process.env, PLOXI0N_MAGASIN: magasin ? '1' : '' }, maxBuffer: 1e8 }, (e, o, err) => ok(e ? String(err || e.message).replace(/\x1b\[[0-9;]*m/g, '').slice(0, 800) : '')));
-test('l\'app se construit, la complète et celle du magasin', async () => { assert.deepEqual(await Promise.all([construire(false), construire(true)]), ['', '']); });
+const dedans = () => { try { return readdirSync(RACINE + 'dist/ploxions').sort(); } catch (e) { return null; } };
+test('l\'app se construit, la complète et celle du magasin ; et le dossier déjà construit n\'y perd rien', async () => { const avant = dedans(); assert.deepEqual(await Promise.all([construire(false), construire(true)]), ['', '']); assert.deepEqual(dedans(), avant); });
 test('les ploxions embarqués se lisent', () => { const l = readdirSync(RACINE + 'public/ploxions', { recursive: true }).filter((f) => /\.js$/.test(f)); assert.ok(l.length > 5); for (const f of l) assert.doesNotThrow(() => new Script(readFileSync(RACINE + 'public/ploxions/' + f, 'utf8'), { filename: f }), f); });

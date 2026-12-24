@@ -102,7 +102,7 @@ test('magasin : une page du labo s\'ouvre dans le navigateur d\'iOS, jamais dans
 
 test('magasin : les scripts du labo chargés par l\'app ont tous leur garde, et le clavier n\'a plus sa méthode privée', () => {
   const m = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  for (const l of m.split('\n').filter(x => /\.src = (SOURCE|'https:)/.test(x))) assert.match(l, /MAGASIN/, l.slice(0, 120));
+  for (const l of m.split('\n').filter(x => /\.src = (SOURCE|'https:)/.test(x))) assert.match(l, /MAGASIN/, l.slice(0, 120)); assert.match(m, /const sansLabo = MAGASIN \|\| /, 'l\'App Store est sans labo, toujours');
   assert.match(m, /creerDepot\(\{ magasin: MAGASIN,/); assert.match(m, /charger: !MAGASIN/); assert.match(m, /if \(!MAGASIN\) \{ maj\.demarrer\(\); majDirecte\.demarrer\(\); \}/);
   assert.doesNotMatch(readFileSync(new URL('../ios/App/App/AppDelegate.swift', import.meta.url), 'utf8'), /_elementDidFocus|WKContentView|method_setImplementation/);
 });

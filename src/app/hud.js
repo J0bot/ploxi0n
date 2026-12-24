@@ -14,7 +14,7 @@ export const HUD_DEFAUT = { elements: ELEMENTS.map(([k]) => ({ k, on: k === 'com
 if (MAGASIN) { for (const k of ['compte', 'reseau']) { ELEMENTS.splice(ELEMENTS.findIndex((x) => x[0] === k), 1); HUD_DEFAUT.elements.splice(HUD_DEFAUT.elements.findIndex((x) => x.k === k), 1); } }   // ⬡ (2.0.9) la 1.0 n'a ni compte ni labo
 
 const teinte = (id) => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 160 + (h % 160); };
-export function creerHud({ W = globalThis.window, compte, boxion = null, trouver = () => null, modeConnecte = () => true, vocalEnCours = () => false, prefs = () => ({}) }) {
+export function creerHud({ W = globalThis.window, compte, boxion = null, trouver = () => null, modeConnecte = () => true, vocalEnCours = () => false, prefs = () => ({}), acces = null }) {
   const D = W.document;
   let config = HUD_DEFAUT;
   const abonnes = new Set();
@@ -41,7 +41,8 @@ export function creerHud({ W = globalThis.window, compte, boxion = null, trouver
   function bouton(compact) {
     const e = compte.etat();
     // (0.99.27) le nom dans un <span class="n"> : à l'étroit (la taille de tout, un iPhone SE), il se coupe en « … » au lieu de pousser le dock hors de l'écran
-    if (!e.connecte) return '<button class="px-compte" data-compte aria-label="se connecter">' + (compact ? G('compte') : G('compte') + '<span class="n">Se connecter</span>') + '</button>';
+    const mot = acces && !acces.ouvert() ? 'Invitation' : 'Se connecter';   // (2.3.0) le labo est sur invitation
+    if (!e.connecte) return '<button class="px-compte" data-compte aria-label="' + mot.toLowerCase() + '">' + (compact ? G('compte') : G('compte') + '<span class="n">' + mot + '</span>') + '</button>';
     return '<button class="px-compte on" data-compte title="' + esc(e.nom) + ' · ' + esc(e.palier) + '"><span class="g">' + esc(e.glyphe || '·') + '</span>' + (compact ? '' : '<span class="n">' + esc(String(e.nom || '').slice(0, 14)) + '</span>') + '</button>';
   }
   const morceaux = {
@@ -65,6 +66,7 @@ export function creerHud({ W = globalThis.window, compte, boxion = null, trouver
     },
     ouvrir() {
       const e = compte.etat();
+      if (!e.connecte && acces && !acces.ouvert()) return acces.feuille();
       if (!e.connecte) {
         feuille('<h2>Se connecter</h2><p>Relie ploxi0n à ton compte du xerboxion : tes ploxions connectés, tes fichiers, tes autres xers. Sans compte, tout reste sur ton téléphone.</p><p>Avec Apple : un nouveau compte <b>bion</b> (pour monter : le code d\'un xerion, ou installer ton boxion).</p>'
           + '<button class="p" data-a="xer">Avec mon compte labo.j0bot.ch</button>'
