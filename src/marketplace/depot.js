@@ -26,7 +26,8 @@ const MAX_BIONS = 140;
  *  appelle un LUI-MÊME (⚙ réglages du labo, monui, theme…) l'a toujours. */
 export const COQUILLE = new Set(['jOSCarteShell', 'jOSGlyphIcon', 'jOSXerSelecteur', 'jOSHomePortion', 'jOSPortion', 'jOSCompagnon', 'jOSToucher', 'jOSAide', 'jOSHypr', 'jOSMonUI', 'jOSUIMode', 'jOSHud']);
 /** (2.3.2) ce que la PAGE du labo charge à côté des bions, sans quoi un ploxion attend pour toujours (« ◇ le moteur 3D se charge… », 9 ploxions) : gardé comme un bion */
-export const FICHIERS_BION = { jOS3DScene: { chemin: '/js/jos3d-scene.js', signe: 'jOS3D', quand: /\bjOS3D\s*\.\s*scene\b/ } };
+export const FICHIERS_BION = { jOS3DScene: { chemin: '/js/jos3d-scene.js', signe: 'jOS3D', quand: /\bjOS3D\s*\.\s*scene\b/ },
+  jOS3DVue: { chemin: '/js/jos3d.js', signe: 'jOS3D', quand: /\bjOS3D\s*\.\s*(?:show|hide|viewer|parseSTL|compile)\b/ } };   // l'autre moitié : montrer un STL (boxion-designer, files3d, freecad, impression, openscad)
 const adresseBion = (b) => (FICHIERS_BION[b] ? FICHIERS_BION[b].chemin : '/px/bion-app/' + encodeURIComponent(b) + '.js'), signeBion = (b) => (FICHIERS_BION[b] ? FICHIERS_BION[b].signe : b);
 /** les bions qu'un code TOUCHE (window.jOSX…, jOSX.f()) : beaucoup de bundles n'en déclarent aucun (RS-7 11.10 : xerkions, ultimate-social) */
 export function bionsTouches(js, sauf = '') {

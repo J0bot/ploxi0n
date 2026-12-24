@@ -42,7 +42,7 @@
 {"id":"ploxi0n:275df69","t":1791749061000,"g":"commit","n":"ploxi0n 0.3 : banc v2 (Bluetooth LE, HealthKit, NFC, Wi-Fi, voix native, raccourcis d'icône, QR code hors ligne, Data Protection) ; entitlem","f":"systeme","r":"cloudion","l":223,"fi":8,"e":"fait"},
 {"id":"ploxi0n:689412e","t":1791750334000,"g":"commit","n":"ploxi0n 0.4 : marketplace (catalogue xerboxion.org en cache, installer/mettre à jour/retirer, pack hors ligne), accueil = tes ploxions + dos","f":"systeme","r":"cloudion","l":583,"fi":16,"e":"fait"},
 {"id":"ploxi0n/src/app/xer-en-ligne.js","t":1791750334000,"g":"bion","n":"xer-en-ligne","f":"systeme","r":"cloudion","l":25,"c":5,"e":"js"},
-{"id":"ploxi0n/src/marketplace/depot.js","t":1791750334000,"g":"bion","n":"depot","f":"systeme","r":"cloudion","l":505,"c":460,"e":"js"},
+{"id":"ploxi0n/src/marketplace/depot.js","t":1791750334000,"g":"bion","n":"depot","f":"systeme","r":"cloudion","l":506,"c":460,"e":"js"},
 {"id":"ploxi0n/src/marketplace/marketplace.js","t":1791750334000,"g":"bion","n":"marketplace","f":"systeme","r":"cloudion","l":299,"c":247,"e":"js"},
 {"id":"ploxi0n/src/natif/liens.js","t":1791750334000,"g":"bion","n":"liens","f":"systeme","r":"cloudion","l":40,"c":41,"e":"js"},
 {"id":"ploxi0n/src/natif/verrou.js","t":1791750334000,"g":"bion","n":"verrou","f":"systeme","r":"cloudion","l":46,"c":23,"e":"js"},
@@ -424,7 +424,7 @@
 {"id":"ploxi0n/tests/passe.test.mjs","t":1792715500000,"g":"outil","n":"passe.test","f":"autre","r":"xerxion 1","l":47,"c":3,"e":"js"},
 {"id":"ploxi0n/tools/faux-iphone/parcours-temps.mjs","t":1792715500000,"g":"outil","n":"parcours-temps","f":"temps","r":"xerxion 1","l":26,"c":5,"e":"js"},
 {"id":"ploxi0n:cf6673d","t":1792715922000,"g":"commit","n":"0.97 : le zoom de temps (le passé, ses portées, les tsoins de xer) et le zoom de fractale (la map 3 × 3) ; la ChillTekk","f":"temps","r":"xerxion 1","l":303,"fi":14,"e":"fait"},
-{"id":"ploxi0n/src/app/tsoins-nexus.js","t":1792715922000,"g":"bion","n":"tsoins-nexus","f":"temps","r":"xerxion 1","l":456,"c":6,"e":"js"},
+{"id":"ploxi0n/src/app/tsoins-nexus.js","t":1792715922000,"g":"bion","n":"tsoins-nexus","f":"temps","r":"xerxion 1","l":457,"c":6,"e":"js"},
 {"id":"ploxi0n/tools/tsoins-nexus.mjs","t":1792715922000,"g":"outil","n":"tsoins-nexus","f":"temps","r":"xerxion 1","l":15,"c":3,"e":"js"},
 {"id":"ploxi0n:0edee86","t":1792715935000,"g":"commit","n":"feuille de route : la signature GPG de RS-7 sur les ploxions, pour plus tard","f":"autre","r":"xerxion 1","l":3,"fi":2,"e":"fait"},
 {"id":"ploxi0n:131697e","t":1792716678000,"g":"commit","n":"0.98 : une seule map, tout est fractal ; les entrées et les sorties de chaque ploxion et bion","f":"lieux","r":"xerxion 1","l":450,"fi":15,"e":"fait"},
@@ -1132,5 +1132,10 @@
 {"id":"ploxi0n/src/natif/coquille-labo.js","t":1798100954000,"g":"bion","n":"coquille-labo","f":"systeme","r":"xerxion 1","l":12,"c":4,"e":"js"},
 {"id":"ploxi0n/src/natif/fichiers-app.js","t":1798100954000,"g":"bion","n":"fichiers-app","f":"systeme","r":"xerxion 1","l":19,"c":9,"e":"js"},
 {"id":"ploxi0n/src/natif/grilles.js","t":1798100954000,"g":"bion","n":"grilles","f":"systeme","r":"xerxion 1","l":23,"c":40,"e":"js"},
-{"id":"ploxi0n/tests/marketplace-732.test.mjs","t":1798100954000,"g":"outil","n":"marketplace-732.test","f":"autre","r":"xerxion 1","l":167,"c":63,"e":"js"}
+{"id":"ploxi0n/tests/marketplace-732.test.mjs","t":1798100954000,"g":"outil","n":"marketplace-732.test","f":"autre","r":"xerxion 1","l":167,"c":63,"e":"js"},
+{"id":"ploxi0n:f45c188","t":1798102034000,"g":"commit","n":"2.3.2 : l'audit des 732 ploxions fini, la liste pour le labo, et les derniers défauts de l'écran","f":"systeme","r":"xerxion 1","l":217,"fi":12,"e":"fait"},
+{"id":"ploxi0n/tools/marketplace/audit.mjs","t":1798102034000,"g":"outil","n":"audit","f":"systeme","r":"xerxion 1","l":61,"c":198,"e":"js"},
+{"id":"ploxi0n/tools/marketplace/cdn.mjs","t":1798102034000,"g":"outil","n":"cdn","f":"systeme","r":"xerxion 1","l":8,"c":25,"e":"js"},
+{"id":"ploxi0n/tools/marketplace/planche.py","t":1798102034000,"g":"outil","n":"planche","f":"systeme","r":"xerxion 1","l":11,"c":5,"e":"js"},
+{"id":"ploxi0n/tools/marketplace/recolte.mjs","t":1798102034000,"g":"outil","n":"recolte","f":"systeme","r":"xerxion 1","l":14,"c":34,"e":"js"}
 ]}

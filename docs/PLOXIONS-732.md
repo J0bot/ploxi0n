@@ -3,7 +3,7 @@
 RS-7 : « je voudrais que tu check maintenant tous les ploxi0n 1 à 1 du marketplace […] tout le UI de chacun ».
 Chacun installé et ouvert dans le xer du xeroction, sur un faux iPhone 14 (390 × 844), avec le vrai code et les vraies réponses publiques du labo. Un écran gardé par ploxion.
 
-**Le résultat.** Les 732 s'ouvrent sauf 3. 6 sont en panne, et la cause est dans le code du labo (plus bas). Avant : 31 pannes affichées sur les 344 ploxions comparables, sans compter les écrans vides ou écrasés.
+**Le résultat.** Les 732 s'ouvrent sauf 3. 5 sont en panne, et la cause est dans le code du labo (plus bas). Avant : 31 pannes affichées sur les 344 ploxions comparables, sans compter les écrans vides ou écrasés.
 
 **Ce que ça ne dit pas.** Pas d'iPhone réel. Pas de compte : 46 ploxions ont seulement montré « connecte-toi ». Les pages encadrées (idées, notes, finance, l'auberge) et les tuiles de carte ne se voient pas d'ici.
 
@@ -12,7 +12,7 @@ Chacun installé et ouvert dans le xer du xeroction, sur un faux iPhone 14 (390 
 | cause | qui en souffrait |
 |---|---|
 | la page du labo a un plan des modules (`import('three')`), l'app non ; three 0.160 et ses modules sont embarqués | 40 ploxions 3D |
-| `jOS3D.scene` vient de `/js/jos3d-scene.js`, que l'app ne recevait pas | 9 |
+| `jOS3D.scene` vient de `/js/jos3d-scene.js` et `jOS3D.show` de `/js/jos3d.js`, que l'app ne recevait pas | 9 et 5 |
 | 80 bions au plus par ploxion, mangés par ceux des autres | 107 perdaient un de leurs bions |
 | un bion qui casse emportait tous les suivants, pour toute la session | au hasard de l'ordre d'ouverture |
 | `/data`, `/bions/*.wasm`, une partie de `/vendor` : cherchés dans l'app, qui ne les a pas ; et un `.wasm` relayé en texte | 36 fichiers : recettes, chaoxion, chillout, arbre, DOOM… |
@@ -23,6 +23,10 @@ Chacun installé et ouvert dans le xer du xeroction, sur un faux iPhone 14 (390 
 | un toucher court dans les 16 px du bord était avalé | les portails des 62 xerkions |
 | chill, daron, machine à souvenirs… montent un autre ploxion pas encore là ; `<script src="/px/x/app.js">` arrivait sans ses bions | 10 |
 
+## Encore à faire dans l'app
+
+La compilation OpenSCAD (`/js/joscad-worker.js`) ne tourne pas dans l'app : un worker ne se charge pas depuis une autre adresse. `openscad`, `freecad` et la 3D de `boxion-designer` affichent « erreur ».
+
 ## Pour le labo (RS-B, RS-1)
 
 En panne aujourd'hui :
@@ -31,7 +35,6 @@ En panne aujourd'hui :
 3. **sessions** : `/px/bion-app/jOSSessions.js` sert le menu pause (un petit `SES`), pas le vrai `jOSSessions` (`on`, `describe`).
 4. **mesures** : son `jOSLedger` (`tail`, `append`, `verify`) et celui de « chez moi » portent le même nom. L'un des deux doit changer.
 5. **analyse** : `jOSWireshark` est à l'intérieur de `if (window.jOSPorts) return;`. Partout où le bus existe déjà, il ne naît pas.
-6. **boxion-designer** : « catalogue boxions indisponible ».
 
 Des données perdues, à regarder en premier :
 - **endo**, **flo**, **hoffman**, **onboarding**, **zlorbion** lisent `jOSBoxion.get(…)` comme une valeur, alors que c'est une promesse. Ce qui est noté dans le boxion ne se relit pas (zlorbion affiche « le compagnon de [object Promise] »).

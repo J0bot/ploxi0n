@@ -60,7 +60,7 @@ test('⬡ les bions qu\'un ploxion appelle lui-même arrivent tous, même quand 
   const s = labo(bions, { gros: PLOXION('gros', 'window.jOSF0;window.jOSDernier;window.jOS3D&&jOS3D.scene') }), b = creerMemoire(), d = creerDepot({ boxion: b, http: s.http });
   await d.installer('gros'); const p = await b.get('ploxions', 'gros');
   for (const n of ['jOSF0', 'jOSDernier', 'jOS3D', 'jOS3DScene']) assert.ok(p.bions.includes(n), n + ' est là'); assert.ok(p.bions.length <= 143, 'et la chaîne sans fin est coupée');
-  assert.ok(p.bions.indexOf('jOS3D') < p.bions.indexOf('jOS3DScene'), 'la scène après le monde'); assert.ok(!bionsTouches('window.jOS3D.world()').includes('jOS3DScene'));
+  assert.ok(p.bions.indexOf('jOS3D') < p.bions.indexOf('jOS3DScene'), 'la scène après le monde'); assert.ok(!bionsTouches('window.jOS3D.world()').includes('jOS3DScene')); assert.ok(bionsTouches('jOS3D.show(el, scad)').includes('jOS3DVue')); assert.ok(!bionsTouches('jOS3D.world()').includes('jOS3DVue'));
 });
 
 test('⬡ un ploxion installé avant se répare en s\'ouvrant, une seule fois ; hors ligne il s\'ouvre avec ce qu\'il a', async () => {
