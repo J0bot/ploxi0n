@@ -9,7 +9,7 @@ const LOCAL = /^\/(assets|ploxions|bions|vendor|icons|marketplace|fonts|coeur|_c
 // AppMediaController) — une vidéo se lit en flux dans le lecteur natif d'iOS, une image sans détour ; gardée 90 min.
 const COMPTE = /^\/(px\/boxion\/file\/[^/?#]+$|fs\/read\?path=|chaoxion\/read\?path=)/;   // (0.99.71) les sons du compte
 const SIGNABLE = /^\/(fs\/read\?path=|chaoxion\/read\?path=|coord\/img\/\d+$|coord\/piece\/\d+$)/;
-export function installerImages({ W = globalThis.window, source = 'https://labo.j0bot.ch', avecJeton = null, signer = null, octets = null, media = null, permet = () => true, labos = null } = {}) {
+export function installerImages({ W = globalThis.window, source = 'https://labo.j0bot.ch', avecJeton = null, signer = null, octets = null, media = null, permet = () => true, labos = null, sonLocal = () => null } = {}) {   // sonLocal (2.3.1) : un son déjà sur le téléphone, joué d'ici, labo coupé ou pas
   // (2.2.1) le labo qui sert en ce moment (src/natif/labos.js) : les images, les cadres et les scripts que la page charge elle-même y vont aussi
   const ou = (u) => (labos ? labos.vers(u) : u), connue = (u) => (labos ? labos.canonique(u) : u), ailleurs = (u) => typeof u === 'string' && ou(u) !== u && !/[?&]signature=/.test(u);   // une adresse signée ne vaut que telle quelle
   const signees = new Map();   // chemin → { url, t }
@@ -105,6 +105,7 @@ export function installerImages({ W = globalThis.window, source = 'https://labo.
       // l'<audio> de l'app n'a pas la session du labo (302 vers /login : aucun son). media(chemin) → une adresse jouable (signée, ou les
       // octets par le HTTP natif avec le jeton) ; en attendant, play() attend aussi, puis joue.
       const poser = function (v) {
+        const ici = typeof v === 'string' && COMPTE.test(v) ? sonLocal(v) : null; if (ici) { this.__pxSrc = v; this.__pxAttente = null; return d.set.call(this, ici); }
         if (media && distant(v) && COMPTE.test(v)) {
           const el = this; el.__pxSrc = v; el.__pxJouer = false;
           try { el.removeAttribute('src'); el.load(); } catch (e) { /* */ }
@@ -123,7 +124,7 @@ export function installerImages({ W = globalThis.window, source = 'https://labo.
     }
     const V = W.Audio;
     if (typeof V === 'function' && !V.__pxSon) {
-      const A = function Audio(src) { if (src !== undefined && media && distant(src) && COMPTE.test(src)) { const a = new V(); a.src = src; return a; } return src === undefined ? new V() : new V(distant(src) ? abs(src) : src); };
+      const A = function Audio(src) { if (typeof src === 'string' && media && COMPTE.test(src) && (distant(src) || sonLocal(src))) { const a = new V(); a.src = src; return a; } return src === undefined ? new V() : new V(distant(src) ? abs(src) : src); };
       A.prototype = V.prototype; A.__pxSon = true; A.vrai = V;   // instanceof Audio / HTMLAudioElement marchent comme avant
       W.Audio = A;
     }

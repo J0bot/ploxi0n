@@ -8,6 +8,10 @@
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 import { versionDite } from './magasin.js';
 export const NOUVEAUTES = [
+  { v: '2.3.1', titre: 'La musique se télécharge', points: [
+    '♫ Le bouton ⇣ de Musique met vraiment les sons sur ton téléphone : entiers, vérifiés, un par un',
+    '⇩ Ils ont leur liste dans Hors ligne, et dans la voiture',
+    '◌ Ils jouent sans réseau, et labo coupé ; un raté dit pourquoi' ] },
   { v: '2.3.0', titre: 'Le labo est sur invitation', points: [
     '⬡ Le marketplace vient de xerboxion.org, pour tout le monde, sans compte',
     '◈ Le labo s\'ouvre avec un QR d\'invitation, à partir du rang zion : l\'accueil › Invitation',

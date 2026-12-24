@@ -9,7 +9,9 @@
 
 **Légende** : ✅ fait (version) · 🔨 en cours · ⏭ prochain · 💭 plus tard · ❓ attend une décision de RS-7 · ⚠ fait, mais jamais vu marcher sur l'iPhone
 
-*Dernière mise à jour : 2.3.0 (24.12) : RS-7 : « personne ne peut avoir mon labo », sauf une invitation à partir de zion, et ceux qui l'ont déjà ; « le seul labo qu'ils pourront accéder, c'est xerboxion.org ». ⬡ `src/natif/acces-labo.js` : sans invitation, le marketplace et la partie publique viennent de xerboxion.org, sans compte, et rien ne part vers labo.j0bot.ch ; un QR zion, le compte, le rang confirmé par le labo, et il s'ouvre (`docs/LABOS.md`).
+*Dernière mise à jour : 2.3.1 (24.12) : RS-7 : « règle le problème de musique, ça fait trop longtemps que ça marche pas […] le dl d'un son passe pas ». ♫ `src/natif/ploxi-sons.js` : un son descend droit dans les fichiers de l'app par le téléchargeur natif, vérifié, et joue labo coupé ou sans réseau ; le bouton ⇣ du lecteur du labo marche tel quel, sans rien déployer là-bas (`tools/faux-iphone/parcours-musique.mjs`, avec le vrai `js/musique.js`). Seulement dans la version complète.
+
+Avant : 2.3.0 (24.12) : RS-7 : « personne ne peut avoir mon labo », sauf une invitation à partir de zion, et ceux qui l'ont déjà ; « le seul labo qu'ils pourront accéder, c'est xerboxion.org ». ⬡ `src/natif/acces-labo.js` : sans invitation, le marketplace et la partie publique viennent de xerboxion.org, sans compte, et rien ne part vers labo.j0bot.ch ; un QR zion, le compte, le rang confirmé par le labo, et il s'ouvre (`docs/LABOS.md`).
 
 Avant : 2.2.1 (24.12) : RS-7 : « si labo.j0bot.ch tombe, ça utilise un autre labo de xerboxion.org mais garde toutes les données similaires ». ⬡ `src/natif/labos.js` : la porte choisit le labo qui répond ; le remplaçant reçoit tout ce que garde ce téléphone, le premier aussi à son retour (une marque au hasard dit si c'est la même machine) ; la carte « Le labo est de retour » le rallume (`docs/LABOS.md`). Il manque un vrai deuxième labo : les deux noms mènent à la même machine.
 

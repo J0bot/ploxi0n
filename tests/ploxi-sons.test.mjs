@@ -1,7 +1,7 @@
 // ♫ (2.0.12) le pont de la musique hors ligne : un son entier ou rien, une adresse tout de suite, retrouvé au démarrage, hors d'iCloud
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { creerPloxiSons } from '../src/natif/ploxi-sons.js';
+import { creerPloxiSons, cheminSon, estSon, CACHE_LABO } from '../src/natif/ploxi-sons.js';
 import { creerMemoire } from '../src/boxion-local/memoire.js';
 function disque() {
   const f = new Map(), o = { f, plein: Infinity, dossiers: new Set(), appels: [] }, chemin = ({ path, directory }) => { o.dossiers.add(directory); return path; }, taille = () => [...f.values()].reduce((s, b) => s + b.length, 0);
@@ -31,3 +31,25 @@ test('une liste illisible n\'est pas une liste vide : rien n\'est effacé, et ç
   const vide = creerPloxiSons({ fs: d.fs, convertir: conv, boxion: creerMemoire() }); d.f.set('sons/y.mp3.part', Buffer.alloc(2)); await vide.pret; assert.equal(d.f.size, 3, 'sans liste du tout : seuls les morceaux coupés partent');
 });
 test('sans fichiers (le web) : rien ne casse, adresse rend null', async () => { const S = creerPloxiSons({ fs: async () => { throw new Error('non'); }, convertir: conv, boxion: creerMemoire() }); await S.pret; assert.equal(S.adresse(U), null); await assert.rejects(S.garder(U, son(3))); });
+
+// ---- (2.3.1, RS-7 : « le dl d'un son passe pas ») descendre droit sur le téléphone. Le disque a les manies d'iOS : downloadFile ne connaît que CACHE et LIBRARY, le reste va dans Documents
+function iphone({ labo = {}, garder = creerMemoire() } = {}) {
+  const f = new Map(), o = { f, labo, boxion: garder, panne: null, demandes: [] }, d = (x) => ({ CACHE: 'Caches', LIBRARY: 'Library', LIBRARY_NO_CLOUD: 'NoCloud' }[x] || 'Documents'), lire = (k) => { if (!f.has(k)) throw new Error('File does not exist'); return f.get(k); };
+  o.fs = async () => ({ Directory: { LibraryNoCloud: 'LIBRARY_NO_CLOUD', Cache: 'CACHE' }, Filesystem: { mkdir: async () => {}, getUri: async (x) => ({ uri: 'file:///' + d(x.directory) + '/' + x.path }), readdir: async (x) => ({ files: [...f].filter(([k]) => k.startsWith(d(x.directory) + '/' + x.path + '/')).map(([k, n]) => ({ name: k.split('/').pop(), size: n })) }), stat: async (x) => ({ size: lire(d(x.directory) + '/' + x.path) }), deleteFile: async (x) => { const k = d(x.directory) + '/' + x.path; lire(k); f.delete(k); },
+    rename: async (x) => { const a = d(x.directory) + '/' + x.from; f.set(d(x.toDirectory) + '/' + x.to, lire(a)); f.delete(a); }, downloadFile: async (x) => { o.demandes.push(x); if (o.panne) throw new Error(o.panne); const s = labo[x.url.replace('https://labo', '')]; f.set((/^(CACHE|LIBRARY)$/.test(x.directory) ? d(x.directory) : 'Documents') + '/' + x.path, s.recu != null ? s.recu : s.octets); } } });
+  o.neuf = () => creerPloxiSons({ fs: o.fs, convertir: conv, boxion: o.boxion, source: async (c) => { if (o.coupe) throw new Error('le labo est coupé'); return { url: 'https://labo' + c, headers: { Authorization: 'Bearer j' } }; }, voir: async (a) => { const s = labo[a.url.replace('https://labo', '')]; return s ? { status: 200, type: s.type || 'audio/mpeg', octets: s.octets } : { status: 404, type: 'text/html' }; } }); return o;
+}
+const A = '/px/boxion/file/0123456789abcdef', B = '/fs/read?path=ytdl%2Fb.m4a';
+test('un son descend entier, au bon endroit, une seule fois ; retrouvé au démarrage ; l\'adresse avec ou sans capacitor:// est la même', async () => {
+  const p = iphone({ labo: { [A]: { octets: 5e6 }, [B]: { octets: 9e6, type: 'audio/mp4; charset=binary' } } }), S = p.neuf(); await Promise.all([S.descendre('capacitor://localhost' + A), S.descendre(A)]); assert.equal(p.demandes.length, 1); await S.descendre(B); assert.deepEqual([...p.f.keys()].map((k) => k.replace(/sons\/.*\./, 'sons/*.')), ['NoCloud/sons/*.mp3', 'NoCloud/sons/*.m4a'], 'rien dans Documents ni dans le cache');
+  assert.match(S.adresse('capacitor://localhost' + A), /NoCloud\/sons\/.+\.mp3$/); assert.equal(S.adresse(A), S.adresse('http://localhost' + A)); assert.equal(cheminSon('https://labo.j0bot.ch' + A), 'https://labo.j0bot.ch' + A); assert.equal(estSon(A), true); assert.equal(estSon('/px/boxion/files'), false);
+  const T = p.neuf(); await T.pret; assert.ok(T.adresse(A)); await T.descendre(A); assert.equal(p.demandes.length, 2); await T.oublier('capacitor://localhost' + A); assert.equal(T.adresse(A), null); assert.equal(p.f.size, 1);
+});
+test('raté : une raison claire, jamais l\'adresse, rien à moitié sur le disque', async () => {
+  const p = iphone({ labo: { [A]: { octets: 5e6, recu: 1000 }, '/px/boxion/file/a': { octets: 4000, type: 'text/html' }, '/px/boxion/file/b': { octets: 0, recu: 0 }, '/px/boxion/file/c': { octets: 5e6 }, '/px/boxion/file/d': { octets: 10, type: 'application/pdf' } } }), S = p.neuf(); await assert.rejects(S.descendre(A), /pas arrivé en entier/); await assert.rejects(S.descendre('/px/boxion/file/a'), /reconnecte-toi/); await assert.rejects(S.descendre('/px/boxion/file/b'), /vide/); await assert.rejects(S.descendre('/px/boxion/file/d'), /pas un son/); await assert.rejects(S.descendre('/px/boxion/file/zz'), /plus dans ta bibliothèque/);
+  p.panne = 'Error downloading file: https://labo/x?signature=secret'; await assert.rejects(S.descendre('/px/boxion/file/c'), (e) => /n'a pas donné ce son/.test(e.message) && !/signature|https/.test(e.message)); p.panne = 'No space left on device'; await assert.rejects(S.descendre('/px/boxion/file/c'), /plus de place/); p.panne = 'The Internet connection appears to be offline.'; await assert.rejects(S.descendre('/px/boxion/file/c'), /pas de réseau/); p.panne = null; p.coupe = true; await assert.rejects(S.descendre('/px/boxion/file/c'), /labo est coupé/); assert.equal(p.f.size, 0); p.coupe = false; await S.descendre('/px/boxion/file/c'); assert.equal(p.f.size, 1, 'une panne ne bloque pas la suite');
+});
+test('le bouton ⇣ du lecteur du labo, tel quel : son cache mène au téléphone ; les autres caches ne bougent pas', async () => {
+  const p = iphone({ labo: { [A]: { octets: 5e6 } } }), S = p.neuf(), autres = [], W = { Response, location: { origin: 'capacitor://localhost' }, caches: { open: async (n) => { autres.push(n); return { match: async () => 'vrai' }; }, keys: async () => ['x'] } }; S.installerCache(W); S.installerCache(W);
+  const c = await W.caches.open(CACHE_LABO); assert.equal((await c.match('capacitor://localhost' + A)).status, 200); await assert.rejects(c.match('capacitor://localhost/px/boxion/file/zz'), /plus dans ta bibliothèque/); assert.deepEqual((await c.keys()).map((k) => k.url), ['capacitor://localhost' + A]); assert.equal(await (await W.caches.open('autre')).match('x'), 'vrai'); assert.deepEqual(autres, ['autre']); assert.deepEqual(await W.caches.keys(), ['x']); await W.caches.delete(CACHE_LABO); assert.equal(p.f.size, 0);
+});

@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1798082760000,"2.2.1 : le labo est de retour, et si labo.j0bot.ch tombe, un autre labo prend le relais"],
+export const COMMITS = [[1798086667000,"2.3.0 : le labo est sur invitation, xerboxion.org pour tout le monde"],
+  [1798082760000,"2.2.1 : le labo est de retour, et si labo.j0bot.ch tombe, un autre labo prend le relais"],
   [1798048968000,"Android, essayé pour de vrai app fermée : une note n'arrive plus deux fois"],
   [1798046680000,"docs/SONNETTE.md : la preuve avant la clé, et ce qu'un lien ne peut pas faire"],
   [1798045985000,"Seize défauts trouvés par une relecture neuve avant le build"],

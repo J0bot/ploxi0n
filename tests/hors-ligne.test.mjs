@@ -130,3 +130,12 @@ test('🚗 Hors ligne et la voiture : lu() après le boxion, change() à chaque 
   assert.equal(hl.enLecture(), false); assert.equal(ms.playbackState, 'paused', 'la pause se voit (avant : toujours « joue »)');
   W.close();
 });
+
+test('⇩ (2.3.1) le magasin commun : un titre descendu par Musique a sa liste ici et dans la voiture ; la raison d\'un raté se lit ; retirer rend la place', async () => {
+  const W = new JSDOM('<!doctype html><body><div id="h"></div></body>').window, la = new Map(), oublies = [], A = '/px/boxion/file/0123456789abcdef', B = '/px/boxion/file/aaaabbbbccccdddd';
+  const sons = { uri: (c) => la.get(c) || null, descendre: async (c) => { if (c === B) throw new Error('le labo est coupé : rallume-le dans ⚙ › Réseau'); la.set(c, 'file:///NoCloud/sons/a.mp3'); }, oublier: async (c) => { oublies.push(c); la.delete(c); } };
+  const hl = creerHorsLigne({ W, boxion: memoire(), sons, convertir: (u) => 'capacitor://localhost/_capacitor_file_' + u.slice(7), lecteur: () => ({ file: () => ({ items: [{ source: 'fichier', id: '0123456789abcdef', titre: 'Un', liste: 'Nuit' }, { source: 'fichier', id: 'aaaabbbbccccdddd', titre: 'Deux', liste: 'Nuit' }], index: 0 }) }) });
+  hl.mount(W.document.getElementById('h')); await hl.pret; await hl.garderFile(); await attendre(30); assert.match(W.document.querySelector('[data-hl-etat]').textContent, /1 titre pas gardé \(le labo est coupé : rallume-le/, W.document.querySelector('[data-hl-etat]').textContent); assert.equal(hl.titres()[A].fichier, 'file:///NoCloud/sons/a.mp3', 'la voiture reçoit le vrai fichier'); assert.match(hl.local(A), /sons\/a\.mp3$/);
+  la.set(B, 'file:///NoCloud/sons/b.mp3'); const l = await hl.ranger('Album', [{ it: { titre: 'Deux', artistes: [{ nom: 'Ana' }], album: { nom: 'Album' }, secondes: 60 }, chemin: B }, { it: { titre: 'raté' }, chemin: '/px/boxion/file/0000000000000000' }]); assert.deepEqual(l.cles, [B]); assert.equal(hl.titres()[B].artistes, 'Ana'); assert.equal(await hl.ranger('Rien', []), null);
+  la.delete(A); assert.equal(hl.local(A), null, 'un fichier disparu'); assert.equal(hl.titres()[A], undefined); await hl.oublierListe(l.id); assert.deepEqual(oublies, [], 'une autre liste l\'a encore'); await hl.oublierListe(hl.listes()[0].id); assert.ok(oublies.includes(B)); W.close();
+});

@@ -21,8 +21,10 @@ import { creerCommandes, creerPalette } from './app/commandes.js';
 import { creerXerminal } from './app/xerminal.js';
 import { creerCorps, creerThemeVivant } from './app/septax-corps.js';   // ◌ ✦ (0.99.73) le corps, le thème vivant
 import { fusionnerParId, COLLECTIONS } from './bions/boxion-maille.js';   // ⬡ (0.99.75) le boxion sans serveur   // ◌ ✦ (0.99.73) le corps, le thème vivant   // / (0.99.73) la ligne de commande du xerboxion   // ◌ (0.99.73) le septax : prédire, ne remonter que la surprise
+/** un son déjà sur ce téléphone (Hors ligne, ou le bouton ⇣ de Musique) → l'adresse à jouer, tout de suite ; sinon null */
+const sonLocal = (chemin) => (sonsRef && sonsRef.adresse(chemin)) || (horsLigneRef && horsLigneRef.local(chemin)) || null;
 let mediaSigne = async () => null;   // (0.99.73) posé au démarrage (le relais HTTP)
-let horsLigneRef = null;
+let horsLigneRef = null, sonsRef = null;
 let xionRef = null;   // ⌁ (0.99.105) le VPN du xion : sa clé part avec le battement de l'appareil xb
 let motsRef = null;   // ◇ (0.99.95) les mots devenus ploxions   // ⇩ (0.99.95) la musique gardée sur le téléphone : media(chemin) la demande d'abord
 const septaxZone = (z) => { const S = window.ploxi0n && window.ploxi0n.septax; if (S) S.etat.zone = z; };
@@ -61,7 +63,7 @@ import { installerZonesSures } from './natif/zones-sures.js';   // ▭ (0.99.80)
 import { actionsDescribe, lancerAction } from './app/koins-describe.js';   // △ (0.99.78) les koins des ploxions du labo   // ▦ (0.99.78) l'agenda du widget calendrier   // ▦ (0.99.74) le ploxion Galerie   // ◍ (0.99.73) le ploxion Contacts
 import { creerNotifsPx } from './lot/notifs-px.js';
 import { creerNavigateur } from './lot/navigateur.js';   // ◎ (0.99.93) le navigateur intégré
-import { creerHorsLigne } from './lot/hors-ligne.js';
+import { creerHorsLigne, cheminDe } from './lot/hors-ligne.js';
 import { creerFondu, brancherLecteurLabo } from './lot/fondu.js';   // ∿ (0.99.96) le fondu de 12 s entre les sons
 import { creerGestes } from './lot/gestes.js';   // ⧗● (0.99.96) l'enregistreur de tsoins de gestes
 import { creerReveil } from './lot/reveil.js';   // ☀ (0.99.96) le réveil
@@ -189,7 +191,7 @@ import { envoyerSauvegarde } from './boxion-local/sauvegarde.js';
 import { creerModeBion } from './lot/mode-bion.js';
 import { ASSISTANCE, PAGE_BOXION, VERS_MAGASIN, versionDite, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.3.0';
+const VERSION = '2.3.1';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
 // ⬡ (2.2.1) PLUSIEURS LABOS : si labo.j0bot.ch tombe, un autre sert (src/natif/labos.js) ; la même porte
 const labos = MAGASIN ? null : creerLabos({ W: window, liste: accesConnu(window) ? LABOS : PUBLICS });   // (2.3.0) sans invitation : xerboxion.org, la partie publique
@@ -432,7 +434,16 @@ async function demarrer() {
     return r.ok;
   };
   boot(30, 'le shim jOS · tsoins');
-  const shim = await installerShim({ boxion, routeur: routeurProxy, relais, distant, redondance: mesBoxions.redondance });
+  // ♫ (2.3.1) les octets d'un fichier du compte : du téléphone s'il y est, sinon du labo ; un gros son pas gardé (l'analyse du tempo le demandait à chaque titre) n'est pas remonté dans la page
+  const octetsFichier = async (chemin, labo) => {
+    const ici = sonLocal(chemin); if (ici) { const r = await fetchOrigine(ici); if (r.ok) return { status: 200, type: (r.headers.get('Content-Type') || 'audio/mpeg'), corps: await r.blob() }; }
+    if (!labo) return null; if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return null;
+    const { CapacitorHttp } = await import('@capacitor/core'), headers = await enTetes(), t = (h, k) => (h && (h[k] || h[k.toLowerCase()])) || '';
+    const v = await CapacitorHttp.request({ method: 'HEAD', url: SOURCE + chemin, headers }).catch(() => null); if (v && /^audio\/|^video\//.test(t(v.headers, 'Content-Type')) && !(+t(v.headers, 'Content-Length') < 4e6)) return { status: 503, erreur: 'un gros son : garde-le sur le téléphone (⇣ hors ligne)' };
+    const r = await CapacitorHttp.get({ url: SOURCE + chemin, headers, responseType: 'blob' }); if (r.status !== 200 || typeof r.data !== 'string') return { status: r.status || 503 };
+    const bin = atob(r.data), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return { status: 200, type: String(t(r.headers, 'Content-Type')).split(';')[0], corps: new Blob([b]) };
+  };
+  const shim = await installerShim({ boxion, routeur: routeurProxy, relais, distant, redondance: mesBoxions.redondance, octets: octetsFichier });
   maintenant.brancherBus();   // ♫ (0.51) le bus des lecteurs du labo (jOSSound, ploxion.spotify.track) : le son sans SDK ni Media Session
   boot(40, 'shim jOS · ' + ((window.jOSTsoin && window.jOSTsoin.list) ? window.jOSTsoin.list().length : 0) + ' tsoins relus');
   boot(45, 'les ploxions de base');
@@ -443,7 +454,7 @@ async function demarrer() {
     try { const r = await httpRelais.requete({ methode: 'POST', url: SOURCE + '/api/app/media', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, corps: JSON.stringify({ chemins: [chemin] }) }, fetchOrigine);
       return r.status === 200 ? ((JSON.parse(r.texte).urls || {})[chemin] || null) : null; } catch (e) { return null; }
   };
-  installerImages({ W: window, source: SOURCE, labos, permet: (u) => mur.permet(u), signer: async (chemins) => {
+  installerImages({ W: window, source: SOURCE, labos, sonLocal, permet: (u) => mur.permet(u), signer: async (chemins) => {
     if (!(compteRef && compteRef.etat().connecte)) return {};
     const r = await httpRelais.requete({ methode: 'POST', url: SOURCE + '/api/app/media', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, corps: JSON.stringify({ chemins }) }, fetchOrigine);
     try { return r.status === 200 ? (JSON.parse(r.texte).urls || {}) : {}; } catch (e) { return {}; }
@@ -459,7 +470,7 @@ async function demarrer() {
     const r = await fetchOrigine(url, { headers: h }); if (!r.ok) return null;
     return URL.createObjectURL(await r.blob());
   }, media: async (chemin) => {   // ♫ (0.99.71, RS-7 « mon lecteur ne fonctionne pas ») un son du compte : signé par le labo, sinon ses octets avec le jeton
-    const loc = horsLigneRef && horsLigneRef.local(chemin); if (loc) return loc;   // ⇩ (0.99.95) gardé sur le téléphone : sans réseau, sans compte
+    const loc = sonLocal(chemin); if (loc) return loc;   // ⇩ (0.99.95) gardé sur le téléphone : sans réseau, sans compte
     if (!(compteRef && compteRef.etat().connecte)) return null;
     const u = await mediaSigne(chemin); if (u) return u;
     if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return null;
@@ -899,9 +910,21 @@ async function demarrer() {
   // (0.99.103) le dossier « musique » d'aujourd'hui (il change avec les mises à jour d'iOS : les fichiers gardés avant y sont recalés)
   let racineMusique = null;
   // ♫ (2.0.12) le pont de la page Musique (labo) : ses sons dans les fichiers de l'app, le cache d'iOS les refuse en capacitor:// (src/natif/ploxi-sons.js)
-  const sons = natifLot && !MAGASIN ? creerPloxiSons({ fs: () => import('@capacitor/filesystem'), convertir: (u) => window.Capacitor.convertFileSrc(u), boxion }) : null; if (sons) window.ploxiSons = { garder: sons.garder, adresse: sons.adresse };
+  const sons = natifLot && !MAGASIN ? creerPloxiSons({ fs: () => import('@capacitor/filesystem'), convertir: (u) => window.Capacitor.convertFileSrc(u), boxion,
+    // (2.3.1) d'où descend un son : toujours le labo de la personne, et une raison claire quand on ne peut pas
+    source: async (chemin) => {
+      if (sansLabo) throw new Error('le labo est sur invitation'); if (!modeConnecte) throw new Error('le labo est coupé : rallume-le dans ⚙ › Réseau'); if (!compte.etat().connecte) throw new Error('connecte-toi au labo : ⚙ › Compte'); if (navigator.onLine === false) throw new Error('pas de réseau');
+      const u = await mediaSigne(chemin); return u ? { url: u } : { url: labos.vers(SOURCE + chemin), headers: await enTetes() }; },
+    voir: async ({ url, headers }) => { const { CapacitorHttp } = await import('@capacitor/core'); const r = await CapacitorHttp.request({ method: 'HEAD', url, headers: headers || {} }), h = {}; for (const k in (r.headers || {})) h[k.toLowerCase()] = r.headers[k]; return { status: r.status, type: h['content-type'] || '', octets: +h['content-length'] || 0 }; } }) : null;
+  if (sons) { sonsRef = sons; sons.installerCache(window); window.ploxiSons = { garder: sons.garder, adresse: sons.adresse };
+    // le bouton ⇣ de Musique (jOSMusique.horsLigne) : ce qu'il fait descendre a sa liste dans Hors ligne, et dans la voiture
+    const suivre = (M) => { if (!M || typeof M.horsLigne !== 'function' || M.horsLigne.__ploxi) return M; const brut = M.horsLigne, faux = function (liste, prog) {
+      const vus = [], cle = (c) => (c.biblio ? 'b:' + c.biblio : c.source + ':' + c.id), p = brut.call(M, liste.map((x) => () => Promise.resolve(typeof x === 'function' ? x() : x).then((c) => { if (c) vus.push({ it: { ...c }, cle: cle(c) }); return c; })), prog);
+      const q = p.then((st) => { try { const m = JSON.parse(localStorage.getItem('xb:musique:hors-ligne') || '{}'), c0 = vus[0] && vus[0].it; horsLigne.ranger(String((c0 && (c0.liste || (c0.album && c0.album.nom) || c0.album)) || 'Musique').slice(0, 80), vus.map((v) => ({ it: v.it, chemin: cheminDe({ source: 'fichier', id: m[v.cle] || (v.it.source === 'fichier' ? v.it.id : '') }) }))); } catch (e) { /* la liste suivra la prochaine fois */ } return st; });
+      q.arreter = () => p.arreter && p.arreter(); return q; }; faux.__ploxi = true; M.horsLigne = faux; return M; };
+    let M0 = suivre(window.jOSMusique); try { Object.defineProperty(window, 'jOSMusique', { configurable: true, enumerable: true, get: () => M0, set: (m) => { M0 = suivre(m); } }); } catch (e) { /* sans la liste : les sons sont là quand même */ } }
   if (natifLot) import('@capacitor/filesystem').then(({ Filesystem, Directory }) => Filesystem.getUri({ directory: Directory.Data, path: 'musique' })).then((r) => { racineMusique = (r && r.uri) || null; }).catch(() => {});
-  const horsLigne = creerHorsLigne({ W: window, boxion, vibrer: (x) => vibrer(x), lecteur: () => window.jOSMusique || null,
+  const horsLigne = creerHorsLigne({ sons, W: window, boxion, vibrer: (x) => vibrer(x), lecteur: () => window.jOSMusique || null,
     fondu, duree: () => fonduS, reglerFondu: (sec) => { fonduS = sec; boxion.put('reglages', 'fondu', sec).catch(() => {}); },
     // 🚗 (0.99.103) la voiture : la bibliothèque la suit ; l'iPhone qui rejoue arrête le lecteur natif de la voiture
     racine: () => racineMusique,

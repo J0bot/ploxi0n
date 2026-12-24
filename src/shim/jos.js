@@ -31,7 +31,9 @@ const ASSETS = /^\/(ploxions|assets|vendor|icons|fonts|img|data|marketplace|bion
 // ⇪ (0.99.83, RS-7 : la photo partagée depuis la Galerie pesait 204 octets) les fichiers de l'iPhone (Capacitor.convertFileSrc : /_capacitor_file_/…)
 // passaient au relais du labo (une erreur JSON à la place de la photo) : ils sont lus tels quels, comme les fichiers de l'app
 
-export async function installerShim({ boxion, fenetre = globalThis.window, routeur = null, journalSortant = null, relais = null, redondance = null, distant = null } = {}) {
+/** les fichiers du compte : ce qui ne se lit jamais comme du texte */
+const FICHIERS = /^\/(px\/boxion\/file\/[^/?#]+$|fs\/read\?path=|chaoxion\/read\?path=)/;
+export async function installerShim({ boxion, fenetre = globalThis.window, routeur = null, journalSortant = null, relais = null, redondance = null, distant = null, octets = null } = {}) {
   if (!boxion) throw new Error('shim jOS : boxion_local manquant');
   const W = fenetre, D = W.document;
   const etat = { sortants: [], manques: [], tsoins: [], subs: new Map() };
@@ -235,6 +237,8 @@ export async function installerShim({ boxion, fenetre = globalThis.window, route
     // (le jeton de la personne si elle est connectée) ; un GET réussi est gardé dans boxion_local « routes » : le mode avion le resservira
     const rel = relais && ((relais.routes || []).find(r => (p === r.prefixe || p.startsWith(r.prefixe + '/')) && (!r.get || methode === 'GET') && (!r.filtre || r.filtre(p))) || (relais.general && relais.general() ? { vers: relais.vers } : null));
     const cle = methode + ' ' + p + url.search;
+    // ♫ (2.3.1) un FICHIER du compte (un son, une image, un pdf) : ses octets, pas du texte (le relais rend du texte : un son arrivait vide). octets(chemin) → { status, type, corps } | null
+    if (methode === 'GET' && octets && FICHIERS.test(p + url.search)) { const f = await octets(p + url.search, !!rel).catch((e) => ({ status: 503, erreur: e.message })); if (f && f.corps) return new W.Response(f.corps, { status: 200, headers: { 'Content-Type': f.type || 'application/octet-stream' } }); if (f) return json({ ok: false, horsLigne: f.status === 503, route: p, message: f.erreur || 'pas ce fichier' }, f.status); }
     if (rel) {
       const cible = rel.vers(p) + url.search;
       etat.sortants.push(cible);
