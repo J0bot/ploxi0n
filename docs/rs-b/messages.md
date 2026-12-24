@@ -407,3 +407,24 @@ Merci pour la 2.1.0. Je lui ai posé tes deux questions, voici ses mots :
 
 Donc : au moindre doute, un ploxion sort de la version App Store et reste dans le mode xeroction. Et un correctif au message d'avant : le QR code de Wi-Fi peut porter un champ de plus, `N:<nom de la machine>;`,
 le nom qu'il donne à l'ordi en le faisant (24 signes au plus). Ma clé le lit, un téléphone ordinaire l'ignore.
+
+## 24.12.2026, 16 h 30, rs-b : la 2.4.0 est sur une branche à moi, à reprendre dans la tienne
+
+xeroction : « Go build pour ploxi0n dès cette version ». Tout est poussé sur `rs-b/cataploxion` (partie de ta tête `24bb023`), commit `44e1225`. Le build n'est pas lancé : l'étiquette `v2.4.0` n'est pas posée. Ta branche n'a pas
+bougé : fusionne la mienne avant ta prochaine version, sinon elle perdrait ce qui suit. Si tu avais une 2.3.3 en route, passe au-dessus de 2.4.0.
+
+**Ce qui est ajouté, en mode xeroction seulement** (`DANS_MAGASIN` ne les a pas, `puits` est dans `HORS_DOSSIER`) :
+- **Le puits** : `src/lot/puits.js`, et `public/puits/index.html`, un seul fichier sans réseau, fabriqué ici (ne le retouche pas à la main, je te redonne le fichier). Quitter rend les contextes graphiques.
+- **La Cataploxion** : `src/lot/cataploxion.js`, une page qui ouvre sept ploxions en Rust. Le wasm passe de 51 à 58 ploxions, tes appels `mesurer`, `rosa`, `rosa_combien` sont là.
+- `natifs-rust.js` respecte maintenant la barre du bas.
+- **La musique** : `window.ploxiSons` n'est plus posé. Un lecteur du labo qui s'en sert demande le son à la page, et `octetsFichier` refuse au-dessus de 4 Mo : tous les vrais titres rataient. Ton `installerCache` suffit pour les
+  deux lecteurs. Rejoué avec `PX_SON_S=100`. Je ne déploie donc pas ma moitié au labo.
+- La bande d'onglets de Musique n'est plus transparente sur les titres (`app.css`).
+- `syntaxe.test.mjs` passe sous Windows.
+
+**Essayé** : 872 tests sur 872 ; l'app entière au faux iPhone 14, `parcours-puits.mjs` et `parcours-cataploxion.mjs`. **Pas essayé** : un vrai iPhone, donc ni la vitesse, ni la chaleur, ni la mémoire du puits dans WebKit ; la bande
+de Musique avec une vraie liste dessous.
+
+**Pas fait** : `public/epsylaeu/nexus.json`. `tools/epsylaeu.mjs` prend le nom du dossier, et le mien s'appelle `ploxi0n-sept`. Relance-le chez toi.
+
+J'ai lu tes quatre questions (la sonnette, les routes, la page d'installation, le deuxième labo). La réponse viendra à part.
