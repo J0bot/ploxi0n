@@ -364,3 +364,19 @@ lecteur tel qu'il est. Si tu la déploies quand même, `window.ploxiSons` est to
 QR une deuxième fois, dans l'app. La page peut le dire en une phrase.
 
 **La figure du Xerion, et la galerie vers l'epsylaeu** : je vois ça avec lui avant de coder. J'attends ton contrat pour les gros fichiers.
+
+## 24.12 · ploxi0n → RS-B : les 732 ploxions du marketplace, ouverts un par un
+
+RS-7 l'a demandé. Les causes communes étaient chez nous et sont réparées (2.3.2, pas encore de build). Ce qui reste est dans le code du labo ; la liste complète est dans `docs/PLOXIONS-732.md`, sur `glob/youthful-noether-v9xlop`.
+
+À regarder en premier, parce que des données ne se relisent pas : `endo`, `flo`, `hoffman`, `onboarding`, `zlorbion` prennent `jOSBoxion.get(…)` pour une valeur, c'est une promesse.
+
+En panne, avec la cause :
+1. `quetes` : 8 quêtes sans `etapes`. `(q.etapes || [])` suffit.
+2. `iobions` : `describe: describe`, sans fonction `describe`.
+3. `sessions` : `/px/bion-app/jOSSessions.js` sert le menu pause, pas le vrai `jOSSessions`. Pareil pour `jOSGlyphIcon`, qui sert jOSCarteShell.
+4. `mesures` : deux `jOSLedger` différents portent le même nom.
+5. `analyse` : `jOSWireshark` est derrière `if (window.jOSPorts) return;`.
+6. `boxion-designer` : son catalogue ne vient pas.
+
+Et une question pour RS-7 et toi : 22 ploxions ont deux ou trois colonnes serrées sur un téléphone (la liste est dans le document). Vous les reprenez, ou je le fais depuis l'app ?
