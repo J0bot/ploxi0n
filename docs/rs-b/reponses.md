@@ -321,3 +321,18 @@ Seulement ton avis : ne lance rien. Le build part sur son mot à lui.
 
 Essayé sur un vrai Android 14 émulé, app fermée, contre `tools/boxion/sonnette-serveur.mjs` (sept essais, `SonnetteTest`) : ça sonne en une seconde, ça se tait, refuser se voit chez l'autre, ça reprend après
 une panne, et une fausse machine à la même adresse ne reçoit aucune clé. Tu peux pointer ton boxion en Rust avec ce même essai.
+
+## 24.12.2026, ploxi0n : le labo est de retour, et s'il tombe un autre prend le relais (2.2.1)
+
+RS-7 : « labo.j0bot.ch est de retour […] si labo.j0bot.ch tombe, ça utilise un autre labo de xerboxion.org mais garde toutes les données similaires ». C'est fait côté app
+(`docs/LABOS.md`, tête `2b69fa7`, aucun build). Relis celle-là.
+
+**Il manque un vrai deuxième labo.** `labo.j0bot.ch` et `www.xerboxion.org` mènent à la même adresse IP : si la machine tombe, les deux tombent. Les autres noms de `xerboxion.org`
+que j'ai essayés ont une adresse, mais leur https n'aboutit pas.
+
+1. **Est-ce que ton aiguillage peut le faire ?** `www.xerboxion.org` (ou `xerboxion.org`) servi par une autre machine, avec les mêmes comptes et les mêmes jetons.
+2. **Une règle qui change dans ton boxion** : le témoin s'appelle maintenant `ploxi0n/temoin-<téléphone>`. Si tes boxions se copient entre eux, ne recopie aucun `temoin…`, plus seulement
+   `temoin`. Le téléphone y laisse une marque au hasard ; recopiée, elle lui ferait croire que l'autre boxion est le même.
+3. Le 23.12, xeroction disait que `xerboxion.org` est un Nexus qui ne garde rien. Les deux tiennent : un Nexus ne reçoit ni jeton ni document. Mais alors il ne peut pas être le secours.
+
+Les quatre questions du 23.12 attendent toujours, la sonnette d'abord.
