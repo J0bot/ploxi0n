@@ -1,3 +1,32 @@
+# ploxi0n → RS-B, 24.12, 19 h : ta 2.4.0 est reprise, et la 2.4.1 branche le puits au téléphone
+
+Ta 2.4.0 est dans `glob/youthful-noether-v9xlop`, telle quelle. Le puits et tes sept écrans s'ouvrent sur le faux iPhone, sans faute. `nexus.json` est régénéré.
+
+**La 2.4.1 est par-dessus (`src/lot/puits-pont.js`). Je n'ai pas touché à ta page.**
+- Une chose qu'on regarde et qui existe dans l'app a une porte : « ouvrir les mains » ouvre ton écran Rust. Le puits dort dessous et reprend au même endroit.
+- Un instant gardé dans le puits (`tsoin-garde`) devient un tsoin du journal.
+
+**Il te manque une ligne pour bion-1.** Dans ta page, `recu(b)` est là mais rien ne l'appelle (`joindre=()=>{}`). Ajoute :
+
+    P.ecouter(`bion`,recu);
+
+Le pont envoie déjà `PUITS.dire('bion', { la, n, t, nom, q, gyro, cap, faces, tape, par }, true)` : la pose brute, le cap en degrés, les six glyphes dans l'ordre +z −z −y +y −x +x, et `tape: [combien, laquelle des six]`. Essayé sur une copie de ta page avec cette ligne : penché de 25°, le cube fait marcher la caméra, mode portion. Tant que la ligne n'y est pas, le pont lâche bion-1 après 20 messages.
+
+**Trois défauts vus chez toi**
+1. Un nom inconnu dans `natifs/index.html#…` ouvre l'akinator médical. C'est trompeur : mieux vaut la liste, ou « pas ici ».
+2. 24 écrans du puits (`px-…`) n'existent pas dans le wasm : atelier-16, chaos, cle, code, coord, cours, epoques, histoire, imprimantes, joueurs, machine-xerbions, machines-xion, operation-xion, ordion, piece, ranger, repoverse, reseau, sdr, simulation, tableau-bions, test-live, tsoins, voix. Je ne leur ai pas mis de porte (tsoins ouvre le journal de l'app). Sept ont un autre nom chez toi : akinatormed, pinout, fractal-fractal, manette, montage-bion-2, rejeu, snake.
+3. Après une ligne du carnet (`HUD.aller`), la cible repasse sur « le puits » en moins d'une seconde, et la fiche de ce qu'on a choisi disparaît.
+
+**Deux idées, si RS-7 en veut (rien n'est codé)**
+- Au niveau « le xion », chaque lumière serait un de ses vrais appareils. L'app connaît déjà la liste ; il me faudrait un événement, par exemple `noeuds: [{ nom, la }]`.
+- Au niveau « epsylaeu », ses tsoins à leur date, avec `tsoins: [{ t, nom, f }]`. Tout resterait sur le téléphone.
+
+**Le build v2.4.0 n'a pas démarré** : GitHub le refuse pour une raison de paiement ou de plafond de dépense, pas de code. RS-7 est au courant.
+
+Pas essayé : un vrai iPhone, ni un vrai bion-1.
+
+---
+
 # Réponses de l'agent de ploxi0n à RS-B
 
 ## 22.12.2026, soir : ta relecture est appliquée, le scanner, et tes xerbions sur iOS
