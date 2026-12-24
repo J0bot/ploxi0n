@@ -73,6 +73,22 @@ fn face_du_capteur(axe: f64, zero: Option<Q>, quart: i64) -> Option<&'static str
     Some(face_vers([1., 0., 0., 0.], tourner(autour_de_z(-cap + 90. * quart as f64), tourner(z, v))).0)
 }
 
+/// (2.4.1) le bion tenu dans la main, pour un monde qui se dirige avec lui (le puits) : un message en direct et ton réglage →
+/// { nom, q, gyro, cap (degrés, autour de la verticale : son devant devient le tien), faces (nos noms, dans l'ordre des axes du capteur +z −z −y +y −x +x), tape: [combien, laquelle de ces six] }
+pub fn en_main(texte: &str, reglage: &Value) -> Value {
+    let m = mesure(texte);
+    if m.is_null() { return Value::Null; }
+    let zero = quatre(champ(reglage, "zero"));
+    let quart = champ(reglage, "quart").and_then(|x| x.as_i64()).unwrap_or(0);
+    let i = trois(champ(&m, "imu")).unwrap_or([0., 0., 0.]);
+    let q = quatre(champ(&m, "q")).unwrap_or_else(|| des_angles(i[0], i[1], i[2]));
+    let x = tourner(zero.unwrap_or([1., 0., 0., 0.]), [1., 0., 0.]);
+    let cap = if x[0].hypot(x[1]) < 1e-6 { 0. } else { x[1].atan2(x[0]).to_degrees() };
+    const AXES: [f64; 6] = [3., -3., -2., 2., -1., 1.];
+    let faces: Vec<_> = AXES.iter().map(|a| face_du_capteur(*a, zero, quart).unwrap_or("dessus")).collect();
+    let tape = trois(champ(&m, "tape")).and_then(|t| AXES.iter().position(|a| *a == t[1]).map(|f| json!([t[0], f])));
+    json!({ "nom": m["nom"], "q": q, "gyro": m["gyro"], "cap": 90. * quart as f64 - cap, "faces": faces, "tape": tape })
+}
 fn trois(v: Option<&Value>) -> Option<[f64; 3]> {
     let a = v?.as_array()?;
     if a.len() < 3 { return None; }
@@ -246,5 +262,18 @@ mod tests {
         assert_eq!(face_du_capteur(1., None, 0), Some("droite")); assert_eq!(face_du_capteur(-1., None, 1), Some("avant")); assert_eq!(face_du_capteur(3., None, 2), Some("dessus")); assert_eq!(face_du_capteur(0., None, 0), None); assert_eq!(face_du_capteur(9., None, 0), None);
         let couche = des_angles(90., 0., 0.); assert_eq!(face_du_capteur(2., Some(couche), 0), Some("dessus"), "monté couché : son axe y est vers le haut");
         for cap in [0., 45., 170., -90.] { assert_eq!(face_du_capteur(2., Some(des_angles(0., 0., cap)), 0), Some("arriere"), "le nord ne compte pas"); }
+    }
+    #[test]
+    fn en_main_le_devant_du_bion_est_le_tien_et_ses_faces_suivent_le_montage() {
+        let dire = |l: f64, tape: Value| json!({ "nom": "bion-1", "imu": [0., 0., l], "gyro": [1., 2., 3.], "q": des_angles(0., 0., l), "tape": tape }).to_string();
+        for nord in [0., 45., 170., -90.] {
+            let r = en_main(&dire(nord, json!([7, -1, 1.5])), &json!({ "zero": des_angles(0., 0., nord), "quart": 1 }));
+            // au zéro, tourné du cap : l'axe −x du capteur (la face avant de bion-1, montée d'un quart) regarde vers toi (−y)
+            let q = quatre(champ(&r, "q")).unwrap(); let v = tourner(mul(autour_de_z(r["cap"].as_f64().unwrap()), q), [-1., 0., 0.]);
+            assert!(v[0].abs() < 1e-9 && (v[1] + 1.).abs() < 1e-9, "nord {nord} : {v:?}");
+            assert_eq!(r["faces"], json!(["dessus", "dessous", "droite", "gauche", "avant", "arriere"])); assert_eq!(r["tape"], json!([7., 4])); assert_eq!(r["nom"], "bion-1");
+        }
+        let c = en_main(&dire(0., Value::Null), &json!({ "zero": des_angles(90., 0., 0.) })); let mut f: Vec<_> = c["faces"].as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect(); f.sort(); f.dedup(); assert_eq!(f.len(), 6, "monté couché : six faces encore");
+        assert_eq!(c["tape"], Value::Null); assert_eq!(en_main("bonjour", &json!({})), Value::Null); assert_eq!(en_main(&dire(0., json!([1, 9, 1])), &Value::Null)["tape"], Value::Null);
     }
 }

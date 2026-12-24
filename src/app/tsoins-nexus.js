@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1798125633000,"2.4.0 : le puits, un monde 3D au doigt ; les sept ploxions de la Cataploxion ; un titre de plus de 4 Mo descend avec les deux lecteurs du labo"],
+export const COMMITS = [[1798125654000,"2.4.0 : le journal des commits, à jour pour le build"],
+  [1798125633000,"2.4.0 : le puits, un monde 3D au doigt ; les sept ploxions de la Cataploxion ; un titre de plus de 4 Mo descend avec les deux lecteurs du labo"],
   [1798104538000,"2.3.2 : l'autre moitié de jOS3D (montrer un STL), boxion-designer et impression s'ouvrent"],
   [1798102034000,"2.3.2 : l'audit des 732 ploxions fini, la liste pour le labo, et les derniers défauts de l'écran"],
   [1798100954000,"2.3.2 : les 732 ploxions du marketplace ouverts un par un, les causes communes réparées dans l'app"],

@@ -8,6 +8,10 @@
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 import { versionDite } from './magasin.js';
 export const NOUVEAUTES = [
+  { v: '2.4.1', titre: 'Les portes du puits', points: [
+    '▣ Dans le puits, une chose qui existe pour de vrai dans l\'app a maintenant une porte : touche « ouvrir », et l\'écran s\'ouvre par-dessus. Le puits t\'attend au même endroit',
+    '⧗ Un instant gardé dans le puits arrive aussi dans tes tsoins',
+  ] },
   { v: '2.4.0', titre: 'Le puits', points: [
     '▣ Le puits : un monde entier fait de cubes de 16 mm. Un pouce avance, l\'autre regarde, deux doigts qui se pincent changent de niveau',
     '◇ La frise du bas : les lunettes, les portes (le seption, le vaisseau, Pourriture-4), entrer, fabriquer, revenir',

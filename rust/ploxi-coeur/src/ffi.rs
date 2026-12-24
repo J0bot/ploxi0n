@@ -67,6 +67,7 @@ pub fn appeler(nom: &str, d: &Value) -> Result<Value, String> {
         "autour.lireTexte" => json!(autour::lire(&serde_json::from_str::<Value>(d.as_str().unwrap_or("{}")).unwrap_or(Value::Null))),
         "autour.plansLien" => json!(autour::plans_lien(d)),
         "bion.etat" => crate::bion::etat(champ(d, "doc").unwrap_or(&Value::Null), nombre(champ(d, "an")) as i64),
+        "bion.enMain" => crate::bion::en_main(champ(d, "texte").and_then(|x| x.as_str()).unwrap_or(""), champ(d, "reglage").unwrap_or(&Value::Null)),
         // plusieurs messages d'un coup (le natif les rend par paquets de 50 ms) : { textes, e, t, pas, reglage } → { e, vue, gestes, nom, n }
         "bion.paquets" => {
             let (mut e, mut vue, mut gestes, mut nom, mut n) = (champ(d, "e").cloned().unwrap_or(Value::Null), Value::Null, vec![], Value::Null, 0);

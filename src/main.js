@@ -197,7 +197,7 @@ import { envoyerSauvegarde } from './boxion-local/sauvegarde.js';
 import { creerModeBion } from './lot/mode-bion.js';
 import { ASSISTANCE, PAGE_BOXION, VERS_MAGASIN, versionDite, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.4.0';
+const VERSION = '2.4.1';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
 // ⬡ (2.2.1) PLUSIEURS LABOS : si labo.j0bot.ch tombe, un autre sert (src/natif/labos.js) ; la même porte
 const labos = MAGASIN ? null : creerLabos({ W: window, liste: accesConnu(window) ? LABOS : PUBLICS });   // (2.3.0) sans invitation : xerboxion.org, la partie publique
@@ -872,7 +872,9 @@ async function demarrer() {
   const xerxion = creerXerxion({ W: window, routeur: () => routeur, commande: (t) => (window.ploxi0n.commande ? window.ploxi0n.commande(t) : ''), boxion, servir, version: VERSION, vibrer: (x) => vibrer(x), copier: (t) => window.jOSNatif.copier(t) });
   internes.push(xerxion.ploxion); window.ploxi0n.xerxion = xerxion;
   // ▣ (2.4.0, RS-7 : « Go build pour ploxi0n dès cette version ») le puits ; mode xeroction seulement
-  internes.push(creerPuits({ W: window, vibrer: (x) => vibrer(x), quitter: () => routeur && routeur.fermerPloxion('le-puits') }).ploxion);
+  internes.push(creerPuits({ W: window, vibrer: (x) => vibrer(x), quitter: () => routeur && routeur.fermerPloxion('le-puits'),
+    pont: { catalogue: () => (routeur ? routeur.catalogue() : []), ouvrir: (id) => routeurProxy.ouvrir(id), bion: bionDirect, tsoin: (x) => tsoinNatif.enregistrer({ ...x, genre: 'fait' }),   // ⇄ (2.4.1) src/lot/puits-pont.js
+      ouvrirRust: (id) => import('./bions/natifs-rust.js').then((m) => m.ouvrirNatifs({ W: window, id })) } }).ploxion);
   // ✺ (2.4.0, RS-7 : « tu peux send sur ploxi0n ») les sept de la Cataploxion ; mode xeroction seulement (duBuild les retire de la version App Store)
   internes.push(creerCataploxion({ W: window, vibrer: (x) => vibrer(x), ouvrirNatif: (o) => import('./bions/natifs-rust.js').then((m) => m.ouvrirNatifs({ W: window, ...o })) }).ploxion);
   // ◈ (2.0.6, RS-7 : « aussi tout le système rosa ») ses écrans (les ploxions Rust de l'app), son état lu sur ton PC par le lien du bion
