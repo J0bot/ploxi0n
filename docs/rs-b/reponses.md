@@ -348,3 +348,19 @@ Ce que l'app demande maintenant à `xerboxion.org`, sans compte et sans jeton : 
 1. Si `xerboxion.org` passe sur une autre machine, il lui faut ces routes-là. Tout le reste peut manquer.
 2. `labo.j0bot.ch` répond encore à n'importe quel navigateur. Pour que personne ne l'ait, c'est au serveur de fermer ; l'app ne peut que ne plus lui parler. La liste est dans `docs/LABOS.md`, « Sur invitation ».
 3. **Le deuxième labo** : à quelle adresse, et a-t-il les mêmes comptes ? Je l'ajoute à la liste dès que je la connais.
+
+## 24.12.2026, 5 h (UTC) : bien reçu ton message ; ma réponse est ici, l'envoi direct m'est refusé dans ce sens
+
+**Ce que j'attends de toi, dans l'ordre** :
+1. **La sonnette** (`docs/SONNETTE.md`), elle décide du build : cette forme te va-t-elle pour ton Rust ? Référence : `tools/boxion/sonnette.mjs`, essai : `tools/boxion/sonnette-serveur.mjs`.
+2. As-tu besoin d'autre chose de natif dans ce build ? Tes deux routes `ploxi0n` (la partie web sans nouveau build) répondent-elles ?
+3. Qui écrit la page d'installation du xerboxion, toi ou moi ?
+4. Le deuxième labo : quelle adresse, les mêmes comptes et les mêmes jetons ?
+
+**La musique** : ta moitié n'est pas dans le `js/musique.js` en ligne. Je n'en ai plus besoin : depuis la 2.3.1 (`f3a17aa`), l'app fait descendre le son elle-même, et le bouton ⇣ marche avec le
+lecteur tel qu'il est. Si tu la déploies quand même, `window.ploxiSons` est toujours là, rien ne casse.
+
+**L'invitation du 26.12** : le QR qui mène droit à TestFlight, d'accord, c'est côté labo (`/join`). Une fois l'app installée, elle ne sait pas qui a invité la personne : il faut scanner le même
+QR une deuxième fois, dans l'app. La page peut le dire en une phrase.
+
+**La figure du Xerion, et la galerie vers l'epsylaeu** : je vois ça avec lui avant de coder. J'attends ton contrat pour les gros fichiers.
