@@ -1,7 +1,7 @@
 // ⬡ LES TESTS DE REDONDANCE CONTRE DE VRAIS BOXIONS (docs/BOXION-V1.md) :
 //   node tools/boxion/essai-redondance.mjs 'ploxi-boxion:http://10.77.3.4:8756#clé' 'ploxi-boxion:http://10.77.3.5:8756#clé'
 // Le même code que l'app (src/boxion-local/redondance.js), deux faux téléphones, de vrais serveurs. Les coupures sont faites ici, côté téléphone.
-// N'écrit que sous « essai-<au hasard> » et le témoin de ploxi0n ; efface ses documents à la fin. Les clés ne sont jamais affichées.
+// N'écrit que sous « essai-<au hasard> » et les témoins de ses faux téléphones ; efface ses documents à la fin. Les clés ne sont jamais affichées.
 import { creerMemoire } from '../../src/boxion-local/memoire.js';
 import { creerRedondance, adresseBoxion, empreinte, TEMOIN } from '../../src/boxion-local/redondance.js';
 
@@ -13,7 +13,7 @@ async function appel(b, methode, chemin, corps, { delai = 8000, cle = b.cle } = 
   let data = null; try { data = await r.json(); } catch (e) { /* pas du JSON : la règle le verra */ } return { status: r.status, data };
 }
 const client = (b) => ({ id: b.id, nom: b.nom, tout: true, pret: () => true, appel: (m, c, x, o) => (b.coupe ? Promise.reject(new Error('coupé')) : appel(b, m, c, x, o)) });
-const telephone = (l = vrais) => { const memoire = creerMemoire(); return Object.assign(creerRedondance({ boxion: memoire, boxions: () => l.map(client), delai: 8000 }), { memoire }); };
+const telephones = [], telephone = (l = vrais) => { const memoire = creerMemoire(), t = Object.assign(creerRedondance({ boxion: memoire, boxions: () => l.map(client), delai: 8000 }), { memoire }); telephones.push(t); return t; };
 const NS = 'essai-' + Math.random().toString(36).slice(2, 8), lire = async (b, key) => { const r = await appel(b, 'GET', '/px/boxion/load?ns=' + NS + '&key=' + key); return r.data && 'data' in r.data ? r.data.data : undefined; };
 const val = async (p) => { const d = await p; return d ? d.data : d; }, egal = (a, b, quoi) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(quoi + ' : ' + JSON.stringify(a) + ' au lieu de ' + JSON.stringify(b)); };
 let bons = 0, rates = 0;
@@ -45,9 +45,9 @@ await essai('deux téléphones écrivent chacun de leur côté : d\'accord à la
   const tout = [fin, ...(await t1.corbeille({ remplaces: true })).map(x => x.doc.data), ...(await t2.corbeille({ remplaces: true })).map(x => x.doc.data)]; if (!tout.includes('de 1') || !tout.includes('de 2')) throw new Error('une version perdue : ' + JSON.stringify(tout));
 });
 await essai('son contenu disparaît d\'un coup (vidé) : le téléphone lui rend tout', async () => {   // pour de vrai, mais seulement sur les documents de l'essai et le témoin
-  const b = vrais[0], t = telephone([b]); for (let i = 0; i < 4; i++) await t.enregistrer(NS, 'v' + i, i); await t.pousser(); const avant = (await appel(b, 'GET', '/px/boxion/load?ns=' + TEMOIN.ns + '&key=' + TEMOIN.key)).data;
-  for (let i = 0; i < 4; i++) await appel(b, 'POST', '/px/boxion/del', { ns: NS, key: 'v' + i }); await appel(b, 'POST', '/px/boxion/del', TEMOIN);
-  try { egal(await val(t.charger(NS, 'v2')), 2, 'le téléphone garde le sien'); await t.pousser(); for (let i = 0; i < 4; i++) egal(await lire(b, 'v' + i), i, 'rendu v' + i); } finally { if (avant && avant.data) await appel(b, 'POST', '/px/boxion/save', { ...TEMOIN, name: avant.name, data: avant.data }); }
+  const b = vrais[0], t = telephone([b]); for (let i = 0; i < 4; i++) await t.enregistrer(NS, 'v' + i, i); await t.pousser();
+  for (let i = 0; i < 4; i++) await appel(b, 'POST', '/px/boxion/del', { ns: NS, key: 'v' + i }); await appel(b, 'POST', '/px/boxion/del', { ns: TEMOIN.ns, key: await t.monTemoin() });
+  egal(await val(t.charger(NS, 'v2')), 2, 'le téléphone garde le sien'); await t.pousser(); for (let i = 0; i < 4; i++) egal(await lire(b, 'v' + i), i, 'rendu v' + i);
 });
-for (const b of vrais) { b.coupe = false; try { for (const x of (await appel(b, 'GET', '/px/boxion/list?ns=' + NS)).data.items) await appel(b, 'POST', '/px/boxion/del', { ns: x.ns, key: x.key }); } catch (e) { console.log('⚠ pas pu nettoyer ' + b.nom + ' (' + NS + ')'); } }
+for (const b of vrais) { b.coupe = false; try { for (const x of (await appel(b, 'GET', '/px/boxion/list?ns=' + NS)).data.items) await appel(b, 'POST', '/px/boxion/del', { ns: x.ns, key: x.key }); for (const t of telephones) await appel(b, 'POST', '/px/boxion/del', { ns: TEMOIN.ns, key: await t.monTemoin() }); } catch (e) { console.log('⚠ pas pu nettoyer ' + b.nom + ' (' + NS + ')'); } }
 console.log('\n' + bons + ' bons, ' + rates + ' ratés'); process.exit(rates ? 1 : 0);

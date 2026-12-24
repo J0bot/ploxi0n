@@ -35,7 +35,7 @@ export const GROUPES = [   // [page, glyphe (src/app/glyphes.js), nom]
 ];
 export const SOUS = { gestes: 'navigation', 'haptique-motifs': 'haptique', 'haptique-evenements': 'haptique', 'haptique-fractale': 'haptique', 'haptique-ploxions': 'haptique' };
 
-export function enregistrerReglages({ sons = null, W = globalThis.window, compte, social = null, remontee = null, hud, routeur, depot, boxion, modeConnecte, notifs = null, prefs = null, vibrer = () => {}, haptique = null, lecteur = null, lecteurNatif = null, sante = null, cube = null, valeurs = () => ({}), version = '?', maj = null, iconeApp = null, mesBoxions = null, servir = null, mur = null }) {
+export function enregistrerReglages({ labos = null, sons = null, W = globalThis.window, compte, social = null, remontee = null, hud, routeur, depot, boxion, modeConnecte, notifs = null, prefs = null, vibrer = () => {}, haptique = null, lecteur = null, lecteurNatif = null, sante = null, cube = null, valeurs = () => ({}), version = '?', maj = null, iconeApp = null, mesBoxions = null, servir = null, mur = null }) {
   const ELS = { tsoin: '⧗ noter un tsoin', vocal: 'vocal', compte: 'compte', reseau: 'réseau et mode connecté', heure: 'heure', chercher: 'chercher un ploxion', epingles: 'ploxions épinglés' };
   function mount(hote) {
     let vivant = true, q = '', composition = [], page = null;   // page : null = l'accueil des réglages
@@ -120,7 +120,9 @@ export function enregistrerReglages({ sons = null, W = globalThis.window, compte
               + '<div class="l"><span>Supprimer ce compte du social<small>pour de bon, tout de suite : ses spaces (et leurs salons), ses messages, ses invitations, ses amitiés</small></span><button class="danger" data-a="supprimer-social">supprimer…</button></div></div>'; })()))
         + section('reseau', 'Réseau', '<div class="bloc">' + bascule('data-t="mode"', modeConnecte(), 'Le labo', modeConnecte() ? 'ouvert : les ploxions lui parlent' + (e.connecte ? ' avec ton compte' : '') + ', tes données y vont' : 'coupé : rien de toi n\'y part ; seulement le code et les images des ploxions, sans ton compte')
           + (mur && mur.retenus() ? '<div class="l"><span>Retenu ici depuis l\'ouverture : ' + mur.retenus() + '<small>' + esc([...new Set(mur.journal().map(x => x.quoi.replace(/^labo\.j0bot\.ch/, '')))].slice(0, 4).join(' · ')) + '</small></span></div>' : '')
-          + '<div class="l"><span>Source<small>labo.j0bot.ch (le marketplace, les bions, le mode connecté)</small></span></div></div>'
+          + (labos ? '</div><p class="msg">Les labos : si le premier tombe, un autre prend le relais</p><div class="bloc">' + labos.etat().map((l) => '<div class="l"><span>' + (l.la === true ? '●' : '○') + ' ' + esc(l.nom) + '<small>' + esc([l.sert ? 'il sert en ce moment' : '', l.la === false ? 'ne répond pas' : l.la === null ? 'pas encore demandé' : l.sert ? '' : 'prêt',
+            { meme: 'le même labo, sous un autre nom : si la machine tombe, lui aussi', autre: 'un autre labo : s\'il prend le relais, il reçoit ce que garde ce téléphone', refus: 'il ne connaît pas ton compte' }[l.sorte] || ''].filter(Boolean).join(' · ')) + '</small></span></div>').join('') + '<div class="l"><span data-labos-dit>Qui répond ?</span><button data-a="labos">vérifier</button></div></div>'
+            : '<div class="l"><span>Source<small>labo.j0bot.ch (le marketplace, les bions, le mode connecté)</small></span></div></div>')
           + (remontee ? '<p class="msg">⧗ tes tsoins (0.86)</p>' + remontee.html() : ''))
         + (notifs ? section('notifs', 'Notifications', '<div class="bloc"><div class="l"><span>Une notification de test<small>elle arrive 5 s après : verrouille le téléphone</small></span><button data-a="notif">tester</button></div>'
           + bascule('data-t="proche"', notifs.reglage().proche !== false, 'Proche : messages privés et mentions', 'reçus par le maillage quand Proche n\'est pas à l\'écran (sans réseau aussi) ; il faut avoir permis les notifications une fois (« tester »)')
@@ -376,6 +378,7 @@ export function enregistrerReglages({ sons = null, W = globalThis.window, compte
         else if (a === 'clavier') { await testerClavier({ W, version }); }
         else if (a === 'notif') { await notifs.tester(); msg('✓ elle arrive dans 5 secondes'); }
         else if (a === 'apps') { if (W.jOSEcranAccueil) await W.jOSEcranAccueil(); }
+        else if (a === 'labos') { b.disabled = true; b.textContent = '…'; await labos.regarder(); if (mesBoxions && modeConnecte() && compte.etat().connecte) { await mesBoxions.accorder({ fort: true }).catch(() => {}); await mesBoxions.comparerLabos().catch(() => {}); } await peindre(); }
         else if (a === 'connecter') await compte.connecter();
         else if (a === 'confidentialite') await W.jOSNatif.navigateur(CONFIDENTIALITE);
         else if (a === 'sortir') { await compte.deconnecter(); }

@@ -9,7 +9,7 @@
 //   - l'HAPTIQUE DU SON : l'énergie des basses → des vibrations (un toc par attaque, plus fort quand ça cogne). Seulement pour un son
 //     lisible par WebAudio (même origine, blob, ou crossOrigin) : sinon WebAudio rendrait le son MUET — donc rien (YouTube, la plupart des flux).
 // Réglages : boxion_local « reglages/lecteur » = { yt: true, haptiqueSon: true }.
-export function installerLecteur({ W = globalThis.window, boxion, vibrer = () => {}, source = 'https://labo.j0bot.ch', titre = () => 'ploxi0n', surMedia = null }) {
+export function installerLecteur({ W = globalThis.window, boxion, vibrer = () => {}, source = 'https://labo.j0bot.ch', titre = () => 'ploxi0n', surMedia = null, labos = null }) {
   const D = W.document;
   let reglage = { yt: true, haptiqueSon: true };
   const pret = boxion.get('reglages', 'lecteur').then(v => { if (v && typeof v === 'object') reglage = { ...reglage, ...v }; }).catch(() => {});
@@ -32,7 +32,7 @@ export function installerLecteur({ W = globalThis.window, boxion, vibrer = () =>
     let q = ''; try { const u = new W.URL(f.getAttribute('src'), 'https://www.youtube.com'); const garde = ['start', 'autoplay', 'list', 'loop', 'mute']; q = garde.filter(k => u.searchParams.has(k)).map(k => k + '=' + encodeURIComponent(u.searchParams.get(k))).join('&'); } catch (e) { /* */ }
     f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
     f.setAttribute('allowfullscreen', '');
-    f.setAttribute('src', source + '/app/yt/' + id + (q ? '?' + q : ''));
+    f.setAttribute('src', (labos ? labos.vers(source) : source) + '/app/yt/' + id + (q ? '?' + q : ''));
   }
 
   // ---- un <video>/<audio> : natif autant que possible ----

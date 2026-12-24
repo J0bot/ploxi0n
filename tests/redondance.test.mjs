@@ -145,6 +145,33 @@ test('trop gros pour un boxion : gardé ici, sorti de la file, noté', async () 
   assert.equal((await t.boxion.list('redon', { prefix: 'refus:' })).length, 1); assert.equal((await data(t.charger('n', 'gros'))).length, 8.1e6);
 });
 
+// ---- (2.2.1) la marque : un compteur ne disait pas qu'une copie de la base était restée de côté (le relecteur du 24.12)
+test('le serveur est remplacé par sa sauvegarde d\'hier, on y écrit, puis l\'original revient avec un compteur plus haut : la note neuve n\'est pas « effacée ailleurs »', async () => {
+  const m = monde({ n: 1 }), [A] = m.B, t = m.telephone(), autre = m.telephone(); await t.enregistrer('n', 'a', 1); await t.reconcilierTout(); const hier = A.sauvegarde(); for (let i = 0; i < 5; i++) { m.passer(60e3); await t.reconcilierTout(); await autre.reconcilierTout(); } const original = A.sauvegarde();
+  A.restaurer(hier); m.passer(60e3); t.reveiller(); await t.reconcilierTout(); await t.enregistrer('n', 'neuve', 'écrite sur la copie'); await t.reconcilierTout(); A.restaurer(original); m.passer(60e3); t.reveiller(); await t.reconcilierTout(); await t.reconcilierTout();
+  assert.equal(await data(t.charger('n', 'neuve')), 'écrite sur la copie'); assert.equal(A.contenu('n', 'neuve'), 'écrite sur la copie'); assert.equal(A.contenu('n', 'a'), 1);
+});
+test('la mise à jour depuis l\'ancien témoin (un compteur) : rien ne repart pour rien, et une suppression faite ailleurs est encore suivie', async () => {
+  const m = monde({ n: 1 }), [A] = m.B, t = m.telephone(), b = t.boxion; for (let i = 0; i < 4; i++) await t.enregistrer('n', 'k' + i, i); const s = A.contenu('n', 'k0'); assert.equal(s, 0); await t.reconcilierTout();
+  // l'état d'une 2.2.0 : le témoin commun chez lui, { id, n } ici
+  await b.put('redon', 'temoin:b0', { id: 'vieux', n: 9, le: 1 }); await b.del('redon', 'tel'); A.repondre('POST', '/px/boxion/save', { ns: 'ploxi0n', key: 'temoin', data: { id: 'vieux', n: 9 } }); A.repondre('POST', '/px/boxion/del', { ns: 'n', key: 'k1' });
+  const neuf = m.telephone(b), avant = A.appels; m.passer(60e3); await neuf.reconcilierTout(); assert.ok(A.appels - avant < 12, 'pas tout relu : ' + (A.appels - avant)); assert.equal(await data(neuf.charger('n', 'k2')), 2); assert.equal(await neuf.charger('n', 'k1'), null, 'effacé ailleurs');
+});
+test('coupé exprès : ce qu\'on écrit, change ou efface est mis de côté, et part au rallumage ; personne d\'autre n\'est touché', async () => {
+  const m = monde({ n: 1, tout: false }), [L] = m.B, boxion = creerMemoire({ horloge: () => m.h.t }); let ouvert = true; const t = creerRedondance({ boxion, boxions: () => (ouvert ? [L.client()] : []), coupes: () => (ouvert ? [] : [{ id: 'b0' }]), maintenant: () => m.h.t, delai: 40 });
+  for (const k of ['garde', 'change', 'efface']) await t.enregistrer('n', k, 'avant'); await t.reconcilierTout(); ouvert = false; m.passer(5000); const n = L.appels; await t.enregistrer('n', 'neuve', 'pendant'); await t.enregistrer('n', 'change', 'pendant'); await t.effacer('n', 'efface'); assert.equal(L.appels, n, 'rien ne part');
+  ouvert = true; await t.reconcilierTout(); assert.deepEqual(['garde', 'change', 'neuve', 'efface'].map((k) => L.contenu('n', k)), ['avant', 'pendant', 'pendant', undefined]); assert.deepEqual((await t.lister('n')).map((x) => x.key).sort(), ['change', 'garde', 'neuve']);
+});
+test('coupé par une version d\'avant (rien de mis de côté) : adopter retrouve ce qui a changé et ce qui a été effacé ; « depuis » laisse ce qui est plus vieux', async () => {
+  const m = monde({ n: 1, tout: false }), [L] = m.B, t = m.telephone(), sans = creerRedondance({ boxion: t.boxion, boxions: () => [], maintenant: () => m.h.t }); await t.enregistrer('n', 'change', 'avant'); await t.enregistrer('n', 'efface', 'avant'); await t.reconcilierTout();
+  await sans.enregistrer('n', 'a-un-autre', 'vieux'); m.passer(60e3); const depuis = m.h.t; m.passer(60e3); await sans.enregistrer('n', 'change', 'après'); await sans.enregistrer('n', 'neuve', 'après'); await sans.effacer('n', 'efface');
+  t.reveiller(); await t.adopter(L.client(), { depuis }); await t.reconcilierTout(); assert.deepEqual(['change', 'neuve', 'efface', 'a-un-autre'].map((k) => L.contenu('n', k)), ['après', 'après', undefined, undefined]);
+});
+test('le même contenu réécrit ailleurs APRÈS notre effacement n\'est pas effacé ; une version jamais vue non plus', async () => {
+  const m = monde({ n: 1 }), t = m.telephone(), u = m.telephone(); await t.enregistrer('n', 'a', 'x'); await t.enregistrer('n', 'b', 'x'); await t.reconcilierTout(); await t.effacer('n', 'a'); await t.effacer('n', 'b'); await t.reconcilierTout(); m.passer(60e3); await u.enregistrer('n', 'a', 'x'); await u.enregistrer('n', 'b', 'autre'); await t.reconcilierTout(); await t.reconcilierTout();
+  assert.equal(m.B[0].contenu('n', 'a'), 'x'); assert.equal(m.B[0].contenu('n', 'b'), 'autre');
+});
+
 // ---- AU HASARD : 2 téléphones, 3 boxions, des pannes de toutes sortes ; à la fin tout le monde guérit. Deux promesses :
 //   (1) tout le monde finit d'accord ; (2) chaque version écrite un jour est la version finale, ou un ancêtre de ce qui reste (finale, corbeille,
 //   effacée exprès) : personne n'a rien perdu sans l'avoir vu.
@@ -186,5 +213,5 @@ test('l\'outil des vrais boxions (tools/boxion/essai-redondance.mjs) passe contr
   const a = await servir({ style: 'rust' }), b = await servir({ style: 'php' });
   const r = await new Promise(ok => execFile(process.execPath, [fileURLToPath(new URL('../tools/boxion/essai-redondance.mjs', import.meta.url)), a.lien, b.lien], { timeout: 30e3 }, (e, sortie) => ok({ e, sortie })));
   await a.fermer(); await b.fermer(); assert.ok(!r.e, r.sortie); assert.match(r.sortie, / 0 ratés/); assert.doesNotMatch(r.sortie, /#/, 'la clé ne sort jamais');
-  for (const x of [a, b]) assert.deepEqual([...x.faux.docs.keys()], ['ploxi0n__temoin']);
+  for (const x of [a, b]) assert.deepEqual([...x.faux.docs.keys()], [], 'il ne laisse rien, pas même ses témoins');
 });

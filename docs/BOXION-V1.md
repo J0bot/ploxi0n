@@ -33,9 +33,9 @@ Un QR, ou un texte à coller : `ploxi-boxion:http://10.77.3.4:8756#<clé>` (la c
 
 1. Il écrit chez lui, puis copie dans chaque boxion ; ce qui n'a pas pu partir attend, boxion par boxion.
 2. Un boxion mort ne fait attendre qu'une fois ; ensuite 15 s, 30 s… 5 min sans lui parler.
-3. Il pose un **témoin** dans chaque boxion : `ploxi0n/temoin`, `{id, n}`. `id` absent ou changé : le boxion a été vidé ou remplacé. `n` plus petit qu'avant :
-   une vieille sauvegarde a été restaurée. Dans les deux cas, le téléphone lui rend tout ce qu'il devait avoir. **Une copie entre boxions ne doit pas
-   recopier ce document.**
+3. Il pose un **témoin** dans chaque boxion : `ploxi0n/temoin-<ce téléphone>`, `{m, n}` (2.2.1 ; avant, `ploxi0n/temoin`, commun à tous). `m` est une marque au hasard, neuve à chaque
+   accord. Le téléphone ne retrouve pas sa dernière marque : le boxion a été vidé, remplacé, restauré d'une vieille sauvegarde, ou une copie de sa base répond à sa place. Il lui rend
+   tout ce qu'il devait avoir. **Une copie entre boxions ne doit pas recopier ces documents** : ni `temoin`, ni aucun `temoin-…`.
 4. Il ne croit une suppression que si ce boxion avait bien sa version, et que son témoin a avancé depuis.
 5. Conflit : la version la plus récente gagne, l'autre va dans la corbeille. Une version remplacée est gardée aussi.
 
@@ -82,7 +82,7 @@ partager des boxions, etc. »
 
 - **Posé.** Il le dit : `GET /healthz` → `{"ok":true,"nom":"…","nexus":true}`. ploxi0n le demande avant d'envoyer quoi que ce soit : ni clé, ni donnée ne partent vers un Nexus, et
   il ne se mélange pas aux boxions qui gardent tes copies. `save` et `del` doivent y répondre `405`.
-- **À décider avec RS-7.** Ce qu'il partage au juste (« des boxions, etc. ») et qui peut y poser quelque chose. xerboxion.org ne répond plus depuis que le labo est éteint.
+- **À décider avec RS-7.** Ce qu'il partage au juste (« des boxions, etc. ») et qui peut y poser quelque chose. Un vrai labo sous ce nom, avec des comptes, n'est pas un Nexus : `docs/LABOS.md`.
 
 ## Les tests
 

@@ -41,22 +41,34 @@ export function juger({ url, methode = 'GET', base = 'http://localhost/' }, { ou
 const sansJeton = (h) => { const o = {}; const it = h && typeof h.forEach === 'function' && !Array.isArray(h) ? (() => { const x = {}; h.forEach((v, k) => { x[k] = v; }); return x; })() : Array.isArray(h) ? Object.fromEntries(h) : h || {}; for (const k in it) if (!/^(authorization|cookie|x-ploxi0n|x-xer-jeton|x-csrf-token)$/i.test(k)) o[k] = it[k]; return o; };
 
 /** pose le mur sur window ; ouvert() se lit à chaque requête ; miens() = les adresses de tes boxions */
-export function creerMur({ W = globalThis.window, ouvert = false, ferme = false } = {}) {
+/** labos (2.2.1, src/natif/labos.js) : la même porte choisit le labo qui sert, après le jugement du mur ; ses sondes passent dessous, sans jeton */
+export function creerMur({ W = globalThis.window, ouvert = false, ferme = false, labos = null } = {}) {
   let ouverte = !!ouvert, miens = () => []; const journal = []; let retenus = 0;
   const social = () => { try { return !!W.localStorage.getItem('jos_social_token'); } catch (e) { return false; } };
   const avis = (url, methode) => juger({ url, methode, base: (W.location && W.location.href) || 'http://localhost/' }, { ouvert: ouverte, miens: miens(), social: social(), ferme });
   const retenir = (url, methode) => { retenus++; let p = ''; try { const u = new URL(String(url), 'http://localhost/'); p = u.hostname + u.pathname; } catch (e) { /* */ } journal.unshift({ t: Date.now(), methode: String(methode || 'GET').toUpperCase(), quoi: p.slice(0, 120) }); journal.length = Math.min(journal.length, 60); return new TypeError('retenu ici : le labo est coupé (' + p.slice(0, 80) + ')'); };
 
+  // l'en-tête « à cette adresse-là » (la copie d'un labo précis) ne sort jamais ; sans lui, labo.j0bot.ch devient le labo qui sert
+  const avecJeton = (h) => !!h && Object.keys(h).some((k) => /^(authorization|x-xer-jeton)$/i.test(k)), aMoi = (url) => { const u = String(url); return miens().some((m) => u === m || u.startsWith(m.replace(/\/+$/, '') + '/')); };   // un boxion à toi sous le nom du labo : sa clé ne va qu'à lui
+  const direct = (h) => !!h && Object.keys(h).some((k) => k.toLowerCase() === 'x-px-labo'), sansDirect = (h) => { const o = {}; for (const k in h) if (k.toLowerCase() !== 'x-px-labo') o[k] = h[k]; return o; };
+  const entetesDe = (h) => (h && typeof h.forEach === 'function' && !Array.isArray(h) ? null : Array.isArray(h) ? null : h);
   // 1. le pont natif : tout CapacitorHttp y passe, d'où qu'il soit appelé
-  const C = W.Capacitor;
+  const C = W.Capacitor; let sonde = null;
   if (C && !C.__murLabo) {
     for (const nom of ['nativePromise', 'nativeCallback']) {
       const brut = C[nom]; if (typeof brut !== 'function') continue;
+      if (nom === 'nativePromise' && C.isNativePlatform && C.isNativePlatform()) sonde = (url, ms) => brut.call(C, 'CapacitorHttp', 'request', { url, method: 'GET', headers: { Accept: 'application/json' }, connectTimeout: ms, readTimeout: ms, disableRedirects: true, responseType: 'text' });
       C[nom] = function (plugin, methode, options, ...r) {
         if (plugin === 'CapacitorHttp' && options && options.url) {
           const m = options.method || (methode === 'request' ? 'GET' : methode), a = avis(options.url, m);
           if (a === 'non') { const e = retenir(options.url, m); if (nom === 'nativePromise') return Promise.reject(e); throw e; }
           if (a === 'nu') options = { ...options, headers: sansJeton(options.headers) };
+          if (labos) {
+            if (direct(options.headers)) options = { ...options, headers: sansDirect(options.headers) };
+            else if (aMoi(options.url)) { /* tel quel */ }
+            else if (nom === 'nativePromise') return labos.porter(options.url, m, (url) => brut.call(this, plugin, methode, { ...options, url }, ...r), { jeton: avecJeton(options.headers) });
+            else options = { ...options, url: labos.vers(options.url) };
+          }
         }
         return brut.call(this, plugin, methode, options, ...r);
       };
@@ -68,14 +80,19 @@ export function creerMur({ W = globalThis.window, ouvert = false, ferme = false 
   if (f) W.fetch = (e, init) => {
     const url = typeof e === 'string' ? e : (e && e.url) || String(e), m = (init && init.method) || (e && typeof e === 'object' && e.method) || 'GET', a = avis(url, m);
     if (a === 'non') return Promise.reject(retenir(url, m));
-    if (a === 'nu') return f(url, { ...(init || {}), method: m, headers: sansJeton((init && init.headers) || (e && typeof e === 'object' && e.headers)), credentials: 'omit' });
+    if (a === 'nu') { const o = { ...(init || {}), method: m, headers: sansJeton((init && init.headers) || (e && typeof e === 'object' && e.headers)), credentials: 'omit' }; return labos ? labos.porter(url, m, (u) => f(u, o)) : f(url, o); }
+    if (labos && !(e && typeof e === 'object' && e.url)) {
+      const h = entetesDe(init && init.headers); if (direct(h)) return f(e, { ...init, headers: sansDirect(h) });
+      if (!aMoi(url)) return labos.porter(url, m, (u) => f(u, init), { jeton: avecJeton(h) });
+    }
     return f(e, init);
   };
   const X = W.XMLHttpRequest && W.XMLHttpRequest.prototype;
-  if (X && X.open) { const o = X.open; X.open = function (m, url, ...r) { if (avis(url, m) === 'non') throw retenir(url, m); return o.call(this, m, url, ...r); }; }
+  if (X && X.open) { const o = X.open; X.open = function (m, url, ...r) { if (avis(url, m) === 'non') throw retenir(url, m); return o.call(this, m, labos && !aMoi(url) ? labos.vers(url) : url, ...r); }; }
   const N = W.navigator; if (N && typeof N.sendBeacon === 'function') { const b = N.sendBeacon.bind(N); try { N.sendBeacon = (url, d) => { if (avis(url, 'POST') !== 'passe') { retenir(url, 'POST'); return false; } return b(url, d); }; } catch (e) { /* */ } }
   for (const nom of ['WebSocket', 'EventSource']) { const K = W[nom]; if (typeof K !== 'function') continue; try { W[nom] = new Proxy(K, { construct(T, args) { if (avis(args[0], 'POST') !== 'passe') throw retenir(args[0], nom); return new T(...args); } }); } catch (e) { /* */ } }
 
+  if (labos) labos.brancher(sonde || (async (url, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await f(url, { headers: { Accept: 'application/json' }, credentials: 'omit', redirect: 'error', signal: c.signal }); return { status: r.status, data: await r.text() }; } finally { clearTimeout(t); } }));
   return {
     ouvert: () => ouverte, regler(v) { ouverte = !!v && !ferme; return ouverte; },
     /** les adresses de tes boxions : jamais le labo, même chez lui */

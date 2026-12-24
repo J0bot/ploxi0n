@@ -8,6 +8,11 @@
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 import { versionDite } from './magasin.js';
 export const NOUVEAUTES = [
+  { v: '2.2.1', titre: 'Le labo est de retour', points: [
+    '⬡ Le labo se rallume d\'un geste ; ce que tu as écrit pendant la coupure reste là, et part chez lui',
+    '⟷ Si labo.j0bot.ch tombe, un autre labo de xerboxion.org prend le relais, et reçoit tout ce que garde ce téléphone',
+    '◉ Un labo de secours qui ne te connaît pas ne te déconnecte jamais',
+    '⚙ › Réseau : quels labos répondent, et lequel sert' ] },
   { v: '2.2.0', titre: 'Tout est branché', points: [
     '▦ Agenda : tes rendez-vous et tes rappels, ceux du téléphone ; il propose le réveil de demain, et nourrit le widget sans le labo',
     '▤ Le Scanner lit une feuille de papier, la traduit, en fait un PDF, l\'imprime ; il traduit une étiquette et détoure un objet. La Galerie détoure aussi',

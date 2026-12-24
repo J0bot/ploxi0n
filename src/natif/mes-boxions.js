@@ -13,7 +13,8 @@ const ilYa = (ms) => (ms < 90e3 ? 'à l\'instant' : ms < 5400e3 ? 'il y a ' + Ma
 
 /**
  * requete({ methode, url, headers, corps, delai }) → { status, texte } : le HTTP natif SANS le jeton du labo.
- * labo = { actif(), connecte(), appel(m, chemin, corps, o), compte() → nom } ou null.
+ * labo = { actif(), connecte(), appel(m, chemin, corps, o), compte() → nom } ou null ; (2.2.1) + labos (src/natif/labos.js : qui sert en ce moment), appelA(origine, m, chemin,
+ *        corps, o), coupe() (un compte est là, mais la personne a coupé le labo), depuis() → quand ce compte s'est connecté ici.
  */
 export function creerMesBoxions({ W = globalThis.window, boxion, requete, labo = null, enLigne = () => W.navigator.onLine !== false, maintenant = () => Date.now(), scanner = null, vibrer = () => {}, periode = 15 * 60e3, boite = () => null, savoir = null }) {
   let miens = []; const cles = new Map(), abonnes = new Set(); let dernier = 0, minuteur = 0;
@@ -33,19 +34,29 @@ export function creerMesBoxions({ W = globalThis.window, boxion, requete, labo =
   const idLabo = () => 'labo-' + (String((labo.compte && labo.compte()) || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 30) || 'moi');
   const liste = () => [
     ...miens.map((b) => ({ id: b.id, nom: b.nom, tout: true, pret: enLigne, empreinte: () => sha256(cles.get(b.id)), appel: (m, c, x, o) => { const cle = cles.get(b.id); return chemins.parler(b, cle, (u) => appel(u, cle, m, c, x, o), () => { garder().catch(() => {}); prevenir(); }); } })),
-    ...(labo && labo.connecte() ? [{ id: idLabo(), nom: 'le labo', tout: false, pret: labo.actif, connecte: labo.connecte, appel: labo.appel }] : []),
+    // ⬡ (2.2.1, RS-7 : « ça utilise un autre labo de xerboxion.org mais garde toutes les données similaires ») un seul labo, dont le serveur peut changer : le remplaçant reçoit ce que garde ce téléphone, le premier aussi à son retour
+    ...(labo && labo.connecte() ? [{ id: idLabo(), nom: 'le labo' + (labo.labos && labo.labos.courant() !== labo.labos.liste()[0] ? ' (' + new URL(labo.labos.courant()).host + ')' : ''), tout: false, pret: labo.actif, connecte: labo.connecte, appel: labo.appel, ...(labo.labos ? { serveur: labo.labos.courant } : {}) }] : []),
   ];
-  const redondance = creerRedondance({ boxion, boxions: liste, maintenant, surEtat: () => prevenir() });
+  const redondance = creerRedondance({ boxion, boxions: liste, coupes: () => (labo && labo.coupe && labo.coupe() ? [{ id: idLabo() }] : []), maintenant, surEtat: () => prevenir() });
   function prevenir() { for (const f of abonnes) { try { f(); } catch (e) { /* */ } } }
   const garder = () => boxion.put('redon', 'boxions', miens.map(({ id, nom, url, autres, bonne, prouve }) => ({ id, nom, url, ...(autres && autres.length ? { autres } : {}), ...(bonne ? { bonne } : {}), ...(prouve ? { prouve: true } : {}) })));
 
+  /** (2.2.1) d'autres comptes sont passés par ce téléphone : ce qui a été écrit avant celui-ci est peut-être à eux, ça ne part pas chez lui */
+  const depuisQuand = async (b) => ((await boxion.list('redon', { prefix: 'adopte:labo-' })).some((x) => x.key !== 'adopte:' + b.id) && labo.depuis ? await labo.depuis() : 0);
   /** la mise à jour depuis l'app à un seul boxion : ce que ce compte avait ici est à lui ; ce qui attendait le labo l'attend toujours. Une fois par compte. */
   async function adopterLabo() {
     const b = liste().find(x => !x.tout); if (!b || await boxion.get('redon', 'adopte:' + b.id)) return;
     const file = await boxion.list('boxion-a-pousser').catch(() => []);
-    await redondance.adopter(b);
+    await redondance.adopter(b, { depuis: await depuisQuand(b) });
     for (const { key } of file) { const a = await boxion.get('boxion-a-pousser', key); if (a && a.ns && a.key) await redondance.remettreEnFile(b, a.ns, a.key); await boxion.del('boxion-a-pousser', key); }
     await boxion.put('redon', 'adopte:' + b.id, { le: maintenant() });
+  }
+  /** (2.2.1) le labo rallumé, le même compte : ce qui a été écrit, changé ou effacé ici pendant la coupure part chez lui. Sinon l'app le cacherait, puisque le labo ne le connaît pas */
+  async function rejoindre() { await pret; const b = liste().find((x) => !x.tout); if (b) await redondance.adopter(b, { depuis: await depuisQuand(b) }); return accorder({ fort: true }); }
+  /** (2.2.1) ⚙ › Réseau, « vérifier » : les autres labos sont-ils une vraie autre machine, et connaissent-ils ce compte ? Notre dernière marque se lit chez eux, ou pas */
+  async function comparerLabos() {
+    const L = labo && labo.labos; if (!L || !labo.connecte() || !labo.actif()) return; const x = await redondance.marque(idLabo()), ici = L.courant(); if (!x) return;
+    await Promise.all(L.liste().filter((o) => o !== ici).map(async (o) => { if (!(await L.vivant(o))) return; try { const r = await labo.appelA(o, 'GET', '/px/boxion/load?ns=ploxi0n&key=' + x.key, null, { delai: 6000 }), d = r.data && (r.data.item || r.data); L.noter(o, r.status === 401 || r.status === 403 ? 'refus' : r.status !== 200 ? '' : d && d.data && d.data.m === x.m ? 'meme' : 'autre'); } catch (e) { /* il vient de tomber */ } }));
   }
   /** tout remettre d'accord ; fort : reparler tout de suite à ceux qu'on laissait tranquilles */
   async function accorder({ fort = false } = {}) { await pret; if (!enLigne()) return null; dernier = maintenant(); if (fort) redondance.reveiller(); await adopterLabo().catch(() => {}); for (const b of miens) if (!(maintenant() - (b.vuLe || 0) < 6 * 3600e3)) decouvrir(b); return redondance.reconcilierTout().finally(prevenir); }
@@ -132,7 +143,7 @@ export function creerMesBoxions({ W = globalThis.window, boxion, requete, labo =
   /** 🔔 (2.2.0) pour la sonnette du téléphone, app fermée : l'adresse qui marche partout (https), sinon par le VPN, sinon à la maison ; en http, seulement un boxion qui sait
    *  prouver qui il est (le natif lui demande avant de donner la clé) ; null : aucune adresse sûre */
   const lien = async () => { await pret; const b = miens[0]; if (!b) return null; const l = [b.bonne || b.url, b.url, ...(b.autres || [])], url = l.find((u) => /^https:/.test(u)) || (b.prouve ? l.find((u) => sorteDe(u) === 'par le VPN') || l[0] : null); return url ? { url, cle: cles.get(b.id) } : null; };
-  return { pret, liste, lien, ecouter: (f) => { abonnes.add(f); return () => abonnes.delete(f); }, redondance, adresses: () => miens.flatMap(b => [b.url, ...(b.autres || [])]), ajouter, retirer, accorder, demarrer, html, brancher, arreter: () => W.clearInterval(minuteur),
+  return { pret, liste, lien, ecouter: (f) => { abonnes.add(f); return () => abonnes.delete(f); }, redondance, adresses: () => miens.flatMap(b => [b.url, ...(b.autres || [])]), ajouter, retirer, accorder, rejoindre, comparerLabos, demarrer, html, brancher, arreter: () => W.clearInterval(minuteur),
     /** y a-t-il au moins un endroit où garder (un boxion à soi, ou le labo connecté) ? */
     actif: () => miens.length > 0 || !!(labo && labo.actif()),
     /** la forme d'avant (les quatre routes), pour ceux qui l'appellent directement : les tsoins qui remontent */

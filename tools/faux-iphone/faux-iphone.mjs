@@ -53,6 +53,7 @@ let page = null, mouvementMinuteur = null;
 const DONNEES = path.join(RACINE, 'tests/donnees');
 const SOUS = ['social', 'chat', 'carte', 'amis', 'profil', 'idee', 'atelier'];
 const sousBundle = (id) => `window.jOSApps=window.jOSApps||{};window.jOSApps[${JSON.stringify(id)}]={manifest:{id:${JSON.stringify(id)},name:${JSON.stringify(id)}},mount(h){h.innerHTML='<div style="padding:16px;color:#cfe">◇ le ploxion <b>${id}</b>, installé à la demande</div>';return{unmount(){h.innerHTML=''}}}};`;
+const fauxLabo = (o, methode) => { const u = new URL(o.url), f = (globalThis.fauxLabos || {})[u.origin]; return f ? f(o, u, String(methode || 'GET').toUpperCase()) : null; };
 function laboFaux(url) {
   const r = (status, data, type = 'text/html') => ({ status, data, headers: { 'Content-Type': type }, url });
   const u = new URL(url);
@@ -219,8 +220,10 @@ const natif = {
   // (0.80) les mises à jour : le labo répond « 304, pas changé » pour un app.js
   // (0.81) le labo simulé pour les ploxions composés (le vrai ultimate-social, ses onglets) et le wiki (le vrai article « xerboxion »)
   // (2.0.10) globalThis.fauxLaboMort = true : le labo éteint, comme depuis le 22.12 (503)
-  CapacitorHttp: { get: (o) => (globalThis.fauxLaboMort && /j0bot\.ch|xerboxion\.org/.test(o.url) ? { status: 503, data: '<html>Service Unavailable</html>', headers: {}, url: o.url } : laboFaux(o.url)),
+  // ⬡ (2.2.1) globalThis.fauxLabos = { 'https://labo.j0bot.ch': async (o, u) => réponse | null, … } : plusieurs labos, chacun ses documents, qu'on tue à volonté (parcours-labos)
+  CapacitorHttp: { get: (o) => fauxLabo(o, 'GET') || (globalThis.fauxLaboMort && /j0bot\.ch|xerboxion\.org/.test(o.url) ? { status: 503, data: '<html>Service Unavailable</html>', headers: {}, url: o.url } : laboFaux(o.url)),
     request: (o) => { const u = new URL(o.url);
+    { const l = fauxLabo(o, o.method); if (l) return l; }
     if (globalThis.fauxLaboMort && /(^|\.)(j0bot\.ch|xerboxion\.org)$/.test(u.hostname)) return { status: 503, data: '<html>Service Unavailable</html>', headers: {}, url: o.url };
     // ⬡ (2.0.3) un boxion servi pour de vrai sur cette machine (tools/boxion/servir-faux.mjs, ou un vrai boxion-kv) : une vraie requête, avec son délai
     if (u.hostname === '127.0.0.1') return fetch(o.url, { method: o.method, headers: o.headers, body: o.data == null ? undefined : JSON.stringify(o.data), signal: AbortSignal.timeout(o.readTimeout || 8000) }).then(async (r) => ({ status: r.status, data: await r.text(), headers: Object.fromEntries(r.headers), url: o.url }));

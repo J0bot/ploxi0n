@@ -9,8 +9,8 @@
 //      REMPLACÉE par celle d'un autre appareil est gardée aussi (les dernières de chaque document) : rien ne dit que l'autre avait vu la nôtre.
 //   3. UN BOXION MORT NE FAIT ATTENDRE QU'UNE FOIS (le disjoncteur) : ensuite on ne lui parle plus pendant 15 s, 30 s… 5 min au plus.
 //   4. UNE ABSENCE N'EST PAS UNE SUPPRESSION. On la croit seulement si ce boxion avait bien notre version, et s'il est toujours LE MÊME :
-//      chacun garde un témoin (ploxi0n/temoin : un numéro au hasard, et un compteur qui ne fait que monter). Témoin absent ou changé = boxion
-//      vidé ou remplacé ; compteur qui recule = une vieille sauvegarde restaurée : dans les deux cas, on lui rend tout ce qu'il devait avoir.
+//      chaque téléphone y laisse une marque au hasard (ploxi0n/temoin-<téléphone>), neuve à chaque accord. Marque absente ou différente = boxion vidé,
+//      remplacé, une vieille sauvegarde, ou un autre serveur au même nom : on lui rend tout ce qu'il devait avoir.
 //   5. UNE CLÉ NE VA QU'À SON BOXION. Le jeton du labo n'est jamais envoyé ailleurs, ni l'inverse.
 //
 // Une « base » par boxion et par document : l'empreinte de la dernière version que lui et nous avions en commun. C'est elle qui dit QUI a
@@ -21,6 +21,8 @@
 
 const NS_BOX = (ns) => 'box:' + ns;
 export const TEMOIN = { ns: 'ploxi0n', key: 'temoin' };
+/** les témoins (celui d'avant la 2.2.1, et un par téléphone) ne sont à montrer à personne */
+export const estTemoin = (ns, key) => ns === TEMOIN.ns && /^temoin(-|$)/.test(String(key || ''));
 export const CORBEILLE_MAX = 300, AVANT_PAR_DOC = 10, AVANT_MAX = 400, AVANT_GROS = 200e3;   // un gros document (plus de 200 Ko) ne garde que ses 2 dernières versions
 
 /** le nettoyage des noms que fait le serveur (PHP et Rust, à l'identique) : « carte é » et « carte__ » sont le même document chez lui */
@@ -57,8 +59,11 @@ export function adresseBoxion(texte, { ici = '' } = {}) {
  *   tout  : true = ton boxion à toi, il reçoit tout ce que ce téléphone garde ; false = un compte sur un serveur partagé (le labo) : seulement
  *           ce qui vient de ce compte, ou ce qu'on écrit pendant qu'on y est connecté (jamais les données de quelqu'un d'autre).
  *   pret(): a-t-on le droit de lui parler maintenant (en ligne, connecté) ?
+ *   serveur() : (2.2.1) qui répond sous ce nom en ce moment (le labo peut changer de machine, src/natif/labos.js). Il change : rien de ce qu'on croyait savoir ne
+ *           tient avant d'avoir revu le témoin.
+ * coupes() → [{ id }] : (2.2.1) les serveurs que la personne a coupés ; ce qu'elle écrit est mis de côté pour eux, et part le jour où elle les rallume.
  */
-export function creerRedondance({ boxion, boxions = () => [], maintenant = () => Date.now(), delai = 6000, hasard = () => Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), surEtat = () => {} }) {
+export function creerRedondance({ boxion, boxions = () => [], coupes = () => [], maintenant = () => Date.now(), delai = 6000, hasard = () => Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), surEtat = () => {} }) {
   const sante = new Map();   // id → { pannes, jusqua, vu, refus, erreur }
   const sd = (b) => { if (!sante.has(b.id)) sante.set(b.id, { pannes: 0, jusqua: 0, vu: 0, refus: false, erreur: '', temoin: false }); return sante.get(b.id); };
   const enc = encodeURIComponent;
@@ -67,12 +72,13 @@ export function creerRedondance({ boxion, boxions = () => [], maintenant = () =>
 
   // ---- parler à un boxion : un délai toujours, et une réponse qui n'a pas la forme du contrat est une PANNE (un portail Wi-Fi, un domaine repris) ----
   async function parler(b, methode, chemin, corps, forme, ms = delai) {
-    const s = sd(b); let r, t = 0;
+    const s = sd(b), o = b.serveur ? b.serveur() : ''; let r, t = 0;
     try {
       r = await Promise.race([b.appel(methode, chemin, corps, { delai: ms }), new Promise((_, ko) => { t = setTimeout(() => ko(erreurDe('délai')), ms + 500); })]);
       if (!r || !(r.status >= 200 && r.status < 300)) { const e = erreurDe('HTTP ' + (r && r.status)); e.status = r && r.status; e.data = r && r.data; throw e; }
       if (!r.data || typeof r.data !== 'object' || !forme(r.data)) throw erreurDe('réponse inattendue');
     } catch (e) {
+      if (b.serveur && b.serveur() !== o) { s.temoin = false; throw erreurDe('un autre serveur a pris le relais'); }   // pas une panne : on recommence avec lui, témoin d'abord
       s.erreur = String((e && e.message) || e).slice(0, 120);
       if (e && [409, 413, 422].includes(e.status)) throw e;   // il est vivant : c'est ce document qu'il refuse
       s.refus = !!e && (e.status === 401 || e.status === 403); s.pannes++; s.temoin = false;
@@ -80,6 +86,7 @@ export function creerRedondance({ boxion, boxions = () => [], maintenant = () =>
       try { surEtat(); } catch (er) { /* */ }
       throw e;
     } finally { clearTimeout(t); }
+    if (b.serveur && b.serveur() !== o) { s.temoin = false; throw erreurDe('un autre serveur a pris le relais'); }   // on ne sait plus lequel des deux a répondu
     const revient = s.pannes > 0 || !s.vu; Object.assign(s, { pannes: 0, jusqua: 0, vu: maintenant(), refus: false, erreur: '' });
     if (revient) try { surEtat(); } catch (er) { /* */ }
     return r.data;
@@ -96,7 +103,7 @@ export function creerRedondance({ boxion, boxions = () => [], maintenant = () =>
   const baseDe = (b, c) => boxion.get(NB(b), c), poserBase = (b, c, v) => (v ? boxion.put(NB(b), c, v) : boxion.del(NB(b), c));
   const attend = (b, c) => boxion.get(NF(b), c), sortir = (b, c) => boxion.del(NF(b), c);
   /** op « del » : h = l'empreinte de la version effacée. On n'efface chez lui que CELLE-LÀ, jamais une autre qu'on n'aurait pas vue */
-  const enFile = (b, ns, key, op = 'save', h = null) => boxion.put(NF(b), cleDe(ns, key), { ns, key, op, ...(op === 'del' ? { h } : {}), le: maintenant() });
+  const enFile = (b, ns, key, op = 'save', h = null, doux = false) => boxion.put(NF(b), cleDe(ns, key), { ns, key, op, ...(op === 'del' ? { h } : {}), ...(doux ? { doux } : {}), le: maintenant() });
   const localDe = (ns, key) => boxion.get(NS_BOX(ns), key);
   /** la version que ce boxion et nous avons en commun : son empreinte, la date qu'il lui a donnée, où en était son compteur */
   const commun = (b, c, ns, key, h, s) => poserBase(b, c, { ns, key, h, s: s || null, n: sd(b).n || 0 });
@@ -112,7 +119,7 @@ export function creerRedondance({ boxion, boxions = () => [], maintenant = () =>
   }
   async function ecrireIci(ns, key, doc) { await boxion.del('redon-effaces', cleDe(ns, key)); await boxion.put(NS_BOX(ns), key, { ...doc, ns, key }); boxion.put('box-index', String(ns), 1).catch(() => {}); }
   /** les autres boxions qui doivent recevoir ce qu'on vient d'apprendre */
-  async function auxAutres(b, ns, key, op, h) { for (const a of boxions()) if (a.id !== b.id && (a.tout || await baseDe(a, cleDe(ns, key)))) await enFile(a, ns, key, op, h); }
+  async function auxAutres(b, ns, key, op, h) { for (const a of boxions()) if (a.id !== b.id && (a.tout || await baseDe(a, cleDe(ns, key)))) await enFile(a, ns, key, op, h); for (const a of coupes()) if (await baseDe(a, cleDe(ns, key))) await enFile(a, ns, key, op, h); }
 
   // deux verrous : « ce document, ici » (jamais de réseau dedans) et « ce document, chez ce boxion » (une lecture et un envoi qui se croisent ne se
   // marchent pas dessus ; un boxion mort ne bloque pas les autres). Toujours pris dans cet ordre : chez lui, puis ici.
@@ -120,26 +127,34 @@ export function creerRedondance({ boxion, boxions = () => [], maintenant = () =>
   function seul(c, f) { const p = (verrous.get(c) || Promise.resolve()).catch(() => {}).then(f); verrous.set(c, p); p.catch(() => {}).finally(() => { if (verrous.get(c) === p) verrous.delete(c); }); return p; }
 
   // ---- LE TÉMOIN : est-ce toujours le même boxion ? sinon tout ce qu'il devait avoir repart en file ----
-  const temoinsEnCours = new Map();
+  // (2.2.1) chaque téléphone a le sien (ploxi0n/temoin-<ce téléphone>), et y laisse une MARQUE au hasard, neuve à chaque battement. On ne retrouve pas exactement la dernière :
+  // ce n'est pas la suite de ce boxion-là (vidé, remplacé, une vieille sauvegarde, une copie de sa base restée de côté). Un compteur ne suffisait pas : il monte aussi chez une copie.
+  const temoinsEnCours = new Map(), ou = (b) => (b.serveur ? b.serveur() : '');
+  let nomIci = null; const cleTemoin = () => nomIci || (nomIci = (async () => { let x = await boxion.get('redon', 'tel'); if (!x) { x = assainir(hasard(), 10); await boxion.put('redon', 'tel', x); } return TEMOIN.key + '-' + x; })());
   /** frais : on ne se fie pas à la dernière vérification (une absence est en jeu : il a pu être vidé il y a une seconde) */
   function verifierTemoin(b, { frais = false } = {}) {
-    if (sd(b).temoin && !frais) return Promise.resolve(true);
+    if (sd(b).temoin && !frais && sd(b).ou === ou(b)) return Promise.resolve(true);
     if (!temoinsEnCours.has(b.id)) temoinsEnCours.set(b.id, lireTemoin(b).finally(() => temoinsEnCours.delete(b.id)));
     return temoinsEnCours.get(b.id);
   }
-  const ecrireTemoin = (b, id, n) => parler(b, 'POST', '/px/boxion/save', { ns: TEMOIN.ns, key: TEMOIN.key, name: 'le témoin de ploxi0n', data: { id, n, le: new Date(maintenant()).toISOString() } }, (x) => x.ok === true);
-  async function lireTemoin(b) {
-    const s = sd(b), connu = await boxion.get('redon', 'temoin:' + b.id), t = await lireDe(b, TEMOIN.ns, TEMOIN.key), d = (t && t.data) || {};
-    let id = typeof d.id === 'string' ? d.id : null, n = +d.n || 0;
-    if (!id) { id = hasard(); n = 1; await ecrireTemoin(b, id, n); }
-    if (connu && (connu.id !== id || n < connu.n)) {   // un autre boxion, vidé, ou une vieille sauvegarde : tout ce qu'il devait avoir repart
-      for (const { key: c } of await boxion.list(NB(b))) { const x = await baseDe(b, c); if (x && !(await attend(b, c)) && await localDe(x.ns, x.key)) await enFile(b, x.ns, x.key); await poserBase(b, c, null); }
-    }
-    if (!connu || connu.id !== id || connu.n !== n) await boxion.put('redon', 'temoin:' + b.id, { id, n, le: maintenant() });
-    s.id = id; s.n = n; s.temoin = true; return true;
+  /** une marque neuve chez lui : tout ce qui a été copié AVANT pourra être cru effacé, si un jour il manque. L'essai est noté d'abord : si la réponse se perd en route, on la reconnaîtra */
+  async function marquer(b) {
+    const s = sd(b), K = await cleTemoin(), connu = await boxion.get('redon', 'temoin:' + b.id), neuf = { m: hasard(), n: (s.n || 0) + 1 };
+    if (connu && connu.m) await boxion.put('redon', 'temoin:' + b.id, { ...connu, essai: neuf });
+    await parler(b, 'POST', '/px/boxion/save', { ns: TEMOIN.ns, key: K, name: 'le témoin de ploxi0n', data: { ...neuf, le: new Date(maintenant()).toISOString() } }, (x) => x.ok === true);
+    await boxion.put('redon', 'temoin:' + b.id, { ...neuf, le: maintenant() }); s.n = neuf.n;
   }
-  /** le compteur monte : tout ce qui a été copié AVANT ce battement pourra être cru effacé, si un jour il manque */
-  async function battre(b) { const s = sd(b); await ecrireTemoin(b, s.id, s.n + 1); s.n++; await boxion.put('redon', 'temoin:' + b.id, { id: s.id, n: s.n, le: maintenant() }); }
+  /** le témoin d'avant la 2.2.1 (un numéro et un compteur, communs à tous les téléphones) : cru une dernière fois, pour ne pas tout renvoyer à la mise à jour */
+  async function dAvant(b, connu) { if (!connu.id) return false; const t = await lireDe(b, TEMOIN.ns, TEMOIN.key), d = (t && t.data) || {}; return d.id === connu.id && (+d.n || 0) >= connu.n; }
+  async function lireTemoin(b) {
+    const s = sd(b), o = ou(b), connu = await boxion.get('redon', 'temoin:' + b.id), t = await lireDe(b, TEMOIN.ns, await cleTemoin()), m = (t && t.data && t.data.m) || null;
+    const suite = !connu ? null : connu.m ? (m === connu.m ? connu : connu.essai && m === connu.essai.m ? connu.essai : null) : await dAvant(b, connu) ? { n: connu.n } : null;
+    if (connu && !suite) for (const { key: c } of await boxion.list(NB(b))) { const x = await baseDe(b, c); if (x && !(await attend(b, c)) && await localDe(x.ns, x.key)) await enFile(b, x.ns, x.key); await poserBase(b, c, null); }
+    s.n = suite ? suite.n : (connu && connu.n) || 0;
+    if (!suite || !suite.m) await marquer(b); else if (suite !== connu) await boxion.put('redon', 'temoin:' + b.id, { m: suite.m, n: suite.n, le: maintenant() });
+    s.ou = o; s.temoin = true; return true;
+  }
+  async function battre(b) { await verifierTemoin(b, { frais: true }); await marquer(b); }
 
   const chezLui = (b, c, f) => seul(b.id + ' ' + c, f);
   /** lire chez lui, et appliquer la règle ; une absence n'est crue qu'après un témoin tout frais */
@@ -190,7 +205,7 @@ export function creerRedondance({ boxion, boxions = () => [], maintenant = () =>
     const R = await lireDe(b, ns, key);
     if (f.op === 'del' && !(await localDe(ns, key))) {
       const hR = R ? empreinte(R.data) : null;
-      if (R && f.h && hR !== f.h && !(base && base.h === hR)) { await sortir(b, c); await integrer(b, ns, key, R); return false; }   // une version qu'on n'a jamais vue : la modification gagne sur l'effacement
+      if (R && f.h && hR !== f.h && !(base && base.h === hR)) { await sortir(b, c); if (!f.doux) await integrer(b, ns, key, R); return false; }   // une version qu'on n'a jamais vue : la modification gagne sur l'effacement
       if (R && !f.h) await jeter({ ...R, ns, key }, 'effacé sans l\'avoir lu', b);
       if (R) await parler(b, 'POST', '/px/boxion/del', { ns, key }, (x) => x.ok === true);
       await poserBase(b, c, null); await sortir(b, c); return true;
@@ -243,6 +258,7 @@ export function creerRedondance({ boxion, boxions = () => [], maintenant = () =>
       const d = { ns, key, name: String(name || key).slice(0, 160), data: data === undefined ? null : data, savedAt: new Date(Math.min(t, maintenant() + 864e5)).toISOString() };
       await ecrireIci(ns, key, d);
       for (const b of boxions()) if (b.tout || (b.connecte ? b.connecte() : b.pret())) await enFile(b, ns, key);
+      for (const b of coupes()) await enFile(b, ns, key);
       return d;
     });
     if (!attendre) { partout(c).catch(() => {}); return { ok: true, item: doc, savedAt: doc.savedAt, copies: 0 }; }
@@ -252,7 +268,7 @@ export function creerRedondance({ boxion, boxions = () => [], maintenant = () =>
   }
   async function effacer(ns, key, { attendre = true } = {}) {
     const c = cleDe(ns, key);
-    await seul(c, async () => { const L = await localDe(ns, key), h = L ? empreinte(L.data) : null; await boxion.del(NS_BOX(ns), key); if (h) { await boxion.put('redon-effaces', c, { ns, key, h, le: maintenant() }); await garderAuPlus('redon-effaces', '', 2000); } for (const b of boxions()) { if (b.tout || await baseDe(b, c) || (b.connecte ? b.connecte() : b.pret())) await enFile(b, ns, key, 'del', h); } });
+    await seul(c, async () => { const L = await localDe(ns, key), h = L ? empreinte(L.data) : null; await boxion.del(NS_BOX(ns), key); if (h) { await boxion.put('redon-effaces', c, { ns, key, h, le: maintenant() }); await garderAuPlus('redon-effaces', '', 2000); } for (const b of boxions()) { if (b.tout || await baseDe(b, c) || (b.connecte ? b.connecte() : b.pret())) await enFile(b, ns, key, 'del', h); } for (const b of coupes()) await enFile(b, ns, key, 'del', h); });
     const p = partout(c); if (attendre) await p; else p.catch(() => {});
     return { ok: true };
   }
@@ -260,7 +276,7 @@ export function creerRedondance({ boxion, boxions = () => [], maintenant = () =>
   async function lister(ns) {
     const tous = boxions(), vus = new Map(), ajouter = (it) => { const c = cleDe(it.ns, it.key), x = vus.get(c); if (!x || String(it.savedAt || '') > String(x.savedAt || '') || it.ici) vus.set(c, { ...(x || {}), ...it }); };
     let entendu = false, premier; const pause = (ms) => new Promise(ok => setTimeout(ok, ms)), unRepond = new Promise(ok => { premier = ok; });
-    const demandes = Promise.all(tous.filter(joignable).map(async (b) => { try { const d = await parler(b, 'GET', '/px/boxion/list' + (ns ? '?ns=' + enc(ns) : ''), null, (x) => Array.isArray(x.items), delai * 3); entendu = true; premier(); for (const it of d.items) if (!(it.ns === TEMOIN.ns && it.key === TEMOIN.key)) ajouter(it); } catch (e) { /* les autres, et le téléphone */ } }));
+    const demandes = Promise.all(tous.filter(joignable).map(async (b) => { try { const d = await parler(b, 'GET', '/px/boxion/list' + (ns ? '?ns=' + enc(ns) : ''), null, (x) => Array.isArray(x.items), delai * 3); entendu = true; premier(); for (const it of d.items) if (!estTemoin(it.ns, it.key)) ajouter(it); } catch (e) { /* les autres, et le téléphone */ } }));
     await Promise.race([demandes, unRepond.then(() => pause(1500)), pause(delai)]);   // un mort ne fait pas attendre la liste des vivants
     const espaces = ns ? [String(ns)] : (await boxion.list('box-index')).map(x => x.key), perso = !entendu || tous.some(b => b.tout);
     for (const n of espaces) for (const { key } of await boxion.list(NS_BOX(n))) {
@@ -285,14 +301,26 @@ export function creerRedondance({ boxion, boxions = () => [], maintenant = () =>
       res.lus++;
       await chezLui(b, c, () => relire(b, n, key));   // absent de la liste ne suffit pas : on le demande
     }
+    // (2.2.1) effacé ici pendant qu'il était coupé, ou revenu avec lui : la même version, plus vieille que l'effacement. Une version qu'on n'a jamais vue ne bouge pas (doux)
+    for (const { key: c } of await boxion.list('redon-effaces')) { const it = chez.get(c); if (!it || await attend(b, c)) continue; const x = await boxion.get('redon-effaces', c); if (x && x.h && Date.parse(it.savedAt || '') <= x.le && !(await localDe(x.ns, x.key))) await enFile(b, x.ns, x.key, 'del', x.h, true); }
     res.envoyes = await pousser(); if (joignable(b)) await battre(b); return res;
   }
   async function reconcilierTout() { const r = {}; await Promise.all(boxions().map(async (b) => { try { r[b.id] = await reconcilier(b); } catch (e) { r[b.id] = null; } })); return r; }
 
   return {
     charger, enregistrer, effacer, lister, pousser, reconcilier, reconcilierTout,
-    /** ce que ce téléphone garde déjà appartient à ce compte (la mise à jour depuis l'app à un seul boxion, une fois) */
-    async adopter(b) { for (const { key: n } of await boxion.list('box-index')) for (const { key } of await boxion.list(NS_BOX(n))) { const c = cleDe(n, key); if (!(await baseDe(b, c))) await poserBase(b, c, { ns: n, key, h: '?' }); } },
+    /** ce que ce téléphone garde déjà appartient à ce compte (la mise à jour depuis l'app à un seul boxion, une fois ; et le labo rallumé). depuis : seulement ce qui a été
+     *  écrit après ce moment (plusieurs comptes sont passés par ce téléphone). Ce que le compte avait déjà, et qui a changé ici entre-temps, part aussi */
+    async adopter(b, { depuis = 0 } = {}) {
+      for (const { key: n } of await boxion.list('box-index')) for (const { key } of await boxion.list(NS_BOX(n))) {
+        const c = cleDe(n, key), x = await baseDe(b, c); if (await attend(b, c)) continue; const L = await localDe(n, key); if (!L) continue;
+        if (!x) { if (!depuis || Date.parse(L.savedAt || '') >= depuis) await poserBase(b, c, { ns: n, key, h: '?' }); } else if (x.key === key && x.h !== '?' && x.h !== empreinte(L.data)) await enFile(b, n, key);
+      }
+    },
+    /** le nom du témoin de ce téléphone, chez tous ses boxions */
+    monTemoin: cleTemoin,
+    /** la dernière marque laissée chez ce boxion : un autre serveur qui l'a aussi est le même, sous un autre nom */
+    marque: async (id) => { const x = await boxion.get('redon', 'temoin:' + id); return x && x.m ? { key: await cleTemoin(), m: x.m } : null; },
     /** ce qui attendait déjà un boxion (la file d'avant la 2.0.3) */
     remettreEnFile: (b, ns, key) => enFile(b, ns, key),
     async oublier(id) { for (const ns of ['redon-base:' + id, 'redon-file:' + id]) for (const { key } of await boxion.list(ns)) await boxion.del(ns, key); await boxion.del('redon', 'temoin:' + id); sante.delete(id); },

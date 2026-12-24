@@ -9,23 +9,26 @@ const LOCAL = /^\/(assets|ploxions|bions|vendor|icons|marketplace|fonts|coeur|_c
 // AppMediaController) — une vidéo se lit en flux dans le lecteur natif d'iOS, une image sans détour ; gardée 90 min.
 const COMPTE = /^\/(px\/boxion\/file\/[^/?#]+$|fs\/read\?path=|chaoxion\/read\?path=)/;   // (0.99.71) les sons du compte
 const SIGNABLE = /^\/(fs\/read\?path=|chaoxion\/read\?path=|coord\/img\/\d+$|coord\/piece\/\d+$)/;
-export function installerImages({ W = globalThis.window, source = 'https://labo.j0bot.ch', avecJeton = null, signer = null, octets = null, media = null, permet = () => true } = {}) {
+export function installerImages({ W = globalThis.window, source = 'https://labo.j0bot.ch', avecJeton = null, signer = null, octets = null, media = null, permet = () => true, labos = null } = {}) {
+  // (2.2.1) le labo qui sert en ce moment (src/natif/labos.js) : les images, les cadres et les scripts que la page charge elle-même y vont aussi
+  const ou = (u) => (labos ? labos.vers(u) : u), connue = (u) => (labos ? labos.canonique(u) : u), ailleurs = (u) => typeof u === 'string' && ou(u) !== u && !/[?&]signature=/.test(u);   // une adresse signée ne vaut que telle quelle
   const signees = new Map();   // chemin → { url, t }
   async function signee(chemin) {
-    const c = signees.get(chemin); if (c && Date.now() - c.t < 90 * 60000) return c.url;
-    const r = await signer([chemin]); const url = r && r[chemin]; if (url) signees.set(chemin, { url, t: Date.now() }); return url || null;
+    const chez = labos ? labos.courant() : ''; const c = signees.get(chemin); if (c && c.chez === chez && Date.now() - c.t < 90 * 60000) return c.url;
+    const r = await signer([chemin]); const url = r && r[chemin]; if (url) signees.set(chemin, { url, t: Date.now(), chez }); return url || null;
   }
   const D = W.document;
   // permet (2.0.4) : le mur du labo ; une adresse qui parle de toi (une tuile de carte, un fichier à toi) n'est même pas demandée
   const distant = (u) => typeof u === 'string' && u.startsWith('/') && !u.startsWith('//') && !LOCAL.test(u) && permet(source + u);
-  const abs = (u) => source + u;
+  const abs = (u) => ou(source + u);
   const essaye = new WeakSet();
   function img(el) {
     // (12.10, RS-7 : « le wiki s'ouvre pas ») un ploxion qui ENCADRE une page du site (<iframe src="/wiki">, calendar, notes, player…) :
     // dans l'app, « /wiki » = capacitor://localhost/wiki, qui n'existe pas → une page blanche. Même règle que les images : le site.
-    if (el.tagName === 'IFRAME') { const v = el.getAttribute('src'); if (distant(v)) el.setAttribute('src', abs(v)); return; }
+    if (el.tagName === 'IFRAME') { const v = el.getAttribute('src'); if (distant(v)) el.setAttribute('src', abs(v)); else if (ailleurs(v)) el.setAttribute('src', ou(v)); return; }
     for (const a of ['src', 'poster']) {
       const v = el.getAttribute(a);
+      if (ailleurs(v)) { el.setAttribute(a, ou(v)); continue; }
       if (!distant(v)) continue;
       if (signer && SIGNABLE.test(v)) {
         el.setAttribute('data-px-signe', v);
@@ -43,7 +46,7 @@ export function installerImages({ W = globalThis.window, source = 'https://labo.
     if (el.tagName === 'IMG' && avecJeton && !essaye.has(el)) {
       el.addEventListener('error', async () => {
         if (essaye.has(el)) return; essaye.add(el);
-        const s = el.getAttribute('src') || ''; if (!s.startsWith(source)) return;
+        const s = connue(el.getAttribute('src') || ''); if (!s.startsWith(source)) return;
         try { const d = await avecJeton(s); if (d) el.setAttribute('src', d); } catch (e) { /* introuvable pour de vrai */ }
       });
     }
@@ -86,12 +89,12 @@ export function installerImages({ W = globalThis.window, source = 'https://labo.
   function scripts() {
     const S = W.HTMLScriptElement && W.HTMLScriptElement.prototype, d = S && Object.getOwnPropertyDescriptor(S, 'src');
     if (d && d.set && d.get && !d.set.__pxScript) {
-      const poser = function (v) { return d.set.call(this, distant(v) ? abs(v) : v); }; poser.__pxScript = true;
+      const poser = function (v) { return d.set.call(this, distant(v) ? abs(v) : ou(v)); }; poser.__pxScript = true;
       Object.defineProperty(S, 'src', { configurable: true, enumerable: d.enumerable, get: d.get, set: poser });
     }
     const E = W.Element && W.Element.prototype, sa = E && E.setAttribute;
     if (sa && !sa.__pxScript) {
-      const nouveau = function (nom, v) { if (this && this.tagName === 'SCRIPT' && String(nom).toLowerCase() === 'src' && distant(v)) v = abs(v); return sa.call(this, nom, v); };
+      const nouveau = function (nom, v) { if (this && this.tagName === 'SCRIPT' && String(nom).toLowerCase() === 'src') v = distant(v) ? abs(v) : ou(v); return sa.call(this, nom, v); };
       nouveau.__pxScript = true; E.setAttribute = nouveau;
     }
   }

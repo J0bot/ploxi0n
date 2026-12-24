@@ -25,7 +25,9 @@ import { SOURCE } from '../marketplace/depot.js';
 
 const b64url = (octets) => btoa(String.fromCharCode(...octets)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-export function creerCompte({ W = globalThis.window, boxion, http, source = SOURCE }) {
+/** (2.2.1) labos (src/natif/labos.js) : la page de connexion s'ouvre chez le labo qui sert, et on garde qui a donné le jeton */
+export function creerCompte({ W = globalThis.window, boxion, http, source = SOURCE, labos = null }) {
+  const quiSert = () => (labos ? labos.courant() : source), chezQui = (o) => (o !== source ? { chez: o } : {});
   const natif = () => !!(W.Capacitor && W.Capacitor.isNativePlatform && W.Capacitor.isNativePlatform());
   let etat = { connecte: false }, verifier = null;
   const abonnes = new Set();
@@ -44,15 +46,16 @@ export function creerCompte({ W = globalThis.window, boxion, http, source = SOUR
     if (!x.identityToken) throw new Error('Apple n\'a pas donné de jeton');
     return { x, brut };
   }
-  async function poster(chemin, corps, jeton) {
-    const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+  /** ici : à ce labo-là et à aucun autre (un code, un jeton ne valent que chez celui qui les a donnés) */
+  async function poster(chemin, corps, jeton, ici = '') {
+    const headers = { 'Content-Type': 'application/json', Accept: 'application/json', ...(ici ? { 'X-Px-Labo': 'direct' } : {}) }, base = ici || source;
     if (jeton) headers.Authorization = 'Bearer ' + jeton;
     if (natif()) {
       const { CapacitorHttp } = await import('@capacitor/core');
-      const r = await CapacitorHttp.post({ url: source + chemin, headers, data: corps || {} });
+      const r = await CapacitorHttp.post({ url: base + chemin, headers, data: corps || {} });
       return { status: r.status, data: typeof r.data === 'string' ? JSON.parse(r.data || '{}') : r.data };
     }
-    const r = await W.fetch(source + chemin, { method: 'POST', headers, body: JSON.stringify(corps || {}) });
+    const r = await W.fetch(base + chemin, { method: 'POST', headers, body: JSON.stringify(corps || {}) });
     return { status: r.status, data: await r.json().catch(() => ({})) };
   }
 
@@ -65,7 +68,8 @@ export function creerCompte({ W = globalThis.window, boxion, http, source = SOUR
       const a = new Uint8Array(32); W.crypto.getRandomValues(a); verifier = b64url(a);
       await boxion.put('compte', 'verifier', verifier);   // l'app peut être tuée pendant le login
       const h = new Uint8Array(await W.crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-      const url = source + '/app/connexion?challenge=' + b64url(h) + '&retour=' + encodeURIComponent('ploxi0n://connexion');
+      const o = quiSert(); await boxion.put('compte', 'verifier-chez', o);
+      const url = o + '/app/connexion?challenge=' + b64url(h) + '&retour=' + encodeURIComponent('ploxi0n://connexion');
       if (natif()) { const { Browser } = await import('@capacitor/browser'); await Browser.open({ url, presentationStyle: 'popover' }); }
       else W.open(url, '_blank', 'noopener');
     },
@@ -73,10 +77,10 @@ export function creerCompte({ W = globalThis.window, boxion, http, source = SOUR
       if (natif()) { try { const { Browser } = await import('@capacitor/browser'); await Browser.close(); } catch (e) { /* déjà fermé */ } }
       const v = verifier || await boxion.get('compte', 'verifier');
       if (!code || !v) throw new Error('connexion interrompue : recommence');
-      const r = await poster('/api/app/jeton', { code, verifier: v });
+      const o = (await boxion.get('compte', 'verifier-chez')) || source, r = await poster('/api/app/jeton', { code, verifier: v }, null, o);
       await boxion.del('compte', 'verifier'); verifier = null;
       if (r.status !== 200 || !r.data.jeton) throw new Error((r.data && r.data.message) || 'connexion refusée');
-      await boxion.put('compte', 'courant', { jeton: r.data.jeton, compte: r.data.compte, le: new Date().toISOString() });
+      await boxion.put('compte', 'courant', { jeton: r.data.jeton, compte: r.data.compte, le: new Date().toISOString(), ...chezQui(o) }); if (labos) labos.compteChange();
       await boxion.append('tsoins', { kind: 'compte', action: 'connecter', palier: r.data.compte && r.data.compte.palier });
       etat = { connecte: true, ...r.data.compte }; signaler();
       return etat;
@@ -86,9 +90,9 @@ export function creerCompte({ W = globalThis.window, boxion, http, source = SOUR
     async connecterApple() {
       const { x, brut } = await jetonApple();
       const nom = [x.givenName, x.familyName].filter(Boolean).join(' ');
-      const rep = await poster('/api/app/apple', { identity_token: x.identityToken, nonce: brut, nom });
+      const o = quiSert(), rep = await poster('/api/app/apple', { identity_token: x.identityToken, nonce: brut, nom }, null, o);
       if (rep.status !== 200 || !rep.data.jeton) throw new Error((rep.data && rep.data.message) || 'connexion Apple refusée');
-      await boxion.put('compte', 'courant', { jeton: rep.data.jeton, compte: rep.data.compte, le: new Date().toISOString(), via: 'apple' });
+      await boxion.put('compte', 'courant', { jeton: rep.data.jeton, compte: rep.data.compte, le: new Date().toISOString(), via: 'apple', ...chezQui(o) }); if (labos) labos.compteChange();
       await boxion.append('tsoins', { kind: 'compte', action: 'connecter-apple', palier: rep.data.compte && rep.data.compte.palier });
       etat = { connecte: true, ...rep.data.compte }; signaler();
       return etat;
@@ -98,7 +102,7 @@ export function creerCompte({ W = globalThis.window, boxion, http, source = SOUR
     async lierApple({ fusionner = false } = {}) {
       const c = await boxion.get('compte', 'courant'); if (!c || !c.jeton) throw new Error('connecte-toi d\'abord avec ton compte labo.j0bot.ch');
       const { x, brut } = await jetonApple();
-      const rep = await poster('/api/app/apple/lier', { identity_token: x.identityToken, nonce: brut, fusionner }, c.jeton);
+      const rep = await poster('/api/app/apple/lier', { identity_token: x.identityToken, nonce: brut, fusionner }, c.jeton, c.chez || source);
       if (rep.status !== 200) {
         // 409 « fusionnable » : cet Apple ID a déjà son compte (né d'Apple) — le HUD propose de le fondre dans celui-ci (RS-7 : « il faut pouvoir merge »)
         const e = new Error((rep.data && rep.data.message) || 'liaison Apple refusée (' + rep.status + ')');
@@ -113,28 +117,31 @@ export function creerCompte({ W = globalThis.window, boxion, http, source = SOUR
     },
     async delierApple() {
       const c = await boxion.get('compte', 'courant'); if (!c || !c.jeton) throw new Error('pas connecté');
-      const rep = await poster('/api/app/apple/delier', {}, c.jeton);
+      const rep = await poster('/api/app/apple/delier', {}, c.jeton, c.chez || source);
       if (rep.status !== 200) throw new Error((rep.data && rep.data.message) || 'refusé (' + rep.status + ')');
       await boxion.put('compte', 'courant', { ...c, compte: rep.data.compte });
       etat = { connecte: true, ...rep.data.compte }; signaler();
       return etat;
     },
-    /** le compte vu par le labo (rang, admin) : au démarrage, en ligne ; un jeton révoqué ou expiré → déconnecté */
+    /** le compte vu par le labo (rang, admin) : au démarrage, en ligne ; un jeton révoqué ou expiré → déconnecté. (2.2.1) Demandé au labo qui a donné ce jeton, à lui
+     *  seul : un remplaçant qui ne connaît pas ce compte dirait 401, et la personne perdrait le sien */
     async rafraichir() {
       const c = await boxion.get('compte', 'courant'); if (!c || !c.jeton) return etat;
       try {
-        let r;
-        if (natif()) { const { CapacitorHttp } = await import('@capacitor/core'); const x = await CapacitorHttp.get({ url: source + '/api/app/moi', headers: { Accept: 'application/json', Authorization: 'Bearer ' + c.jeton } }); r = { status: x.status, data: typeof x.data === 'string' ? JSON.parse(x.data || '{}') : x.data }; }
-        else { const x = await W.fetch(source + '/api/app/moi', { headers: { Accept: 'application/json', Authorization: 'Bearer ' + c.jeton } }); r = { status: x.status, data: await x.json().catch(() => ({})) }; }
+        let r; const ici = (c.chez || source) + '/api/app/moi', headers = { Accept: 'application/json', Authorization: 'Bearer ' + c.jeton, 'X-Px-Labo': 'direct' };
+        if (natif()) { const { CapacitorHttp } = await import('@capacitor/core'); const x = await CapacitorHttp.get({ url: ici, headers }); r = { status: x.status, data: typeof x.data === 'string' ? JSON.parse(x.data || '{}') : x.data }; }
+        else { const x = await W.fetch(ici, { headers }); r = { status: x.status, data: await x.json().catch(() => ({})) }; }
         if (r.status === 401) { await boxion.del('compte', 'courant'); etat = { connecte: false }; signaler(); return etat; }
         if (r.status === 200 && r.data.compte) { await boxion.put('compte', 'courant', { ...c, compte: r.data.compte }); etat = { connecte: true, ...r.data.compte }; signaler(); }
       } catch (e) { /* hors ligne : on garde ce qu'on sait */ }
       return etat;
     },
+    /** depuis quand ce compte est connecté ici, sans interruption */
+    async depuis() { const c = await boxion.get('compte', 'courant'); return Date.parse((c && c.le) || '') || Date.now(); },
     async jeton() { const c = await boxion.get('compte', 'courant'); return c ? c.jeton : null; },
     async deconnecter() {
       const c = await boxion.get('compte', 'courant');
-      if (c && c.jeton) await poster('/api/app/deconnexion', {}, c.jeton).catch(() => {});
+      if (c && c.jeton) await poster('/api/app/deconnexion', {}, c.jeton, c.chez || source).catch(() => {});
       await boxion.del('compte', 'courant');
       await boxion.append('tsoins', { kind: 'compte', action: 'deconnecter' });
       etat = { connecte: false }; signaler();

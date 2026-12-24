@@ -12,8 +12,9 @@ const RETIRER = 'script,style,link,meta,iframe,object,embed,form,input,button,se
 const CHEMIN_WIKI = /^\/wiki(?:\/(?:paper\/)?[a-z0-9][a-z0-9-]{0,80}|\/papiers|\/aleatoire)?\/?$/;
 
 /** un chemin du wiki (« /wiki », « /wiki/tsoin », « /wiki/paper/cubion »…) ou null */
-export function cheminWiki(href, source = 'https://labo.j0bot.ch') {
-  let u; try { u = new URL(String(href || ''), source + '/'); } catch (e) { return null; }
+/** connue (2.2.1) : une page lue chez un autre labo écrit ses liens à son nom à lui → celui que tout le code connaît */
+export function cheminWiki(href, source = 'https://labo.j0bot.ch', connue = (u) => u) {
+  let u; try { u = new URL(connue(new URL(String(href || ''), source + '/').href)); } catch (e) { return null; }
   if (u.origin !== source && !/^(capacitor:|https?:\/\/localhost)/i.test(u.href)) return null;
   const p = u.pathname.replace(/\/+$/, '') || '/';
   return CHEMIN_WIKI.test(p) ? p : null;
@@ -22,7 +23,7 @@ export function cheminWiki(href, source = 'https://labo.j0bot.ch') {
 export const slugifier = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 
 /** la page HTML du labo → { titre, corps (HTML nettoyé), chemin (canonique) } ou null */
-export function extraireArticle(html, { W = globalThis.window, source = 'https://labo.j0bot.ch' } = {}) {
+export function extraireArticle(html, { W = globalThis.window, source = 'https://labo.j0bot.ch', connue = (u) => u } = {}) {
   const doc = new W.DOMParser().parseFromString(String(html || ''), 'text/html');
   const a = doc.querySelector('.wiki-app'); if (!a) return null;
   const canon = doc.querySelector('link[rel="canonical"]');
@@ -33,18 +34,18 @@ export function extraireArticle(html, { W = globalThis.window, source = 'https:/
       if (k.startsWith('on') || k === 'style' || k === 'srcset' || (/^(href|src|xlink:href|action|formaction)$/.test(k) && /^\s*(javascript|data|vbscript):/i.test(v) && !(k === 'src' && /^\s*data:image\//i.test(v)))) el.removeAttribute(at.name);
     }
     if (el.tagName === 'A') {
-      const h = el.getAttribute('href') || '', c = cheminWiki(h, source);
+      const h = el.getAttribute('href') || '', c = cheminWiki(h, source, connue);
       if (c) { el.setAttribute('data-wiki', c); el.setAttribute('href', '#'); }
       else if (h && !h.startsWith('#')) { try { el.setAttribute('data-externe', new URL(h, source + '/').href); el.setAttribute('href', '#'); } catch (e) { el.removeAttribute('href'); } }
     }
     if (el.tagName === 'IMG') { const s = el.getAttribute('src'); if (s) { try { el.setAttribute('src', new URL(s, source + '/').href); } catch (e) { el.remove(); } } el.setAttribute('loading', 'lazy'); }
   }
   const h1 = a.querySelector('h1');
-  return { titre: h1 ? h1.textContent.trim().replace(/\s+/g, ' ').slice(0, 120) : 'wiki', corps: a.innerHTML, chemin: canon ? cheminWiki(canon.getAttribute('href'), source) : null };
+  return { titre: h1 ? h1.textContent.trim().replace(/\s+/g, ' ').slice(0, 120) : 'wiki', corps: a.innerHTML, chemin: canon ? cheminWiki(canon.getAttribute('href'), source, connue) : null };
 }
 
 /** http.get(url, { headers }) → { status, texte } (HTTP natif) ; boxion : le cache ; navigateur(url) : un lien hors du wiki */
-export function creerWikiNatif({ W = globalThis.window, source = 'https://labo.j0bot.ch', http, boxion = null, navigateur = (u) => W.open(u, '_blank'), vibrer = () => {}, enLigne = () => W.navigator.onLine !== false, frais = 864e5 }) {
+export function creerWikiNatif({ W = globalThis.window, source = 'https://labo.j0bot.ch', connue = (u) => u, http, boxion = null, navigateur = (u) => W.open(u, '_blank'), vibrer = () => {}, enLigne = () => W.navigator.onLine !== false, frais = 864e5 }) {
   const D = W.document;
   async function lire(chemin, { forcer = false } = {}) {
     const k = chemin, cache = boxion ? await boxion.get('wiki', k).catch(() => null) : null;
@@ -55,7 +56,7 @@ export function creerWikiNatif({ W = globalThis.window, source = 'https://labo.j
     catch (e) { if (cache) return { ...cache, cache: true }; throw e; }
     if (r.status === 404) throw new Error('ce terme n\'existe pas (encore) au wiki');
     if (r.status !== 200) { if (cache) return { ...cache, cache: true }; throw new Error('le labo répond ' + r.status); }
-    const a = extraireArticle(r.texte, { W, source }); if (!a) throw new Error('page du wiki illisible');
+    const a = extraireArticle(r.texte, { W, source, connue }); if (!a) throw new Error('page du wiki illisible');
     const doc = { titre: a.titre, corps: a.corps, chemin: a.chemin || chemin, le: Date.now() };
     if (boxion && chemin !== '/wiki/aleatoire') { await boxion.put('wiki', doc.chemin, doc).catch(() => {}); if (doc.chemin !== chemin) await boxion.put('wiki', chemin, doc).catch(() => {}); }
     return doc;
@@ -104,5 +105,5 @@ export function creerWikiNatif({ W = globalThis.window, source = 'https://labo.j
     f.__pxWiki = monter(w, chemin);
     return true;
   }
-  return { lire, monter, remplacerCadre, cheminWiki: (h) => cheminWiki(h, source) };
+  return { lire, monter, remplacerCadre, cheminWiki: (h) => cheminWiki(h, source, connue) };
 }

@@ -12,6 +12,7 @@
 // Éteint de base ; allumé par ton geste. Une mauvaise clé ou un mauvais code : 10 essais, puis cette adresse attend 5 minutes.
 
 import { bienIci, preuveDe, quiDe } from '../natif/chemins.js';
+import { estTemoin } from './redondance.js';
 const NS = (n) => 'box:' + n;
 const TAILLE_MAX = 8.2e6, ESSAIS = 10, ATTENTE = 5 * 60e3, VIE_CODE = 2 * 60e3;
 const nett = (s, m) => { const x = String(s == null ? '' : s).replace(/[^a-z0-9_-]/gi, '_'); return (x === '' || x === '0' ? 'x' : x).slice(0, m); };
@@ -74,7 +75,7 @@ export function creerServeur({ boxion, donnees, pages = null, nom = () => 'ploxi
         let c; try { c = JSON.parse(corps || ''); } catch (e) { return non(422, 'corps JSON requis'); }
         if (!c || typeof c.ns !== 'string' || typeof c.key !== 'string' || !c.ns || !c.key) return non(422, 'ns et key requis'); if (c.ns.length > 40 || c.key.length > 80 || (c.name != null && String(c.name).length > 160)) return non(422, 'ns/key/name trop longs');
         // le témoin d'un autre appareil parle de CE téléphone : gardé à part, jamais copié dans tes autres boxions (chacun a le sien)
-        if (nett(c.ns, 40) === 'ploxi0n' && nett(c.key, 80) === 'temoin') { if (p.endsWith('/del')) { await boxion.del('redon', 'mon-temoin'); return json(200, { ok: true }); } const d = { ns: 'ploxi0n', key: 'temoin', name: c.name || 'temoin', data: c.data, savedAt: new Date(maintenant()).toISOString() }; await boxion.put('redon', 'mon-temoin', d); return json(200, { ok: true, savedAt: d.savedAt, item: d }); }
+        if (estTemoin(nett(c.ns, 40), nett(c.key, 80))) { const k = nett(c.key, 80); if (p.endsWith('/del')) { await boxion.del('redon', 'mon-' + k); return json(200, { ok: true }); } const d = { ns: 'ploxi0n', key: k, name: c.name || k, data: c.data, savedAt: new Date(maintenant()).toISOString() }; await boxion.put('redon', 'mon-' + d.key, d); return json(200, { ok: true, savedAt: d.savedAt, item: d }); }
         const [ns, key] = await vraiNom(c.ns, c.key);
         if (p === '/px/boxion/del') { await donnees.effacer(ns, key, { attendre: false }); return json(200, { ok: true }); }
         await donnees.enregistrer(ns, key, c.data === undefined ? null : c.data, c.name || key, { attendre: false }); const d = await boxion.get(NS(ns), key); return json(200, { ok: true, savedAt: d.savedAt, item: publier(d, ns, key) });
@@ -92,7 +93,7 @@ export function creerServeur({ boxion, donnees, pages = null, nom = () => 'ploxi
     return [ns, key];
   }
   // seulement ce que CE téléphone garde : répondre par ce qu'un autre boxion dit ferait tourner les demandes en rond
-  async function retrouver(ns, key) { if (nett(ns, 40) === 'ploxi0n' && nett(key, 80) === 'temoin') return boxion.get('redon', 'mon-temoin'); const [a, b] = await vraiNom(ns, key), d = await boxion.get(NS(a), b); return d ? publier(d, a, b) : null; }
+  async function retrouver(ns, key) { if (estTemoin(nett(ns, 40), nett(key, 80))) return boxion.get('redon', 'mon-' + nett(key, 80)); const [a, b] = await vraiNom(ns, key), d = await boxion.get(NS(a), b); return d ? publier(d, a, b) : null; }
   /** ce qui a été effacé, et quand (le `?effaces=1` de RS-B : son boxion ne ressuscite pas un document) */
   async function effaces(ns) { const l = await boxion.list('redon-effaces').catch(() => []), out = []; for (const x of l) { const d = x && x.data !== undefined ? x.data : await boxion.get('redon-effaces', x && (x.key || x.id || x)).catch(() => null); if (d && d.ns && d.key && (!ns || d.ns === ns)) out.push({ ns: d.ns, key: d.key, effaceLe: new Date(d.le || 0).toISOString() }); } return out; }
   async function lister(ns) {

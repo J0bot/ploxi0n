@@ -1,5 +1,11 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1798040739000,"La maquette du test de la sonnette suit l'écran d'appel"],
+export const COMMITS = [[1798048968000,"Android, essayé pour de vrai app fermée : une note n'arrive plus deux fois"],
+  [1798046680000,"docs/SONNETTE.md : la preuve avant la clé, et ce qu'un lien ne peut pas faire"],
+  [1798045985000,"Seize défauts trouvés par une relecture neuve avant le build"],
+  [1798045547000,"La sonnette : un lien ne peut plus ouvrir le micro, une activation ratée n'inscrit rien"],
+  [1798045308000,"L'app ne se construisait plus : un nom déclaré deux fois dans main.js"],
+  [1798041098000,"L'app de la montre : le présent, dire un tsoin, la journée"],
+  [1798040739000,"La maquette du test de la sonnette suit l'écran d'appel"],
   [1798040692000,"La sonnette : un boxion qui joint ses téléphones, app fermée, sans Firebase"],
   [1798040069000,"Le build complet d'un seul mot, SharePlay dans Proche, les moments du Journal"],
   [1798039576000,"2.2.0 : les plugions branchés dans leurs ploxions"],

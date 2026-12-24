@@ -41,6 +41,7 @@ import { installerLecteur } from './natif/lecteur.js';
 import { creerHaptique } from './natif/haptique.js';
 import { installerImages } from './natif/images.js';
 import { installerClavierIos, barreClavier, comprendre } from './natif/clavier-ios.js';
+import { creerLabos } from './natif/labos.js';   // ⬡ (2.2.1) le labo qui tombe, un autre prend le relais
 import { creerMur } from './natif/mur-labo.js';   // ⬡ (2.0.4) rien de personnel ne part au labo
 import { creerServir, venirDUnTelephone } from './natif/servir.js';   // ⬡ (2.0.5) servir ce téléphone
 import { creerMesBoxions } from './natif/mes-boxions.js';   // ⬡ (2.0.3) plusieurs boxions
@@ -187,9 +188,11 @@ import { envoyerSauvegarde } from './boxion-local/sauvegarde.js';
 import { creerModeBion } from './lot/mode-bion.js';
 import { ASSISTANCE, PAGE_BOXION, VERS_MAGASIN, versionDite, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.2.0';
+const VERSION = '2.2.1';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
-const mur = creerMur({ W: window, ferme: MAGASIN }); if (MAGASIN) window.PLOXI0N_MAGASIN = true;   // pour les ploxions du pack (Jeu)
+// ⬡ (2.2.1) PLUSIEURS LABOS : si labo.j0bot.ch tombe, un autre sert (src/natif/labos.js) ; la même porte
+const labos = MAGASIN ? null : creerLabos({ W: window });
+const mur = creerMur({ W: window, ferme: MAGASIN, labos }); if (MAGASIN) window.PLOXI0N_MAGASIN = true;   // pour les ploxions du pack (Jeu)
 
 // plus de zooms bizarres : la balise viewport est fixée (index.html) ; un bion qui la réécrit est remis en place aussitôt
 // (0.99.26) la taille de tout passe ici : à ×z, la page est mise en page à (largeur de l'écran / z) puis agrandie ×z par la balise viewport,
@@ -277,7 +280,7 @@ async function demarrer() {
   // 🛡 (0.63, RS-7 : « un lecteur vidéo random qui pop et ça crash », « ça s'ouvre en boucle ») la garde : sur un toucher, le ploxion à l'écran, un à la fois, un disjoncteur
   const lecteurNatif = creerLecteurNatif({ boxion, vibrer: (x) => vibrer(x), titre: titrePx, garde: true });
   window.ploxi0nLecteurNatif = lecteurNatif;
-  const lecteur = installerLecteur({ boxion, vibrer: (s) => vibrer(s), titre: titrePx, surMedia: (m) => lecteurNatif.surMedia(m) });
+  const lecteur = installerLecteur({ labos, boxion, vibrer: (s) => vibrer(s), titre: titrePx, surMedia: (m) => lecteurNatif.surMedia(m) });
   window.jOSNatif.lecteur = { pip: (m) => lecteur.pip(m), pleinEcran: (m) => lecteur.pleinEcran(m), airplay: (m) => lecteur.airplay(m), ...lecteurNatif.api };
   const haptique = creerHaptique({ boxion, actif: () => prefs.lire().haptique !== false && !!(window.jOSNatif && window.jOSNatif.natif) }); await haptique.pret;
   // un événement de l'app, un style, ou un motif inventé ; ouvrir/reprendre un ploxion = SA signature (ou son choix, ou son manifeste)
@@ -394,8 +397,11 @@ async function demarrer() {
     actif: () => modeConnecte && navigator.onLine !== false && !!(compteRef && compteRef.etat().connecte),
     connecte: () => modeConnecte && !!(compteRef && compteRef.etat().connecte),   // coupé : le labo n'est même plus dans la liste de tes boxions
     compte: () => (compteRef ? compteRef.etat().nom : ''),
-    appel: async (methode, chemin, corps, { delai = 8000 } = {}) => {
-      const r = await httpRelais.requete({ methode, delai, url: SOURCE + chemin, headers: { Accept: 'application/json', ...(corps ? { 'Content-Type': 'application/json' } : {}) }, corps: corps ? JSON.stringify(corps) : undefined }, fetchOrigine);
+    appel: (...a) => distant.appelA(SOURCE, ...a),   // ⬡ (2.2.1) SOURCE : la porte l'envoie au labo qui sert (src/natif/labos.js)
+    labos, coupe: () => !modeConnecte && !!(compteRef && compteRef.etat().connecte), depuis: () => compteRef.depuis(),
+    /** à ce labo-là, pas à un autre (SOURCE, elle, change de main) */
+    appelA: async (origine, methode, chemin, corps, { delai = 8000 } = {}) => {
+      const r = await httpRelais.requete({ methode, delai, url: origine + chemin, headers: { Accept: 'application/json', ...(origine !== SOURCE ? { 'X-Px-Labo': 'direct' } : {}), ...(corps ? { 'Content-Type': 'application/json' } : {}) }, corps: corps ? JSON.stringify(corps) : undefined }, fetchOrigine);
       let data = null; try { data = JSON.parse(r.texte || 'null'); } catch (e) { /* */ }
       return { status: r.status, data };
     },
@@ -430,7 +436,7 @@ async function demarrer() {
     try { const r = await httpRelais.requete({ methode: 'POST', url: SOURCE + '/api/app/media', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, corps: JSON.stringify({ chemins: [chemin] }) }, fetchOrigine);
       return r.status === 200 ? ((JSON.parse(r.texte).urls || {})[chemin] || null) : null; } catch (e) { return null; }
   };
-  installerImages({ W: window, source: SOURCE, permet: (u) => mur.permet(u), signer: async (chemins) => {
+  installerImages({ W: window, source: SOURCE, labos, permet: (u) => mur.permet(u), signer: async (chemins) => {
     if (!(compteRef && compteRef.etat().connecte)) return {};
     const r = await httpRelais.requete({ methode: 'POST', url: SOURCE + '/api/app/media', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, corps: JSON.stringify({ chemins }) }, fetchOrigine);
     try { return r.status === 200 ? (JSON.parse(r.texte).urls || {}) : {}; } catch (e) { return {}; }
@@ -484,10 +490,10 @@ async function demarrer() {
   // 📖 (0.81) le wiki se lit dans l'app (src/app/wiki-natif.js) : l'article seul, gardé pour le hors ligne, les liens entre termes restent ici
   // 🔑 (0.83) le labo connecté tout seul : un passe à usage unique (POST /api/app/passe, ton jeton) → /app/entrer?passe=…&vers=… ;
   // le cadre du mode xerboxion, les cadres des ploxions et le navigateur intégré y passent (src/natif/connexion-labo.js)
-  const connexionLabo = creerConnexionLabo({ source: SOURCE, requete: (o) => httpRelais.requete(o), connecte: () => !!(compteRef && compteRef.etat().connecte), enLigne: () => navigator.onLine !== false });
+  const connexionLabo = creerConnexionLabo({ source: SOURCE, labos, requete: (o) => httpRelais.requete(o), connecte: () => !!(compteRef && compteRef.etat().connecte), enLigne: () => navigator.onLine !== false });
   { const nav0 = window.jOSNatif.navigateur.bind(window.jOSNatif); window.jOSNatif.navigateur = async (u, ...r) => nav0(await connexionLabo.emballer(u), ...r); }
-  const wikiNatif = creerWikiNatif({ source: SOURCE, http: creerHttp(window, async () => ({})), boxion, navigateur: (u) => window.jOSNatif.navigateur(u), vibrer: (x) => vibrer(x) });
-  const cadres = creerCadresLabo({ source: SOURCE, tete: (u) => creerHttp(window, async () => ({})).tete(u), navigateur: (u) => window.jOSNatif.navigateur(u), lecteur: wikiNatif, connecter: (c) => connexionLabo.adresse(c), interdit: MAGASIN });
+  const wikiNatif = creerWikiNatif({ source: SOURCE, ...(labos ? { connue: labos.canonique } : {}), http: creerHttp(window, async () => ({})), boxion, navigateur: (u) => window.jOSNatif.navigateur(u), vibrer: (x) => vibrer(x) });
+  const cadres = creerCadresLabo({ source: SOURCE, labos, tete: (u) => creerHttp(window, async () => ({})).tete(u), navigateur: (u) => window.jOSNatif.navigateur(u), lecteur: wikiNatif, connecter: (c) => connexionLabo.adresse(c), interdit: MAGASIN });
   const depot = creerDepot({ magasin: MAGASIN, boxion, http: creerHttp(window, enTetes), estAdmin: () => !!(compteRef && compteRef.etat().admin), compat, packLocal: pack, lireLocal: async (id) => (await fetch('/ploxions/' + encodeURIComponent(id) + '/app.js')).text(),
     lireBionLocal: async (b) => { const r = await fetchOrigine('/bions/' + encodeURIComponent(b) + '.js'); if (!r.ok) throw new Error('bion absent'); return r.text(); },
     surMisAJour: (id) => { if (routeur) routeur.oublier(id); },
@@ -547,7 +553,7 @@ async function demarrer() {
     routeur.majCatalogue(liste, o);
     if (raccourcis) raccourcis.publier(liste).catch(() => {});   // l'app Raccourcis et Siri proposent les ploxions installés
   }
-  const compte = creerCompte({ boxion, http: creerHttp(window) });
+  const compte = creerCompte({ boxion, http: creerHttp(window), labos });
   // 🍏 (0.72) le social avec l'Apple ID (src/natif/social-apple.js) : « Continuer avec Apple » sur son écran de connexion, comptes j0bot
   const surveilles = new Map();
   // (0.84) ses appels à api.j0bot.ch passent par le HTTP natif : l'api ne répond pas en CORS à capacitor://localhost (jusqu'à son redéploiement)
@@ -574,10 +580,13 @@ async function demarrer() {
   { const e = compte.etat(); boot(64, e.connecte ? 'compte : ' + e.nom + ' · ' + e.palier : 'sans compte (tout reste ici)'); }
   if (navigator.onLine !== false) { compte.rafraichir().catch(() => {}); }
   if (!modeSurJs) mesBoxions.demarrer();
+  // ⬡ (2.2.1) le labo change de main : on le dit, et les documents s'accordent tout de suite
+  if (labos && !modeSurJs) { let qui = labos.courant(); labos.ecouter(() => { const o = labos.courant(); if (o === qui) return; qui = o; const nom = (x) => new URL(x).host;
+    if (routeur) routeur.signaler(o === SOURCE ? '⬡ ' + nom(SOURCE) + ' est de retour' : '⬡ ' + nom(SOURCE) + ' ne répond plus : ' + nom(o) + ' prend le relais'); if (distant.connecte()) mesBoxions.accorder({ fort: true }).catch(() => {}); }); labos.demarrer(); }
   // ouvert dans le navigateur d'un PC, servi par un téléphone : il demande le code une fois (src/natif/servir.js)
   setTimeout(() => venirDUnTelephone({ W: window, lire: (c, o) => fetchOrigine(c, o), mesBoxions }).then((x) => { if (x && (x.deja || x.ajoute)) return mesBoxions.accorder({ fort: true }); }).catch(() => {}), 1200);
     // le rang et « admin » à jour (un jeton expiré → déconnecté)
-  const reglerModeConnecte = (v) => { if (v != null) { modeConnecte = !!v; mur.regler(modeConnecte); boxion.put('reglages', 'mode-connecte', modeConnecte); } return modeConnecte; };
+  const reglerModeConnecte = (v) => { if (v != null) { const avant = modeConnecte; modeConnecte = !!v; mur.regler(modeConnecte); boxion.put('reglages', 'mode-connecte', modeConnecte); if (!avant && modeConnecte && compte.etat().connecte) mesBoxions.rejoindre().catch(() => {}); } return modeConnecte; };
   // 🎙 les vocaux : enregistrer, transcrire (iOS, le vocabulaire du xerboxion), garder ; jOSNatif.vocal pour les ploxions
   // 🏝 (0.91) les Live Activities : ce qui est en cours sur l'écran verrouillé et la Dynamic Island (src/natif/activites.js)
   const activites = creerActivites({ plugin: PloxiApple, boxion, natif: () => ploxiIci('PloxiApple'), actif: () => prefs.lire().activites !== false });
@@ -707,7 +716,7 @@ async function demarrer() {
   const coffreXb = { lire: () => (window.jOSVerrou ? window.jOSVerrou.lire('xb.jeton', 'allumer l\'agent xb') : null), garder: (j) => window.jOSVerrou.garder('xb.jeton', j), oublier: () => window.jOSVerrou.oublier('xb.jeton') };
   const infosXb = async () => { const [a, b, r] = await Promise.all([natifLot ? window.jOSNatif.appareil().catch(() => ({})) : {}, natifLot ? window.jOSNatif.batterie().catch(() => ({})) : {}, window.jOSNatif.reseau ? window.jOSNatif.reseau().catch(() => ({})) : {}]);
       return { systeme: [a.systeme, a.version].filter(Boolean).join(' '), modele: a.modele || '', batterie: b.niveau != null ? Math.round(b.niveau * 100) + ' %' + (b.enCharge ? ' (en charge)' : '') : '', wifi: r.type || '', mode: 'ploxi0n ' + VERSION, ploxion: (routeur && routeur.courant()) || 'accueil', ...(xionRef ? xionRef.infos() : {}) }; };   // ⌁ vpn_cle : le hub t'ajoute
-  const agentXb = creerAgentXb({ requete: (q) => httpRelais.requete(q, fetchOrigine), coffre: coffreXb, source: SOURCE, nom: () => nomXb, version: VERSION, os: plateforme(),
+  const agentXb = creerAgentXb({ requete: async (q) => { const r = await httpRelais.requete(q, fetchOrigine); if (labos && labos.courant() !== SOURCE && (r.status === 401 || r.status === 403)) throw new Error('ce labo de secours ne connaît pas cet appareil'); return r; }, coffre: coffreXb, source: SOURCE, nom: () => nomXb, version: VERSION, os: plateforme(),
     ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u),
     infos: infosXb,
     cmds: creerCommandesXb({ ouvrir: (id) => routeurProxy.ouvrir(id), ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u), accueil: () => routeur.accueil(),
@@ -892,7 +901,7 @@ async function demarrer() {
     change: () => { if (window.ploxi0n_carplay) window.ploxi0n_carplay.pousser(); },
     quandJoue: () => { if (window.ploxi0n_carplay) window.ploxi0n_carplay.arreterMusique(); },
     convertir: (u) => (window.Capacitor && window.Capacitor.convertFileSrc ? window.Capacitor.convertFileSrc(u) : u),
-    adresse: async (chemin) => { const u = await mediaSigne(chemin); return u ? { url: u } : { url: SOURCE + chemin, headers: await enTetes() }; },
+    adresse: async (chemin) => { const u = await mediaSigne(chemin); return u ? { url: u } : { url: labos ? labos.vers(SOURCE + chemin) : SOURCE + chemin, headers: await enTetes() }; },
     type: async (url, headers) => { const { CapacitorHttp } = await import('@capacitor/core'); const r = await CapacitorHttp.request({ method: 'HEAD', url, headers: headers || {} }); return (r && r.headers && (r.headers['Content-Type'] || r.headers['content-type'])) || null; },
     fs: natifLot ? {
       telecharger: async ({ url, headers, path }) => { const { Filesystem, Directory } = await import('@capacitor/filesystem'); const r = await Filesystem.downloadFile({ url, headers, path, directory: Directory.Data, recursive: true }); return { chemin: r && r.path }; },
@@ -950,7 +959,7 @@ async function demarrer() {
   await notifs.pret;
   boot(73, 'notifications');
   const iconeApp = creerIconeApp({ plugin: PloxiApple, natif: () => ploxiIci('PloxiApple') });   // ◆ (0.99.68) l'icône de l'app
-  internes.push(enregistrerReglages({ sons, mur, mesBoxions, servir, iconeApp, compte, social, remontee, hud, routeur: () => routeur, depot, boxion, modeConnecte: reglerModeConnecte, notifs, prefs, vibrer, haptique, lecteur, lecteurNatif, sante, cube, valeurs: () => (raccourcis ? raccourcis.toutes() : {}), version: VERSION, maj }));
+  internes.push(enregistrerReglages({ labos, sons, mur, mesBoxions, servir, iconeApp, compte, social, remontee, hud, routeur: () => routeur, depot, boxion, modeConnecte: reglerModeConnecte, notifs, prefs, vibrer, haptique, lecteur, lecteurNatif, sante, cube, valeurs: () => (raccourcis ? raccourcis.toutes() : {}), version: VERSION, maj }));
   // le vecteur xerion de ce téléphone : le temps passé par ploxion (même forme que jOSUsage du labo : { px: { id: { opens, seconds, lastAt } } })
   async function surUsage(id, sec) {
     const u = (await boxion.get('usage', 'stats')) || { px: {} };
@@ -1285,7 +1294,7 @@ async function demarrer() {
   koins.poser(); prefs.surChangement(() => koins.poser());
   // 🧹 (0.99.65) le clavier ouvert : html.px-clavier (la bande des koins s'efface) ; le plugin Keyboard dans l'app, la hauteur visible dans un navigateur
   suivreClavier({ W: window, natif: natifLot });
-  window.ploxi0n = { ...(window.ploxi0n || {}), mur, servir, mesBoxions, boxion, shim, routeur, prefs, depot, compte, version: VERSION, modeConnecte: reglerModeConnecte, koins, langue: langueApp };   // (0.99.73) garde le septax posé avant
+  window.ploxi0n = { ...(window.ploxi0n || {}), labos, mur, servir, mesBoxions, boxion, shim, routeur, prefs, depot, compte, version: VERSION, modeConnecte: reglerModeConnecte, koins, langue: langueApp };   // (0.99.73) garde le septax posé avant
   // 👁 (0.99.46) piloter de la tête ou du regard (⚙ › Piloter de la tête) : notre suivi, PloxiRegard (ARKit) + src/bions/tete.js
   const regard = creerRegard({ W: window, boxion, vibrer: (x) => vibrer(x), routeur, signaler: (t) => routeur.signaler(t), inverse: () => !!prefs.lire().regardInverse,
     natif: natifLot && ploxiIci('PloxiRegard') ? creerRegardNatif({ plugin: PloxiRegard }) : null });
@@ -1389,7 +1398,9 @@ async function demarrer() {
   // ⬡ (2.0.10, RS-7 : « j'ai plus rien, vraiment rien ») quelle version est là, et rien n'est perdu
   const edition = creerEdition({ W: window, boxion, magasin: MAGASIN, version: VERSION, vibrer: (x) => vibrer(x), sauver: () => envoyerSauvegarde({ boxion, version: VERSION }), compte: () => !!(compteRef && compteRef.etat().connecte),
     compter: async () => ({ caches: await depot.caches(), ploxions: ((await boxion.get('marketplace', 'installes').catch(() => null)) || []).length, tsoins: (await tsoinNatif.liste(5000).catch(() => [])).length }),
-    labo: async () => { if (navigator.onLine === false) return true; const x = await httpRelais.requete({ methode: 'GET', url: SOURCE + '/healthz', headers: {}, delai: 8000 }, fetchOrigine).catch(() => null); return !!(x && x.status > 0 && x.status < 500); } });
+    // (2.2.1) la sonde des labos : /healthz du labo est une page de 4,7 Mo en 14 s, l'app le croyait muet alors qu'il répondait
+    coupe: () => !MAGASIN && !modeConnecte, allumer: () => reglerModeConnecte(true),
+    labo: async () => { if (navigator.onLine === false || !labos) return true; await labos.revenir(); return labos.vivant(labos.courant()); } });
   tuto.auDemarrage().then((premier) => nouveautes.auDemarrage({ premierLancement: premier })).catch(() => {}).then(() => edition.auDemarrage()).catch(() => {});
   // « ok » pour la boîte noire seulement APRÈS la reprise de la session : un ploxion qui plante en se rouvrant compte comme un plantage
   // au lancement, et la fois suivante il restera endormi
