@@ -112,6 +112,13 @@ export function creerRouteur({ chercherCompose = null, fenetre = globalThis.wind
   // (0.63) plus de règle « .px-tire-bord * » (tout le DOM recalculé à chaque toucher de bord) : une sélection qui fuit est effacée
   D.addEventListener('selectionchange', () => { if (!tenus.g && !tenus.d) return; try { const sel = W.getSelection && W.getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges(); } catch (er) { /* */ } });
   D.addEventListener('visibilitychange', () => { if (D.hidden) for (const l of lachers) l({ type: 'pointercancel', clientX: null }); });
+  // (2.3.2, l'audit des 732 ploxions) un toucher COURT, sans glisser, n'est pas un geste de bord : il va au bouton qui est dessous. Les 16 px de chaque côté l'avalaient :
+  // les portails gauche et droite des xerkions, les derniers boutons d'une rangée ne répondaient qu'une fois sur deux.
+  function traverser(b, e) {
+    if (!D.elementFromPoint) return; b.style.setProperty('pointer-events', 'none', 'important'); let el = null; try { el = D.elementFromPoint(e.clientX, e.clientY); } finally { b.style.removeProperty('pointer-events'); }
+    const c = el && el.closest && el.closest('button,a[href],input,select,textarea,label,summary,[role=button],[role=tab],[data-act],[data-open]'); if (!c || !c.closest('.px-hote') || c.disabled) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(c.tagName) && c.focus) c.focus(); if (c.click) c.click(); else c.dispatchEvent(new W.MouseEvent('click', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY }));
+  }
   for (const cote of ['g', 'd']) {
     const b = D.createElement('div'); b.className = 'px-bord px-bord-' + cote; b.setAttribute('aria-hidden', 'true'); racine.appendChild(b);
     // (0.60.1, RS-7 sur l'iPhone : « ça sélectionne le texte et ça bug de malade ») tenir un bord, c'était pour iOS un appui long : la
@@ -120,7 +127,7 @@ export function creerRouteur({ chercherCompose = null, fenetre = globalThis.wind
     // RS-7 : « c'est quand on TIRE sur les bords » : le doigt traverse le texte du ploxion → le touchmove aussi, et tant que le doigt est
     // sur un bord, plus aucune sélection dans toute l'app (px-tire-bord)
     for (const t of ['touchstart', 'touchmove']) b.addEventListener(t, (e) => { if (prefs().bords !== false && e.cancelable) e.preventDefault(); }, { passive: false });
-    let x0 = null, id0 = null, arme = false, armeT = 0, pEcrit = 0, hist = [], cubeAuDebut = false;
+    let x0 = null, y0 = 0, t0 = 0, id0 = null, arme = false, armeT = 0, pEcrit = 0, hist = [], cubeAuDebut = false;
     b.addEventListener('pointerdown', (e) => {
       if (prefs().bords === false) return; tenus[cote] = true; if (tenus.g && tenus.d) lesDeux = true;
       annulerAppui(); annulerDroit();   // une tuile tenue ou un clic droit sous l'autre doigt ne partent pas pendant la fractale
@@ -129,7 +136,7 @@ export function creerRouteur({ chercherCompose = null, fenetre = globalThis.wind
       try { const sel = W.getSelection && W.getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges(); } catch (er) { /* */ }
       racine.classList.add('px-tire-bord');
       const r = b.getBoundingClientRect(), f = r.height ? (e.clientY - r.top) / r.height : 0.5; zones[cote] = f < 0.33 ? 'haut' : f > 0.66 ? 'bas' : 'milieu';
-      b.dataset.zone = zones[cote]; x0 = e.clientX; id0 = e.pointerId; try { b.setPointerCapture(e.pointerId); } catch (er) { /* */ } b.classList.add('px-tire'); e.preventDefault();
+      b.dataset.zone = zones[cote]; x0 = e.clientX; y0 = e.clientY; t0 = e.timeStamp || Date.now(); id0 = e.pointerId; try { b.setPointerCapture(e.pointerId); } catch (er) { /* */ } b.classList.add('px-tire'); e.preventDefault();
       if (lesDeux) fractale.annule(); else fractale.appui(cote, e); });   // ⧉ tenir : aperçu, fractale, slider
     b.addEventListener('pointermove', (e) => {
       if (x0 == null || e.pointerId !== id0) return;
@@ -144,12 +151,13 @@ export function creerRouteur({ chercherCompose = null, fenetre = globalThis.wind
     });
     const lacher = (e) => {
       if (x0 == null) return;
+      const court = e.type === 'pointerup' && Math.abs(e.clientX - x0) < 8 && Math.abs(e.clientY - y0) < 8 && (e.timeStamp || Date.now()) - t0 < 350;
       const dx = ((e.clientX == null ? x0 : e.clientX) - x0) * (cote === 'g' ? 1 : -1), v = e.clientX == null ? 0 : vitesseBord(hist, e.timeStamp || Date.now(), e.clientX);
       x0 = null; tenus[cote] = false; b.classList.remove('px-tire'); if (pEcrit) { pEcrit = 0; b.style.removeProperty('--p'); } if (!tenus.g && !tenus.d) racine.classList.remove('px-tire-bord');
       if (e.type !== 'pointerup') { fractale.annule(); if (!tenus.g && !tenus.d) lesDeux = false; return; }   // annulé, perdu : rien ne part
       if (!lesDeux && fractale.relache(e)) return;   // la fractale a pris le geste
       if (lesDeux) { if (!tenus.g && !tenus.d) { lesDeux = false; faire(geste('deux-' + zones.g), { cubeFerme: cubeAuDebut }); } return; }
-      if (dx > SEUIL) faire(geste(cote + '-' + zones[cote]), { vitesse: v, cubeFerme: cubeAuDebut });
+      if (dx > SEUIL) faire(geste(cote + '-' + zones[cote]), { vitesse: v, cubeFerme: cubeAuDebut }); else if (court) traverser(b, e);
     };
     lachers.push(lacher);
     b.addEventListener('pointerup', lacher); b.addEventListener('pointercancel', lacher);
@@ -908,6 +916,9 @@ export function creerRouteur({ chercherCompose = null, fenetre = globalThis.wind
     while (vivants.size >= maxVivants()) { const tous = [...vivants.values()].sort((a, b) => a.vu - b.vu), vieux = tous.find(v => !joue(v)) || tous[0]; tuer(vieux.id); }
     if (!muet) vibrer('ouvrir', id);
     const hote = D.createElement('div'); hote.className = 'px-hote' + (p && p.interne ? '' : ' px-hote-labo'); hote.dataset.ploxion = id; scene.appendChild(hote);   // (0.99.21) un ploxion du labo : il garde sa police
+    // (2.3.2) un champ qui prend le focus fait glisser la page de quelques pixels à gauche (youtube-dl, tsoinion : le titre coupé) et elle y reste : on la ramène.
+    // Un vrai défilement en largeur (un tableau, une carte) déborde de plus, il n'est pas touché.
+    hote.addEventListener('focusin', () => (W.requestAnimationFrame || W.setTimeout)(() => { if (hote.scrollLeft > 0 && hote.scrollWidth - hote.clientWidth <= 48) hote.scrollLeft = 0; }));
     const v = { id, inst: {}, hote, debut: 0, vu: Date.now(), params: params || null };
     ordreBande = placerDansOrdre(ordreBande, id, depuis, !!prefs().bande);
     vivants.set(id, v); montrer(v);

@@ -16,7 +16,7 @@ import { poserVeille } from '../src/natif/veille-natif.js';
 import { poserIcone } from '../src/app/icone-commune.js';
 import { calmerCoquille, INTERRUPTEURS } from '../src/natif/coquille-labo.js';
 import { juger } from '../src/natif/mur-labo.js';
-import { regleEcrasante } from '../src/natif/grilles.js';
+import { regleEcrasante, colonneCentree } from '../src/natif/grilles.js';
 import { RACINE, attendre } from './aide.mjs';
 
 const PUB = path.join(RACINE, 'public'), LABO = 'https://labo.j0bot.ch';
@@ -114,6 +114,7 @@ test('▢ la coquille mobile du labo ne se pose pas par-dessus l\'app', () => {
 
 test('▤ une grille qui défile n\'écrase plus ses rangées ; une grille avec ses propres rangées, une grille fixe ou en colonnes ne bouge pas', async () => {
   const oui = { display: 'grid', overflowY: 'auto' }; assert.equal(regleEcrasante(oui), true);
+  assert.equal(colonneCentree({ display: 'flex', flexDirection: 'column', justifyContent: 'center' }), true); assert.equal(colonneCentree({ display: 'flex', flexDirection: 'row', justifyContent: 'center' }), false);
   for (const non of [{ ...oui, gridTemplateRows: 'auto 1fr' }, { ...oui, gridAutoRows: '80px' }, { ...oui, gridTemplateAreas: '"a b"' }, { ...oui, gridAutoFlow: 'column' }, { ...oui, overflowY: 'hidden' }, { ...oui, display: 'flex' }, null]) assert.equal(regleEcrasante(non), false, JSON.stringify(non));
 });
 
@@ -146,4 +147,20 @@ test('▢ la feuille de l\'app ne pose aucun nom de classe tout nu : un ploxion 
 test('⧉ un passe-plat dit quel ploxion il monte, de toutes les façons vues au labo', () => {
   assert.deepEqual(ploxionsDelegues("var A = function () { return window.jOSApps.lsdion; }; window.jOSApps['machine-a-souvenirs'] = { mount: function (h, c) { return A().mount(h, c); } };", 'machine-a-souvenirs'), ['lsdion']);
   assert.deepEqual(ploxionsDelegues("var m = app('dl'); if (m) return m.mount(c, x);", 'download'), ['dl']); assert.deepEqual(ploxionsDelegues('window.jOSApps.rs.mount(c)', 'chill'), ['rs']);
+});
+
+test('⟷ un toucher court au bord de l\'écran va au bouton du ploxion ; un glissé reste un geste, un long appui aussi', async () => {
+  const w = fenetre(), R = creerRouteur({ fenetre: w, racine: w.document.getElementById('ploxi0n'), catalogue: [{ id: 'x', nom: 'x' }], bundleLocal: async () => "window.jOSApps=window.jOSApps||{};window.jOSApps.x={manifest:{id:'x'},mount(h){h.innerHTML='<button>portail</button>';h.firstChild.onclick=()=>{window.touches=(window.touches||0)+1};return{unmount(){}}}};" });
+  await R.ouvrir('x'); const bt = w.document.querySelector('.px-hote button'), b = w.document.querySelector('.px-bord-g'); assert.ok(bt && b); w.document.elementFromPoint = () => (b.style.pointerEvents === 'none' ? bt : b);
+  const doigt = (type, x, y, t) => { const e = new w.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }); Object.defineProperty(e, 'pointerId', { value: 1 }); Object.defineProperty(e, 'timeStamp', { value: t }); b.dispatchEvent(e); };
+  doigt('pointerdown', 6, 300, 1000); doigt('pointerup', 7, 301, 1090); assert.equal(w.touches, 1, 'le portail'); assert.equal(b.style.pointerEvents, '', 'le bord est revenu');
+  doigt('pointerdown', 6, 300, 2000); doigt('pointermove', 40, 300, 2060); doigt('pointerup', 40, 300, 2090); assert.equal(w.touches, 1, 'un glissé, même petit, ne touche rien');
+  doigt('pointerdown', 6, 300, 3000); doigt('pointerup', 6, 300, 3600); assert.equal(w.touches, 1, 'un appui long non plus'); w.close();
+});
+
+test('⇤ un champ qui prend le focus ne laisse pas la page décalée ; un vrai tableau large garde sa place', async () => {
+  const w = fenetre(), R = creerRouteur({ fenetre: w, racine: w.document.getElementById('ploxi0n'), catalogue: [{ id: 'x', nom: 'x' }], bundleLocal: async () => "window.jOSApps=window.jOSApps||{};window.jOSApps.x={manifest:{id:'x'},mount(h){h.innerHTML='<input>';return{unmount(){}}}};" });
+  await R.ouvrir('x'); const h = w.document.querySelector('.px-hote'), champ = h.querySelector('input'); let large = 353; Object.defineProperty(h, 'scrollWidth', { get: () => large }); Object.defineProperty(h, 'clientWidth', { get: () => 339 });
+  h.scrollLeft = 14; champ.dispatchEvent(new w.FocusEvent('focusin', { bubbles: true })); await attendre(40); assert.equal(h.scrollLeft, 0);
+  large = 900; h.scrollLeft = 120; champ.dispatchEvent(new w.FocusEvent('focusin', { bubbles: true })); await attendre(40); assert.equal(h.scrollLeft, 120); w.close();
 });

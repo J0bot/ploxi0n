@@ -12,7 +12,8 @@ export const NOUVEAUTES = [
     '✦ La 3D des ploxions du labo s\'allume : le baby-foot, le cube, les ateliers, les 221 objets de 3D files ; même sans réseau pour la plupart',
     '⬡ Les ploxions reçoivent tous leurs bions : la veille, les films, le banc de test, l\'atelier des glyphes s\'ouvrent enfin',
     '▤ Les données arrivent : 530 recettes, l\'arbre des objectifs, DOOM, la carte du chillout',
-    '▢ Plus rien ne se pose par-dessus l\'app, les cartes ne sont plus écrasées, et un ploxion télécharge deux fois moins' ] },
+    '▢ Plus rien ne se pose par-dessus l\'app, les cartes ne sont plus écrasées, et un ploxion télécharge deux fois moins',
+    '⟷ Un toucher au bord de l\'écran atteint le bouton : les portails des xerkions répondent à chaque fois' ] },
   { v: '2.3.1', titre: 'La musique se télécharge', points: [
     '♫ Le bouton ⇣ de Musique met vraiment les sons sur ton téléphone : entiers, vérifiés, un par un',
     '⇩ Ils ont leur liste dans Hors ligne, et dans la voiture',
