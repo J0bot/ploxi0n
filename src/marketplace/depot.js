@@ -20,13 +20,38 @@ export function bionsDuBundle(js) {
   try { return m ? JSON.parse(m[1]).filter(b => typeof b === 'string' && /^jOS[A-Za-z0-9]{1,48}$/.test(b)) : []; } catch (e) { return []; }
 }
 
+const MAX_BIONS = 140;
+/** (2.3.2) LA COQUILLE DU LABO : son écran de cartes, ses boutons flottants, son compagnon, son HUD. Les bions se citent tous entre eux : un ploxion sur deux l'amenait
+ *  par ricochet, elle se dessinait par-dessus l'app et pesait la moitié de ce qui se télécharge (81 bions et 2,5 Mo → 47 et 1,2 Mo, en médiane). Un ploxion qui en
+ *  appelle un LUI-MÊME (⚙ réglages du labo, monui, theme…) l'a toujours. */
+export const COQUILLE = new Set(['jOSCarteShell', 'jOSGlyphIcon', 'jOSXerSelecteur', 'jOSHomePortion', 'jOSPortion', 'jOSCompagnon', 'jOSToucher', 'jOSAide', 'jOSHypr', 'jOSMonUI', 'jOSUIMode', 'jOSHud']);
+/** (2.3.2) ce que la PAGE du labo charge à côté des bions, sans quoi un ploxion attend pour toujours (« ◇ le moteur 3D se charge… », 9 ploxions) : gardé comme un bion */
+export const FICHIERS_BION = { jOS3DScene: { chemin: '/js/jos3d-scene.js', signe: 'jOS3D', quand: /\bjOS3D\s*\.\s*scene\b/ } };
+const adresseBion = (b) => (FICHIERS_BION[b] ? FICHIERS_BION[b].chemin : '/px/bion-app/' + encodeURIComponent(b) + '.js'), signeBion = (b) => (FICHIERS_BION[b] ? FICHIERS_BION[b].signe : b);
 /** les bions qu'un code TOUCHE (window.jOSX…, jOSX.f()) : beaucoup de bundles n'en déclarent aucun (RS-7 11.10 : xerkions, ultimate-social) */
 export function bionsTouches(js, sauf = '') {
   const s = String(js || '');
   // (0.78) un bion que le code définit LUI-MÊME (window.jOSXerClicker = { … } dans 🎮 Jeu et le Clickion) n'est pas à télécharger : le labo
   // ne le sert pas seul, et son 404 est une page de 3,5 Mo
   const definis = new Set([...s.matchAll(/\bwindow\.(jOS[A-Z0-9][A-Za-z0-9]{0,47})\s*=(?!=)/g)].map(m => m[1]));
-  return [...new Set(s.match(/\bjOS[A-Z0-9][A-Za-z0-9]{0,47}\b/g) || [])].filter(b => b !== sauf && !FOURNIS.has(b) && !definis.has(b));
+  const l = [...new Set(s.match(/\bjOS[A-Z0-9][A-Za-z0-9]{0,47}\b/g) || [])].filter(b => b !== sauf && !FOURNIS.has(b) && !definis.has(b));
+  if (!FICHIERS_BION[sauf]) for (const f in FICHIERS_BION) if (FICHIERS_BION[f].quand.test(s)) l.push(f);
+  return l;
+}
+
+/** (2.3.2) les règles d'un ploxion rangées AILLEURS dans la page : son <style> plus haut (atlas-boxion), ou une feuille commune à plusieurs. Sans elles il s'ouvrait nu, tout collé au bord. Sa famille = le nom qui revient dans ses classes « nom__partie » ;
+ *  on ne prend que les règles de cette famille, avec leur @media, une fois chacune. */
+export function stylesAilleurs(avant, code, deja = '') {
+  const compte = {}; for (const m of String(code).matchAll(/(?<![\w-])([a-z][a-z0-9]{1,11})__[a-z]/g)) compte[m[1]] = (compte[m[1]] || 0) + 1;
+  const [nom, n] = Object.entries(compte).sort((a, b) => b[1] - a[1])[0] || []; if (!nom || n < 3) return '';
+  const est = new RegExp('\\.' + nom + '(?![a-z0-9])', 'i'), vues = new Set(), out = [], cles = new Set(); if (est.test(deja)) return '';
+  const lire = (css, envelopper) => { let i = 0; while (i < css.length) { const o = css.indexOf('{', i); if (o < 0) return; let k = o + 1, prof = 1; while (k < css.length && prof) { const c = css[k++]; if (c === '{') prof++; else if (c === '}') prof--; }
+    const tete = css.slice(i, o).replace(/^[\s\S]*;/, '').trim(), corps = css.slice(o + 1, k - 1); i = k;
+    if (/^@(media|supports|container|layer)/i.test(tete)) { lire(corps, (x) => envelopper(tete + '{' + x + '}')); continue; }
+    if (tete[0] === '@' || !est.test(tete)) continue; const regle = envelopper(tete + '{' + corps.trim() + '}'); if (vues.has(regle)) continue; vues.add(regle); out.push(regle); for (const a of corps.matchAll(/animation(?:-name)?\s*:\s*([\w-]+)/g)) cles.add(a[1]); } };
+  const feuilles = [...String(avant).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, '')).filter((c) => est.test(c)); for (const c of feuilles) lire(c, (x) => x);
+  for (const a of cles) for (const c of feuilles) { const j = c.search(new RegExp('@keyframes\\s+' + a.replace(/[^\w-]/g, '') + '\\s*\\{')); if (j < 0) continue; let k = c.indexOf('{', j) + 1, prof = 1; while (k < c.length && prof) { if (c[k] === '{') prof++; else if (c[k] === '}') prof--; k++; } out.push(c.slice(j, k)); break; }
+  return out.length ? '\n' + out.join('\n') : '';
 }
 
 /** (0.51) le code d'un ploxion servi DANS sa page (/px/<id>, sans app.js : spotify, wiki, notes, calendar…) : le dernier
@@ -46,7 +71,7 @@ export function bundleDeLaPage(html, id) {
   if (!code) return null;
   const tete = avant.slice(0, debut), i = tete.toLowerCase().lastIndexOf('<style');   // le <style> collé juste avant ce script (pas ceux de la page)
   const st = i >= 0 ? /^<style\b[^>]*>([\s\S]*?)<\/style>\s*$/i.exec(tete.slice(i)) : null;
-  const css = st ? st[1] : '';
+  const css = (st ? st[1] : '') + stylesAilleurs(h.slice(0, st ? i : debut), code, st ? st[1] : '');
   return '/* ' + id + ' : extrait de la page /px/' + id + ' par ploxi0n (le labo ne sert pas son app.js) */\n'
     + (css ? '(function(){try{var s=document.createElement("style");s.dataset.ploxion=' + JSON.stringify(id) + ';s.textContent=' + JSON.stringify(css) + ';document.head.appendChild(s);}catch(e){}})();\n' : '')
     + code;
@@ -55,6 +80,9 @@ export function bundleDeLaPage(html, id) {
 export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLocal = [], lireLocal = null, lireBionLocal = null, estAdmin = () => false, surMisAJour = null, surInstalle = null, magasin = false }) {
   const auPack = (id) => packLocal.some(p => p.id === id);
   const NS = 'ploxions', META = 'marketplace';
+  // (2.3.2) les noms de bions que le code d'un PLOXION a pris (stremio pose un jOSCine à lui, sans catalogue : films s'ouvrait ensuite sur « C.catalog is not a
+  // function »). Le vrai bion se charge quand même, et garde ce que l'autre avait en plus.
+  const pris = new Set(), partager = (b, js) => 'window.__pxAvant=window.' + b + ';try{window.' + b + '=undefined}catch(e){}\n' + js + '\n;(function(a){var n=window.' + b + ';if(!n)window.' + b + '=a;else if(a&&a!==n)for(var k in a)if(!(k in n))try{n[k]=a[k]}catch(e){}})(window.__pxAvant);';
   // (0.99.17) la liste et l'index en MÉMOIRE, relus une fois par lancement : mesuré au faux iPhone (120 ploxions), l'index (273 Ko) traversait
   // le pont natif plus de 30 fois pendant un tour de l'app. Le dépôt est le seul à les écrire ; installes() les recoupe de toute façon.
   let memoListe = null, memoIndex = null;
@@ -96,32 +124,43 @@ export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLoc
 
   // les bions d'un code, RÉCURSIVEMENT (les bions d'un bion), dépendances d'abord ; servis seuls par le labo (/px/bion-app/<jOSNom>.js).
   // « manquants » = ceux que le bundle DÉCLARE et que personne ne sert (un bion seulement touché et introuvable : ignoré, le code teste son
-  // existence). Un bion déjà dans boxion_local ne se retélécharge pas. 80 bions au plus par ploxion.
+  // existence). Un bion déjà dans boxion_local ne se retélécharge pas. (2.3.2) 140 au plus, et jamais aux dépens de ceux que le ploxion appelle LUI-MÊME :
+  // les bions du labo se citent tous entre eux, les 80 places partaient aux dépendances des premiers et 107 ploxions sur 732 perdaient les leurs.
   // progres({ etape, nom, fait, connus }) : la barre d'installation (RS-7 12.10 : « une barre de chargement qui montre que le ploxion s'installe »)
   async function resoudreBions(js, progres = null) {
-    const vus = new Set(), ordre = [], manquants = [], declares = new Set(bionsDuBundle(js));
+    const vus = new Set(), ordre = [], manquants = [], declares = new Set(bionsDuBundle(js)), directs = new Set([...declares, ...bionsTouches(js)]);
     const signaler = (nom) => { if (progres) try { progres({ etape: 'bion', nom, fait: ordre.length + manquants.length, connus: Math.max(vus.size, declares.size) }); } catch (e) { /* */ } };
-    async function visiter(b) {
-      if (vus.has(b) || FOURNIS.has(b) || vus.size >= 80) return;
-      vus.add(b);
+    // (2.3.2) quatre téléchargements à la fois : une première ouverture en demandait une centaine l'un derrière l'autre (10 s sur un bon réseau)
+    let libres = 4; const file = [], enVol = new Map(), place = () => (libres > 0 ? (libres--, Promise.resolve()) : new Promise((ok) => file.push(ok))), rendre = () => { const f = file.shift(); if (f) f(); else libres++; };
+    const chercher = (b) => { if (!enVol.has(b)) enVol.set(b, lire(b).catch(() => null)); return enVol.get(b); };
+    async function lire(b) {
       let x = await boxion.get('bions', b);
       // (0.51) un bion que le labo ne sert pas répond par une page HTML de 3,5 Mo (Stremio : jOSCineJournal, jOSParesseux, jOSXxx → ~10 Mo
       // par installation, en données mobiles) : noté absent, il n'est pas redemandé pendant 7 jours
       const absent = x ? null : await boxion.get('bions-absents', b).catch(() => null);
       if (!x && !(absent && vraimentAbsent(absent.status) && Date.now() - (+absent.le || 0) < 7 * 864e5) && Date.now() >= sature && !echecs.has(b)) {   // un ancien « absent » sur un 429 ne compte plus
-        signaler(b);
+        signaler(b); await place();
         try {
-          const rb = await getPatient(source + '/px/bion-app/' + b + '.js', { headers: { Accept: 'application/javascript' } });
-          if (rb.status === 200 && rb.texte.includes(b) && !/^\s*<(!doctype|html)/i.test(rb.texte)) { x = { js: rb.texte, hash: await sha256(rb.texte), le: new Date().toISOString() }; await boxion.put('bions', b, x); }
+          if (Date.now() < sature) return null;   // le labo a dit « trop » pendant l'attente : on n'insiste pas
+          const rb = await getPatient(source + adresseBion(b), { headers: { Accept: 'application/javascript' } });
+          if (rb.status === 200 && rb.texte.includes(signeBion(b)) && !/^\s*<(!doctype|html)/i.test(rb.texte)) { x = { js: rb.texte, hash: await sha256(rb.texte), le: new Date().toISOString() }; await boxion.put('bions', b, x); }
           else if (vraimentAbsent(rb.status) || rb.status === 200) await boxion.put('bions-absents', b, { le: Date.now(), status: rb.status }).catch(() => {});
           else { echecs.add(b); if (rb.status === 429) sature = Date.now() + 60000; }
-        } catch (e) { /* hors ligne : manquant (pas noté absent : on réessaiera) */ }
+        } catch (e) { /* hors ligne : manquant (pas noté absent : on réessaiera) */ } finally { rendre(); }
       }
+      return x;
+    }
+    async function visiter(b) {
+      if (vus.has(b) || FOURNIS.has(b) || (!directs.has(b) && (COQUILLE.has(b) || vus.size >= MAX_BIONS))) return;
+      vus.add(b);
+      const x = await chercher(b);
       if (!x) { if (declares.has(b)) manquants.push(b); return; }
-      for (const c of bionsTouches(x.js, b)) await visiter(c);
+      const siens = bionsTouches(x.js, b); for (const c of siens) if (!vus.has(c) && !FOURNIS.has(c) && !(COQUILLE.has(c) && !directs.has(c)) && vus.size < MAX_BIONS) chercher(c);   // tout de suite, sans attendre : ils arrivent ensemble
+      for (const c of siens) await visiter(c);
       ordre.push(b); signaler(b);
     }
-    for (const b of [...declares, ...bionsTouches(js)]) await visiter(b);
+    for (const b of directs) if (!FOURNIS.has(b)) chercher(b);
+    for (const b of directs) await visiter(b);
     return { bions: ordre, manquants };
   }
 
@@ -339,9 +378,14 @@ export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLoc
       if (magasin && !auPack(id)) return null;   // un ploxion téléchargé par un build TestFlight : jamais lancé ici
       const p = await boxion.get(NS, id); if (!p) return null;
       const coupes = new Set((await boxion.get('reglages', 'bions-coupes')) || []);
+      // (2.3.2) un ploxion installé avant, à qui il manque un de SES bions : réparé en l'ouvrant, une fois (6 s au plus ; hors ligne : avec ce qu'il y a)
+      const directs = new Set([...bionsDuBundle(p.js), ...bionsTouches(p.js)]);
+      if (!magasin && !auPack(id)) { const ses = new Set(p.bions || []), oublies = []; for (const b of directs) if (!ses.has(b) && !FOURNIS.has(b) && !coupes.has(b) && !(present && present(b)) && !(await boxion.get('bions-absents', b).catch(() => null))) oublies.push(b);
+        if (oublies.length) { const r = await Promise.race([resoudreBions(p.js).catch(() => null), dormir(6000)]); if (r && r.bions.some((b) => !ses.has(b))) { p.bions = r.bions; p.manquants = r.manquants; await boxion.put(NS, id, p).catch(() => {}); } } }
       let avant = '';
-      for (const b of p.bions || []) { if (coupes.has(b) || FOURNIS.has(b) || (deja && deja.has(b))) continue; if (present && present(b)) { if (deja) deja.add(b); continue; } if (deja) deja.add(b); const x = await boxion.get('bions', b); if (x && x.js) avant += '\n;/* bion ' + b + ' */\n' + x.js + '\n;'; }   // chaque bion se garde lui-même d'une double définition
-      return avant + '\n' + p.js;
+      for (const b of p.bions || []) { if (coupes.has(b) || FOURNIS.has(b) || (COQUILLE.has(b) && !directs.has(b)) || (deja && deja.has(b))) continue; const la = present && present(b); if (la && !pris.has(b)) { if (deja) deja.add(b); continue; } if (deja) deja.add(b); const x = await boxion.get('bions', b); if (x && x.js) avant += '\n;/* bion ' + b + ' */\n' + (la ? partager(b, x.js) : x.js) + '\n;'; }   // chaque bion se garde lui-même d'une double définition
+      if (!magasin) for (const m of String(p.js).matchAll(/\bwindow\.(jOS[A-Z0-9][A-Za-z0-9]{0,47})\s*=(?!=)/g)) pris.add(m[1]);
+      return avant + '\n;/* ploxion ' + id + ' */\n' + p.js;
     },
     // ---- GÉRER LES BIONS (RS-7 12.10 : « on doit pouvoir manager les bions ») ----
     /** les bions installés : taille, quels ploxions les utilisent, coupés ou non */
@@ -365,8 +409,8 @@ export function creerDepot({ boxion, http, source = SOURCE, compat = {}, packLoc
     /** retélécharger un bion depuis le labo ; rend 'a-jour' | 'mis-a-jour' */
     async majBion(nom) {
       if (magasin) return 'a-jour';
-      const rb = await http.get(source + '/px/bion-app/' + encodeURIComponent(nom) + '.js', { headers: { Accept: 'application/javascript' } });
-      if (rb.status !== 200 || !rb.texte.includes(nom)) throw new Error(nom + ' : HTTP ' + rb.status);
+      const rb = await http.get(source + adresseBion(nom), { headers: { Accept: 'application/javascript' } });
+      if (rb.status !== 200 || !rb.texte.includes(signeBion(nom)) || /^\s*<(!doctype|html)/i.test(rb.texte)) throw new Error(nom + ' : HTTP ' + rb.status);
       const h = await sha256(rb.texte), x = await boxion.get('bions', nom);
       if (x && x.hash === h) return 'a-jour';
       await boxion.put('bions', nom, { js: rb.texte, hash: h, le: new Date().toISOString() });

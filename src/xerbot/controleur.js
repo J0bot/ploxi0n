@@ -222,7 +222,7 @@ export function creerControleur({ W = globalThis.window, boxion = null, reseau, 
     let vivant = true, page = 'appareils', ouvert = null, minuteur = 0, sur = null;
     // (0.99.105, RS-7 « on a le truc Xerbot, il faut que ça apparaisse sur Xerbot ») : ◈ cet iPhone, un bion de l'ordion
     const PAGES = [['appareils', '🤖 appareils'], ['ajouter', '＋ ajouter'], ['bus', '⇄ le bus'], ['bion', '◈ cet iPhone']].filter(([k]) => !MAGASIN || k !== 'bion');   // ⬡ (2.0.13) il faut le programme du PC
-    hote.innerHTML = '<div class="xb">'
+    hote.innerHTML = '<div class="xb xb-hote">'
       + '<nav class="tx-onglets">' + PAGES.map(([k, n], i) => '<button type="button" data-page-cube="' + k + '" class="' + (i ? '' : 'on') + '">' + n + '</button>').join('') + '</nav>'
       + '<section data-page-cube-panneau="appareils" class="xb-p"></section><section data-page-cube-panneau="ajouter" class="xb-p" hidden></section><section data-page-cube-panneau="bus" class="xb-p" hidden></section><section data-page-cube-panneau="bion" class="xb-p" hidden></section></div>';
     const $ = (s) => hote.querySelector(s);

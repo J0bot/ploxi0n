@@ -7,6 +7,7 @@ Chacune garde son en-tête de licence.
 | fichier | bibliothèque | licence |
 |---|---|---|
 | js/three.module.js, three.min.js | three.js | MIT |
+| three-addons/ (three 0.160.0, examples/jsm : les 14 modules que les ploxions demandent, et ce qu'ils importent) | three.js | MIT (chevrotain : Apache-2.0) |
 | js/xlsx.full.min.js | SheetJS Community Edition | Apache-2.0 |
 | js/qrcode-generator.js | qrcode-generator (Kazuhiko Arase) | MIT |
 | js/qrcode.min.js | qrcode.js (davidshimjs) | MIT |

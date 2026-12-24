@@ -18,7 +18,7 @@ export const estLabo = (hote) => HOTES.test(String(hote || ''));
 // ce qui est le même pour tout le monde : le registre, le code, les images ; jamais /px/boxion (tes données), jamais /px/tuile (où tu es)
 const DONNEES_PUBLIQUES = /^\/px\/(registry|xerkions|icones|formes|versions|changelog|quetes)\.json$|^\/cubions\.json$|^\/px\/marketplace\/populaires\.json$|^\/downloads\/[a-z0-9._-]+\.json$/i;
 const CODE = /^\/px\/(bion-app\/[A-Za-z0-9_-]+\.js|(?!boxion\b|tuile\b|miroir\b)[a-z0-9][a-z0-9-]{0,63}(\/app\.(js|css))?)$/;
-const FICHIER = /^\/(px\/(?!boxion\/|tuile\/|miroir\/)[a-z0-9-]+\/|js\/|css\/|fonts\/|img\/|images\/|icons\/|sons\/|vendor\/|build\/)[A-Za-z0-9_./-]+\.(js|css|json|wasm|png|jpe?g|webp|gif|svg|ico|ttf|otf|woff2?|mp3|ogg|wav|m4a|glb|gltf|bin|txt)$/;
+const FICHIER = /^\/(px\/(?!boxion\/|tuile\/|miroir\/)[a-z0-9-]+\/|js\/|css\/|fonts\/|img\/|images\/|icons\/|sons\/|vendor\/|build\/|data\/|bions\/|wasm\/|objets\/)[A-Za-z0-9_./-]+\.(js|css|json|wasm|stl|png|jpe?g|webp|gif|svg|ico|ttf|otf|woff2?|mp3|ogg|wav|m4a|glb|gltf|bin|txt)$/;
 const SONDE = /^\/(favicon\.ico|healthz)?$/;
 const CLES_PERMISES = new Set(['ids', 'maj', 'v', 't', '_']);   // une version, un casse-cache, la liste des ploxions à comparer
 // des gestes explicites, vers quelqu'un

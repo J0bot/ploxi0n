@@ -103,6 +103,8 @@ export function ploxionsComposes(js, soi = '') {
 export function ploxionsDelegues(js, soi = '') {
   const s = String(js || ''), out = new Set(), N = '([a-z0-9][a-z0-9_-]{1,40})';
   for (const re of [new RegExp('jOSApps\\s*\\.\\s*' + N + '\\s*\\.\\s*mount\\b', 'g'), new RegExp('jOSApps\\s*\\[\\s*[\'"]' + N + '[\'"]\\s*\\]\\s*\\.\\s*mount\\b', 'g')]) for (const m of s.matchAll(re)) out.add(m[1]);
+  // (2.3.2) un PASSE-PLAT (trois lignes) qui prend l'autre par une petite fonction : « A = function () { return jOSApps.lsdion } », « app('dl') » (machine-a-souvenirs, download, logique)
+  if (s.length < 4000) for (const re of [new RegExp('return\\s+(?:window\\s*\\.\\s*)?jOSApps\\s*\\.\\s*' + N + '\\s*[;}]', 'g'), new RegExp('\\bapp\\(\\s*[\'"]' + N + '[\'"]\\s*\\)', 'g')]) for (const m of s.matchAll(re)) out.add(m[1]);
   out.delete(soi);
   return [...out];
 }

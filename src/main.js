@@ -133,7 +133,8 @@ import { creerAppareilXb } from './lot/appareil-xb.js';
 import { XERS_PLOXIONS } from './app/xer-spotify.js';
 import { creerCarPlay, ambiancesSansEcran } from './natif/carplay-natif.js';   // 🚗 (0.99.31) CarPlay
 import { modeleCarPlay, musiqueCarPlay } from './bions/carplay.js';
-import { creerVeille } from './natif/veille-natif.js';
+import { creerVeille, poserVeille } from './natif/veille-natif.js';
+import { blobEnB64, b64EnBlob } from './natif/fichiers-app.js';
 import { creerOndes } from './natif/ondes-natif.js';
 import { creerTuyauProche } from './natif/proche-natif.js';   // ◉ (0.99.1) l'ultimate Bluetooth
 import { creerProche } from './lot/proche.js';
@@ -178,6 +179,9 @@ import { creerConnexionLabo } from './natif/connexion-labo.js';
 import { creerControleur } from './xerbot/controleur.js';
 import { semerKoinIon } from './terrax/koin-ion.js';
 import { svgXerkion, id3D } from './app/xerkion-icone.js';
+import { poserIcone } from './app/icone-commune.js';
+import { calmerCoquille } from './natif/coquille-labo.js';
+import { installerGrilles } from './natif/grilles.js';
 import { VERSION_3D } from './app/icones-3d/liste.js';
 import { creerXerXerboxion } from './app/xer-xerboxion.js';   // ⬡ (0.99.63) le xer xerboxion natif
 import { creerChillSynth } from './chill/chill-synth.js';
@@ -191,7 +195,7 @@ import { envoyerSauvegarde } from './boxion-local/sauvegarde.js';
 import { creerModeBion } from './lot/mode-bion.js';
 import { ASSISTANCE, PAGE_BOXION, VERS_MAGASIN, versionDite, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.3.1';
+const VERSION = '2.3.2';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
 // ⬡ (2.2.1) PLUSIEURS LABOS : si labo.j0bot.ch tombe, un autre sert (src/natif/labos.js) ; la même porte
 const labos = MAGASIN ? null : creerLabos({ W: window, liste: accesConnu(window) ? LABOS : PUBLICS });   // (2.3.0) sans invitation : xerboxion.org, la partie publique
@@ -434,14 +438,21 @@ async function demarrer() {
     return r.ok;
   };
   boot(30, 'le shim jOS · tsoins');
+  installerGrilles(window);   // ▤ (2.3.2)
+  calmerCoquille(window);   // ▢ (2.3.2) la coquille mobile du labo ne se pose plus par-dessus l'app
   // ♫ (2.3.1) les octets d'un fichier du compte : du téléphone s'il y est, sinon du labo ; un gros son pas gardé (l'analyse du tempo le demandait à chaque titre) n'est pas remonté dans la page
-  const octetsFichier = async (chemin, labo) => {
+  // (2.3.2) un moteur (.wasm, .bin) est gardé : le ploxion marche encore sans réseau
+  const octetsFichier = async (chemin, labo) => { const moteur = /\.(wasm|bin)(\?|$)/i.test(chemin); const f = await octetsDuLabo(chemin, labo).catch((e) => ({ status: 503, erreur: e.message }));
+    if (!moteur || !f) return f; const cle = chemin.split('?')[0];
+    if (f.corps) { if (f.corps.size < 3e6) await boxion.put('moteurs', cle, { type: f.type, b64: await blobEnB64(f.corps), le: Date.now() }).catch(() => {}); return f; }
+    const g = f.status >= 500 || !f.status ? await boxion.get('moteurs', cle).catch(() => null) : null; return g && g.b64 ? { status: 200, type: g.type, corps: b64EnBlob(g.b64, g.type) } : f; };
+  const octetsDuLabo = async (chemin, labo) => {
     const ici = sonLocal(chemin); if (ici) { const r = await fetchOrigine(ici); if (r.ok) return { status: 200, type: (r.headers.get('Content-Type') || 'audio/mpeg'), corps: await r.blob() }; }
     if (!labo) return null; if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return null;
     const { CapacitorHttp } = await import('@capacitor/core'), headers = await enTetes(), t = (h, k) => (h && (h[k] || h[k.toLowerCase()])) || '';
     const v = await CapacitorHttp.request({ method: 'HEAD', url: SOURCE + chemin, headers }).catch(() => null); if (v && /^audio\/|^video\//.test(t(v.headers, 'Content-Type')) && !(+t(v.headers, 'Content-Length') < 4e6)) return { status: 503, erreur: 'un gros son : garde-le sur le téléphone (⇣ hors ligne)' };
     const r = await CapacitorHttp.get({ url: SOURCE + chemin, headers, responseType: 'blob' }); if (r.status !== 200 || typeof r.data !== 'string') return { status: r.status || 503 };
-    const bin = atob(r.data), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return { status: 200, type: String(t(r.headers, 'Content-Type')).split(';')[0], corps: new Blob([b]) };
+    const type = String(t(r.headers, 'Content-Type')).split(';')[0]; if (/^text\/html/.test(type)) return { status: 404 }; return { status: 200, type, corps: b64EnBlob(r.data, type) };
   };
   const shim = await installerShim({ boxion, routeur: routeurProxy, relais, distant, redondance: mesBoxions.redondance, octets: octetsFichier });
   maintenant.brancherBus();   // ♫ (0.51) le bus des lecteurs du labo (jOSSound, ploxion.spotify.track) : le son sans SDK ni Media Session
@@ -454,7 +465,9 @@ async function demarrer() {
     try { const r = await httpRelais.requete({ methode: 'POST', url: SOURCE + '/api/app/media', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, corps: JSON.stringify({ chemins: [chemin] }) }, fetchOrigine);
       return r.status === 200 ? ((JSON.parse(r.texte).urls || {})[chemin] || null) : null; } catch (e) { return null; }
   };
-  installerImages({ W: window, source: SOURCE, labos, sonLocal, permet: (u) => mur.permet(u), signer: async (chemins) => {
+  // (2.3.2) cinema, xerploxions… chargent un autre ploxion par <script src="/px/films/app.js"> : au labo ses bions sont déjà dans la page, ici il arrivait seul (« bion cinéma indisponible »)
+  const appDe = MAGASIN ? null : async (id) => { if (window.jOSApps && window.jOSApps[id]) return true; if (!routeur || !(await installerSilencieux(id))) return false; await routeur.charger(id); return !!(window.jOSApps && window.jOSApps[id]); };
+  installerImages({ W: window, source: SOURCE, labos, sonLocal, appDe, permet: (u) => mur.permet(u), signer: async (chemins) => {
     if (!(compteRef && compteRef.etat().connecte)) return {};
     const r = await httpRelais.requete({ methode: 'POST', url: SOURCE + '/api/app/media', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, corps: JSON.stringify({ chemins }) }, fetchOrigine);
     try { return r.status === 200 ? (JSON.parse(r.texte).urls || {}) : {}; } catch (e) { return {}; }
@@ -519,6 +532,7 @@ async function demarrer() {
   // ⬡ (0.82) les icônes du labo (/px/icones.json : retouches pour tous, les tiennes, les glyphes dessinés), avec ton jeton ; gardées hors ligne
   const iconesLabo = creerIconesLabo({ source: SOURCE, http: httpRelais, boxion });
   await iconesLabo.pret;
+  if (!MAGASIN) poserIcone(window, { icones: iconesLabo, ploxion: (id) => (routeur ? routeur.catalogue().find((p) => p.id === id) : null) });   // ◇ (2.3.2)
   // ↻ (0.80) les mises à jour des ploxions : automatiques (par défaut), et ⚙ › Ploxions
   const maj = creerMisesAJour({ depot, boxion, routeur: () => routeur, signaler: (t) => routeur && routeur.signaler(t), apres: () => majAccueil(),
     completer: async () => { if (await iconesLabo.recharger().catch(() => false)) await majAccueil().catch(() => {}); return installerDependances((await depot.dependances()).map(x => x.id)); } });   // ⧉ (0.81) les dépendances qui manquent, à chaque vérification
@@ -541,9 +555,9 @@ async function demarrer() {
   // chacun, seulement ceux à qui il manque des bions), et ainsi à chaque lancement tant qu'il en reste
   // (0.99.19, le bilan de santé) une troisième fois : jOS3D n'était pas reconnu comme un bion (un chiffre après « jOS ») et jOSApps.rs.mount pas
   // comme une dépendance ; tout l'index passe « à revoir » une fois (sans relire aucun code), la réparation fait le reste, 8 par lancement
-  if (!(await boxion.get('reglages', 'bions-v4-revoir'))) { await depot.aRevoir().catch(() => 0); await boxion.put('reglages', 'bions-v4-revoir', { le: new Date().toISOString() }).catch(() => {}); }
-  if (!(await boxion.get('reglages', 'bions-v4')) && navigator.onLine !== false) {
-    window.setTimeout(() => depot.completerBions({ max: 8, pause: 400 }).then(r => { if (!r.reste) boxion.put('reglages', 'bions-v4', { le: new Date().toISOString(), n: r.length }); }).catch(() => {}), 25000);
+  if (!(await boxion.get('reglages', 'bions-v5-revoir'))) { await depot.aRevoir().catch(() => 0); await boxion.put('reglages', 'bions-v5-revoir', { le: new Date().toISOString() }).catch(() => {}); }
+  if (!(await boxion.get('reglages', 'bions-v5')) && navigator.onLine !== false) {
+    window.setTimeout(() => depot.completerBions({ max: 8, pause: 400 }).then(r => { if (!r.reste) boxion.put('reglages', 'bions-v5', { le: new Date().toISOString(), n: r.length }); }).catch(() => {}), 25000);
   }
   let tuyauProche = null;   // (0.99.24) le tuyau de Proche, partagé avec le banc (sa sonde « Proche en vrai »)
   const internes = [
@@ -668,16 +682,16 @@ async function demarrer() {
     ploxions: () => ({ vivants: routeur ? routeur.vivants() : [], endormis: routeur && routeur.endormis ? routeur.endormis() : [] }),
     ouvrir: (id) => routeurProxy.ouvrir(id) }).ploxion);
   // ◷ ᛒ (0.99.20) la veille en arrière-plan et le Bluetooth bas niveau, pour les ploxions internes ET ceux du labo (mappion, Autour, Proche)
-  if (natifLot) { try { if (ploxiIci('PloxiVeille')) window.jOSVeille = creerVeille({ plugin: PloxiVeille, activites: () => prefs.lire().activites !== false, quand: (on) => controles({ balade: on }), quandVeille: (on) => controles({ veille: on }) }); if (ploxiIci('PloxiOndes')) window.jOSOndes = creerOndes({ plugin: PloxiOndes }); } catch (e) { /* le reste de l'app vit sans */ } }
+  if (natifLot) { try { if (ploxiIci('PloxiVeille')) poserVeille(window, creerVeille({ plugin: PloxiVeille, activites: () => prefs.lire().activites !== false, quand: (on) => controles({ balade: on }), quandVeille: (on) => controles({ veille: on }) })); if (ploxiIci('PloxiOndes')) window.jOSOndes = creerOndes({ plugin: PloxiOndes }); } catch (e) { /* le reste de l'app vit sans */ } }
   // ◉ (0.99.1) Proche, l'ultimate Bluetooth : les téléphones autour, sans internet (MultipeerConnectivity sur l'iPhone, un BroadcastChannel ailleurs)
   tuyauProche = creerTuyauProche({ W: window, plugin: natifLot && ploxiIci('PloxiProche') ? PloxiProche : null, ble: natifLot && ploxiIci('PloxiBLE') ? PloxiBLE : null, ensemble: window.jOSNatif.peut && window.jOSNatif.peut('ensemble') ? window.jOSNatif.ensemble : null });
   const proche = creerProche({ surEnsemble: () => routeurProxy.ouvrir('proche'), garde: creerGarde({ boxion, defaut: MAGASIN }), assistance: ASSISTANCE, W: window, boxion, vibrer: (x) => vibrer(x), tuyau: tuyauProche, position: () => window.jOSNatif.position(), ouvrirLien: (u) => window.jOSNatif.ouvrirLien(u),
     activite: { debut: (o) => { controles({ proche: true }); return activites.debut('proche', { ...o, genre: 'proche', ploxion: 'proche' }); }, maj: (o) => activites.maj('proche', o), fin: () => { controles({ proche: false }); return activites.fin('proche'); } } });   // 🏝 (0.99.43)
-  if (window.jOSVeille) window.jOSVeille.etat().then(r => controles({ balade: !!(r && r.balade), veille: !!(r && r.actif) })).catch(() => {}); else controles({});   // 🎛 l'état réel au lancement (une balade survit à l'app tuée)
+  if (window.jOSVeilleNatif) window.jOSVeilleNatif.etat().then(r => controles({ balade: !!(r && r.balade), veille: !!(r && r.actif) })).catch(() => {}); else controles({});   // 🎛 l'état réel au lancement (une balade survit à l'app tuée)
   // 🗺 (0.99.59, RS-7 : « pour le mappion, la mini map pour voir les zones autour ») : les zones de la veille → « ploxi0n.carte » (l'App Group) →
   // le widget de mappion les dessine sur une vraie carte (MKMapSnapshotter). Au lancement, au retour dans l'app, à chaque visite notée.
   const carteWidget = (() => { let der = 0; return (force) => {
-    const V = window.jOSVeille; if (!V || (!force && Date.now() - der < 10 * 60e3)) return; der = Date.now();
+    const V = window.jOSVeilleNatif; if (!V || (!force && Date.now() - der < 10 * 60e3)) return; der = Date.now();
     V.lire(Date.now() - 60 * 864e5).then(({ points, visites }) => {
       const r = zonesVeille({ visites, points: points.slice(-50), maintenant: Date.now() });
       // ◌ (0.99.73) le septax : la zone où tu es (la plus proche qui te contient), pour la prédiction
@@ -686,7 +700,7 @@ async function demarrer() {
       widgetsPx.ecrireBrut('ploxi0n.carte', JSON.stringify({ ...r, le: Date.now() }));
     }).catch(() => {});
   }; })();
-  if (window.jOSVeille) { carteWidget(true); window.jOSVeille.sur('visite', () => carteWidget(true)); }
+  if (window.jOSVeilleNatif) { carteWidget(true); window.jOSVeilleNatif.sur('visite', () => carteWidget(true)); }
   // ▦ (0.99.78, RS-7 coord #2258 ; le plan de RS-1) l'agenda du widget : les prochains évènements du calendrier du labo → « ploxi0n.agenda »
   const agendaPx = MAGASIN ? null : creerAgendaPx({ W: window, boxion, vibrer: (x) => vibrer(x), reveil: { ajouter: (a) => window.ploxi0n.reveil.ajouter(a), liste: () => (window.ploxi0n.reveil ? window.ploxi0n.reveil.alarmes() : []) }, surEvenements: () => { setTimeout(() => agendaWidget.maj().catch(() => {}), 0); }, tsoin: (t) => tsoinNatif.enregistrer({ ...t, genre: 'fait' }) });
   if (agendaPx) internes.push(agendaPx.ploxion);
@@ -705,7 +719,7 @@ async function demarrer() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') widgetsAccueil.maj().catch(() => {}); });
   window.addEventListener('online', () => agendaWidget.maj().catch(() => {}));
   // ◌ (0.99.73) le septax : l'activité du moment (CoreMotion, la dernière des 15 minutes), relue toutes les 5 minutes
-  const septaxActivite = () => { const V = window.jOSVeille; if (!V || !V.activites) return; V.activites({ depuis: Date.now() - 15 * 60e3 }).then(l => { const a = l && l.length ? l[l.length - 1] : null; septaxAct(a ? a.m : null); }).catch(() => {}); };
+  const septaxActivite = () => { const V = window.jOSVeilleNatif; if (!V || !V.activites) return; V.activites({ depuis: Date.now() - 15 * 60e3 }).then(l => { const a = l && l.length ? l[l.length - 1] : null; septaxAct(a ? a.m : null); }).catch(() => {}); };
   septaxActivite(); setInterval(septaxActivite, 5 * 60e3);
   internes.push(proche.ploxion);
   // ≋ (0.99.4) le synthé : des jOSKnob, des pads, une boucle (RS-7 : « qu'on puisse commencer à faire du son avec des knobs »)
@@ -845,7 +859,7 @@ async function demarrer() {
   // ◈ (2.0.9, RS-7 relayé par RS-B) le téléphone couché : le wormion à gauche, le portion à droite, le bion au milieu
   internes.push(creerModeBion({ W: window, coeur: chargerRust, bion: bionDirect, ploxions: () => (routeur ? routeur.catalogue() : []), ouvrir: (id) => routeurProxy.ouvrir(id), quitter: () => routeur && routeur.accueil(), vibrer: (x) => vibrer(x) }).ploxion);
   // ⧗ (2.0.7, RS-7 : « trier tout, partout […] les endroits de ce moment-là, le son qui a été écouté ») l'epsylaeu : ses sources restent sur ce téléphone
-  const sourcesEp = creerSources({ boxion, lire: (c) => fetchOrigine(c), tsoins: () => tsoinNatif.liste(5000), veille: () => window.jOSVeille || null, galerie: natifLot && ploxiIci('PloxiGalerie') ? PloxiGalerie : null });
+  const sourcesEp = creerSources({ boxion, lire: (c) => fetchOrigine(c), tsoins: () => tsoinNatif.liste(5000), veille: () => window.jOSVeilleNatif || null, galerie: natifLot && ploxiIci('PloxiGalerie') ? PloxiGalerie : null });
   maintenant.api.ecouter((x) => { sourcesEp.noter(x).catch(() => {}); });
   internes.push(creerEpsylaeu({ W: window, coeur: chargerRust, sources: sourcesEp, vibrer: (x) => vibrer(x), ouvrir: (id) => routeurProxy.ouvrir(id), connait: (id) => !!(routeur && routeur.connait(id)),
     jouer: (t) => window.ploxi0n.commande && window.ploxi0n.commande('/joue ' + t), maps: window.jOSNatif && window.jOSNatif.carte ? (o) => window.jOSNatif.carte.ouvrir(o) : null }).ploxion);
@@ -1152,7 +1166,7 @@ async function demarrer() {
   const modes = creerModes({ cadres, connecter: (c) => connexionLabo.adresse(c), prefs, ouvrir: (id) => routeurProxy.ouvrir(id), connait: (id) => !!(routeur && routeur.connait(id)), source: SOURCE, chemin: '/xer/chill-tekk', vibrer: (x) => vibrer(x), controleur: controleur.api, xerboxion: xerXbx });   // ⬡ (0.99.55) le xer xerboxion = le xer chill-tekk du labo
   modes.attacher(racine);
   let coupesConnues = new Set();   // les bions coupés (⚙ › Bions), relus à chaque ouverture ; gardés pour brancher les plugions sans attendre
-  routeur = creerRouteur({ styleDuPack: (id) => pack.some((p) => p.id === id && p.css), habiller: (id, hote) => (XERS_PLOXIONS[id] && prefs.lire().xerPloxions !== false ? XERS_PLOXIONS[id](hote, { W: window, vibrer: (x) => vibrer(x) }) : null), sonDe: (id) => (gel ? gel.aDuSon(id) : false), surChercher: () => (chercheur ? chercheur.ouvrir() : routeur.ouvrir('marketplace', { chercher: '1' })), surXers: () => (vueXers ? vueXers.ouvrir() : routeur.carte()), panneau: () => modes.panneau(), racine, catalogue: internes, boxion, vibrer, doubleBord: () => routeurProxy.ouvrir('portion'), surVocal: () => vocal.basculer(), ouvrirExterne: (id, p) => routeurProxy.ouvrir(id, p), prefs: () => prefs.lire(), usage: () => boxion.get('usage', 'stats'), retirer: async (id) => { await depot.retirer(id); await majAccueil(); }, verrou: window.jOSVerrou, bundleLocal: (id) => depot.bundle(id, { deja: bionsCharges, present: (b) => window[b] != null }), apresChargement: (id) => { brancherPlugions(window, coupesConnues); /* (0.99.21) avant le montage : jOSZone a sa zone dès la première ouverture */ boxion.get('reglages', 'bions-coupes').then(c => { coupesConnues = new Set(c || []); brancherPlugions(window, coupesConnues); }).catch(() => {}); socialApple(id); }, hud, ecranAccueil, surUsage: (id, s) => surUsage(id, s).catch(() => {}),
+  routeur = creerRouteur({ chercherCompose: MAGASIN ? null : (d) => (navigator.onLine === false ? false : installerSilencieux(d)), styleDuPack: (id) => pack.some((p) => p.id === id && p.css), habiller: (id, hote) => (XERS_PLOXIONS[id] && prefs.lire().xerPloxions !== false ? XERS_PLOXIONS[id](hote, { W: window, vibrer: (x) => vibrer(x) }) : null), sonDe: (id) => (gel ? gel.aDuSon(id) : false), surChercher: () => (chercheur ? chercheur.ouvrir() : routeur.ouvrir('marketplace', { chercher: '1' })), surXers: () => (vueXers ? vueXers.ouvrir() : routeur.carte()), panneau: () => modes.panneau(), racine, catalogue: internes, boxion, vibrer, doubleBord: () => routeurProxy.ouvrir('portion'), surVocal: () => vocal.basculer(), ouvrirExterne: (id, p) => routeurProxy.ouvrir(id, p), prefs: () => prefs.lire(), usage: () => boxion.get('usage', 'stats'), retirer: async (id) => { await depot.retirer(id); await majAccueil(); }, verrou: window.jOSVerrou, bundleLocal: (id) => depot.bundle(id, { deja: bionsCharges, present: (b) => window[b] != null }), apresChargement: (id) => { brancherPlugions(window, coupesConnues); /* (0.99.21) avant le montage : jOSZone a sa zone dès la première ouverture */ boxion.get('reglages', 'bions-coupes').then(c => { coupesConnues = new Set(c || []); brancherPlugions(window, coupesConnues); }).catch(() => {}); socialApple(id); }, hud, ecranAccueil, surUsage: (id, s) => surUsage(id, s).catch(() => {}),
     miniDocks: { surVivants: () => miniDocks.planifier(), surFermeture: (id) => { miniDocks.surFermeture(id); if (gel) gel.liberer(id); }, page: () => miniDocks.ouvrirPage() },
     surMontrer: (id) => { if (gel) gel.degeler(id); },
     surTuto: (id) => (tutoHud ? tutoHud.ouvrir(id) : null),   // ◎ (0.63) haut gauche : le HUD de tuto
@@ -1373,14 +1387,14 @@ async function demarrer() {
       tsoin: () => tsoinNatif.ouvrir({}), vocal: () => vocal.basculer().catch(() => {}), lampe: () => window.jOSNatif.lampe().catch(() => {}),
       // 🎛 (0.99.43) Proche (allumer / éteindre, comme le Bluetooth), la balade (la Live Activity de mappion), les toilettes guidées
       proche: () => { if (proche.etat().actif) { proche.arreter().then(() => routeur.signaler('◉ Proche éteint')).catch(() => {}); return; } routeur.ouvrir('proche'); proche.demarrer().catch(() => {}); },
-      balade: () => { const B = window.jOSVeille && window.jOSVeille.balade; if (!B) return routeur.signaler('🏝 la balade : sur l\'iPhone seulement');
+      balade: () => { const B = window.jOSVeilleNatif && window.jOSVeilleNatif.balade; if (!B) return routeur.signaler('🏝 la balade : sur l\'iPhone seulement');
         (etatCtl.balade ? B.fin().then(r => routeur.signaler('🏝 balade finie · ' + Math.round((r && r.metres) || 0) + ' m')) : B.debut({ titre: 'balade', ploxion: 'mappion' }).then(() => routeur.signaler('🏝 la balade est sur l\'écran verrouillé')))
           .catch((er) => routeur.signaler('🏝 ' + ((er && er.message) || 'impossible'))); },
       toilettes: () => { routeur.ouvrir('autour'); autour.toilettes().catch(() => {}); },
       // ◈ (0.99.59) ploxi0n://xer/<mode> : le widget d'un xer t'y amène
       xer: (u) => { const m = modeNormal(decodeURIComponent(String(u.pathname || '').replace(/^\/+/, '').split('/')[0])); if (MODES.some(x => x[0] === m)) prefs.regler({ mode: m }).then(() => routeur.accueil()).catch(() => {}); else routeur.accueil(); },
       // 👣 (0.99.58) la veille de mappion depuis le Centre de contrôle : elle te suit (lieux, pas, vitesse, allure, capteurs) ou s'arrête
-      veille: () => { if (MAGASIN) return routeur.accueil(); const V = window.jOSVeille; if (!V) return routeur.signaler('◷ la veille : sur l\'iPhone seulement');
+      veille: () => { if (MAGASIN) return routeur.accueil(); const V = window.jOSVeilleNatif; if (!V) return routeur.signaler('◷ la veille : sur l\'iPhone seulement');
         V.etat().then(r => (r && r.actif
           ? V.arreter().then(() => routeur.signaler('◷ veille éteinte'))
           : V.demarrer({ fine: true, capteurs: true }).then(() => routeur.signaler('◷ la veille te suit : tes lieux, tes pas, ta vitesse'))))

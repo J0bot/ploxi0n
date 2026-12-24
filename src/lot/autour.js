@@ -23,7 +23,7 @@ export function creerAutour({ W = globalThis.window, boxion, http, position, ouv
   let vehicules = [], vehCase = '', vehLe = 0, cap0 = null;
   // 🏝 (0.99.43) la balade : la Live Activity de PloxiVeille (écran verrouillé, Dynamic Island) ; pendant une balade, toucher un lieu en fait la cible
   let balade = null;   // null, ou { cible: { id, nom, lat, lng } | null }
-  const V = () => (W.jOSVeille && W.jOSVeille.balade) || null;
+  const V = () => (W.jOSVeilleNatif && W.jOSVeilleNatif.balade) || null;
   const pret = boxion.get('reglages', 'autour-miens').then(l => { if (Array.isArray(l)) miens = l.slice(0, 500); }).catch(() => {});
   // ◉ en direct
   let direct = false, tDirect = 0, texteDirect = '';
@@ -193,7 +193,7 @@ export function creerAutour({ W = globalThis.window, boxion, http, position, ouv
       $('[data-au-liste]').innerHTML = vus.map(ligne).join('') || '<p class="px-sous">rien de ce genre dans cette case</p>';
     };
     pret.then(() => peindre());
-    if (V() && !balade && W.jOSVeille.etat) W.jOSVeille.etat().then(r => { if (r && r.balade && !balade) { balade = { cible: null }; peindre(); } }).catch(() => {});   // l'app relancée pendant une balade
+    if (V() && !balade && W.jOSVeilleNatif.etat) W.jOSVeilleNatif.etat().then(r => { if (r && r.balade && !balade) { balade = { cible: null }; peindre(); } }).catch(() => {});   // l'app relancée pendant une balade
     hote.addEventListener('click', (e) => {
       const g = e.target.closest('[data-au-genre]'); if (g) { const k = g.getAttribute('data-au-genre'); genres = genres && genres.includes(k) ? (genres.filter(x => x !== k).length ? genres.filter(x => x !== k) : null) : [...(genres || []), k]; vibrer('selection'); peindre(); return; }
       const al = e.target.closest('[data-au-aller]'); if (al) { const l = vus[+al.getAttribute('data-au-aller')]; if (l) aller(l); return; }

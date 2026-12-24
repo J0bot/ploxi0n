@@ -28,12 +28,12 @@ export default async function ({ page, ecrire, activitesFaux, emettre, prefs }) 
   r.procheEteint = { finie: activitesFaux.filter(a => a.genre === 'proche').every(a => a.finie), controles: prefs && prefs.get('ploxi0n.controles') ? JSON.parse(prefs.get('ploxi0n.controles')) : null };
   // 👣 (0.99.58) le bouton Veille du Centre de contrôle : il l'éteint, la rallume avec les capteurs ; les pas et les activités par le vrai pont
   emettre('App', 'appUrlOpen', { url: 'ploxi0n://veille' }); await page.waitForTimeout(700);
-  r.veilleEteinte = { etat: await page.evaluate(() => window.jOSVeille.etat().then(x => x.actif)), controles: prefs && prefs.get('ploxi0n.controles') ? JSON.parse(prefs.get('ploxi0n.controles')).veille : null };
+  r.veilleEteinte = { etat: await page.evaluate(() => window.jOSVeilleNatif.etat().then(x => x.actif)), controles: prefs && prefs.get('ploxi0n.controles') ? JSON.parse(prefs.get('ploxi0n.controles')).veille : null };
   emettre('App', 'appUrlOpen', { url: 'ploxi0n://veille' }); await page.waitForTimeout(700);
-  r.veilleAllumee = await page.evaluate(() => window.jOSVeille.etat().then(x => ({ actif: x.actif, capteurs: x.capteurs })));
+  r.veilleAllumee = await page.evaluate(() => window.jOSVeilleNatif.etat().then(x => ({ actif: x.actif, capteurs: x.capteurs })));
   r.veilleControles = prefs && prefs.get('ploxi0n.controles') ? JSON.parse(prefs.get('ploxi0n.controles')).veille : null;
-  r.corps = await page.evaluate(async () => ({ pas: await window.jOSVeille.pas(), activites: (await window.jOSVeille.activites({ depuis: Date.now() - 864e5 })).map(a => a.m),
-    point: (await window.jOSVeille.lire(0)).points[0] }));
+  r.corps = await page.evaluate(async () => ({ pas: await window.jOSVeilleNatif.pas(), activites: (await window.jOSVeilleNatif.activites({ depuis: Date.now() - 864e5 })).map(a => a.m),
+    point: (await window.jOSVeilleNatif.lire(0)).points[0] }));
   // 🗺 (0.99.59) la mini-carte de mappion : les zones de la veille, écrites pour le widget
   r.carte = prefs && prefs.get('ploxi0n.carte') ? JSON.parse(prefs.get('ploxi0n.carte')) : null;
   emettre('App', 'appUrlOpen', { url: 'ploxi0n://xer/xerbot' }); await page.waitForTimeout(500);

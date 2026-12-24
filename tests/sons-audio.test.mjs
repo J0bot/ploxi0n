@@ -25,7 +25,7 @@ test('♫ new Audio(\'/sons/…\') et audio.src = \'/…\' (hors de la page) vis
   const c = new W.Audio(); assert.equal(c.getAttribute('src'), null, 'sans source'); c.src = '/sons/fin.mp3'; assert.equal(c.getAttribute('src'), SOURCE + '/sons/fin.mp3');
   const v = W.document.createElement('video'); v.src = '/px/clip/x.mp4'; assert.equal(v.getAttribute('src'), SOURCE + '/px/clip/x.mp4');
   // ce qui ne bouge pas : les fichiers de l'app, une adresse complète, //hôte, data:, blob:, un fichier de l'iPhone
-  for (const u of ['/assets/son.mp3', '/ploxions/xp/tic.mp3', '/bions/x.wav', 'https://exemple.ch/a.mp3', '//cdn.exemple.ch/a.mp3', 'data:audio/wav;base64,AAAA', 'blob:capacitor://localhost/1234', '/_capacitor_file_/var/mobile/son.m4a']) {
+  for (const u of ['/assets/son.mp3', '/ploxions/xp/tic.mp3', '/bions/jOSStore.js', 'https://exemple.ch/a.mp3', '//cdn.exemple.ch/a.mp3', 'data:audio/wav;base64,AAAA', 'blob:capacitor://localhost/1234', '/_capacitor_file_/var/mobile/son.m4a']) {
     assert.equal(new W.Audio(u).getAttribute('src'), u, u); const e = W.document.createElement('audio'); e.src = u; assert.equal(e.getAttribute('src'), u, u + ' (src)');
   }
   // installé deux fois (un rechargement du shim) : pas de double labo

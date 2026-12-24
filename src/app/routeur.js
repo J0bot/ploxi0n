@@ -28,7 +28,7 @@ const LOGO = '<svg class="px-logo" viewBox="0 0 1024 1024" aria-hidden="true"><p
 export const ACTIONS_BORDS = [['precedente', '← app précédente'], ['suivante', 'app suivante →'], ['accueil', '⌂ accueil'], ['minimiser', '▁ minimiser'], ['basculer', '⧉ basculer'],
   ['chercher', 'chercher'], ['reglages', 'réglages'], ['portion', '◈ portion'], ['tsoin', '⧗ noter un tsoin'], ['freefall', '◇ freefall (gyroscope)'], ['bion', '◈ l\'iPhone devient un bion'], ['natifs', '⧉ les ploxions en Rust'], ['tsoins', '⧗ la machine à tsoins'], ['engine', '⧗ le tsoin engine (ton Qwen)'], ['akinatormed', '✚ préparer ta consultation (akinator médical)'],
   ['etat', '▣ l\'état : plein écran, pip, cadre'], ['tuto', '◎ le tuto ici'], ['carte', '⊞ tout le xerboxion'], ['holo', '◈ le xerploxion (l\'hologramme)'], ['cube', '▣ ses pages, dans le cube'], ['bande', '▥ la bande : vue d\'ensemble'], ['map', '▦ la map (les hubs)'], ['xers', '⊡ les xers à côté (aperçus, 4 directions)'], ['inviter', '✉ inviter quelqu\'un · partager'], ['mes-xers', '§ changer de xer'], ['rien', '— rien']];
-export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false, surChercher = null, surXers = null, racine, catalogue = [], base = '/ploxions/', delai = 10000, styleDuPack = () => false, boxion = null, verrou = null, bundleLocal = null, hud = null, surUsage = null, ecranAccueil = null, usage = null, retirer = null, prefs = () => ({}), apresChargement = null, vibrer = () => {}, doubleBord = null, ouvrirExterne = null, surVocal = null, surSession = null, tsoin = null, panneau = null, miniDocks = null, surMontrer = null, surTuto = null, partager = null, silence = PLOXIONS_QUI_FUIENT, toucherRapide = null, boutonsBarre = null, habiller = null, surInconnu = null } = {}) {
+export function creerRouteur({ chercherCompose = null, fenetre = globalThis.window, sonDe = () => false, surChercher = null, surXers = null, racine, catalogue = [], base = '/ploxions/', delai = 10000, styleDuPack = () => false, boxion = null, verrou = null, bundleLocal = null, hud = null, surUsage = null, ecranAccueil = null, usage = null, retirer = null, prefs = () => ({}), apresChargement = null, vibrer = () => {}, doubleBord = null, ouvrirExterne = null, surVocal = null, surSession = null, tsoin = null, panneau = null, miniDocks = null, surMontrer = null, surTuto = null, partager = null, silence = PLOXIONS_QUI_FUIENT, toucherRapide = null, boutonsBarre = null, habiller = null, surInconnu = null } = {}) {
   // ▤ (0.51) les mini docks : miniDocks = { surVivants(), surFermeture(id), page() } — ⧉ ouvre leur page, ils remplacent « en arrière-plan »
   const W = fenetre, D = W.document;
   let parId = new Map(catalogue.map(p => [p.id, p]));
@@ -429,16 +429,20 @@ export function creerRouteur({ fenetre = globalThis.window, sonDe = () => false,
   const garder = () => { if (boxion) { boxion.put('reglages', 'verrous', [...verrous]).catch(() => {}); boxion.put('reglages', 'accueil', accueilDoc).catch(() => {}); } };
 
   function executer(id, js) {
-    const s = D.createElement('script'); s.dataset.ploxion = id; s.textContent = js + '\n//# sourceURL=ploxi0n/' + id + '.js'; D.head.appendChild(s);
+    // (2.3.2) un script par bion : dans un seul, le premier qui casse emportait tous les suivants ET le ploxion, pour toute la session (« jOSGames absent »)
+    for (const m of String(js).split(/\n(?=;\/\* (?:bion|ploxion) [\w-]+ \*\/\n)/)) { if (!m.trim()) continue; const n = (/^;\/\* bion (\w+) /.exec(m) || [])[1]; const s = D.createElement('script'); s.dataset.ploxion = id; s.textContent = m + '\n//# sourceURL=ploxi0n/' + (n || id) + '.js'; try { D.head.appendChild(s); } catch (e) { /* une erreur de ce morceau : les autres vivent */ } }
     if (!(W.jOSApps && W.jOSApps[id])) { try { W.eval(js); } catch (e) { /* le ploxion se signalera « pas enregistré » */ } }   // une page qui n'exécute pas les scripts insérés
   }
   // (0.99.19, le bilan de santé : chill, daron, zbeul montent jOSApps.rs.mount tout de suite) les ploxions qu'un code compose, déjà installés,
   // entrent dans la page AVANT lui ; seulement ceux du boxion local (aucun réseau), sans boucle (chaine), 3 niveaux au plus
   async function prechargerComposes(id, js, chaine) {
-    if (!bundleLocal || chaine.size > 3) return;
-    for (const d of ploxionsDelegues(js, id).slice(0, 12)) {
+    if (!bundleLocal || chaine.size > 3) return; const debut = Date.now();
+    for (const d of ploxionsDelegues(String(js).split('\n;/* ploxion ' + id + ' */\n').pop(), id).slice(0, 12)) {
       if (chaine.has(d) || (W.jOSApps && W.jOSApps[d]) || charges.has(d)) continue;
-      const dj = await bundleLocal(d).catch(() => null); if (!dj) continue;
+      let dj = await bundleLocal(d).catch(() => null);
+      // (2.3.2) chill et daron tiennent en une ligne : « monte rs ». rs s'installait en fond, APRÈS l'ouverture : « Cannot read properties of undefined (reading 'mount') »
+      if (!dj && chercherCompose && chaine.size === 1 && Date.now() - debut < 8000) { await Promise.race([Promise.resolve(chercherCompose(d)).catch(() => 0), new Promise((ok) => W.setTimeout(ok, 8000 - (Date.now() - debut)))]); dj = await bundleLocal(d).catch(() => null); }
+      if (!dj) continue;
       await prechargerComposes(d, dj, new Set([...chaine, d]));
       try { executer(d, dj); } catch (e) { /* le ploxion composé se signalera lui-même */ }
     }

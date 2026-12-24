@@ -8,6 +8,11 @@
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 import { versionDite } from './magasin.js';
 export const NOUVEAUTES = [
+  { v: '2.3.2', titre: 'Tout le marketplace, passé en revue', points: [
+    '✦ La 3D des ploxions du labo s\'allume : le baby-foot, le cube, les ateliers, les 221 objets de 3D files ; même sans réseau pour la plupart',
+    '⬡ Les ploxions reçoivent tous leurs bions : la veille, les films, le banc de test, l\'atelier des glyphes s\'ouvrent enfin',
+    '▤ Les données arrivent : 530 recettes, l\'arbre des objectifs, DOOM, la carte du chillout',
+    '▢ Plus rien ne se pose par-dessus l\'app, les cartes ne sont plus écrasées, et un ploxion télécharge deux fois moins' ] },
   { v: '2.3.1', titre: 'La musique se télécharge', points: [
     '♫ Le bouton ⇣ de Musique met vraiment les sons sur ton téléphone : entiers, vérifiés, un par un',
     '⇩ Ils ont leur liste dans Hors ligne, et dans la voiture',

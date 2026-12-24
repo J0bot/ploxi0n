@@ -52,5 +52,5 @@ export function creerIconesLabo({ W = globalThis.window, source = 'https://labo.
     if (change) await boxion.put('reglages', 'icones-labo', ico).catch(() => {});
     return change;
   }
-  return { pret, recharger, appliquer, tous: (id) => ico.tous[id] || null, mien: (id) => ico.mien[id] || null, glyphes: () => ico.glyphes.map(g => g.nom) };
+  return { pret, recharger, appliquer, tout: () => ({ ...ico, avis: {} }), tous: (id) => ico.tous[id] || null, mien: (id) => ico.mien[id] || null, glyphes: () => ico.glyphes.map(g => g.nom) };
 }

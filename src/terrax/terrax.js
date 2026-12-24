@@ -174,7 +174,7 @@ export function creerTerrax({ W = globalThis.window, boxion = null, vibrer = () 
     let vivant = true, page = 'terrion', moi = null, suivi = null, cam = null, capt = null, image = 0, garde = 0;
     let dispoAR = null, sessionAR = null;   // l'AR native (0.73) : ce que l'iPhone sait faire ; la session ouverte (terre, depuis moi ; chambre)
     const PAGES = [['terrion', '🗺 terrion'], ['terrax', '👁 terrax'], ['chambre', '🛏 chambre'], ['quetes', '⚑ quêtes']];
-    hote.innerHTML = '<div class="tx">'
+    hote.innerHTML = '<div class="tx tx-hote">'
       + '<nav class="tx-onglets">' + PAGES.map(([k, n], i) => '<button type="button" data-page-cube="' + k + '" class="' + (i ? '' : 'on') + '">' + n + '</button>').join('') + '</nav>'
       + '<section data-page-cube-panneau="terrion" class="tx-p tx-terrion"><div class="tx-carte"><div class="tx-tuiles"></div><div class="tx-marques"></div></div>'
       + '<div class="tx-outils"><button type="button" data-tx="source">◐</button><button type="button" data-tx="moi">⌖</button><button type="button" class="tx-plus" data-tx="poser-centre">＋</button></div><p class="tx-credit"></p><i class="tx-mire"></i></section>'

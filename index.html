@@ -9,6 +9,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>ploxi0n</title>
   <link rel="icon" href="/icons/ploxi0n.svg">
+  <!-- (2.3.2) les ploxions 3D du labo écrivent import('three') et import('three/addons/…') : la page du labo a ce plan, l'app ne l'avait pas (« 3D indisponible »,
+       « le moteur 3D se charge… », 40 ploxions). La même version (0.160) est dans l'app : la 3D marche aussi sans réseau, et rien n'est demandé à un CDN. -->
+  <script type="importmap">{"imports":{"three":"/vendor/js/three.module.js","three/addons/":"/vendor/three-addons/","https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js":"/vendor/js/three.module.js","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/":"/vendor/three-addons/"}}</script>
   <!-- L'ÉCRAN DE CHARGEMENT (RS-7 12.10 : « quand on ouvre l'app, il faut un vrai écran de chargement stylé ») : en ligne dans la page, il
        se peint avant tout le reste ; main.js le fait avancer (window.__boot(pct, étape)) et le retire quand l'accueil est là. -->
   <style>

@@ -175,13 +175,17 @@ export function ouvrirNatifs({ W = globalThis.window, id = '', tsoins = false, r
   }).catch(() => null);
   // à la fermeture : ce qui vient d'être écrit est gardé avant que l'iframe parte
   const fermer = () => {
-    arreterPompe();
+    W.removeEventListener('ploxi0n:courant', surCourant); arreterPompe();
     let sortants = '[]';
     try { const n = f.contentWindow && f.contentWindow.natifs; if (n && typeof n.a_garder === 'function') sortants = n.a_garder(); } catch (e) { /* */ }
     p.remove();
     garder({ boxion, natifs: { a_garder: () => sortants } }).catch(() => {});
   };
   p.querySelector('[data-fermer]').onclick = fermer;
+  // (2.3.2) un autre ploxion s'ouvre (un lien, un widget, le bus) : la page en Rust se retire, elle le cachait
+  const depuis = W.ploxi0n && W.ploxi0n.routeur && W.ploxi0n.routeur.courant ? W.ploxi0n.routeur.courant() : null;
+  function surCourant(e) { const id = e && e.detail; if (id && id !== depuis) fermer(); }
+  W.addEventListener('ploxi0n:courant', surCourant);
   const pret = tsoins && lien ? charger() : Promise.resolve(null);
   return { fermer, charger, pret, pont, iframe: f };
 }

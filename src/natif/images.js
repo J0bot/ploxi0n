@@ -4,12 +4,13 @@
 //   <img src|srcset>, <source>, <video poster>, style="background-image:url(/…)" en chemin du site → https://labo.j0bot.ch/… ;
 //   une image qui refuse quand même (une route qui exige le compte : 401/403/404 sans cookie) → récupérée AVEC le jeton (CapacitorHttp)
 //   et posée en data: URL. Les fichiers de l'app (/assets, /ploxions, /bions, /vendor, /icons, /marketplace) ne bougent pas.
-const LOCAL = /^\/(assets|ploxions|bions|vendor|icons|marketplace|fonts|coeur|_capacitor_file_|_capacitor_content_)\//;   // (0.99.67) le cœur, les fichiers de l'iPhone
+import { estDeLApp } from './fichiers-app.js';
+const LOCAL = { test: (u) => estDeLApp(u) || /^\/fonts\//.test(u) };   // (2.3.2) les fichiers vraiment embarqués (une seule règle pour toute l'app) ; les polices gardent leur chemin à elles
 // (12.10) les MÉDIAS DU BOXION (/fs/read, /chaoxion/read, /coord/img|piece) : une adresse SIGNÉE (signer(chemins) → { chemin: url }, labo
 // AppMediaController) — une vidéo se lit en flux dans le lecteur natif d'iOS, une image sans détour ; gardée 90 min.
 const COMPTE = /^\/(px\/boxion\/file\/[^/?#]+$|fs\/read\?path=|chaoxion\/read\?path=)/;   // (0.99.71) les sons du compte
 const SIGNABLE = /^\/(fs\/read\?path=|chaoxion\/read\?path=|coord\/img\/\d+$|coord\/piece\/\d+$)/;
-export function installerImages({ W = globalThis.window, source = 'https://labo.j0bot.ch', avecJeton = null, signer = null, octets = null, media = null, permet = () => true, labos = null, sonLocal = () => null } = {}) {   // sonLocal (2.3.1) : un son déjà sur le téléphone, joué d'ici, labo coupé ou pas
+export function installerImages({ appDe = null, W = globalThis.window, source = 'https://labo.j0bot.ch', avecJeton = null, signer = null, octets = null, media = null, permet = () => true, labos = null, sonLocal = () => null } = {}) {   // sonLocal (2.3.1) : un son déjà sur le téléphone, joué d'ici, labo coupé ou pas
   // (2.2.1) le labo qui sert en ce moment (src/natif/labos.js) : les images, les cadres et les scripts que la page charge elle-même y vont aussi
   const ou = (u) => (labos ? labos.vers(u) : u), connue = (u) => (labos ? labos.canonique(u) : u), ailleurs = (u) => typeof u === 'string' && ou(u) !== u && !/[?&]signature=/.test(u);   // une adresse signée ne vaut que telle quelle
   const signees = new Map();   // chemin → { url, t }
@@ -89,7 +90,12 @@ export function installerImages({ W = globalThis.window, source = 'https://labo.
   function scripts() {
     const S = W.HTMLScriptElement && W.HTMLScriptElement.prototype, d = S && Object.getOwnPropertyDescriptor(S, 'src');
     if (d && d.set && d.get && !d.set.__pxScript) {
-      const poser = function (v) { return d.set.call(this, distant(v) ? abs(v) : ou(v)); }; poser.__pxScript = true;
+      const poser = function (v) {
+        // (2.3.2) le code d'un ploxion : par le routeur de l'app (installé, avec SES bions), puis « load » ; s'il ne veut pas, comme avant
+        const m = appDe && typeof v === 'string' && /^\/px\/([a-z0-9][a-z0-9_-]*)\/app\.js(\?|$)/.exec(v);
+        if (m) { const el = this, direct = () => d.set.call(el, distant(v) ? abs(v) : ou(v)); appDe(m[1]).then((ok) => (ok ? el.dispatchEvent(new W.Event('load')) : direct())).catch(direct); return; }
+        return d.set.call(this, distant(v) ? abs(v) : ou(v));
+      }; poser.__pxScript = true;
       Object.defineProperty(S, 'src', { configurable: true, enumerable: d.enumerable, get: d.get, set: poser });
     }
     const E = W.Element && W.Element.prototype, sa = E && E.setAttribute;

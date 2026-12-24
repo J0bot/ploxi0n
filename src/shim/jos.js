@@ -20,6 +20,7 @@
 // toute autre route du serveur partent sur le réseau ; un GET réussi est gardé (boxion_local « routes ») et resservi hors ligne.
 
 import { corpsRelayable } from './corps-fichier.js';
+import { estDeLApp, estBinaire } from '../natif/fichiers-app.js';
 import { installerXhrRelais } from './xhr-relais.js';
 import { creerRedondance } from '../boxion-local/redondance.js';
 
@@ -27,7 +28,7 @@ const NS_LS = 'localStorage';
 const NS_BOX = (ns) => 'box:' + ns;
 // (0.39, RS-7 : « ça reste bloqué » au lancement) /marketplace et /bions sont des fichiers DE L'APP : avant, en mode connecté, ils partaient
 // sur labo.j0bot.ch — sans délai, sur un réseau faible, le démarrage attendait pour toujours
-const ASSETS = /^\/(ploxions|assets|vendor|icons|fonts|img|data|marketplace|bions|coeur|_capacitor_file_|_capacitor_content_|oeil|epsylaeu)\//;   // (0.99.17) coeur : le cœur Rust (WASM)
+const ASSETS = { test: estDeLApp };   // (2.3.2) la règle est à un seul endroit : un fichier vraiment embarqué ; le reste de /data, /bions, /vendor… se demande au labo
 // ⇪ (0.99.83, RS-7 : la photo partagée depuis la Galerie pesait 204 octets) les fichiers de l'iPhone (Capacitor.convertFileSrc : /_capacitor_file_/…)
 // passaient au relais du labo (une erreur JSON à la place de la photo) : ils sont lus tels quels, comme les fichiers de l'app
 
@@ -238,7 +239,8 @@ export async function installerShim({ boxion, fenetre = globalThis.window, route
     const rel = relais && ((relais.routes || []).find(r => (p === r.prefixe || p.startsWith(r.prefixe + '/')) && (!r.get || methode === 'GET') && (!r.filtre || r.filtre(p))) || (relais.general && relais.general() ? { vers: relais.vers } : null));
     const cle = methode + ' ' + p + url.search;
     // ♫ (2.3.1) un FICHIER du compte (un son, une image, un pdf) : ses octets, pas du texte (le relais rend du texte : un son arrivait vide). octets(chemin) → { status, type, corps } | null
-    if (methode === 'GET' && octets && FICHIERS.test(p + url.search)) { const f = await octets(p + url.search, !!rel).catch((e) => ({ status: 503, erreur: e.message })); if (f && f.corps) return new W.Response(f.corps, { status: 200, headers: { 'Content-Type': f.type || 'application/octet-stream' } }); if (f) return json({ ok: false, horsLigne: f.status === 503, route: p, message: f.erreur || 'pas ce fichier' }, f.status); }
+    const binaire = estBinaire(p);   // (2.3.2) un .wasm, un modèle 3D, une police du labo : le relais en faisait du texte, donc un fichier cassé (l'arbre, DOOM, bion-hid)
+    if (methode === 'GET' && octets && (binaire || FICHIERS.test(p + url.search))) { const f = await octets(p + url.search, binaire || !!rel).catch((e) => ({ status: 503, erreur: e.message })); if (f && f.corps) return new W.Response(f.corps, { status: 200, headers: { 'Content-Type': f.type || 'application/octet-stream' } }); if (f) return json({ ok: false, horsLigne: f.status === 503, route: p, message: f.erreur || 'pas ce fichier' }, f.status); }
     if (rel) {
       const cible = rel.vers(p) + url.search;
       etat.sortants.push(cible);

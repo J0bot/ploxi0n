@@ -21,6 +21,17 @@ export function cibleBalade(c) {
   return { nom: String(c.nom || 'là-bas').slice(0, 40), lat, lng };
 }
 
+/** (2.3.2, l'audit du marketplace) LE LABO A UN BION DU MÊME NOM, jOSVeille (avions, séismes, satellites, radios… : 13 ploxions). Le nôtre occupait la
+ *  place : le leur se voyait « déjà là » et ne se chargeait jamais (« bion jOSVeille absent »). L'app parle à jOSVeilleNatif ; jOSVeille reste libre
+ *  pour le labo, et reçoit nos gestes (demarrer, balade…) quand il arrive : mappion appelle jOSVeille.demarrer(). */
+export function poserVeille(W, natif) {
+  if (!W || !natif) return natif || null;
+  W.jOSVeilleNatif = natif; let labo = null;
+  Object.defineProperty(W, 'jOSVeille', { configurable: true, enumerable: true, get: () => labo || undefined,
+    set: (v) => { labo = v || null; if (v && typeof v === 'object') for (const k of Object.keys(natif)) if (!(k in v)) try { v[k] = natif[k]; } catch (e) { /* un objet figé */ } } });
+  return natif;
+}
+
 export function creerVeille({ plugin = null, activites = () => true, quand = () => {}, quandVeille = () => {} } = {}) {
   if (!plugin) return null;
   const P = surPromesse(plugin);

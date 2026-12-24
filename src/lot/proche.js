@@ -231,7 +231,7 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
   }
   /** 🏝 (0.99.43) la boussole sur l'écran verrouillé et la Dynamic Island (la balade de PloxiVeille) : vers le pote ou le rendez-vous choisi */
   async function baladePote() {
-    const B = W.jOSVeille && W.jOSVeille.balade; if (!B) return;
+    const B = W.jOSVeilleNatif && W.jOSVeilleNatif.balade; if (!B) return;
     const x = P.cible && [...lesPotes(), ...lesRdv()].find(y => y.fp === P.cible);
     try {
       if (P.balade && (!x || P.balade === x.fp)) { await B.fin(); P.balade = null; P.baladeVers = null; }
@@ -603,8 +603,8 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
       const td = tendance(h, maintenant());
       if (P.guide && !minuteurGuide) guider();
       // 🏝 (0.99.43) suivi sur l'écran verrouillé : la cible native suit sa position quand elle bouge de plus de 10 m (quand l'app est réveillée)
-      if (P.balade === x.fp && W.jOSVeille && W.jOSVeille.balade && (!P.baladeVers || distanceM(P.baladeVers, x) > 10)) {
-        P.baladeVers = { lat: x.lat, lng: x.lng }; W.jOSVeille.balade.cible({ nom: (x.rdv ? '◎ ' : '') + (x.nom || '?'), lat: x.lat, lng: x.lng }).catch(() => {});
+      if (P.balade === x.fp && W.jOSVeilleNatif && W.jOSVeilleNatif.balade && (!P.baladeVers || distanceM(P.baladeVers, x) > 10)) {
+        P.baladeVers = { lat: x.lat, lng: x.lng }; W.jOSVeilleNatif.balade.cible({ nom: (x.rdv ? '◎ ' : '') + (x.nom || '?'), lat: x.lat, lng: x.lng }).catch(() => {});
       }
       $('[data-pr-boussole]').innerHTML = '<svg viewBox="-100 -100 200 200" class="px-pr-bsvg" aria-hidden="true"><circle class="anneau" r="92"/>'
         + (P.cap != null ? '<text class="nord" x="' + Math.round(-78 * Math.sin(P.cap * Math.PI / 180)) + '" y="' + Math.round(-78 * Math.cos(P.cap * Math.PI / 180) + 4) + '" text-anchor="middle">N</text>' : '')   /* le nord, debout, là où il est */
@@ -614,7 +614,7 @@ export function creerProche({ W = globalThis.window, boxion, tuyau, vibrer = () 
         + '<p class="px-pr-bn"><b>' + esc(x.nom || '?') + '</b>' + (x.rdv ? ' · rendez-vous' : ' · ' + f.texte + (x.precision ? ' · ± ' + Math.round(x.precision) + ' m' : '')) + '</p>'
         + (f.vieux && !x.rdv ? '<p class="px-sous">sa position date un peu : il a peut-être bougé (elle se met à jour quand vous êtes reliés)</p>' : '')
         + (P.cap == null ? '<p class="px-sous">pas de boussole : la flèche suppose que tu regardes le nord</p>' : '')
-        + '<div class="px-pr-seg"><button type="button" data-pr-boussole-fermer>‹ le radar</button><button type="button" data-pr-guide' + (P.guide ? ' class="on"' : '') + '>≋ guidé aux vibrations</button>' + (enLigne() ? '<button type="button" data-pr-plans="' + x.lat + ',' + x.lng + '">à pied (Plans)</button>' : '') + (W.jOSVeille && W.jOSVeille.balade ? '<button type="button" data-pr-balade' + (P.balade === x.fp ? ' class="on"' : '') + '>' + (P.balade === x.fp ? '■ écran verrouillé' : '🏝 écran verrouillé') + '</button>' : '') + '</div>';
+        + '<div class="px-pr-seg"><button type="button" data-pr-boussole-fermer>‹ le radar</button><button type="button" data-pr-guide' + (P.guide ? ' class="on"' : '') + '>≋ guidé aux vibrations</button>' + (enLigne() ? '<button type="button" data-pr-plans="' + x.lat + ',' + x.lng + '">à pied (Plans)</button>' : '') + (W.jOSVeilleNatif && W.jOSVeilleNatif.balade ? '<button type="button" data-pr-balade' + (P.balade === x.fp ? ' class="on"' : '') + '>' + (P.balade === x.fp ? '■ écran verrouillé' : '🏝 écran verrouillé') + '</button>' : '') + '</div>';
     }
     const basseHtml = () => {
       if (hote === 'basse') return '<p class="px-pr-l">tu héberges la basse · ' + e.basse.tempo + ' bpm · tout le monde se cale sur toi</p>'
