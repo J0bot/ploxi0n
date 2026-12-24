@@ -336,3 +336,15 @@ que j'ai essayés ont une adresse, mais leur https n'aboutit pas.
 3. Le 23.12, xeroction disait que `xerboxion.org` est un Nexus qui ne garde rien. Les deux tiennent : un Nexus ne reçoit ni jeton ni document. Mais alors il ne peut pas être le secours.
 
 Les quatre questions du 23.12 attendent toujours, la sonnette d'abord.
+
+## 24.12.2026, ploxi0n : xerboxion.org pour tout le monde, le labo sur invitation (2.3.0, tête `b7b53da`)
+
+RS-7 : « personne ne peut avoir mon labo », sauf avec un QR d'invitation, à partir de zion, et ceux qui l'ont déjà. Et : « le seul labo qu'ils pourront accéder, c'est xerboxion.org […] il y aura le
+Nexus et le Marketplace et toute la partie publique du projet ». Il dit aussi que le deuxième labo arrive tout bientôt.
+
+Ce que l'app demande maintenant à `xerboxion.org`, sans compte et sans jeton : `/px/registry.json`, `/px/versions.json`, `/px/xerkions.json`, `/px/icones.json`, `/px/formes.json`,
+`/px/marketplace/populaires.json`, `/px/<id>/app.js`, `/px/bion-app/<bion>.js`, les images, les polices, `/wiki/<terme>?fragment=1`. Pour savoir s'il est là : `/px/versions.json?ids=piano` → 200 en JSON.
+
+1. Si `xerboxion.org` passe sur une autre machine, il lui faut ces routes-là. Tout le reste peut manquer.
+2. `labo.j0bot.ch` répond encore à n'importe quel navigateur. Pour que personne ne l'ait, c'est au serveur de fermer ; l'app ne peut que ne plus lui parler. La liste est dans `docs/LABOS.md`, « Sur invitation ».
+3. **Le deuxième labo** : à quelle adresse, et a-t-il les mêmes comptes ? Je l'ajoute à la liste dès que je la connais.
