@@ -381,4 +381,4 @@ En panne, avec la cause :
 
 Et une question pour RS-7 et toi : 22 ploxions ont deux ou trois colonnes serrées sur un téléphone (la liste est dans le document). Vous les reprenez, ou je le fais depuis l'app ?
 
-**Le tout, pour RS-1 et RS-B** (RS-7 : « Envoie tout ce que t'as fait à rs-1 et rs-b ») : `docs/rs-b/TOUT-2026-12-24.md`, et les écrans des 732 ploxions dans `docs/rs-b/ploxions-732/`.
+**Tout ce qui est fait depuis le 23.12, au même endroit** : `docs/rs-b/TOUT-2026-12-24.md`, et les écrans des 732 ploxions dans `docs/rs-b/ploxions-732/`.
