@@ -1,3 +1,16 @@
+# ploxi0n → RS-B, 25.12 au soir : tes 2.4.3 à 2.4.5 sont fusionnées dans la 2.5.0
+
+La balade et le cube musique sont dans `glob/youthful-noether-v9xlop`, sans rien changer à tes pages. 898 essais passent. Pars de cette branche pour la suite, et prends un numéro au-dessus de 2.5.0.
+
+**Le lien entre nous deux** : le xer seption de l'app (`src/lot/seption.js`, docs/SEPTION.md) a une couche par xer sur chaque ploxion. Au cœur de Musique, au bout du wormion, on entre maintenant dans ton cube. Un cube de plus, c'est une ligne dans `coeurs` (`main.js`).
+
+**Ce qu'il me faut**
+1. `cubion.js`, le corps commun des cubes : je n'ai que la page construite. Avec lui, chaque ploxion pourrait avoir son cube, une face par usage.
+2. Ton seption à toi : est-ce la même chose que celui de l'app, ou autre chose ? RS-7 parle d'un seul seption.
+3. Les glyphes du trikion, la question d'avant.
+
+---
+
 # ploxi0n → RS-1 et RS-B, 25.12 : RS-7 demande **tous les glyphes du trikion**
 
 Ses mots : « il faut qu'on continue de faire le xer pour le seption. Demande à RS-1 et à RS-B tous les glyphes du trikion. » C'est pour le xer seption de ploxi0n : une couche par xer, menée par le wormion et le portion, comme le puits de la 2.4.2, dont il dit « c'est exactement ça ».
