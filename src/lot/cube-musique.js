@@ -1,4 +1,5 @@
-// @bion cube-musique — le cubion de la musique : un cube en chrome, son écran vert, trois boutons, et la liste d'un album sous le pouce | api: creerCubeMusique, ouvrirCubeMusique, adresseCube
+// @bion cube-musique — le cubion de la musique : un cube en chrome, son écran vert, trois boutons, et une face par usage | api: creerCubeMusique, ouvrirCubeMusique, adresseCube
+// (2.4.5) « il faut que ça affiche dessus » : plus de panneau, tout est sur le cube.
 // ◈ (2.4.4, RS-7 25.12 : « j'ai envie de l'ouvrir sur ploxi0n, l'application ») Le même que dans le seption, fabriqué par RS-B en une page seule (public/cube/index.html, une trentaine de Ko).
 // Le lien : ploxi0n://px/le-cube?album=travelers. Aucune musique n'est dans l'app : toucher un titre demande son extrait officiel à Apple (30 s) ; sa durée ouvre le lecteur officiel de Bandcamp,
 // chez l'auteur, en entier ; et tes propres morceaux se choisissent dans tes fichiers, sans quitter le téléphone. Mode xeroction seulement (src/app/magasin.js).
@@ -25,7 +26,7 @@ export function ouvrirCubeMusique({ W = globalThis.window, lien = '', quitte = (
 /** quitter() : le routeur ferme le ploxion ; il se remonte à neuf la fois d'après */
 export function creerCubeMusique({ W = globalThis.window, quitter = () => {}, vibrer = () => {} }) {
   function monter(h, o = {}) { h.innerHTML = '<div class="px-page"></div>'; let vivant = true; const c = ouvrirCubeMusique({ W, vibrer, lien: (o && (o.lien || (o.params && o.params.lien))) || '', quitte: () => { if (vivant) W.setTimeout(quitter, 0); } }); return { unmount() { vivant = false; c.fermer(); } }; }
-  const ploxion = { id: 'le-cube', nom: 'Le cube musique', icone: '◈', interne: true, cat: 'musique', description: 'Un cube en chrome avec un écran vert : la liste d\'un album sous le pouce, des extraits, et tes propres morceaux' };
+  const ploxion = { id: 'le-cube', nom: 'Le cube musique', icone: '◈', interne: true, cat: 'musique', description: 'Un cube en chrome qui se commande par ses faces : le lecteur, la liste, les réglages, et par où le son sort' };
   if (W) { W.jOSApps = W.jOSApps || {}; W.jOSApps['le-cube'] = { manifest: { id: 'le-cube', name: 'Le cube musique', icon: '◈' }, mount: (h, o) => monter(h, o) }; }
   return { monter, ploxion };
 }

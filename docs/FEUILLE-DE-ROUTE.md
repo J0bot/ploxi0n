@@ -9,7 +9,7 @@
 
 **Légende** : ✅ fait (version) · 🔨 en cours · ⏭ prochain · 💭 plus tard · ❓ attend une décision de RS-7 · ⚠ fait, mais jamais vu marcher sur l'iPhone
 
-*Dernière mise à jour : 2.4.4 (25.12, RS-B ; RS-7 : « j'ai envie de l'ouvrir sur ploxi0n, l'application ») : ◈ `src/lot/cube-musique.js` et `public/cube/`, le cubion de la musique du seption, seul, en une trentaine de Ko ; ploxi0n://px/le-cube?album=travelers l'ouvre sur l'album. Les extraits viennent d'Apple, les morceaux entiers du lecteur de Bandcamp, rien n'est copié. ⚠ jamais vu sur un iPhone.*
+*Dernière mise à jour : 2.4.5 (25.12, RS-B ; RS-7 : « il faut que ça affiche dessus, l'idée c'est de pouvoir utiliser le cube directement ») : `public/cube/` refait, une face par usage, plus aucun panneau ; le corps commun des cubes est `cubion.js`, dans le seption. ⚠ jamais vu sur un iPhone. Avant : 2.4.4 (25.12, RS-B ; RS-7 : « j'ai envie de l'ouvrir sur ploxi0n, l'application ») : ◈ `src/lot/cube-musique.js` et `public/cube/`, le cubion de la musique du seption, seul, en une trentaine de Ko ; ploxi0n://px/le-cube?album=travelers l'ouvre sur l'album. Les extraits viennent d'Apple, les morceaux entiers du lecteur de Bandcamp, rien n'est copié. ⚠ jamais vu sur un iPhone.*
 
 *Avant : 2.4.3 (25.12, RS-B ; RS-7 : « quand on se balade, il y a un petit HUD avec genre le son […] il faut que ça marche sur ploxi0n ») : ☼ `src/lot/balade.js` et `public/balade/`, dehors : les pas, la trace, le nord, le soleil à sa place dans le ciel, des tsoins, et sa musique choisie dans ses fichiers, gardée sur le téléphone. Aucun réseau, aucun lieu dans la page. ⚠ jamais vue sur un iPhone.*
 
