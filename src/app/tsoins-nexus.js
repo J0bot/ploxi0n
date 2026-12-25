@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1798138239000,"2.4.1 : les portes du puits ouvrent les vrais écrans, ses instants deviennent des tsoins, et bion-1 est prêt à le diriger"],
+export const COMMITS = [[1798171472000,"2.4.1 : le build complet, iPhone et Android (RS-7 : « Ouais go »)"],
+  [1798138239000,"2.4.1 : les portes du puits ouvrent les vrais écrans, ses instants deviennent des tsoins, et bion-1 est prêt à le diriger"],
   [1798125654000,"2.4.0 : le journal des commits, à jour pour le build"],
   [1798125633000,"2.4.0 : le puits, un monde 3D au doigt ; les sept ploxions de la Cataploxion ; un titre de plus de 4 Mo descend avec les deux lecteurs du labo"],
   [1798104538000,"2.3.2 : l'autre moitié de jOS3D (montrer un STL), boxion-designer et impression s'ouvrent"],

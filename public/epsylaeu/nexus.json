@@ -424,7 +424,7 @@
 {"id":"ploxi0n/tests/passe.test.mjs","t":1792715500000,"g":"outil","n":"passe.test","f":"autre","r":"xerxion 1","l":47,"c":3,"e":"js"},
 {"id":"ploxi0n/tools/faux-iphone/parcours-temps.mjs","t":1792715500000,"g":"outil","n":"parcours-temps","f":"temps","r":"xerxion 1","l":26,"c":5,"e":"js"},
 {"id":"ploxi0n:cf6673d","t":1792715922000,"g":"commit","n":"0.97 : le zoom de temps (le passé, ses portées, les tsoins de xer) et le zoom de fractale (la map 3 × 3) ; la ChillTekk","f":"temps","r":"xerxion 1","l":303,"fi":14,"e":"fait"},
-{"id":"ploxi0n/src/app/tsoins-nexus.js","t":1792715922000,"g":"bion","n":"tsoins-nexus","f":"temps","r":"xerxion 1","l":461,"c":6,"e":"js"},
+{"id":"ploxi0n/src/app/tsoins-nexus.js","t":1792715922000,"g":"bion","n":"tsoins-nexus","f":"temps","r":"xerxion 1","l":462,"c":6,"e":"js"},
 {"id":"ploxi0n/tools/tsoins-nexus.mjs","t":1792715922000,"g":"outil","n":"tsoins-nexus","f":"temps","r":"xerxion 1","l":15,"c":3,"e":"js"},
 {"id":"ploxi0n:0edee86","t":1792715935000,"g":"commit","n":"feuille de route : la signature GPG de RS-7 sur les ploxions, pour plus tard","f":"autre","r":"xerxion 1","l":3,"fi":2,"e":"fait"},
 {"id":"ploxi0n:131697e","t":1792716678000,"g":"commit","n":"0.98 : une seule map, tout est fractal ; les entrées et les sorties de chaque ploxion et bion","f":"lieux","r":"xerxion 1","l":450,"fi":15,"e":"fait"},
@@ -1149,5 +1149,6 @@
 {"id":"ploxi0n:0c1eede","t":1798138239000,"g":"commit","n":"2.4.1 : les portes du puits ouvrent les vrais écrans, ses instants deviennent des tsoins, et bion-1 est prêt à le diriger","f":"temps","r":"xerxion 1","l":212,"fi":17,"e":"fait"},
 {"id":"ploxi0n/src/lot/puits-pont.js","t":1798138239000,"g":"ploxion","n":"puits-pont : le puits branché au téléphone : ses portes ouvrent les vrais écrans, un instant gardé devient un tsoin, bion-1 en main le dirige","f":"systeme","r":"xerxion 1","l":55,"c":66,"e":"js"},
 {"id":"ploxi0n/tests/puits-pont.test.mjs","t":1798138239000,"g":"outil","n":"puits-pont.test","f":"systeme","r":"xerxion 1","l":40,"c":13,"e":"js"},
-{"id":"ploxi0n/tools/faux-iphone/parcours-puits-pont.mjs","t":1798138239000,"g":"outil","n":"parcours-puits-pont","f":"systeme","r":"xerxion 1","l":11,"c":10,"e":"js"}
+{"id":"ploxi0n/tools/faux-iphone/parcours-puits-pont.mjs","t":1798138239000,"g":"outil","n":"parcours-puits-pont","f":"systeme","r":"xerxion 1","l":11,"c":10,"e":"js"},
+{"id":"ploxi0n:1fb3e41","t":1798171472000,"g":"commit","n":"2.4.1 : le build complet, iPhone et Android (RS-7 : « Ouais go »)","f":"lieux","r":"xerxion 1","l":11,"fi":2,"e":"fait"}
 ]}
