@@ -28,8 +28,8 @@ export function contour(forme) {
   return (FORMES[forme] = p);
 }
 
-/** coeur() → { appel } (duo.rs) ; ploxions() → le catalogue ; xers() → [{ id, nom }] ; xer() → celui de l'app ; enfiler(id) ; depart : { est(), mettre(oui) }, ouvrir l'app ici ; ailleurs : [{ id, nom }] à ouvrir depuis la liste ; bion : bion-direct */
-export function creerSeption({ W = globalThis.window, coeur, ploxions = () => [], xers = () => [], xer = () => '', enfiler = null, depart = null, ailleurs = [], bion = null, ouvrir = () => {}, quitter = () => {}, vibrer = () => {}, calme = () => false }) {
+/** coeur() → { appel } (duo.rs) ; ploxions() → le catalogue ; xers() → [{ id, nom }] ; xer() → celui de l'app ; enfiler(id) ; depart : { est(), mettre(oui) }, ouvrir l'app ici ; coeurs : { ploxion: { id, nom } }, le cube qu'il a au cœur ; ailleurs : [{ id, nom }] à ouvrir depuis la liste ; bion : bion-direct */
+export function creerSeption({ W = globalThis.window, coeur, ploxions = () => [], xers = () => [], xer = () => '', enfiler = null, depart = null, coeurs = {}, ailleurs = [], bion = null, ouvrir = () => {}, quitter = () => {}, vibrer = () => {}, calme = () => false }) {
   const D = W && W.document;
   function monter(h) {
     let vivant = true, C = null, raf = 0, dernier = 0, e = { x: 0, y: 0, z: -0.75, t: 0 }, devant = -1, L = 0, H = 0, trion = false, sorti = false, planches = new Map(), but = null, menu = null, touche = false, vue = null, finBion = null, nomBion = '', couche = -1; const g = { wormion: null, portion: null }, images = new Map();
@@ -57,7 +57,7 @@ export function creerSeption({ W = globalThis.window, coeur, ploxions = () => []
       } x2.globalAlpha = 1;
     }
     function dire() {
-      const p = l[devant], o = couches(), k = Math.max(0, Math.min(n - 1, Math.ceil(o) - 1)); if (!p) return; nom.textContent = p.nom; const t = !touche ? 'tourne le wormion · glisse le portion' : trion ? 'le trion : tu te déplaces et tu traverses' : o < 0.05 ? 'toutes les couches fermées' : 'couche ' + (k + 1) + ' sur ' + n + ' · ' + peaux[k].nom;
+      const p = l[devant], o = couches(), k = Math.max(0, Math.min(n - 1, Math.ceil(o) - 1)); if (!p) return; nom.textContent = p.nom; const t = !touche ? 'tourne le wormion · glisse le portion' : trion ? 'le trion : tu te déplaces et tu traverses' : o < 0.05 ? 'toutes les couches fermées' : k === n - 1 && coeurs[p.id] ? 'au cœur : ' + coeurs[p.id].nom + ' · tourne encore' : 'couche ' + (k + 1) + ' sur ' + n + ' · ' + peaux[k].nom;
       if (sous.textContent !== t) sous.textContent = t; sous.style.color = touche && o >= 0.05 ? peaux[k].teinte : ''; elW.style.setProperty('--px-tk', peaux[k].teinte);
     }
     const onde = (el) => { const o = el.querySelector('[data-pad-onde]'); o.classList.remove('px-onde'); void o.offsetWidth; o.classList.add('px-onde'); };
@@ -67,10 +67,11 @@ export function creerSeption({ W = globalThis.window, coeur, ploxions = () => []
       raf = 0; if (!vivant || !C) return; const dt = dernier ? Math.min(64, t - dernier) : 16; dernier = t; const pris = (k) => { const x = g[k]; if (!x || (k === 'wormion' && x.bouge < 8)) return null; const d = x.d; x.d = [0, 0]; return k === 'portion' ? d : { r: x.r, d }; };
       if (but) { const k = 1 - Math.exp(-dt / 110); if (but.z != null) { e.z += (but.z - e.z) * k; e.vz = 0; } if (but.p) { e.x += (but.p[0] - e.x) * k; e.y += (but.p[1] - e.y) * k; e.vx = e.vy = 0; } if ((but.z == null || Math.abs(but.z - e.z) < 0.01) && (!but.p || Math.hypot(but.p[0] - e.x, but.p[1] - e.y) < 0.01)) but = null; }
       const r = C.appel('duo.pas', { e, dt, places, wormion: pris('wormion'), portion: pris('portion'), la: false, bion: vue ? [-vue.matrice[4], -vue.matrice[6]] : null }); e = r.e; trion = r.trion; if (r.devant !== devant) { if (devant >= 0) vibrer('fx-cran'); devant = r.devant == null ? -1 : r.devant; } if (r.butee) vibrer('fx-butee');
-      const k = Math.ceil(couches()); if (k !== couche) { if (couche >= 0) { vibrer('fx-pose'); onde(elW); } couche = k; } dire(); dessiner(); if (r.entre && !sorti) return entrer(); if (r.bouge || but || vue || g.wormion || g.portion) reveiller(); else dernier = 0;
+      const k = Math.ceil(couches()); if (k !== couche) { if (couche >= 0) { vibrer('fx-pose'); onde(elW); } couche = k; } dire(); dessiner(); if (r.entre && !sorti) return entrer(true); if (r.bouge || but || vue || g.wormion || g.portion) reveiller(); else dernier = 0;
     }
     function reveiller() { if (!raf && vivant && !sorti) raf = W.requestAnimationFrame(image1); }
-    function entrer() { const p = l[devant]; if (!p || sorti) return; vibrer('fx-arrivee'); pause(); ouvrir(p.id); }
+    /** au bout du wormion, c'est le cœur : le cube de ce ploxion s'il en a un ; le portion ouvre le ploxion lui-même */
+    function entrer(parLeFond = false) { const p = l[devant]; if (!p || sorti) return; vibrer('fx-arrivee'); pause(); ouvrir(parLeFond && coeurs[p.id] ? coeurs[p.id].id : p.id); }
     function sortir() { if (sorti) return; pause(); quitter(); }
     /** il s'efface sans se défaire (l'app garde ses ploxions vivants) : plus une image, sa toile rendue ; au retour, on est où l'on était */
     function pause() { if (sorti) return; sorti = true; W.cancelAnimationFrame(raf); raf = 0; fermerMenu(); g.wormion = g.portion = but = null; if (finBion) finBion(); finBion = null; vue = null; c.hidden = true; toile.width = toile.height = 1; if ((e.z || 0) > 0.9) e = { ...e, z: 0.9, vz: 0 }; }

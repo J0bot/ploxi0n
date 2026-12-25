@@ -78,6 +78,8 @@ import { creerXerxion } from './natif/xerxion.js';   // ◈ (2.0.7) le xer de Ro
 import { creerEpsylaeu } from './lot/epsylaeu.js';   // ⧗ (2.0.7) tous les tsoins en un instant
 import { creerSources } from './bions/epsylaeu-sources.js';
 import { creerSeption } from './lot/seption.js';   // ✺ (2.5.0) le xer seption
+import { creerBalade } from './lot/balade.js';   // ☼ (2.4.3) dehors, avec un petit HUD
+import { creerCubeMusique } from './lot/cube-musique.js';   // ◈ (2.4.4) le cubion de la musique
 import { creerPuits } from './lot/puits.js';   // ▣ (2.4.0) le monde 3D du 24.12
 import { creerCataploxion } from './lot/cataploxion.js';   // ✺ (2.4.0) les sept ploxions Rust de la Cataploxion
 import { creerRosa } from './lot/rosa.js';   // ◈ (2.0.6) le système Rosa
@@ -874,11 +876,15 @@ async function demarrer() {
   internes.push(xerxion.ploxion); window.ploxi0n.xerxion = xerxion;
   // ✺ (2.5.0, RS-7 : « make all of this to the seption ») une couche par xer, menée par le wormion et le portion ; mode xeroction seulement
   internes.push(creerSeption({ W: window, coeur: chargerRust, bion: bionDirect, ploxions: () => (routeur ? routeur.catalogue() : []), ouvrir: (id) => routeurProxy.ouvrir(id), quitter: () => routeur && routeur.accueil(), vibrer: (x) => vibrer(x), calme: () => !!prefs.lire().calme,
-    xers: () => MODES.map(([id, , nom]) => ({ id, nom })), xer: () => prefs.lire().mode, enfiler: (id) => prefs.regler({ mode: id }), depart: { est: () => prefs.lire().depart === 'seption', mettre: (oui) => prefs.regler({ depart: oui ? 'seption' : 'accueil' }) }, ailleurs: [{ id: 'le-puits', nom: 'le puits' }, { id: 'epsylaeu', nom: 'l\'epsylaeu' }, { id: 'journal-tsoins', nom: 'tes tsoins' }] }).ploxion);
+    xers: () => MODES.map(([id, , nom]) => ({ id, nom })), xer: () => prefs.lire().mode, enfiler: (id) => prefs.regler({ mode: id }), coeurs: { musique: { id: 'le-cube', nom: 'le cube musique' } }, depart: { est: () => prefs.lire().depart === 'seption', mettre: (oui) => prefs.regler({ depart: oui ? 'seption' : 'accueil' }) }, ailleurs: [{ id: 'le-puits', nom: 'le puits' }, { id: 'epsylaeu', nom: 'l\'epsylaeu' }, { id: 'journal-tsoins', nom: 'tes tsoins' }] }).ploxion);
   // ▣ (2.4.0, RS-7 : « Go build pour ploxi0n dès cette version ») le puits ; mode xeroction seulement
   internes.push(creerPuits({ W: window, vibrer: (x) => vibrer(x), quitter: () => routeur && routeur.fermerPloxion('le-puits'),
     pont: { catalogue: () => (routeur ? routeur.catalogue() : []), ouvrir: (id) => routeurProxy.ouvrir(id), bion: bionDirect, tsoin: (x) => tsoinNatif.enregistrer({ ...x, genre: 'fait' }),   // ⇄ (2.4.1) src/lot/puits-pont.js
       ouvrirRust: (id) => import('./bions/natifs-rust.js').then((m) => m.ouvrirNatifs({ W: window, id })) } }).ploxion);
+  // ☼ (2.4.3, RS-7 : « il faut que ça marche sur ploxi0n ») la balade ; mode xeroction seulement
+  internes.push(creerBalade({ W: window, vibrer: (x) => vibrer(x), quitter: () => routeur && routeur.fermerPloxion('la-balade') }).ploxion);
+  // ◈ (2.4.4, RS-7 : « j'ai envie de l'ouvrir sur ploxi0n, l'application ») le cube musique ; ploxi0n://px/le-cube?album=travelers ; mode xeroction seulement
+  internes.push(creerCubeMusique({ W: window, vibrer: (x) => vibrer(x), quitter: () => routeur && routeur.fermerPloxion('le-cube') }).ploxion);
   // ✺ (2.4.0, RS-7 : « tu peux send sur ploxi0n ») les sept de la Cataploxion ; mode xeroction seulement (duBuild les retire de la version App Store)
   internes.push(creerCataploxion({ W: window, vibrer: (x) => vibrer(x), ouvrirNatif: (o) => import('./bions/natifs-rust.js').then((m) => m.ouvrirNatifs({ W: window, ...o })) }).ploxion);
   // ◈ (2.0.6, RS-7 : « aussi tout le système rosa ») ses écrans (les ploxions Rust de l'app), son état lu sur ton PC par le lien du bion

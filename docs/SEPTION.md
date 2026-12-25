@@ -15,6 +15,7 @@ Le code : `src/lot/seption.js`. Les glyphes : `src/app/trikion.js`, `src/app/tri
 - Le wormion ouvre les couches une à une et s'approche en même temps. Au bout, on entre dans le ploxion. Toucher : reculer.
 - Le portion se déplace. Toucher : ouvrir. Les deux à la fois : le trion.
 - Les deux knobs et le fond sont ses planches du Figma « trikion » : `wormion-carre`, `portion`, et `xer-1` à `xer-40` jouées par le wormion.
+- Au cœur de Musique, le cube de RS-B (`src/lot/cube-musique.js`, 2.4.5) : le wormion tourné jusqu'au bout y entre, le portion ouvre Musique. `coeurs` dans `main.js` : un cube de plus, une ligne de plus.
 - Derrière le nom : aller à une couche, enfiler ce xer dans l'app, aller au puits, ouvrir l'app ici.
 - bion-1 penché déplace, un coup ouvre, deux coups reculent : le code de l'écran couché. Pas essayé ici avec un vrai bion-1.
 
@@ -26,6 +27,7 @@ Le code : `src/lot/seption.js`. Les glyphes : `src/app/trikion.js`, `src/app/tri
 
 ## Pas fait
 
+- Le seption de RS-B (sa page, avec `cubion.js`, le corps commun des cubes) et celui-ci sont deux choses. Ici je n'ai que son cube musique.
 - Il ne remplace pas encore le xer de xeroction : c'est un ploxion, qu'on peut choisir comme départ.
 - Une couche change le trait et la couleur, pas encore ce qu'on lit : chaque xer pourrait montrer son information à lui (les liens, l'heure, l'origine).
 - Le relief du bion `trikion` de RS-B.

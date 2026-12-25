@@ -1,5 +1,9 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1798176937000,"2.4.2 : le puits à deux mains, le wormion pour changer d'échelle et le portion pour se déplacer"],
+export const COMMITS = [[1798222070000,"2.5.0 : le xer seption, une couche par xer, menée par le wormion et le portion"],
+  [1798219458000,"2.4.5 : le cube musique se commande par ses faces"],
+  [1798215737000,"2.4.4 : le cube musique, et un lien qui l'ouvre sur un album"],
+  [1798214535000,"2.4.3 : la balade, dehors avec un petit HUD"],
+  [1798176937000,"2.4.2 : le puits à deux mains, le wormion pour changer d'échelle et le portion pour se déplacer"],
   [1798172394000,"2.4.1 : le build iPhone, relancé seul"],
   [1798171902000,"2.4.1 : le build relancé, iPhone et Android (RS-7 : « C'est public, go »)"],
   [1798171472000,"2.4.1 : le build complet, iPhone et Android (RS-7 : « Ouais go »)"],

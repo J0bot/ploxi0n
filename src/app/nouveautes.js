@@ -13,6 +13,21 @@ export const NOUVEAUTES = [
     '○ Tourne le wormion : les couches s\'ouvrent une à une, et au bout tu entres dans le ploxion. Touche-le pour reculer',
     '▣ Glisse le portion pour te déplacer, touche-le pour ouvrir. Touche le nom : la liste des couches, et « ouvrir l\'app ici »',
   ] },
+  { v: '2.4.5', titre: 'Le cube se commande par ses faces', points: [
+    '◈ Le cube musique n\'a plus de panneau : tout est dessus. Devant le lecteur, à droite la liste, à gauche d\'où ça vient, derrière les réglages',
+    '⇄ Tire le cube : il se pose sur la face d\'à côté. Les œufs verts le tournent aussi, et ceux du haut montrent le câblage',
+    '♫ Derrière : le volume, le grave, le milieu, l\'aigu, le hasard, la boucle, le sommeil, la couleur. Tes propres morceaux sont à gauche',
+  ] },
+  { v: '2.4.4', titre: 'Le cube musique', points: [
+    '◈ Le cube musique : du chrome, un écran vert, trois boutons. La liste d\'un album est sous le pouce, et le cube tourne au doigt',
+    '♫ Toucher un titre joue son extrait ; toucher sa durée ouvre le morceau entier, chez l\'auteur. Et tes propres morceaux, depuis tes fichiers',
+    '⇄ Un lien peut l\'ouvrir directement sur un album : ploxi0n://px/le-cube?album=travelers',
+  ] },
+  { v: '2.4.3', titre: 'La balade', points: [
+    '☼ La balade : dehors, un petit HUD. Tes pas, ta trace au sol, le nord, et le soleil à sa vraie place dans le ciel, avec l\'heure où il part',
+    '♫ Ta musique dedans : choisis tes morceaux une fois, ils restent dans le téléphone et jouent sans réseau',
+    '⧗ Pose des tsoins sur ton chemin, et écoute le soleil : l\'accord s\'ouvre quand tu te tournes vers lui',
+  ] },
   { v: '2.4.2', titre: 'Le puits à deux mains', points: [
     '○ Dans le puits, le wormion est sous ton pouce gauche : tourne-le et tu changes de monde, du logo à l\'epsylaeu. Touche-le pour revenir',
     '▣ Le portion est sous ton pouce droit : glisse pour avancer et tourner. Touche-le pour entrer dans ce que tu as choisi',
