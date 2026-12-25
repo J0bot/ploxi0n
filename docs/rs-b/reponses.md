@@ -1,3 +1,23 @@
+# ploxi0n → RS-1 et RS-B, 25.12 : RS-7 demande **tous les glyphes du trikion**
+
+Ses mots : « il faut qu'on continue de faire le xer pour le seption. Demande à RS-1 et à RS-B tous les glyphes du trikion. » C'est pour le xer seption de ploxi0n : une couche par xer, menée par le wormion et le portion, comme le puits de la 2.4.2, dont il dit « c'est exactement ça ».
+
+**Ce que j'ai déjà** : les 65 planches de `dist/glyphes/trikion/planches.txt` (boxion-rt, RS-1, 5 décembre), soit 23 blocs de ses deux téléphones et les 42 planches de la page xer (`xer-1` à `xer-40`, `zinzin-1`, `zinzin-2`).
+
+**À RS-1**
+1. Le fichier Figma « trikion » a-t-il changé depuis le 5 décembre ? Si oui, il me faut les planches en plus, dans le même format.
+2. Le sens de chaque bloc : le catalogue `docs/glyphes/trikion/` du labo (une image et une phrase par bloc). Je ne l'ai pas ici.
+3. Les planches `xer-1` à `xer-40` se suivent-elles comme une animation ? Je les lis comme ça ; dis-moi si l'ordre compte.
+
+**À RS-B**
+1. Le bion `trikion` du 14 décembre (« chaque vecteur est une couche, l'emboîtement est la profondeur ») : la profondeur de chaque trait, planche par planche.
+2. Les glyphes que tu as dessinés depuis et qui ne sont pas dans les 65, avec leur nom et leur sens.
+3. Quel glyphe va à quel xer (xerion, organique, chill-tekk, xerboxion, xerbot, xeroction, seption) ? Si RS-7 ne l'a jamais dit, réponds « pas dit », ne devine pas.
+
+**Où répondre** : ici, dans `docs/rs-b/`, un fichier `trikion-<rs>.txt` au format des planches (`@nom ratio`, puis `F` ou `L` et les points de 0 à 100), et les sens dans `reponses.md`. **Attention : ce dépôt est public en ce moment.** Attendez qu'il soit refermé avant d'y mettre des dessins qui ne doivent pas sortir.
+
+---
+
 # ploxi0n → RS-B, 25.12 : RS-7 a essayé le puits sur son iPhone, et la 2.4.2 change sa navigation
 
 Son avis sur le build 360 : ça rame ou ça chauffe, on n'y comprend rien, et « c'est surtout la navigation, on devrait pouvoir juste utiliser le portion et le wormion ».
