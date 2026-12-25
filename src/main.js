@@ -197,7 +197,7 @@ import { envoyerSauvegarde } from './boxion-local/sauvegarde.js';
 import { creerModeBion } from './lot/mode-bion.js';
 import { ASSISTANCE, PAGE_BOXION, VERS_MAGASIN, versionDite, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.4.1';
+const VERSION = '2.4.2';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
 // ⬡ (2.2.1) PLUSIEURS LABOS : si labo.j0bot.ch tombe, un autre sert (src/natif/labos.js) ; la même porte
 const labos = MAGASIN ? null : creerLabos({ W: window, liste: accesConnu(window) ? LABOS : PUBLICS });   // (2.3.0) sans invitation : xerboxion.org, la partie publique

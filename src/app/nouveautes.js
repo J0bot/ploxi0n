@@ -8,6 +8,11 @@
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 import { versionDite } from './magasin.js';
 export const NOUVEAUTES = [
+  { v: '2.4.2', titre: 'Le puits à deux mains', points: [
+    '○ Dans le puits, le wormion est sous ton pouce gauche : tourne-le et tu changes de monde, du logo à l\'epsylaeu. Touche-le pour revenir',
+    '▣ Le portion est sous ton pouce droit : glisse pour avancer et tourner. Touche-le pour entrer dans ce que tu as choisi',
+    'Le nom de l\'endroit est écrit entre les deux ; touche-le pour choisir où aller. Et le puits se dessine plus léger',
+  ] },
   { v: '2.4.1', titre: 'Les portes du puits', points: [
     '▣ Dans le puits, une chose qui existe pour de vrai dans l\'app a maintenant une porte : touche « ouvrir », et l\'écran s\'ouvre par-dessus. Le puits t\'attend au même endroit',
     '⧗ Un instant gardé dans le puits arrive aussi dans tes tsoins',

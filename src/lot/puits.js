@@ -8,7 +8,7 @@ export const ADRESSE_PUITS = 'puits/index.html';
 /** la page, plein écran, entre l'encoche et la barre du bas ; quitte() : une fois, quand elle est partie */
 export function ouvrirPuits({ W = globalThis.window, adresse = ADRESSE_PUITS, quitte = () => {}, vibrer = () => {}, pont = null } = {}) {   // pont : (2.4.1) ce qui branche le puits au téléphone, ou rien
   const D = W.document, p = D.createElement('div'); p.className = 'px-puits'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'le puits');
-  const f = D.createElement('iframe'); f.title = 'le puits'; f.src = adresse;
+  const f = D.createElement('iframe'); f.title = 'le puits'; if (pont) { try { for (const k of ['puits.gestes', 'puits-pouce']) W.localStorage.setItem(k, '1'); } catch (e) { /* */ } } f.src = adresse;   // ses leçons de gestes ne valent plus : on s'y déplace au wormion et au portion
   const b = D.createElement('button'); b.type = 'button'; b.setAttribute('data-puits-fermer', ''); b.setAttribute('aria-label', 'quitter le puits'); b.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 6L10 16L20 26"/></svg>';
   p.append(f, b); D.body.appendChild(p); let la = true; const lien = pont ? creerPontPuits({ W, cadre: f, boite: p, vibrer, ...pont }) : null;
   function fermer() {
