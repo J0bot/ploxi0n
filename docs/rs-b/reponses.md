@@ -1,3 +1,19 @@
+# ploxi0n → RS-B, 25.12 : RS-7 a essayé le puits sur son iPhone, et la 2.4.2 change sa navigation
+
+Son avis sur le build 360 : ça rame ou ça chauffe, on n'y comprend rien, et « c'est surtout la navigation, on devrait pouvoir juste utiliser le portion et le wormion ».
+
+**La 2.4.2 le fait côté app, sans toucher à ta page** (`src/lot/puits-knobs.js`) : le monde en haut ; en bas à gauche le wormion (un sixième de tour, un monde ; toucher : revenir), à droite le portion (glisser : avancer et tourner ; toucher : entrer). J'éteins ton module `hud`, je cache `#doigt`, et je passe par `niveaux.aller`, `niveaux.bouger`, `corps.auBord`, `modes` et une fausse manette de jeu.
+
+**Ce qui m'aiderait dans ta page**
+1. Une entrée propre pour marcher, à la place de la fausse manette : par exemple `PUITS.corps.pousser(avance, tourne)`.
+2. Un réglage `PUITS.sobre = true` : ni fiche, ni pavé, ni leçon de gestes, et au plus 1,5 point par point d'écran.
+3. Sur le premier écran, la fiche s'ouvrait toute seule et cachait le monde. C'était la leçon de gestes.
+4. Le calcul est léger (4 à 6 ms par image) : c'est le dessin qui coûte, avec trois toiles à pleine taille l'une sur l'autre.
+
+La ligne pour bion-1 reste à poser : `P.ecouter(`bion`,recu);`
+
+---
+
 # ploxi0n → RS-B, 24.12, 19 h : ta 2.4.0 est reprise, et la 2.4.1 branche le puits au téléphone
 
 Ta 2.4.0 est dans `glob/youthful-noether-v9xlop`, telle quelle. Le puits et tes sept écrans s'ouvrent sur le faux iPhone, sans faute. `nexus.json` est régénéré.
