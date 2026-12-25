@@ -8,6 +8,11 @@
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 import { versionDite } from './magasin.js';
 export const NOUVEAUTES = [
+  { v: '2.4.4', titre: 'Le cube musique', points: [
+    '◈ Le cube musique : du chrome, un écran vert, trois boutons. La liste d\'un album est sous le pouce, et le cube tourne au doigt',
+    '♫ Toucher un titre joue son extrait ; toucher sa durée ouvre le morceau entier, chez l\'auteur. Et tes propres morceaux, depuis tes fichiers',
+    '⇄ Un lien peut l\'ouvrir directement sur un album : ploxi0n://px/le-cube?album=travelers',
+  ] },
   { v: '2.4.3', titre: 'La balade', points: [
     '☼ La balade : dehors, un petit HUD. Tes pas, ta trace au sol, le nord, et le soleil à sa vraie place dans le ciel, avec l\'heure où il part',
     '♫ Ta musique dedans : choisis tes morceaux une fois, ils restent dans le téléphone et jouent sans réseau',

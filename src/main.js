@@ -78,6 +78,7 @@ import { creerXerxion } from './natif/xerxion.js';   // ◈ (2.0.7) le xer de Ro
 import { creerEpsylaeu } from './lot/epsylaeu.js';   // ⧗ (2.0.7) tous les tsoins en un instant
 import { creerSources } from './bions/epsylaeu-sources.js';
 import { creerBalade } from './lot/balade.js';   // ☼ (2.4.3) dehors, avec un petit HUD
+import { creerCubeMusique } from './lot/cube-musique.js';   // ◈ (2.4.4) le cubion de la musique
 import { creerPuits } from './lot/puits.js';   // ▣ (2.4.0) le monde 3D du 24.12
 import { creerCataploxion } from './lot/cataploxion.js';   // ✺ (2.4.0) les sept ploxions Rust de la Cataploxion
 import { creerRosa } from './lot/rosa.js';   // ◈ (2.0.6) le système Rosa
@@ -878,6 +879,8 @@ async function demarrer() {
       ouvrirRust: (id) => import('./bions/natifs-rust.js').then((m) => m.ouvrirNatifs({ W: window, id })) } }).ploxion);
   // ☼ (2.4.3, RS-7 : « il faut que ça marche sur ploxi0n ») la balade ; mode xeroction seulement
   internes.push(creerBalade({ W: window, vibrer: (x) => vibrer(x), quitter: () => routeur && routeur.fermerPloxion('la-balade') }).ploxion);
+  // ◈ (2.4.4, RS-7 : « j'ai envie de l'ouvrir sur ploxi0n, l'application ») le cube musique ; ploxi0n://px/le-cube?album=travelers ; mode xeroction seulement
+  internes.push(creerCubeMusique({ W: window, vibrer: (x) => vibrer(x), quitter: () => routeur && routeur.fermerPloxion('le-cube') }).ploxion);
   // ✺ (2.4.0, RS-7 : « tu peux send sur ploxi0n ») les sept de la Cataploxion ; mode xeroction seulement (duBuild les retire de la version App Store)
   internes.push(creerCataploxion({ W: window, vibrer: (x) => vibrer(x), ouvrirNatif: (o) => import('./bions/natifs-rust.js').then((m) => m.ouvrirNatifs({ W: window, ...o })) }).ploxion);
   // ◈ (2.0.6, RS-7 : « aussi tout le système rosa ») ses écrans (les ploxions Rust de l'app), son état lu sur ton PC par le lien du bion
