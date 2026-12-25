@@ -77,6 +77,7 @@ import { creerSourcesObjet } from './lot/scanner-sources.js';
 import { creerXerxion } from './natif/xerxion.js';   // ◈ (2.0.7) le xer de Rosa et de l'agent
 import { creerEpsylaeu } from './lot/epsylaeu.js';   // ⧗ (2.0.7) tous les tsoins en un instant
 import { creerSources } from './bions/epsylaeu-sources.js';
+import { creerSeption } from './lot/seption.js';   // ✺ (2.5.0) le xer seption
 import { creerPuits } from './lot/puits.js';   // ▣ (2.4.0) le monde 3D du 24.12
 import { creerCataploxion } from './lot/cataploxion.js';   // ✺ (2.4.0) les sept ploxions Rust de la Cataploxion
 import { creerRosa } from './lot/rosa.js';   // ◈ (2.0.6) le système Rosa
@@ -197,7 +198,7 @@ import { envoyerSauvegarde } from './boxion-local/sauvegarde.js';
 import { creerModeBion } from './lot/mode-bion.js';
 import { ASSISTANCE, PAGE_BOXION, VERS_MAGASIN, versionDite, duBuild, filtrerPack, nouveautesDuBuild, MAGASIN } from './app/magasin.js';
 
-const VERSION = '2.4.2';
+const VERSION = '2.5.0';
 // ⬡ (2.0.4) LE MUR : posé ici, avant tout, fermé ; rien de personnel ne part au labo (src/natif/mur-labo.js). Toute copie de fetch prise plus bas est déjà murée
 // ⬡ (2.2.1) PLUSIEURS LABOS : si labo.j0bot.ch tombe, un autre sert (src/natif/labos.js) ; la même porte
 const labos = MAGASIN ? null : creerLabos({ W: window, liste: accesConnu(window) ? LABOS : PUBLICS });   // (2.3.0) sans invitation : xerboxion.org, la partie publique
@@ -871,6 +872,9 @@ async function demarrer() {
   // ◈ (2.0.7, RS-7 : « ton propre xer pour que Rosa et toi, vous puissiez aussi utiliser l'application ploxi0n » ; « identité xerxion 1 »)
   const xerxion = creerXerxion({ W: window, routeur: () => routeur, commande: (t) => (window.ploxi0n.commande ? window.ploxi0n.commande(t) : ''), boxion, servir, version: VERSION, vibrer: (x) => vibrer(x), copier: (t) => window.jOSNatif.copier(t) });
   internes.push(xerxion.ploxion); window.ploxi0n.xerxion = xerxion;
+  // ✺ (2.5.0, RS-7 : « make all of this to the seption ») une couche par xer, menée par le wormion et le portion ; mode xeroction seulement
+  internes.push(creerSeption({ W: window, coeur: chargerRust, bion: bionDirect, ploxions: () => (routeur ? routeur.catalogue() : []), ouvrir: (id) => routeurProxy.ouvrir(id), quitter: () => routeur && routeur.accueil(), vibrer: (x) => vibrer(x), calme: () => !!prefs.lire().calme,
+    xers: () => MODES.map(([id, , nom]) => ({ id, nom })), xer: () => prefs.lire().mode, enfiler: (id) => prefs.regler({ mode: id }), depart: { est: () => prefs.lire().depart === 'seption', mettre: (oui) => prefs.regler({ depart: oui ? 'seption' : 'accueil' }) }, ailleurs: [{ id: 'le-puits', nom: 'le puits' }, { id: 'epsylaeu', nom: 'l\'epsylaeu' }, { id: 'journal-tsoins', nom: 'tes tsoins' }] }).ploxion);
   // ▣ (2.4.0, RS-7 : « Go build pour ploxi0n dès cette version ») le puits ; mode xeroction seulement
   internes.push(creerPuits({ W: window, vibrer: (x) => vibrer(x), quitter: () => routeur && routeur.fermerPloxion('le-puits'),
     pont: { catalogue: () => (routeur ? routeur.catalogue() : []), ouvrir: (id) => routeurProxy.ouvrir(id), bion: bionDirect, tsoin: (x) => tsoinNatif.enregistrer({ ...x, genre: 'fait' }),   // ⇄ (2.4.1) src/lot/puits-pont.js
@@ -1495,7 +1499,7 @@ async function demarrer() {
       await routeur.restaurer(sess, { devant: plantesAvant === 0 }).catch(() => routeur.accueil());
       if (plantesAvant > 0) { const b = document.createElement('div'); b.className = 'px-bulle'; b.textContent = '💤 tes ' + sess.vivants.length + ' ploxion(s) d\'avant dorment dans ⧉ (glisse un bord pour y revenir)'; racine.appendChild(b); setTimeout(() => b.remove(), 6000); }
     } else routeur.accueil();
-    if (prefs.lire().depart !== 'accueil') xerminal.ouvrir();   /* △ (0.99.103) le départ, c'est xb (réglage : Navigation › Le départ) */
+    if (!MAGASIN && prefs.lire().depart === 'seption') routeur.ouvrir('seption'); else if (prefs.lire().depart !== 'accueil') xerminal.ouvrir();   /* △ (0.99.103) le départ, c'est xb (réglage : Navigation › Le départ) */
   }
   lancementOk();
   // le boxion local a été lent : le dire ; et, plus tard, ranger le cache des routes (il grossissait sans fin : une clé par sondage)

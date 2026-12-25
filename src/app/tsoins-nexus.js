@@ -1,5 +1,6 @@
 // ⧗ LES TSOINS DU NEXUS : les commits de ploxi0n (écrit par tools/tsoins-nexus.mjs, ne pas éditer à la main). [date (ms), sujet], le plus récent d'abord.
-export const COMMITS = [[1798172394000,"2.4.1 : le build iPhone, relancé seul"],
+export const COMMITS = [[1798176937000,"2.4.2 : le puits à deux mains, le wormion pour changer d'échelle et le portion pour se déplacer"],
+  [1798172394000,"2.4.1 : le build iPhone, relancé seul"],
   [1798171902000,"2.4.1 : le build relancé, iPhone et Android (RS-7 : « C'est public, go »)"],
   [1798171472000,"2.4.1 : le build complet, iPhone et Android (RS-7 : « Ouais go »)"],
   [1798138239000,"2.4.1 : les portes du puits ouvrent les vrais écrans, ses instants deviennent des tsoins, et bion-1 est prêt à le diriger"],

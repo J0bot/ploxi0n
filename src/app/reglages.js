@@ -204,7 +204,7 @@ export function enregistrerReglages({ acces = null, labos = null, sons = null, W
         + (P ? section('navigation', 'Navigation', '<div class="bloc">'
           + bascule('data-pb="barreClavier"', P.barreClavier === true, 'La barre ∧ ∨ ✓ du clavier', 'coupée de base : elle passait sur les koins du bas ; les suggestions et la dictée restent')
           + bascule('data-pb="telecommande"', P.telecommande !== false, 'Télécommande', 'les barres en bas de l\'écran : tout au pouce (chill-tekk : on est tous des flemmards)')
-          + bascule('data-depart="xb"', P.depart !== 'accueil', 'Le départ, c\'est xb', 'au lancement, le xerminal en glyphes (xb, xb xer pour ton accueil) ; coupé : l\'accueil directement')
+          + bascule('data-depart="xb"', P.depart !== 'accueil' && P.depart !== 'seption', 'Le départ, c\'est xb', 'au lancement, le xerminal en glyphes (xb, xb xer pour ton accueil) ; coupé : l\'accueil directement')
           + bascule('data-pb="reprendre"', P.reprendre !== false, 'Reprendre là où j\'en étais', 'après une fermeture ou un plantage : le ploxion de devant rouvert, les autres endormis dans ⧉')
           + bascule('data-pb="bords"', P.bords, 'Les bords', 'glisser depuis le bord gauche ou droit pour passer d\'une app à l\'autre')
           + bascule('data-pb="bande"', !!P.bande, 'La bande (façon niri)', 'tes ploxions en colonnes : la suivante dépasse à droite (la toucher l\'amène devant), le nouveau s\'ouvre à droite ; ▥ la vue d\'ensemble (appui long sur le bord de la suivante, ou un geste des bords)')

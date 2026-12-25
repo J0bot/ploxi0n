@@ -8,6 +8,11 @@
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 import { versionDite } from './magasin.js';
 export const NOUVEAUTES = [
+  { v: '2.5.0', titre: 'Le xer seption', points: [
+    '✺ Le seption (dans tes ploxions) : tous les xers en un seul. Chaque ploxion porte sept couches, une par xer',
+    '○ Tourne le wormion : les couches s\'ouvrent une à une, et au bout tu entres dans le ploxion. Touche-le pour reculer',
+    '▣ Glisse le portion pour te déplacer, touche-le pour ouvrir. Touche le nom : la liste des couches, et « ouvrir l\'app ici »',
+  ] },
   { v: '2.4.2', titre: 'Le puits à deux mains', points: [
     '○ Dans le puits, le wormion est sous ton pouce gauche : tourne-le et tu changes de monde, du logo à l\'epsylaeu. Touche-le pour revenir',
     '▣ Le portion est sous ton pouce droit : glisse pour avancer et tourner. Touche-le pour entrer dans ce que tu as choisi',
