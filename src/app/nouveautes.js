@@ -8,6 +8,11 @@
 // (src/app/demo.js : un doigt fantôme fait le geste pour de vrai), depuis la feuille du lancement comme depuis tout l'historique.
 import { versionDite } from './magasin.js';
 export const NOUVEAUTES = [
+  { v: '2.4.3', titre: 'La balade', points: [
+    '☼ La balade : dehors, un petit HUD. Tes pas, ta trace au sol, le nord, et le soleil à sa vraie place dans le ciel, avec l\'heure où il part',
+    '♫ Ta musique dedans : choisis tes morceaux une fois, ils restent dans le téléphone et jouent sans réseau',
+    '⧗ Pose des tsoins sur ton chemin, et écoute le soleil : l\'accord s\'ouvre quand tu te tournes vers lui',
+  ] },
   { v: '2.4.2', titre: 'Le puits à deux mains', points: [
     '○ Dans le puits, le wormion est sous ton pouce gauche : tourne-le et tu changes de monde, du logo à l\'epsylaeu. Touche-le pour revenir',
     '▣ Le portion est sous ton pouce droit : glisse pour avancer et tourner. Touche-le pour entrer dans ce que tu as choisi',
